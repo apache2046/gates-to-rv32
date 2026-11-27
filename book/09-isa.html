@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RV32I 一章通 · SystemVerilog × RV32 实验室</title>
+<script>(function(){try{var t=localStorage.getItem('svlab.theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* SystemVerilog × RV32 实验室 — 页面样式。
+   颜色全部走变量：浅色 / 深色两套；图里的角色色（组合、时序、控制、存储、外部、警示）与正文共用。 */
+:root {
+  color-scheme: light;
+  --bg: #f5f3ec; --paper: #fffefb; --paper2: #faf8f2; --ink: #1b2330; --ink2: #475264; --ink3: #7a8494;
+  --line: #e3ded2; --line2: #eeeae0; --shadow: 0 1px 2px rgba(40, 34, 20, .06), 0 8px 24px -12px rgba(40, 34, 20, .18);
+  --accent: #0c7a6e; --accent-ink: #095c53; --accent-bg: #dbf0ec; --accent-line: #a9d9d1;
+  --link: #0b6bcb;
+  /* 角色色：fg 用于描边和文字，bg 用于填充 */
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fcecd0; --ctl: #7438d8; --ctl-bg: #efe6fd;
+  --mem: #17803f; --mem-bg: #dff4e4; --io: #4a586b; --io-bg: #edf0f4; --hot: #cf3a1b; --hot-bg: #fde3dc;
+  --data: #0c7a6e; --data-bg: #dbf0ec; --gold: #a17a00; --gold-bg: #fbf1c7;
+  --fig-ink: #1b2330; --fig-ink2: #5a6677; --fig-wire: #3c4858; --fig-bg: #fffefb; --fig-grid: #ebe6da;
+  --code-bg: #fbfaf5; --code-line: #e7e2d6; --term-bg: #151b23; --term-ink: #d5dce6; --term-dim: #8593a5; --term-ok: #6fd69a; --term-bad: #ff8f7a; --term-cmd: #f3c969;
+  --k: #7a3fd0; --t: #0b7285; --n: #b25a06; --s: #17803f; --c: #8a8f7e; --f: #1f56c9; --p: #c02d76; --o: #475264;
+  --wave-hi: #0c7a6e; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #e9effc; --wave-x: #cf3a1b; --wave-x-bg: #fbd9d1; --wave-grid: #e6e1d5; --wave-mark: #c02d76;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --side: 284px; --top: 54px; --col: 860px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1319; --paper: #161c25; --paper2: #1a212b; --ink: #e4e9f0; --ink2: #aab5c4; --ink3: #7c8899;
+  --line: #2a3441; --line2: #212a36; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --accent: #46c9b8; --accent-ink: #7fe0d2; --accent-bg: #10332f; --accent-line: #1f5a53;
+  --link: #6db3ff;
+  --comb: #82abff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #3a2a10; --ctl: #b99cff; --ctl-bg: #2a2050;
+  --mem: #63d48c; --mem-bg: #12351f; --io: #a5b4c8; --io-bg: #202a37; --hot: #ff8b73; --hot-bg: #47211a;
+  --data: #46c9b8; --data-bg: #10332f; --gold: #e6c34f; --gold-bg: #3a3110;
+  --fig-ink: #e4e9f0; --fig-ink2: #a3afbf; --fig-wire: #b4c0d0; --fig-bg: #161c25; --fig-grid: #232c38;
+  --code-bg: #131920; --code-line: #26303c; --term-bg: #0a0e13; --term-ink: #d5dce6;
+  --k: #c39bff; --t: #5cc8d7; --n: #f3b257; --s: #7ad69c; --c: #77836f; --f: #82abff; --p: #ff8cc0; --o: #aab5c4;
+  --wave-hi: #46c9b8; --wave-clk: #f3b257; --wave-bus: #82abff; --wave-bus-bg: #172544; --wave-x: #ff8b73; --wave-x-bg: #47211a; --wave-grid: #232c38; --wave-mark: #ff8cc0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.brand small { font-weight: 500; color: var(--ink3); font-size: 12.5px; margin-left: 2px; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.topbar .spacer { flex: 1; }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 2px); left: 0; height: 2px; width: 0; background: var(--accent); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 18px 12px 40px 16px; border-right: 1px solid var(--line); background: var(--bg); z-index: 20; scrollbar-width: thin; }
+.side h2 { margin: 18px 8px 6px; font-size: 11.5px; letter-spacing: .12em; color: var(--ink3); font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.side h2:first-child { margin-top: 2px; }
+.side h2 i { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); letter-spacing: 0; font-size: 11px; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 5px 8px; border-radius: 8px; color: var(--ink2); font-size: 14px; line-height: 1.45; }
+.side a.ch:hover { background: var(--paper); text-decoration: none; color: var(--ink); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 18px; }
+.side a.ch.on { background: var(--paper); color: var(--ink); font-weight: 650; box-shadow: inset 2px 0 0 var(--accent); }
+.side a.ch.on b { color: var(--accent); }
+.side a.ch.done b::after { content: "✓"; color: var(--accent); margin-left: 2px; }
+.side .secs { margin: 2px 0 8px 35px; border-left: 1px solid var(--line); }
+.side .secs a { display: block; padding: 2.5px 0 2.5px 12px; margin-left: -1px; font-size: 13px; color: var(--ink3); border-left: 1px solid transparent; line-height: 1.5; }
+.side .secs a:hover { color: var(--ink); text-decoration: none; }
+.side .secs a.on { color: var(--accent-ink); border-left-color: var(--accent); }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); padding: calc(var(--top) + 34px) 40px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.wide { width: min(1080px, calc(100vw - var(--side) - 80px)); margin-left: 50%; transform: translateX(-50%); }
+/* 实验步骤里的宽图：不冲出卡片，只把步骤的缩进收回来 */
+.lab .wide { width: 100%; margin-left: 0; transform: none; }
+.lab ol.steps > li > .wide { width: calc(100% + 40px); margin-left: -40px; position: relative; z-index: 1; }
+
+/* 章首 */
+.hero { position: relative; margin: 0 0 34px; padding: 30px 34px 28px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--comb) 55%, var(--seq)); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--ink3); letter-spacing: .04em; }
+.hero .kicker .no { font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); padding: 5px 9px; border-radius: 7px; letter-spacing: .06em; }
+.hero h1 { margin: 14px 0 8px; font-size: 34px; line-height: 1.25; letter-spacing: -.01em; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17px; line-height: 1.75; max-width: 46em; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 650; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; }
+.chip.tool::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.hero .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 22px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px dashed var(--line); list-style: none; }
+.hero .goals li { position: relative; padding-left: 24px; font-size: 14.5px; line-height: 1.6; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 11px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+
+/* 标题与段落 */
+.page h2 { margin: 64px 0 16px; font-size: 25px; line-height: 1.35; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 12px; }
+.page h2 .sn { font: 700 14px/1 var(--mono); color: var(--accent); padding: 5px 0; border-bottom: 2px solid var(--accent); flex: none; position: relative; top: -3px; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.4; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page h2 .anchor, .page h3 .anchor { opacity: 0; margin-left: 4px; color: var(--ink3); font-weight: 400; font-size: .8em; }
+.page h2:hover .anchor, .page h3:hover .anchor { opacity: 1; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 5px 0; }
+.page li > p { margin: 6px 0; }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--accent-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px dashed var(--line); margin: 34px 0; }
+:not(pre) > code { font-size: .875em; padding: 2px 6px; border-radius: 5px; background: var(--paper2); border: 1px solid var(--line2); color: var(--ink); white-space: nowrap; }
+kbd { font-size: .8em; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--accent); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+.tbl th { text-align: left; padding: 9px 14px; background: var(--paper2); color: var(--ink2); font-size: 13px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { white-space: nowrap; }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 12px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: color-mix(in srgb, var(--code-bg) 60%, var(--paper2)); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar .lang { margin-left: auto; letter-spacing: .06em; font-size: 11px; text-transform: uppercase; }
+.code .bar .note { color: var(--ink3); }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 13px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.62; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: color-mix(in srgb, var(--gold-bg) 75%, transparent); box-shadow: -16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), 16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), inset 0 0 0 0 transparent; }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); font-style: italic; } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; border-radius: 12px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; border: 1px solid color-mix(in srgb, var(--term-bg) 70%, #5a6a80); }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; }
+.term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a4656; }
+.term .bar .cwd { font-family: var(--mono); }
+.term .bar .tag { margin-left: auto; font-size: 11px; letter-spacing: .06em; }
+.term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 12px 16px 14px; overflow-x: auto; font-size: 12.8px; line-height: 1.6; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); font-style: italic; } .term .warnl { color: var(--term-cmd); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 14px; background: var(--fig-bg); padding: 18px 18px 12px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font: 700 11.5px/1 var(--mono); letter-spacing: .05em; color: var(--accent-ink); background: var(--accent-bg); padding: 4px 7px; border-radius: 6px; }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--bg) 94%, transparent); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg { width: min(1500px, 96vw); height: auto; max-height: none; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; }
+.f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; }
+.f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; }
+.sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .55; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+/* 状态转移图（静态图 + 交互高亮共用） */
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; }
+.fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; }
+.fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); letter-spacing: .08em; }
+
+/* 数据图：系列色 --s1…--s4 已用 dataviz 校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --c-grid: #ebe6da; --c-axis: #c9c3b6; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --c-grid: #25303c; --c-axis: #3f4a59; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.chart [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); }
+.tipbox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 12.5px var(--font); padding: 5px 10px; border-radius: 7px; white-space: nowrap; box-shadow: var(--shadow); }
+details.datatable { margin: -12px 0 26px; font-size: 13.5px; }
+details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; }
+details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 14px 18px 14px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); position: relative; }
+.box::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--c1, var(--accent)); }
+.box > .hd { display: flex; align-items: center; gap: 9px; font-weight: 680; font-size: 15px; margin-bottom: 2px; }
+.box > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--c1, var(--accent)); background: var(--c2, var(--accent-bg)); flex: none; }
+.box > :last-child { margin-bottom: 2px; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); --c2: var(--comb-bg); } .box.tip { --c1: var(--mem); --c2: var(--mem-bg); }
+.box.warn { --c1: var(--hot); --c2: var(--hot-bg); } .box.tool { --c1: var(--ctl); --c2: var(--ctl-bg); }
+.box.hist { --c1: var(--gold); --c2: var(--gold-bg); } .box.rule { --c1: var(--seq); --c2: var(--seq-bg); background: color-mix(in srgb, var(--seq-bg) 35%, var(--paper)); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 11px 18px; font-weight: 650; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--ink2); background: var(--paper2); border: 1px solid var(--line); }
+details.fold > .in { padding: 0 18px 12px; border-top: 1px dashed var(--line); }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 14px; padding: 14px 18px; background: color-mix(in srgb, var(--accent-bg) 30%, var(--paper)); }
+.predict > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.predict > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--accent); }
+.predict details { margin-top: 10px; }
+.predict summary { cursor: pointer; display: inline-block; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker { display: none; }
+.predict details[open] summary { opacity: .6; }
+.predict .ans { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--accent-line); }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
+.lab > .hd { display: flex; align-items: center; gap: 12px; padding: 13px 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent-bg) 85%, transparent), transparent 70%); border-bottom: 1px solid var(--line); }
+.lab > .hd .no { font: 700 12px/1 var(--mono); letter-spacing: .06em; color: var(--paper); background: var(--accent); padding: 6px 9px; border-radius: 7px; flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; }
+.lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 22px 14px; }
+.lab ol.steps, .page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 40px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); }
+ol.steps > li::after { content: ""; position: absolute; left: 12.5px; top: 32px; bottom: -12px; width: 1px; background: var(--line); }
+ol.steps > li:last-child::after { display: none; }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child { margin-top: 0; } .cols > .col > :last-child { margin-bottom: 0; }
+.cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+.vs > .col > :first-child { margin-top: 0; } .vs > .col > :last-child { margin-bottom: 0; }
+
+/* 要点、自测、练习 */
+.key { margin: 44px 0 22px; padding: 20px 24px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+.key > .hd { font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+.key ul { padding-left: 1.2em; margin: 8px 0 2px; } .key li { margin: 7px 0; }
+.quiz { margin: 22px 0; padding: 18px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); }
+.quiz > .hd { font-weight: 700; font-size: 17px; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; }
+.quiz > .hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.q { padding: 12px 0; border-top: 1px dashed var(--line); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; margin: 5px 0; border-radius: 9px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); }
+.q input { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 9px 13px; border-radius: 9px; background: var(--paper2); font-size: 14.5px; color: var(--ink2); }
+.q.right .why, .q.wrong .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 16px 0; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.ex > .hd .tag { font: 700 11px/1 var(--mono); padding: 4px 7px; border-radius: 6px; color: var(--seq); background: var(--seq-bg); }
+.ex details { margin-top: 6px; } .ex summary { cursor: pointer; color: var(--accent-ink); font-size: 14px; font-weight: 600; }
+
+/* 章末导航 */
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; }
+.cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0; padding: 9px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 11.5px; letter-spacing: .1em; color: var(--accent-ink); background: var(--accent-bg); padding: 3px 8px; border-radius: 6px; margin-right: 2px; }
+.cheat .made span { padding: 2px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; }
+.cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; }
+.sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 6px; padding-bottom: 6px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--accent); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup td sup { font: 600 10px var(--mono); margin-left: 2px; color: var(--ink3); }
+.sup tr.grp td { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--ink3); background: var(--paper2); }
+.supsum { color: var(--ink3); font-size: 13.5px; margin-top: -8px; }
+.nldm table { font: 12.5px var(--mono); } .nldm th { font: 600 11.5px var(--mono); white-space: nowrap; } .nldm td, .nldm th { padding: 6px 9px; }
+.nldm tbody th { background: var(--paper2); color: var(--ink2); }
+.supwhy td:first-child { white-space: nowrap; } .supwhy td { vertical-align: top; font-size: 13.5px; }
+.supwhy code.msg { white-space: normal; word-break: break-word; font-size: 12px; border: 0; background: none; padding: 0; color: var(--ink2); }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 56px 0 0; }
+.pager a { display: block; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent-line); text-decoration: none; box-shadow: var(--shadow); }
+.pager a small { display: block; color: var(--ink3); font-size: 12.5px; letter-spacing: .06em; } .pager a.next { text-align: right; }
+.pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 30px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+footer.colophon { margin: 46px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.5px; line-height: 1.7; }
+footer.colophon code { font-size: 11.5px; }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { display: flex; gap: 10px; align-items: center; font-weight: 680; margin-bottom: 10px; }
+.widget > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--comb); }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text] { font: 13.5px var(--font); padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text] { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); }
+.widget button.b.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 14px var(--mono); padding: 5px 13px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--accent); color: var(--paper); }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); }
+.vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 8px 0; }
+.wrow label { font: 600 13.5px var(--mono); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.wtable td { padding: 6px 12px 6px 0; border-top: 1px dashed var(--line); vertical-align: middle; }
+.wtable td:first-child, .wtable td:nth-child(2) { white-space: nowrap; width: 1%; }
+.wtable td:last-child { color: var(--ink2); }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.bitcell { display: grid; justify-items: center; gap: 3px; }
+.bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 44px; height: 46px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 20px var(--mono); cursor: pointer; }
+.bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); }
+.bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.readout { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--paper2); }
+.readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 20px var(--mono); }
+/* 数据通路追踪（第 10 章起）：选中一条指令后，没用到的连线和部件淡下去 */
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; }
+.dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; }
+.dp-live .dp-w.on path { stroke-width: 2.6; }
+/* 指令解剖台（第 9 章）：32 个位按字段分组上色 */
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); }
+.ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); }
+.ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; }
+.ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); }
+.ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); }
+.ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); }
+.wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+/* 窄屏 */
+@media (max-width: 1020px) {
+  :root { --side: 0px; }
+  #menu-btn { display: inline-grid; }
+  .side { width: 290px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); }
+  body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; }
+  .wide { width: 100%; margin-left: 0; transform: none; }
+  .hero { padding: 22px 18px; } .hero h1 { font-size: 26px; }
+  .cols, .vs, .pager { grid-template-columns: 1fr; }
+  .brand small, .topbar .crumb { display: none; }
+}
+@media print {
+  .topbar, .side, .readbar, .copy, .done-btn { display: none !important; }
+  main { margin: 0; padding: 0; } body { background: #fff; }
+  .lab, .hero { box-shadow: none; } details > * { display: block !important; }
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="4.5" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.8"/><path d="M10 19 h3 v-6 h4 v6 h3 v-6 h2" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 6V3M16 6V3M21 6V3M11 29v-3M16 29v-3M21 29v-3M6 11H3M6 16H3M6 21H3M29 11h-3M29 16h-3M29 21h-3" stroke="var(--seq)" stroke-width="1.8" stroke-linecap="round"/></svg><span>SystemVerilog × RV32 实验室</span><small>开源 EDA 实战教程</small></a>
+<span class="crumb">第四篇 RV32I 处理器 / RV32I 一章通</span><span class="spacer"></span>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><h2><i>一</i>起步</h2><a class="ch" data-ch="c00" href="00-logic.html"><b>00</b><span>数字逻辑基础：从开关到触发器</span></a><a class="ch" data-ch="c01" href="01-toolbox.html"><b>01</b><span>开箱：五件开源工具与第一个电路</span></a><a class="ch" data-ch="c02" href="02-bits.html"><b>02</b><span>位、向量与数</span></a><h2><i>二</i>组合逻辑</h2><a class="ch" data-ch="c03" href="03-comb.html"><b>03</b><span>选择与译码：always_comb</span></a><a class="ch" data-ch="c04" href="04-arith.html"><b>04</b><span>加减、比较与移位：搭一个 ALU</span></a><h2><i>三</i>时序逻辑</h2><a class="ch" data-ch="c05" href="05-ff.html"><b>05</b><span>时钟、触发器与非阻塞赋值</span></a><a class="ch" data-ch="c06" href="06-fsm.html"><b>06</b><span>状态机：从序列检测到串口发送</span></a><a class="ch" data-ch="c07" href="07-mem.html"><b>07</b><span>存储器、参数化与握手</span></a><a class="ch" data-ch="c08" href="08-verify.html"><b>08</b><span>验证四式：自检、随机、断言、形式</span></a><h2><i>四</i>RV32I 处理器</h2><a class="ch on" data-ch="c09" href="09-isa.html"><b>09</b><span>RV32I 一章通</span></a><div class="secs"><a href="#model">处理器是一台执行指令的状态机</a><a href="#insns">37 条指令</a><a href="#formats">六种格式：32 位是怎么切的</a><a href="#pseudo">伪指令</a><a href="#mem">存储器：字节、字和小端序</a><a href="#call">函数调用与栈</a><a href="#mmio">和外面的世界说话</a></div><a class="ch" data-ch="c10" href="10-single.html"><b>10</b><span>单周期 CPU</span></a><a class="ch" data-ch="c11" href="11-cpuverif.html"><b>11</b><span>把 CPU 测到放心</span></a><a class="ch" data-ch="c12" href="12-pipe1.html"><b>12</b><span>五级流水（上）：切开数据通路</span></a><a class="ch" data-ch="c13" href="13-pipe2.html"><b>13</b><span>五级流水（下）：冒险、转发与冲刷</span></a><h2><i>五</i>从核到系统</h2><a class="ch" data-ch="c14" href="14-trap.html"><b>14</b><span>例外与中断</span></a><a class="ch" data-ch="c15" href="15-soc.html"><b>15</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="c16" href="16-fpga.html"><b>16</b><span>综合、布局布线与时序收敛</span></a><h2><i>六</i>走向芯片</h2><a class="ch" data-ch="c17" href="17-tapeout.html"><b>17</b><span>走向流片：芯片的一生与工艺库</span></a><a class="ch" data-ch="c18" href="18-stdcell.html"><b>18</b><span>综合到标准单元：面积、存储器与工艺</span></a><a class="ch" data-ch="c19" href="19-sta.html"><b>19</b><span>静态时序分析与时序优化</span></a><a class="ch" data-ch="c20" href="20-cdc.html"><b>20</b><span>多个时钟：跨时钟域与复位</span></a><a class="ch" data-ch="c21" href="21-signoff.html"><b>21</b><span>流片之前：后端、签核与清单</span></a><h2><i>附</i>附录</h2><a class="ch" data-ch="a1" href="a1-cheatsheet.html"><b>A1</b><span>SystemVerilog 可综合子集速查</span></a><a class="ch" data-ch="a2" href="a2-tools.html"><b>A2</b><span>工具命令与特性支持矩阵</span></a><a class="ch" data-ch="a3" href="a3-glossary.html"><b>A3</b><span>芯片设计术语速查</span></a></nav>
+<main>
+<article class="page"><header class="hero"><div class="kicker"><span class="no">第 9 章</span><span>第四篇 · RV32I 处理器</span></div><h1>RV32I 一章通</h1><p class="lead">处理器是执行指令的状态机。先把它要执行的东西弄明白：32 个寄存器、六种指令格式、37 条指令，以及一个 300 行的汇编器和一个指令集模拟器。</p><div class="meta"><span class="chip">约 <b>75</b> 分钟</span><span class="chip"><b>3</b> 个实验</span><span class="chip"><b>7</b> 张图</span><span class="chip"><b>8</b> 段实测输出</span><span class="chip tool">python3</span><span class="chip tool">rvasm</span><span class="chip tool">rvsim</span></div><ul class="goals"><li>读懂 RV32I 的寄存器、内存模型和六种编码格式</li><li>手工编码、解码任意一条指令，尤其是被打散的立即数</li><li>用随课汇编器把汇编变成机器码</li><li>用指令集模拟器单步执行程序，作为以后验证 CPU 的标准答案</li></ul></header><h2 id="model"><span class="sn">9.1</span><span>处理器是一台执行指令的状态机</span></h2>
+<p>前八章做的都是“一个功能一块电路”。处理器不一样：它的功能由<em>程序</em>决定，电路本身只会一件事，就是不停地取出下一条指令并照着做。</p>
+<p>在动手做它之前，先要把“指令”弄清楚：有哪些指令，每条指令改变什么，它们怎样编码成 32 位的 0 和 1。这套约定叫<em>指令集体系结构</em>（ISA）。本教程用的是 RISC-V 的 32 位基础整数指令集 <em>RV32I</em>：公开、免费，而且小到一章就能讲完。</p>
+<figure class="fig draw zoomable" id="fig-c09_model"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 312" width="800" height="312" role="img"><text x="250" y="20" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >程序看得见的全部状态</text><rect x="40" y="60" width="120" height="40" rx="5" class="f-seq" stroke-width="1.5"/><text x="100" y="80" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="650" >PC</text><path d="M93,100 L100,91 L107,100" class="b-none s-seq" stroke-width="1.5"/><text x="100" y="118" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >下一条指令的地址</text><rect x="40" y="150" width="120" height="19" rx="3" class="f-io" stroke-width="1.2"/><text x="48" y="160" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x0</text><text x="152" y="160" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >zero</text><text x="168" y="160" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >恒为 0</text><rect x="40" y="171" width="120" height="19" rx="3" class="f-seq" stroke-width="1.2"/><text x="48" y="181" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x1</text><text x="152" y="181" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >ra</text><text x="168" y="181" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >返回地址</text><rect x="40" y="192" width="120" height="19" rx="3" class="f-seq" stroke-width="1.2"/><text x="48" y="202" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x2</text><text x="152" y="202" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >sp</text><text x="168" y="202" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >栈指针</text><rect x="40" y="213" width="120" height="19" rx="3" class="f-seq" stroke-width="1.2"/><text x="48" y="223" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x3 – x9</text><text x="152" y="223" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >…</text><rect x="40" y="234" width="120" height="19" rx="3" class="f-seq" stroke-width="1.2"/><text x="48" y="244" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x10</text><text x="152" y="244" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >a0</text><text x="168" y="244" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >参数 / 返回值</text><rect x="40" y="255" width="120" height="19" rx="3" class="f-seq" stroke-width="1.2"/><text x="48" y="265" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x11 – x30</text><text x="152" y="265" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >…</text><rect x="40" y="276" width="120" height="19" rx="3" class="f-seq" stroke-width="1.2"/><text x="48" y="286" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink m" font-weight="600" >x31</text><text x="152" y="286" dy=".35em" font-size="10.5" text-anchor="end" class="f-ink m" font-weight="700" >t6</text><text x="168" y="286" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >临时</text><text x="100" y="138" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >32 个 32 位寄存器</text><text x="360" y="52" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器：按字节编址</text><rect x="360" y="64" width="110" height="28" rx="4" class="f-comb" stroke-width="1.3"/><text x="415" y="78" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >指令</text><text x="352" y="78" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x0000_0000</text><rect x="360" y="95" width="110" height="28" rx="4" class="f-comb" stroke-width="1.3"/><text x="415" y="109" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >指令</text><text x="352" y="109" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x0000_0004</text><rect x="360" y="126" width="110" height="28" rx="4" class="f-comb" stroke-width="1.3"/><text x="415" y="140" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >指令</text><text x="352" y="140" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x0000_0008</text><rect x="360" y="157" width="110" height="28" rx="4" class="f-io" stroke-width="1.3"/><text x="415" y="171" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >⋮</text><text x="352" y="171" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >…</text><rect x="360" y="188" width="110" height="28" rx="4" class="f-mem" stroke-width="1.3"/><text x="415" y="202" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >数据</text><text x="352" y="202" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x0000_0100</text><rect x="360" y="219" width="110" height="28" rx="4" class="f-io" stroke-width="1.3"/><text x="415" y="233" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >⋮</text><text x="352" y="233" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >…</text><rect x="360" y="250" width="110" height="28" rx="4" class="f-data" stroke-width="1.3"/><text x="415" y="264" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="600" >栈</text><text x="352" y="264" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x0000_0FFC</text><text x="415" y="292" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >指令和数据都是 32 位的字，住在同一个存储器里</text><rect x="564" y="54" width="192" height="44" rx="9" class="f-comb" stroke-width="1.5"/><text x="660" y="67" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >取指</text><text x="660" y="86" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >按 PC 读出一条指令</text><path d="M660,98 L660,116" class="f-wire s-ink" marker-end="url(#ah-ink)"/><rect x="564" y="116" width="192" height="44" rx="9" class="f-ctl" stroke-width="1.5"/><text x="660" y="129" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >译码</text><text x="660" y="148" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >它要做什么、用哪些寄存器</text><path d="M660,160 L660,178" class="f-wire s-ink" marker-end="url(#ah-ink)"/><rect x="564" y="178" width="192" height="44" rx="9" class="f-data" stroke-width="1.5"/><text x="660" y="191" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >执行</text><text x="660" y="210" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >算出结果，读写存储器</text><path d="M660,222 L660,240" class="f-wire s-ink" marker-end="url(#ah-ink)"/><rect x="564" y="240" width="192" height="44" rx="9" class="f-seq" stroke-width="1.5"/><text x="660" y="253" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >写回</text><text x="660" y="272" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >更新寄存器和 PC</text><path d="M756,262 L775,262 Q782,262 782,255 L782,83 Q782,76 775,76 L756,76" class="f-wire s-ink" marker-end="url(#ah-ink)"/><text x="660" y="20" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >处理器永远在重复这四步</text><path d="M520,40 L520,296" class="f-wire s-line f-dash" style="stroke-width:1.2"/></svg></div><figcaption><span class="no">图 9-1</span><span>程序员眼中的 RV32I 处理器：一个 PC、32 个寄存器、一片存储器，和一个永不停止的四步循环。</span></figcaption></figure>
+<p>用第 6 章的话说，处理器是一台巨大的状态机：<em>状态</em>是 PC、32 个寄存器和整个存储器；每条指令是一次<em>状态转移</em>。指令集手册规定的，就是每条指令把状态变成什么样。至于用什么电路去实现，手册一个字都没说，那是后面几章的事。</p>
+<p>寄存器只有 32 个，编号 <code>x0</code> 到 <code>x31</code>。它们在硬件上完全平等（除了 <code>x0</code> 恒为 0），但大家约定了各自的用途和别名，汇编里通常写别名：</p>
+<div class="tbl"><table><thead><tr><th>寄存器</th><th>别名</th><th>约定的用途</th></tr></thead><tbody><tr><td><code>x0</code></td><td><code>zero</code></td><td>恒为 0，写进去的东西被丢弃</td></tr><tr><td><code>x1</code></td><td><code>ra</code></td><td>返回地址</td></tr><tr><td><code>x2</code></td><td><code>sp</code></td><td>栈指针</td></tr><tr><td><code>x3</code>、<code>x4</code></td><td><code>gp</code>、<code>tp</code></td><td>全局指针、线程指针（本教程不用）</td></tr><tr><td><code>x5</code>–<code>x7</code>、<code>x28</code>–<code>x31</code></td><td><code>t0</code>–<code>t6</code></td><td>临时值：函数调用后可能被改掉</td></tr><tr><td><code>x8</code>、<code>x9</code>、<code>x18</code>–<code>x27</code></td><td><code>s0</code>–<code>s11</code></td><td>保存值：函数调用后保持不变</td></tr><tr><td><code>x10</code>–<code>x17</code></td><td><code>a0</code>–<code>a7</code></td><td>函数的参数和返回值</td></tr></tbody></table></div>
+<h2 id="insns"><span class="sn">9.2</span><span>37 条指令</span></h2>
+<p>RV32I 一共 40 条指令，去掉 3 条和系统打交道的（<code>fence</code>、<code>ecall</code>、<code>ebreak</code>），剩下 37 条就是下一章的 CPU 要实现的全部。它们可以分成六组：</p>
+<div class="tbl"><table><thead><tr><th>组</th><th>指令</th><th>做什么</th></tr></thead><tbody><tr><td>寄存器运算</td><td><code>add</code> <code>sub</code> <code>and</code> <code>or</code> <code>xor</code> <code>sll</code> <code>srl</code> <code>sra</code> <code>slt</code> <code>sltu</code></td><td><code>rd = rs1 ○ rs2</code>，正是第 4 章 ALU 的十种运算</td></tr><tr><td>立即数运算</td><td><code>addi</code> <code>andi</code> <code>ori</code> <code>xori</code> <code>slli</code> <code>srli</code> <code>srai</code> <code>slti</code> <code>sltiu</code></td><td><code>rd = rs1 ○ 常数</code>。没有 <code>subi</code>：减一个数就是加它的相反数</td></tr><tr><td>取数</td><td><code>lw</code> <code>lh</code> <code>lhu</code> <code>lb</code> <code>lbu</code></td><td><code>rd = 存储器[rs1 + 常数]</code>，读 4、2 或 1 个字节</td></tr><tr><td>存数</td><td><code>sw</code> <code>sh</code> <code>sb</code></td><td><code>存储器[rs1 + 常数] = rs2</code></td></tr><tr><td>条件分支</td><td><code>beq</code> <code>bne</code> <code>blt</code> <code>bge</code> <code>bltu</code> <code>bgeu</code></td><td>比较 <code>rs1</code> 和 <code>rs2</code>，成立就跳到 <code>PC + 常数</code></td></tr><tr><td>跳转与大常数</td><td><code>jal</code> <code>jalr</code> <code>lui</code> <code>auipc</code></td><td>函数调用与返回；装入 20 位的高位常数</td></tr></tbody></table></div>
+<p>每条指令最多读两个寄存器、写一个寄存器，最多访问一次存储器。“读存储器再运算再写回存储器”这种事，RV32I 要拆成三条指令来做。这种克制正是它容易实现的原因。</p>
+<section class="lab" id="lab-1"><div class="hd"><span class="no">实验 9.1</span><h3>第一个程序</h3><span class="dir">labs/c09_isa/</span></div><div class="in"><ol class="steps"><li><p><code>sum.s</code> 把 1 到 10 加起来：</p><div class="code"><div class="bar"><span class="file">labs/c09_isa/sum.s</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 把 1 到 10 加起来，结果留在 a0</span>
+<span class="ln">2</span>        <span class="tk-k">li</span>    <span class="tk-t">a0</span>, <span class="tk-n">0</span>            <span class="tk-c"># a0：累加和</span>
+<span class="ln">3</span>        <span class="tk-k">li</span>    <span class="tk-t">t0</span>, <span class="tk-n">1</span>            <span class="tk-c"># t0：当前要加的数</span>
+<span class="ln">4</span>        <span class="tk-k">li</span>    <span class="tk-t">t1</span>, <span class="tk-n">10</span>           <span class="tk-c"># t1：上限</span>
+<span class="ln">5</span><span class="tk-p">loop:</span>   <span class="tk-k">add</span>   <span class="tk-t">a0</span>, <span class="tk-t">a0</span>, <span class="tk-t">t0</span>       <span class="tk-c"># a0 = a0 + t0</span>
+<span class="ln">6</span>        <span class="tk-k">addi</span>  <span class="tk-t">t0</span>, <span class="tk-t">t0</span>, <span class="tk-n">1</span>        <span class="tk-c"># t0 = t0 + 1</span>
+<span class="ln">7</span>        <span class="tk-k">ble</span>   <span class="tk-t">t0</span>, <span class="tk-t">t1</span>, loop     <span class="tk-c"># t0 &lt;= t1 就回到 loop</span>
+<span class="ln">8</span>        <span class="tk-k">ebreak</span>                 <span class="tk-c"># 停机</span></code></pre></div>
+<p>每行一条指令：助记符，然后是操作数，<em>目的寄存器写在最前面</em>。<code>loop:</code> 是一个标号，代表它后面那条指令的地址。<code>#</code> 后面是注释。</p></li><li><p>用随课的汇编器把它翻译成机器码。<code>--listing</code> 会把“地址、机器码、源代码”并排打印出来：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make asm-sum">复制命令</button></div><pre><span class="cmd">make asm-sum</span>
+python3 -B tools/rvasm.py sum.s -o build/sum.hex --listing
+00000000  00000513  li    a0, 0            # a0：累加和
+00000004  00100293  li    t0, 1            # t0：当前要加的数
+00000008  00a00313  li    t1, 10           # t1：上限
+0000000c  00550533  loop:   add   a0, a0, t0       # a0 = a0 + t0
+00000010  00128293  addi  t0, t0, 1        # t0 = t0 + 1
+00000014  fe535ce3  ble   t0, t1, loop     # t0 &lt;= t1 就回到 loop
+00000018  00100073  ebreak                 # 停机</pre></div>
+<p>七条指令，每条正好 4 个字节，地址从 0 开始每次加 4。中间那一列就是处理器真正看到的东西。</p></li><li><p>把机器码交给指令集模拟器 <code>rvsim</code> 执行，并让它打印每一条指令做了什么：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make trace-sum">复制命令</button></div><pre><span class="cmd">make trace-sum</span>
+python3 -B tools/rvsim.py build/sum.hex --trace
+     0  00000000  00000513  addi a0, zero, 0             a0 = 00000000
+     1  00000004  00100293  addi t0, zero, 1             t0 = 00000001
+     2  00000008  00a00313  addi t1, zero, 10            t1 = 0000000a
+     3  0000000c  00550533  add a0, a0, t0               a0 = 00000001
+     4  00000010  00128293  addi t0, t0, 1               t0 = 00000002
+     5  00000014  fe535ce3  bge t1, t0, 0xc              跳到 0000000c
+     6  0000000c  00550533  add a0, a0, t0               a0 = 00000003
+     7  00000010  00128293  addi t0, t0, 1               t0 = 00000003
+     8  00000014  fe535ce3  bge t1, t0, 0xc              跳到 0000000c
+<span class="cut">… 省略 21 行 …</span>
+    30  0000000c  00550533  add a0, a0, t0               a0 = 00000037
+    31  00000010  00128293  addi t0, t0, 1               t0 = 0000000b
+    32  00000014  fe535ce3  bge t1, t0, 0xc
+    33  00000018  00100073  ebreak                       停机
+停机：ebreak，pc = 0x00000018，共执行 34 条指令</pre></div>
+<p>每行是一条执行完的指令：序号、PC、机器码、反汇编，最后是它改变了什么。循环体的三条指令反复出现了 10 遍，最后 <code>a0</code> 等于 <code>0x37</code>，也就是 55。</p>
+<p>注意两个细节。我们写的 <code>li a0, 0</code> 在这里显示成了 <code>addi a0, zero, 0</code>，<code>ble t0, t1, loop</code> 显示成了 <code>bge t1, t0, 0xc</code>。<code>li</code> 和 <code>ble</code> 都不在那 37 条指令里，它们是汇编器提供的<em>伪指令</em>，后面会专门讲。</p></li></ol></div></section>
+<figure class="fig draw zoomable" id="fig-c09_flow"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" width="800" height="200" role="img"><rect x="24" y="70" width="120" height="56" rx="9" class="f-io" stroke-width="1.5"/><text x="84" y="89" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="650" >sum.s</text><text x="84" y="108" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >汇编源程序</text><rect x="196" y="70" width="124" height="56" rx="9" class="f-ctl" stroke-width="1.5"/><text x="258" y="89" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="650" >rvasm</text><text x="258" y="108" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >随课汇编器</text><rect x="372" y="70" width="120" height="56" rx="9" class="f-mem" stroke-width="1.5"/><text x="432" y="89" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="650" >sum.hex</text><text x="432" y="108" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >机器码，每行一个字</text><rect x="560" y="24" width="214" height="56" rx="9" class="f-comb" stroke-width="1.5"/><text x="667" y="43" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="650" >rvsim</text><text x="667" y="62" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >指令集模拟器：标准答案</text><rect x="560" y="118" width="214" height="56" rx="9" class="f-seq" stroke-width="1.5"/><text x="667" y="137" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >你写的 CPU</text><text x="667" y="156" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >$readmemh 装进存储器</text><path d="M144,98 L196,98" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M320,98 L372,98" class="f-wire s-ink" marker-end="url(#ah-ink)"/><circle cx="526" cy="98" r="3.2" class="b-ink"/><path d="M492,98 L519,98 Q526,98 526,91 L526,59 Q526,52 533,52 L560,52" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M526,98 L526,139 Q526,146 533,146 L560,146" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M667,80 L667,118" class="f-wire s-hot" marker-end="url(#ah-hot)" marker-start="url(#ah-hot)" style="stroke-width:2"/><text x="680" y="99" dy=".35em" font-size="11.5" text-anchor="start" class="t-hot" font-weight="650" >逐条对照（第 11 章）</text><text x="258" y="150" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >本章</text><text x="667" y="190" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >第 10 章起</text></svg></div><figcaption><span class="no">图 9-2</span><span>本章的两件工具，以及它们在后面几章的用处。</span></figcaption></figure>
+<p><code>rvasm</code> 和 <code>rvsim</code> 是两个 Python 脚本，各几百行，就在 <code>tools/</code> 目录下，可以直接打开读。<code>rvasm</code> 的输出和 GNU 汇编器逐字节对照过；<code>rvsim</code> 通过了 RISC-V 官方的全部 RV32I 指令测试。从下一章起，同一份 <code>.hex</code> 会被装进你自己写的 CPU，而 <code>rvsim</code> 的执行记录就是判断 CPU 对错的标准答案。</p>
+<h2 id="formats"><span class="sn">9.3</span><span>六种格式：32 位是怎么切的</span></h2>
+<p>每条指令都是 32 位。这 32 位里要装下：做什么运算、读哪两个寄存器、写哪个寄存器，有时还有一个常数。RV32I 只用了六种切法。</p>
+<figure class="fig draw zoomable" id="fig-c09_formats"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 372" width="800" height="372" role="img"><text x="18" y="40" dy=".35em" font-size="14.5" text-anchor="start" class="f-ink" font-weight="700" >R 型</text><text x="18" y="57" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >寄存器 ○ 寄存器</text><rect x="112" y="30" width="147" height="32" rx="4" class="f-ctl" stroke-width="1.4"/><text x="185.5" y="46" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >funct7</text><text x="115" y="21" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><text x="256" y="21" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >25</text><rect x="259" y="30" width="105" height="32" rx="4" class="f-data" stroke-width="1.4"/><text x="311.5" y="46" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs2</text><text x="262" y="21" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >24</text><text x="361" y="21" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >20</text><rect x="364" y="30" width="105" height="32" rx="4" class="f-comb" stroke-width="1.4"/><text x="416.5" y="46" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs1</text><text x="367" y="21" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >19</text><text x="466" y="21" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >15</text><rect x="469" y="30" width="63" height="32" rx="4" class="f-ctl" stroke-width="1.4"/><text x="500.5" y="46" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >funct3</text><text x="472" y="21" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >14</text><text x="529" y="21" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="532" y="30" width="105" height="32" rx="4" class="f-seq" stroke-width="1.4"/><text x="584.5" y="46" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rd</text><text x="535" y="21" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="634" y="21" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >7</text><rect x="637" y="30" width="147" height="32" rx="4" class="f-io" stroke-width="1.4"/><text x="710.5" y="46" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >opcode</text><text x="640" y="21" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="781" y="21" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><text x="18" y="96" dy=".35em" font-size="14.5" text-anchor="start" class="f-ink" font-weight="700" >I 型</text><text x="18" y="113" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >带 12 位立即数</text><rect x="112" y="86" width="252" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="238" y="102" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[11:0]</text><text x="115" y="77" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><text x="361" y="77" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >20</text><rect x="364" y="86" width="105" height="32" rx="4" class="f-comb" stroke-width="1.4"/><text x="416.5" y="102" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs1</text><text x="367" y="77" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >19</text><text x="466" y="77" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >15</text><rect x="469" y="86" width="63" height="32" rx="4" class="f-ctl" stroke-width="1.4"/><text x="500.5" y="102" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >funct3</text><text x="472" y="77" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >14</text><text x="529" y="77" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="532" y="86" width="105" height="32" rx="4" class="f-seq" stroke-width="1.4"/><text x="584.5" y="102" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rd</text><text x="535" y="77" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="634" y="77" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >7</text><rect x="637" y="86" width="147" height="32" rx="4" class="f-io" stroke-width="1.4"/><text x="710.5" y="102" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >opcode</text><text x="640" y="77" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="781" y="77" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><text x="18" y="152" dy=".35em" font-size="14.5" text-anchor="start" class="f-ink" font-weight="700" >S 型</text><text x="18" y="169" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >存数</text><rect x="112" y="142" width="147" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="185.5" y="158" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[11:5]</text><text x="115" y="133" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><text x="256" y="133" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >25</text><rect x="259" y="142" width="105" height="32" rx="4" class="f-data" stroke-width="1.4"/><text x="311.5" y="158" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs2</text><text x="262" y="133" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >24</text><text x="361" y="133" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >20</text><rect x="364" y="142" width="105" height="32" rx="4" class="f-comb" stroke-width="1.4"/><text x="416.5" y="158" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs1</text><text x="367" y="133" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >19</text><text x="466" y="133" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >15</text><rect x="469" y="142" width="63" height="32" rx="4" class="f-ctl" stroke-width="1.4"/><text x="500.5" y="158" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >funct3</text><text x="472" y="133" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >14</text><text x="529" y="133" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="532" y="142" width="105" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="584.5" y="158" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[4:0]</text><text x="535" y="133" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="634" y="133" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >7</text><rect x="637" y="142" width="147" height="32" rx="4" class="f-io" stroke-width="1.4"/><text x="710.5" y="158" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >opcode</text><text x="640" y="133" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="781" y="133" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><text x="18" y="208" dy=".35em" font-size="14.5" text-anchor="start" class="f-ink" font-weight="700" >B 型</text><text x="18" y="225" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >条件分支</text><rect x="112" y="198" width="21" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="122.5" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >12</text><text x="115" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><rect x="133" y="198" width="126" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="196" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[10:5]</text><text x="136" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >30</text><text x="256" y="189" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >25</text><rect x="259" y="198" width="105" height="32" rx="4" class="f-data" stroke-width="1.4"/><text x="311.5" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs2</text><text x="262" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >24</text><text x="361" y="189" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >20</text><rect x="364" y="198" width="105" height="32" rx="4" class="f-comb" stroke-width="1.4"/><text x="416.5" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rs1</text><text x="367" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >19</text><text x="466" y="189" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >15</text><rect x="469" y="198" width="63" height="32" rx="4" class="f-ctl" stroke-width="1.4"/><text x="500.5" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >funct3</text><text x="472" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >14</text><text x="529" y="189" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="532" y="198" width="84" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="574" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[4:1]</text><text x="535" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="613" y="189" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >8</text><rect x="616" y="198" width="21" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="626.5" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >11</text><text x="619" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >7</text><rect x="637" y="198" width="147" height="32" rx="4" class="f-io" stroke-width="1.4"/><text x="710.5" y="214" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >opcode</text><text x="640" y="189" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="781" y="189" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><text x="18" y="264" dy=".35em" font-size="14.5" text-anchor="start" class="f-ink" font-weight="700" >U 型</text><text x="18" y="281" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >20 位高位立即数</text><rect x="112" y="254" width="420" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="322" y="270" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[31:12]</text><text x="115" y="245" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><text x="529" y="245" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="532" y="254" width="105" height="32" rx="4" class="f-seq" stroke-width="1.4"/><text x="584.5" y="270" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rd</text><text x="535" y="245" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="634" y="245" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >7</text><rect x="637" y="254" width="147" height="32" rx="4" class="f-io" stroke-width="1.4"/><text x="710.5" y="270" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >opcode</text><text x="640" y="245" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="781" y="245" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><text x="18" y="320" dy=".35em" font-size="14.5" text-anchor="start" class="f-ink" font-weight="700" >J 型</text><text x="18" y="337" dy=".35em" font-size="10.5" text-anchor="start" class="f-ink2" >跳转</text><rect x="112" y="310" width="21" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="122.5" y="326" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >20</text><text x="115" y="301" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><rect x="133" y="310" width="210" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="238" y="326" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[10:1]</text><text x="136" y="301" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >30</text><text x="340" y="301" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >21</text><rect x="343" y="310" width="21" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="353.5" y="326" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >11</text><text x="346" y="301" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >20</text><rect x="364" y="310" width="168" height="32" rx="4" class="f-gold" stroke-width="1.4"/><text x="448" y="326" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >imm[19:12]</text><text x="367" y="301" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >19</text><text x="529" y="301" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="532" y="310" width="105" height="32" rx="4" class="f-seq" stroke-width="1.4"/><text x="584.5" y="326" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >rd</text><text x="535" y="301" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="634" y="301" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >7</text><rect x="637" y="310" width="147" height="32" rx="4" class="f-io" stroke-width="1.4"/><text x="710.5" y="326" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >opcode</text><text x="640" y="301" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="781" y="301" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><text x="416.5" y="362" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >rs1 永远在这里</text><text x="584.5" y="362" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >rd 永远在这里</text><text x="710.5" y="362" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >opcode</text></svg></div><figcaption><span class="no">图 9-3</span><span>RV32I 的六种指令格式。颜色相同的字段含义相同。</span></figcaption></figure>
+<p>这张图值得多看一会儿，因为它直接决定了下一章译码器的样子：</p>
+<ul><li><strong><code>opcode</code> 永远在最低 7 位。</strong> 它说明这是哪一大类指令，也就决定了其余 25 位按哪种格式解读。</li><li><strong><code>rs1</code>、<code>rs2</code>、<code>rd</code> 只要出现，位置就固定。</strong> 硬件不用等弄清格式，可以立刻拿这三个 5 位字段去读寄存器堆。</li><li><strong><code>funct3</code> 和 <code>funct7</code> 在大类里再细分。</strong> 例如 <code>add</code> 和 <code>sub</code> 的 <code>opcode</code>、<code>funct3</code> 完全相同，只有 <code>funct7</code> 的一位不同；这一位在第 30 位，第 4 章 ALU 的操作码里 <code>{funct7[5], funct3}</code> 用的就是它。</li><li><strong>立即数的符号位永远是第 31 位。</strong> 不管哪种格式，做符号扩展时都从同一位复制。</li></ul>
+<p>下面这个小部件把任意 32 位机器码按格式切开。先点几个示例，再试着翻转个别的位：把 <code>add</code> 的第 30 位翻成 1，把某条指令的 <code>opcode</code> 改掉一位，看看会变成什么。</p>
+<script type="application/json" id="data-rvdecode">[["add a0, a1, a2",12944691],["sub a0, a1, a2",1086686515],["addi sp, sp, -16",4278255891],["srai t0, t0, 4",1078121107],["lw ra, 12(sp)",12656771],["sw ra, 12(sp)",1123875],["bge t1, t0, .-8",4266876131],["jal ra, .+20",20971759],["lui a0, 0xdeadc",3735930167],["jalr zero, 0(ra)",32871],["addi zero, zero, 0",19],["ebreak",1048691]]</script>
+<div class="widget" data-w="rvdecode" data-args="{}"><div class="hd"><span class="tag">动手试</span>指令解剖台</div><div class="w-body"></div></div>
+<h3 id="imm">被打散的立即数</h3>
+<p>S、B、J 三种格式里，立即数被拆成了几段，B 和 J 型还打乱了顺序。这是为了保住上面那几条“位置固定”的规则而付出的代价。拿刚才 <code>sum.s</code> 里的那条分支来看：</p>
+<figure class="fig draw zoomable" id="fig-c09_immb"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300" role="img"><text x="400" y="16" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >机器码 0xfe535ce3，也就是 sum.s 里的 ble t0, t1, loop</text><rect x="64" y="50" width="21" height="42" rx="4" class="f-gold" stroke-width="1.4"/><text x="74.5" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-gold" font-weight="650" >12</text><text x="74.5" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >1</text><text x="67" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >31</text><rect x="85" y="50" width="126" height="42" rx="4" class="f-gold" stroke-width="1.4"/><text x="148" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-gold" font-weight="650" >imm[10:5]</text><text x="148" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >111111</text><text x="88" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >30</text><text x="208" y="41" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >25</text><rect x="211" y="50" width="105" height="42" rx="4" class="f-data" stroke-width="1.4"/><text x="263.5" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-data" font-weight="650" >rs2</text><text x="263.5" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >00101</text><text x="214" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >24</text><text x="313" y="41" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >20</text><rect x="316" y="50" width="105" height="42" rx="4" class="f-comb" stroke-width="1.4"/><text x="368.5" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-comb" font-weight="650" >rs1</text><text x="368.5" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >00110</text><text x="319" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >19</text><text x="418" y="41" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >15</text><rect x="421" y="50" width="63" height="42" rx="4" class="f-ctl" stroke-width="1.4"/><text x="452.5" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl" font-weight="650" >funct3</text><text x="452.5" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >101</text><text x="424" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >14</text><text x="481" y="41" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >12</text><rect x="484" y="50" width="84" height="42" rx="4" class="f-gold" stroke-width="1.4"/><text x="526" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-gold" font-weight="650" >imm[4:1]</text><text x="526" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >1100</text><text x="487" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >11</text><text x="565" y="41" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >8</text><rect x="568" y="50" width="21" height="42" rx="4" class="f-gold" stroke-width="1.4"/><text x="578.5" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-gold" font-weight="650" >11</text><text x="578.5" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >1</text><text x="571" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >7</text><rect x="589" y="50" width="147" height="42" rx="4" class="f-io" stroke-width="1.4"/><text x="662.5" y="63" dy=".35em" font-size="10.5" text-anchor="middle" class="t-io" font-weight="650" >opcode</text><text x="662.5" y="79" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="600" >1100011</text><text x="592" y="41" dy=".35em" font-size="10" text-anchor="start" class="f-dim m" >6</text><text x="733" y="41" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0</text><rect x="205" y="190" width="30" height="34" rx="4" class="f-gold" stroke-width="1.4"/><text x="220" y="207" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="700" >1</text><text x="220" y="236" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim m" >[12]</text><rect x="235" y="190" width="30" height="34" rx="4" class="f-gold" stroke-width="1.4"/><text x="250" y="207" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="700" >1</text><text x="250" y="236" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim m" >[11]</text><rect x="265" y="190" width="180" height="34" rx="4" class="f-gold" stroke-width="1.4"/><text x="355" y="207" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="700" >111111</text><text x="355" y="236" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim m" >[10:5]</text><rect x="445" y="190" width="120" height="34" rx="4" class="f-gold" stroke-width="1.4"/><text x="505" y="207" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="700" >1100</text><text x="505" y="236" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim m" >[4:1]</text><rect x="565" y="190" width="30" height="34" rx="4" class="f-io" stroke-width="1.4"/><text x="580" y="207" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="700" >0</text><text x="580" y="236" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim m" >[0]</text><text x="193" y="207" dy=".35em" font-size="13" text-anchor="end" class="f-ink" font-weight="650" >imm =</text><text x="607" y="207" dy=".35em" font-size="14" text-anchor="start" class="f-ink" font-weight="700" >= −8</text><text x="580" y="252" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >恒为 0</text><path d="M74.5,92 L74.5,133 Q74.5,138 79.5,138 L215,138 Q220,138 220,143 L220,190" class="f-wire s-gold" marker-end="url(#ah-gold)" style="stroke-width:1.6"/><path d="M578.5,92 L578.5,137 Q578.5,142 573.5,142 L255,142 Q250,142 250,147 L250,190" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2"/><path d="M148,92 L148,121 Q148,126 153,126 L350,126 Q355,126 355,131 L355,190" class="f-wire s-gold" marker-end="url(#ah-gold)" style="stroke-width:1.6"/><path d="M526,92 L526,141 Q526,146 521,146 L510,146 Q505,146 505,151 L505,190" class="f-wire s-gold" marker-end="url(#ah-gold)" style="stroke-width:1.6"/><text x="688" y="124" dy=".35em" font-size="11" text-anchor="middle" class="t-hot" font-weight="650" >第 7 位绕到了第 11 位</text><text x="400" y="280" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >符号位总是机器码的第 31 位；rs1、rs2、funct3 的位置和 S 型完全相同。代价是立即数被拆成了四段。</text></svg></div><figcaption><span class="no">图 9-4</span><span>B 型立即数的拼法。四段按各自的位号放回去，最低位补 0。</span></figcaption></figure>
+<ul><li>分支的目标一定是 4 的倍数（一条指令 4 字节），RISC-V 为了将来支持 2 字节的压缩指令，规定偏移量是 2 的倍数，所以最低位不用存，恒为 0。省下来的这一位用来多存一位高位，于是 12 位的字段能表示 13 位的偏移：±4 KiB。</li><li><code>imm[11]</code> 被塞到了第 7 位。这样 <code>imm[10:5]</code> 和 <code>imm[4:1]</code> 的位置就和 S 型的 <code>imm[10:5]</code>、<code>imm[4:1]</code> 完全重合，硬件上这些位不需要选择器。</li><li>拼出来是 <code>1_1111_1111_1000</code>，13 位的二补码，等于 −8。这条指令在地址 <code>0x14</code>，所以目标是 <code>0x14 − 8 = 0x0c</code>，正是 <code>loop</code>。<strong>分支和 <code>jal</code> 的立即数是相对当前指令地址的偏移</strong>，不是绝对地址。</li></ul>
+<p>J 型的道理一样，只是有 20 位、能跳 ±1 MiB。U 型最简单：20 位直接放在高位，低 12 位补 0。</p>
+<h3 id="li">装入一个 32 位常数</h3>
+<p>指令只有 32 位，其中 <code>addi</code> 的立即数只有 12 位。要把一个任意的 32 位数装进寄存器，得用两条指令：<code>lui</code> 装高 20 位，<code>addi</code> 补低 12 位。汇编器的 <code>li</code> 伪指令会替你拆：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make asm-li">复制命令</button></div><pre><span class="cmd">make asm-li</span>
+python3 -B tools/rvasm.py li.s -o build/li.hex --listing
+00000000  00500513  li    a0, 5              # 放得进 12 位：一条 addi
+00000004  123455b7  li    a1, 0x12345000     # 低 12 位全是 0：一条 lui
+00000008  deadc637  li    a2, 0xDEADBEEF     # 一般情况：lui + addi
+0000000c  eef60613  addi a2, a2, -273
+00000010  fff00693  li    a3, -1             # 0xFFFFFFFF 看着大，其实就是 −1
+00000014  00100073  ebreak</pre></div>
+<p>前两个和最后一个只用了一条指令。第三个 <code>0xDEADBEEF</code> 被拆成了 <code>lui a2, 0xDEADC</code> 和 <code>addi a2, a2, -273</code>。高 20 位明明是 <code>DEADB</code>，为什么 <code>lui</code> 装的是 <code>DEADC</code>？</p>
+<figure class="fig draw zoomable" id="fig-c09_li"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 236" width="800" height="236" role="img"><text x="400" y="18" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >li a0, 0xDEADBEEF：一条指令装不下 32 位立即数，拆成 lui + addi</text><text x="285" y="44" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim" >高 20 位</text><text x="407" y="44" dy=".35em" font-size="10.5" text-anchor="middle" class="f-dim" >低 12 位</text><text x="196" y="69" dy=".35em" font-size="12.5" text-anchor="end" class="f-ink m" font-weight="600" >想要的数</text><rect x="210" y="54" width="150" height="30" rx="4" class="f-gold" stroke-width="1.4"/><text x="285" y="69" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >DEADB</text><rect x="362" y="54" width="90" height="30" rx="4" class="f-gold" stroke-width="1.4"/><text x="407" y="69" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >EEF</text><text x="466" y="69" dy=".35em" font-size="11.5" text-anchor="start" class="f-ink2" >低 12 位的最高位是 1</text><text x="196" y="119" dy=".35em" font-size="12.5" text-anchor="end" class="f-ink m" font-weight="600" >lui a0, 0xDEADC</text><rect x="210" y="104" width="150" height="30" rx="4" class="f-seq" stroke-width="1.4"/><text x="285" y="119" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >DEADC</text><rect x="362" y="104" width="90" height="30" rx="4" class="f-io" stroke-width="1.4"/><text x="407" y="119" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >000</text><text x="466" y="119" dy=".35em" font-size="11.5" text-anchor="start" class="f-ink2" >高 20 位要多加 1</text><text x="196" y="155" dy=".35em" font-size="12.5" text-anchor="end" class="f-ink m" font-weight="600" >addi a0, a0, -273</text><rect x="210" y="140" width="150" height="30" rx="4" class="f-hot" stroke-width="1.4"/><text x="285" y="155" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >FFFFF</text><rect x="362" y="140" width="90" height="30" rx="4" class="f-seq" stroke-width="1.4"/><text x="407" y="155" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >EEF</text><text x="466" y="155" dy=".35em" font-size="11.5" text-anchor="start" class="f-ink2" >0xEEF 符号扩展后是 −273，高位全是 1</text><path d="M204,178 L452,178" class="f-wire s-ink" style="stroke-width:1.4"/><text x="196" y="201" dy=".35em" font-size="12.5" text-anchor="end" class="f-ink m" font-weight="600" >相加</text><rect x="210" y="186" width="150" height="30" rx="4" class="f-gold" stroke-width="1.4"/><text x="285" y="201" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >DEADB</text><rect x="362" y="186" width="90" height="30" rx="4" class="f-gold" stroke-width="1.4"/><text x="407" y="201" dy=".35em" font-size="14" text-anchor="middle" class="f-ink m" font-weight="700" >EEF</text><text x="466" y="201" dy=".35em" font-size="11.5" text-anchor="start" class="f-ink2" >多加的 1 正好被 FFFFF 抵消</text></svg></div><figcaption><span class="no">图 9-5</span><span><code>addi</code> 的立即数会被符号扩展。低 12 位的最高位是 1 时，它实际上是在<em>减</em>，所以高位要预先多加 1。</span></figcaption></figure>
+<p>这个“加 1 补偿”是手写机器码时最容易错的地方，也是链接器里 <code>%hi()</code> / <code>%lo()</code> 这对记号存在的原因。记住结论就行：<em>低 12 位的最高位是 1 时，高 20 位加 1。</em></p>
+<h2 id="pseudo"><span class="sn">9.4</span><span>伪指令</span></h2>
+<p>37 条指令里没有“把一个寄存器复制到另一个”，没有“无条件跳转”，没有“函数返回”，甚至没有“什么也不做”。这些常用的操作都能用现有的指令拼出来，汇编器给它们起了好记的名字。下表右边一列是汇编器实际生成的指令（由 <code>rvasm</code> 汇编、再由 <code>rvsim</code> 反汇编得到）：</p>
+<div class="tbl"><table><thead><tr><th>你写的（伪指令）</th><th>汇编器实际生成的</th><th>用途</th></tr></thead><tbody><tr><td><code>nop</code></td><td><code>addi zero, zero, 0</code></td><td>什么也不做</td></tr><tr><td><code>li a0, 5</code></td><td><code>addi a0, zero, 5</code></td><td>装入一个小常数</td></tr><tr><td><code>li a0, 0xDEADBEEF</code></td><td><code>lui a0, 0xdeadc</code><br><code>addi a0, a0, -273</code></td><td>装入任意 32 位常数</td></tr><tr><td><code>mv a0, a1</code></td><td><code>addi a0, a1, 0</code></td><td>复制寄存器</td></tr><tr><td><code>not a0, a1</code></td><td><code>xori a0, a1, -1</code></td><td>按位取反</td></tr><tr><td><code>neg a0, a1</code></td><td><code>sub a0, zero, a1</code></td><td>取负</td></tr><tr><td><code>seqz a0, a1</code></td><td><code>sltiu a0, a1, 1</code></td><td>a1 等于 0 则 a0 = 1</td></tr><tr><td><code>la a0, L</code></td><td><code>auipc a0, 0x0</code><br><code>addi a0, a0, 12</code></td><td>装入标号的地址（相对 PC）</td></tr><tr><td><code>j L</code></td><td><code>jal zero, L</code></td><td>无条件跳转</td></tr><tr><td><code>jal L</code></td><td><code>jal ra, L</code></td><td>调用函数：返回地址存进 ra</td></tr><tr><td><code>ret</code></td><td><code>jalr zero, 0(ra)</code></td><td>从函数返回</td></tr><tr><td><code>beqz a0, L</code></td><td><code>beq a0, zero, L</code></td><td>等于 0 就跳</td></tr><tr><td><code>bgt a0, a1, L</code></td><td><code>blt a1, a0, L</code></td><td>大于就跳：其实是交换操作数的 blt</td></tr><tr><td><code>ble a0, a1, L</code></td><td><code>bge a1, a0, L</code></td><td>小于等于就跳：交换操作数的 bge</td></tr></tbody></table></div>
+<p><code>x0</code> 恒为 0 这一条规定在这里显出了威力：<code>mv</code> 是“加 0”，<code>li</code> 是“0 加一个常数”，<code>j</code> 是“把返回地址扔进 <code>x0</code> 的 <code>jal</code>”，<code>nop</code> 是“把结果扔进 <code>x0</code> 的加法”。少实现很多条指令，硬件上只多了一个“写 <code>x0</code> 无效”的判断。</p>
+<div class="box rule"><div class="hd"><span class="tag">规则</span>模拟器和 CPU 只认识真指令</div><p>伪指令只存在于汇编源文件里。<code>rvsim</code> 的执行记录、下一章 CPU 的波形里出现的，永远是那 37 条真指令。看到 <code>addi a0, zero, 0</code> 要能认出它就是 <code>li a0, 0</code>。</p></div>
+<h2 id="mem"><span class="sn">9.5</span><span>存储器：字节、字和小端序</span></h2>
+<p>存储器按<em>字节</em>编址：每个地址对应 8 位。一个 32 位的字占 4 个连续的地址。那么 <code>0x12345678</code> 的 4 个字节，哪个放在最低的地址上？RISC-V 规定是最低的那个字节 <code>0x78</code>，这叫<em>小端序</em>。</p>
+<section class="lab" id="lab-2"><div class="hd"><span class="no">实验 9.2</span><h3>同一块存储器，五种读法</h3><span class="dir">labs/c09_isa/</span></div><div class="in"><ol class="steps"><li><p><code>bytes.s</code> 在数据段放了 8 个字节，然后用不同的指令去读：</p><div class="code"><div class="bar"><span class="file">labs/c09_isa/bytes.s</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 同一块存储器，用不同的指令去读：小端序与符号扩展</span>
+<span class="ln">2</span>        <span class="tk-k">la</span>    <span class="tk-t">t0</span>, val          <span class="tk-c"># t0 = val 的地址</span>
+<span class="ln">3</span>        <span class="tk-k">lw</span>    <span class="tk-t">a3</span>, <span class="tk-n">0</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 读 4 个字节</span>
+<span class="ln">4</span>        <span class="tk-k">lbu</span>   <span class="tk-t">a4</span>, <span class="tk-n">0</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># val 的最低地址上放的是哪个字节？</span>
+<span class="ln">5</span>        <span class="tk-k">lb</span>    <span class="tk-t">a0</span>, <span class="tk-n">4</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 读 1 个字节，按有符号数扩展到 32 位</span>
+<span class="ln">6</span>        <span class="tk-k">lbu</span>   <span class="tk-t">a1</span>, <span class="tk-n">4</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 读同一个字节，按无符号数扩展</span>
+<span class="ln">7</span>        <span class="tk-k">lh</span>    <span class="tk-t">a2</span>, <span class="tk-n">6</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 读 2 个字节，按有符号数扩展</span>
+<span class="ln">8</span>        <span class="tk-k">ebreak</span>
+<span class="ln">9</span>
+<span class="ln">10</span>        <span class="tk-p">.data</span>
+<span class="ln">11</span><span class="tk-p">val:</span>    <span class="tk-p">.word</span> <span class="tk-n">0x12345678</span>       <span class="tk-c"># 地址 +0 … +3</span>
+<span class="ln">12</span>        <span class="tk-p">.byte</span> <span class="tk-n">0x80</span>, <span class="tk-n">0x00</span>       <span class="tk-c"># 地址 +4、+5</span>
+<span class="ln">13</span>        <span class="tk-p">.half</span> <span class="tk-n">0x8000</span>           <span class="tk-c"># 地址 +6、+7</span></code></pre></div>
+<p><code>.data</code> 之后的内容不是指令，而是数据：<code>.word</code> 放一个 32 位的字，<code>.half</code> 放 16 位，<code>.byte</code> 放 8 位。<code>la t0, val</code> 把标号 <code>val</code> 的地址装进 <code>t0</code>。<code>4(t0)</code> 这种写法表示地址 <code>t0 + 4</code>。</p></li><li><p>运行并核对：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-bytes">复制命令</button></div><pre><span class="cmd">make run-bytes</span>
+python3 -B tools/rvsim.py build/bytes.hex --expect a0=0xffffff80,a1=0x80,a2=0xffff8000,a3=0x12345678,a4=0x78
+停机：ebreak，pc = 0x0000001c，共执行 8 条指令
+<span class="ok">PASS  a0=0xffffff80,a1=0x80,a2=0xffff8000,a3=0x12345678,a4=0x78</span></pre></div>
+<figure class="fig draw zoomable" id="fig-c09_endian"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="800" height="250" role="img"><text x="400" y="16" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >bytes.s 的数据段：8 个字节，地址从左到右递增</text><rect x="152" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="183" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >78</text><rect x="214" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="245" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >56</text><rect x="276" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="307" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >34</text><rect x="338" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="369" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >12</text><rect x="400" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="431" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >80</text><rect x="462" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="493" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >00</text><rect x="524" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="555" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >00</text><rect x="586" y="62" width="62" height="38" rx="4" class="f-mem" stroke-width="1.3"/><text x="617" y="81" dy=".35em" font-size="15" text-anchor="middle" class="f-ink m" font-weight="600" >80</text><text x="183" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+0</text><text x="245" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+1</text><text x="307" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+2</text><text x="369" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+3</text><text x="431" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+4</text><text x="493" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+5</text><text x="555" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+6</text><text x="617" y="50" dy=".35em" font-size="11" text-anchor="middle" class="f-dim m" >+7</text><text x="140" y="81" dy=".35em" font-size="12.5" text-anchor="end" class="f-ink m" font-weight="700" >val:</text><path d="M155,108 v6 H271 l5,5 l5,-5 H397 v-6" class="b-none s-data" stroke-width="1.3"/><text x="276" y="134" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >lw a3, 0(t0)</text><text x="276" y="154" dy=".35em" font-size="13" text-anchor="middle" class="t-data m" font-weight="700" >0x12345678</text><text x="276" y="174" dy=".35em" font-size="11" text-anchor="middle" class="f-ink2" >低地址放的是最低的那个字节</text><path d="M403,108 v6 H426 l5,5 l5,-5 H459 v-6" class="b-none s-hot" stroke-width="1.3"/><text x="437" y="134" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >lb / lbu 4(t0)</text><text x="437" y="154" dy=".35em" font-size="12" text-anchor="middle" class="t-hot m" font-weight="700" >lb：0xFFFFFF80</text><text x="437" y="172" dy=".35em" font-size="12" text-anchor="middle" class="t-hot m" font-weight="700" >lbu：0x00000080</text><path d="M527,108 v6 H581 l5,5 l5,-5 H645 v-6" class="b-none s-seq" stroke-width="1.3"/><text x="631" y="134" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >lh a2, 6(t0)</text><text x="631" y="154" dy=".35em" font-size="13" text-anchor="middle" class="t-seq m" font-weight="700" >0xFFFF8000</text><text x="400" y="226" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >带 u 的指令在高位补 0，不带 u 的把读到的最高位复制到高位（符号扩展）。存储器里的内容是同一个。</text></svg></div><figcaption><span class="no">图 9-6</span><span>取数指令读几个字节、怎么扩展到 32 位。</span></figcaption></figure></li></ol></div></section>
+<p><code>lb</code> 和 <code>lbu</code> 的区别，就是第 2 章讲的符号扩展和零扩展：读到的字节是 <code>0x80</code>，当作有符号数是 −128，扩展成 32 位要在高位补 1。读字符、读无符号的像素值用 <code>lbu</code>；读有符号的小整数用 <code>lb</code>。</p>
+<h2 id="call"><span class="sn">9.6</span><span>函数调用与栈</span></h2>
+<p><code>jal ra, 目标</code> 做两件事：把<em>下一条指令的地址</em>（<code>PC + 4</code>）存进 <code>ra</code>，然后跳到目标。函数做完事情，执行 <code>ret</code>（也就是 <code>jalr zero, 0(ra)</code>）跳回 <code>ra</code>。这就是函数调用的全部硬件支持。</p>
+<p>麻烦出在函数里再调用函数的时候：第二次 <code>jal</code> 会把 <code>ra</code> 覆盖掉。所以一个要调用别人的函数，必须先把自己的 <code>ra</code> 存到存储器里，回来之前再取出来。存在哪里？约定是<em>栈</em>：一片由 <code>sp</code> 指着的存储器，谁要用就把 <code>sp</code> 往下挪一点，用完挪回去。</p>
+<section class="lab" id="lab-3"><div class="hd"><span class="no">实验 9.3</span><h3>跟着 ra 和 sp 走一遍</h3><span class="dir">labs/c09_isa/</span></div><div class="in"><ol class="steps"><li><p><code>call.s</code> 里，<code>main</code> 调用 <code>quad</code>，<code>quad</code> 又调用两次 <code>twice</code>：</p><div class="code"><div class="bar"><span class="file">labs/c09_isa/call.s</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 函数调用：quad(x) = twice(twice(x))，结果留在 a0（应为 40）</span>
+<span class="ln">2</span><span class="tk-p">main:</span>   <span class="tk-k">li</span>    <span class="tk-t">sp</span>, <span class="tk-n">0x1000</span>       <span class="tk-c"># 栈顶。栈向低地址生长</span>
+<span class="ln">3</span>        <span class="tk-k">li</span>    <span class="tk-t">a0</span>, <span class="tk-n">10</span>           <span class="tk-c"># 第一个参数放在 a0</span>
+<span class="ln">4</span>        <span class="tk-k">jal</span>   quad             <span class="tk-c"># 调用：把下一条指令的地址存进 ra，然后跳过去</span>
+<span class="ln">5</span>        <span class="tk-k">ebreak</span>                 <span class="tk-c"># 返回值也在 a0</span>
+<span class="ln">6</span>
+<span class="ln">7</span><span class="tk-c"># quad 自己还要调用别的函数，ra 会被覆盖，所以先把它存到栈上</span>
+<span class="ln">8</span><span class="tk-p">quad:</span>   <span class="tk-k">addi</span>  <span class="tk-t">sp</span>, <span class="tk-t">sp</span>, <span class="tk-n">-16</span>      <span class="tk-c"># 在栈上要 16 个字节</span>
+<span class="ln">9</span>        <span class="tk-k">sw</span>    <span class="tk-t">ra</span>, <span class="tk-n">12</span>(<span class="tk-t">sp</span>)       <span class="tk-c"># 保存返回地址</span>
+<span class="ln">10</span>        <span class="tk-k">jal</span>   twice
+<span class="ln">11</span>        <span class="tk-k">jal</span>   twice
+<span class="ln">12</span>        <span class="tk-k">lw</span>    <span class="tk-t">ra</span>, <span class="tk-n">12</span>(<span class="tk-t">sp</span>)       <span class="tk-c"># 取回返回地址</span>
+<span class="ln">13</span>        <span class="tk-k">addi</span>  <span class="tk-t">sp</span>, <span class="tk-t">sp</span>, <span class="tk-n">16</span>       <span class="tk-c"># 把栈还回去</span>
+<span class="ln">14</span>        <span class="tk-k">ret</span>                    <span class="tk-c"># 跳回 ra</span>
+<span class="ln">15</span>
+<span class="ln">16</span><span class="tk-c"># twice 不调用别人（叶子函数），不用碰栈</span>
+<span class="ln">17</span><span class="tk-p">twice:</span>  <span class="tk-k">add</span>   <span class="tk-t">a0</span>, <span class="tk-t">a0</span>, <span class="tk-t">a0</span>
+<span class="ln">18</span>        <span class="tk-k">ret</span></code></pre></div></li><li><p>看执行记录，盯住 <code>ra</code> 和 <code>sp</code>：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make trace-call">复制命令</button></div><pre><span class="cmd">make trace-call</span>
+python3 -B tools/rvsim.py build/call.hex --trace
+     0  00000000  00001137  lui sp, 0x1                  sp = 00001000
+     1  00000004  00a00513  addi a0, zero, 10            a0 = 0000000a
+     2  00000008  008000ef  jal ra, 0x10                 ra = 0000000c   跳到 00000010
+     3  00000010  ff010113  addi sp, sp, -16             sp = 00000ff0
+     4  00000014  00112623  sw ra, 12(sp)                mem[00000ffc] = 0000000c
+     5  00000018  014000ef  jal ra, 0x2c                 ra = 0000001c   跳到 0000002c
+     6  0000002c  00a50533  add a0, a0, a0               a0 = 00000014
+     7  00000030  00008067  jalr zero, 0(ra)             跳到 0000001c
+     8  0000001c  010000ef  jal ra, 0x2c                 ra = 00000020   跳到 0000002c
+     9  0000002c  00a50533  add a0, a0, a0               a0 = 00000028
+    10  00000030  00008067  jalr zero, 0(ra)             跳到 00000020
+    11  00000020  00c12083  lw ra, 12(sp)                ra = 0000000c
+    12  00000024  01010113  addi sp, sp, 16              sp = 00001000
+    13  00000028  00008067  jalr zero, 0(ra)             跳到 0000000c
+    14  0000000c  00100073  ebreak                       停机
+停机：ebreak，pc = 0x0000000c，共执行 15 条指令</pre></div>
+<p>第 2 条 <code>jal</code> 把 <code>ra</code> 设成 <code>0x0c</code>（<code>main</code> 里 <code>ebreak</code> 的地址）。第 4 条把它存到了 <code>mem[0x0ffc]</code>。第 5 条和第 8 条 <code>jal</code> 两次改写了 <code>ra</code>。第 11 条从栈里把 <code>0x0c</code> 取回来，第 13 条才得以正确地返回 <code>main</code>。</p>
+<figure class="fig draw zoomable" id="fig-c09_stack"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="800" height="250" role="img"><text x="145" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >调用 quad 之前</text><path d="M80,50 L210,50" class="f-wire s-ink" style="stroke-width:1.6"/><text x="74" y="50" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x1000</text><rect x="80" y="53" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="145" y="69" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="74" y="73" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xffc</text><rect x="80" y="87" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="145" y="103" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="74" y="107" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff8</text><rect x="80" y="121" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="145" y="137" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="74" y="141" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff4</text><rect x="80" y="155" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="145" y="171" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="74" y="175" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff0</text><path d="M254,50 L216,50" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.8"/><text x="259" y="50" dy=".35em" font-size="12.5" text-anchor="start" class="t-hot m" font-weight="700" >sp</text><text x="401" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >quad 运行期间</text><path d="M336,50 L466,50" class="f-wire s-ink" style="stroke-width:1.6"/><text x="330" y="50" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x1000</text><rect x="336" y="53" width="130" height="32" rx="4" class="f-data" stroke-width="1.3"/><text x="401" y="69" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >ra: 0000000c</text><text x="330" y="73" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xffc</text><rect x="336" y="87" width="130" height="32" rx="4" class="f-data" stroke-width="1.3"/><text x="401" y="103" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" >（空着）</text><text x="330" y="107" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff8</text><rect x="336" y="121" width="130" height="32" rx="4" class="f-data" stroke-width="1.3"/><text x="401" y="137" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" >（空着）</text><text x="330" y="141" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff4</text><rect x="336" y="155" width="130" height="32" rx="4" class="f-data" stroke-width="1.3"/><text x="401" y="171" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" >（空着）</text><text x="330" y="175" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff0</text><path d="M510,188 L472,188" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.8"/><text x="515" y="188" dy=".35em" font-size="12.5" text-anchor="start" class="t-hot m" font-weight="700" >sp</text><text x="657" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >quad 返回之后</text><path d="M592,50 L722,50" class="f-wire s-ink" style="stroke-width:1.6"/><text x="586" y="50" dy=".35em" font-size="10.5" text-anchor="end" class="f-dim m" >0x1000</text><rect x="592" y="53" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="657" y="69" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="586" y="73" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xffc</text><rect x="592" y="87" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="657" y="103" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="586" y="107" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff8</text><rect x="592" y="121" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="657" y="137" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="586" y="141" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff4</text><rect x="592" y="155" width="130" height="32" rx="4" class="f-io" stroke-width="1.3" stroke-dasharray="4 4"/><text x="657" y="171" dy=".35em" font-size="12" text-anchor="middle" class="f-dim" font-weight="400" ></text><text x="586" y="175" dy=".35em" font-size="10" text-anchor="end" class="f-dim m" >0xff0</text><path d="M766,50 L728,50" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.8"/><text x="771" y="50" dy=".35em" font-size="12.5" text-anchor="start" class="t-hot m" font-weight="700" >sp</text><text x="400" y="222" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >栈向低地址生长：进入函数时 sp 减小，腾出自己的一块；返回前加回去，原样还给调用者。</text></svg></div><figcaption><span class="no">图 9-7</span><span><code>quad</code> 在栈上借用了 16 个字节，其中 4 个用来保存 <code>ra</code>。</span></figcaption></figure></li></ol></div></section>
+<p>哪些寄存器由调用者负责保存、哪些由被调用的函数负责保存，参数放在哪里，这些都是软件之间的约定（叫<em>调用约定</em>），写在上面那张寄存器表的“用途”一栏里。硬件对此一无所知，它只是忠实地执行 <code>jal</code> 和 <code>jalr</code>。</p>
+<h2 id="mmio"><span class="sn">9.7</span><span>和外面的世界说话</span></h2>
+<p>37 条指令里没有“输出一个字符”。处理器和外设打交道用的还是 <code>sw</code> 和 <code>lw</code>：把某些地址划给外设，往这些地址写数据就等于命令外设做事。这叫<em>存储器映射 I/O</em>。</p>
+<p>本教程约定串口的发送寄存器在地址 <code>0x1000_0000</code>（模拟器已经这样实现，第 15 章会在硬件上实现它）：</p>
+<div class="code"><div class="bar"><span class="file">labs/c09_isa/hello.s</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 往串口写一个字符串。</span>
+<span class="ln">2</span><span class="tk-c"># 串口的发送寄存器在地址 0x1000_0000：往那里写一个字节，就发出一个字符。</span>
+<span class="ln">3</span>        <span class="tk-k">li</span>    <span class="tk-t">t0</span>, <span class="tk-n">0x10000000</span>   <span class="tk-c"># t0 = 串口的地址</span>
+<span class="ln">4</span>        <span class="tk-k">la</span>    <span class="tk-t">t1</span>, msg          <span class="tk-c"># t1 = 字符串的地址</span>
+<span class="ln">5</span><span class="tk-p">next:</span>   <span class="tk-k">lbu</span>   <span class="tk-t">t2</span>, <span class="tk-n">0</span>(<span class="tk-t">t1</span>)        <span class="tk-c"># 取一个字符</span>
+<span class="ln">6</span>        <span class="tk-k">beqz</span>  <span class="tk-t">t2</span>, done         <span class="tk-c"># 遇到 0 就结束</span>
+<span class="ln">7</span>        <span class="tk-k">sb</span>    <span class="tk-t">t2</span>, <span class="tk-n">0</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 写到串口</span>
+<span class="ln">8</span>        <span class="tk-k">addi</span>  <span class="tk-t">t1</span>, <span class="tk-t">t1</span>, <span class="tk-n">1</span>        <span class="tk-c"># 下一个字符</span>
+<span class="ln">9</span>        <span class="tk-k">j</span>     next
+<span class="ln">10</span><span class="tk-p">done:</span>   <span class="tk-k">li</span>    <span class="tk-t">a0</span>, <span class="tk-n">0</span>
+<span class="ln">11</span>        <span class="tk-k">ebreak</span>
+<span class="ln">12</span>
+<span class="ln">13</span>        <span class="tk-p">.data</span>
+<span class="ln">14</span><span class="tk-p">msg:</span>    <span class="tk-p">.asciz</span> <span class="tk-s">&quot;Hello, RV32I!\n&quot;</span></code></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-hello">复制命令</button></div><pre><span class="cmd">make run-hello</span>
+python3 -B tools/rvsim.py build/hello.hex --expect a0=0
+Hello, RV32I!
+停机：ebreak，pc = 0x00000024，共执行 77 条指令
+<span class="ok">PASS  a0=0</span></pre></div>
+<p><code>Hello, RV32I!</code> 这一行不是模拟器自己打印的，是那段程序一个字节一个字节写到 <code>0x1000_0000</code> 的结果。第 6 章的 <code>uart_tx</code> 模块将来就接在这个地址后面。</p>
+<section class="key"><div class="hd">本章要点</div><ul><li>处理器 = 状态（PC、32 个寄存器、存储器）+ 取指、译码、执行、写回的循环。指令集规定每条指令怎样改变状态。</li><li>RV32I 有 37 条要实现的指令：寄存器运算、立即数运算、取数、存数、条件分支、跳转与大常数。</li><li>六种格式里，<code>opcode</code>、<code>rd</code>、<code>rs1</code>、<code>rs2</code>、<code>funct3</code> 的位置固定，符号位总在第 31 位；代价是立即数被拆散。</li><li>分支和 <code>jal</code> 的立即数是相对当前指令的偏移。<code>lui</code> + <code>addi</code> 装 32 位常数时，低 12 位最高位为 1 要给高位加 1。</li><li>伪指令是汇编器的便利写法，机器码里只有真指令。<code>x0</code> 恒为 0 让很多操作不必单设指令。</li><li>存储器按字节编址、小端序。外设也通过读写特定的地址来访问。</li></ul></section>
+<section class="quiz"><div class="hd">自测<small>选一个答案，立即看解析</small></div><div class="q"><p class="qt">1. <code>addi t0, t0, -1</code> 执行之后，哪些状态发生了变化？</p><label><input type="radio" name="q1" value="0"><span>只有 <code>t0</code></span></label><label><input type="radio" name="q1" value="1"><span><code>t0</code> 和 PC</span></label><label><input type="radio" name="q1" value="0"><span><code>t0</code>、PC 和存储器</span></label><div class="why"><b>解析</b>　每条指令都会改变 PC（这里是加 4）。这条指令不访问存储器。</div></div><div class="q"><p class="qt">2. 某条 B 型指令位于地址 <code>0x100</code>，立即数拼出来是 −16。条件成立时跳到哪里？</p><label><input type="radio" name="q2" value="0"><span><code>0xFFFFFFF0</code></span></label><label><input type="radio" name="q2" value="1"><span><code>0xF0</code></span></label><label><input type="radio" name="q2" value="0"><span><code>0x104 − 16 = 0xF4</code></span></label><div class="why"><b>解析</b>　分支的偏移相对于这条分支指令自己的地址：0x100 − 16 = 0xF0。</div></div><div class="q"><p class="qt">3. 为什么 RV32I 没有 <code>subi</code>（减立即数）指令？</p><label><input type="radio" name="q3" value="0"><span>减法电路太复杂</span></label><label><input type="radio" name="q3" value="0"><span>立即数不能是负数</span></label><label><input type="radio" name="q3" value="1"><span><code>addi</code> 的立即数是有符号的，加一个负数就是减</span></label><div class="why"><b>解析</b>　12 位立即数的范围是 −2048 到 2047，<code>addi sp, sp, -16</code> 就是减 16。</div></div><div class="q"><p class="qt">4. 用 <code>lui</code> 和 <code>addi</code> 装入 <code>0x00001800</code>。<code>lui</code> 的立即数应该是多少？</p><label><input type="radio" name="q4" value="0"><span><code>0x1</code></span></label><label><input type="radio" name="q4" value="1"><span><code>0x2</code></span></label><label><input type="radio" name="q4" value="0"><span><code>0x18</code></span></label><div class="why"><b>解析</b>　低 12 位是 0x800，最高位为 1，<code>addi</code> 实际加的是 −2048，所以高 20 位要从 1 加到 2：0x2000 − 0x800 = 0x1800。</div></div><div class="q"><p class="qt">5. 地址 <code>0x200</code> 处存着一个字 <code>0xCAFEF00D</code>。执行 <code>lbu a0, 0x201(zero)</code> 之后，<code>a0</code> 是多少？</p><label><input type="radio" name="q5" value="0"><span><code>0xCA</code></span></label><label><input type="radio" name="q5" value="0"><span><code>0x0D</code></span></label><label><input type="radio" name="q5" value="1"><span><code>0xF0</code></span></label><div class="why"><b>解析</b>　小端序：0x200 放 0x0D，0x201 放 0xF0，0x202 放 0xFE，0x203 放 0xCA。</div></div></section>
+<div class="ex"><div class="hd"><span class="tag">练习 9.1</span>手工编码一条指令</div><p>不用工具，把 <code>sw a1, 8(sp)</code> 翻译成 32 位机器码（十六进制）。需要的信息：<code>sw</code> 是 S 型，<code>opcode = 0100011</code>，<code>funct3 = 010</code>；<code>a1</code> 是 <code>x11</code>，<code>sp</code> 是 <code>x2</code>。做完后把结果填进上面的“指令解剖台”验证。</p><details><summary>参考答案</summary><p>S 型从高到低是 <code>imm[11:5]</code>、<code>rs2</code>、<code>rs1</code>、<code>funct3</code>、<code>imm[4:0]</code>、<code>opcode</code>：</p>
+<div class="tbl"><table><thead><tr><th>字段</th><th><code>imm[11:5]</code></th><th><code>rs2</code> = x11</th><th><code>rs1</code> = x2</th><th><code>funct3</code></th><th><code>imm[4:0]</code></th><th><code>opcode</code></th></tr></thead><tbody><tr><td>二进制</td><td><code>0000000</code></td><td><code>01011</code></td><td><code>00010</code></td><td><code>010</code></td><td><code>01000</code></td><td><code>0100011</code></td></tr></tbody></table></div>
+<p>连起来是 <code>0000_0000_1011_0001_0010_0100_0010_0011</code>，即 <code>0x00b12423</code>。数据寄存器 <code>a1</code> 在 <code>rs2</code> 的位置，地址的基址 <code>sp</code> 在 <code>rs1</code> 的位置；立即数 8 的二进制是 <code>0000000_01000</code>，高 7 位和低 5 位分居两处。</p></details></div>
+<div class="ex"><div class="hd"><span class="tag">练习 9.2</span>数组里的最大值</div><p>完成 <code>labs/c09_isa/max.s</code>：数组 <code>array</code> 里有 <code>count</code> 个有符号的 32 位数，把最大的那个放进 <code>a0</code>。用 <code>make run-max</code> 检查（应为 93）。</p><details><summary>参考答案</summary><div class="code"><div class="bar"><span class="file">labs/c09_isa/solutions/max.s</span><span class="note">第 1–13 行</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 练习 9.2 参考答案</span>
+<span class="ln">2</span>        <span class="tk-k">la</span>    <span class="tk-t">t0</span>, array        <span class="tk-c"># t0：指向当前元素</span>
+<span class="ln">3</span>        <span class="tk-k">la</span>    <span class="tk-t">t1</span>, count
+<span class="ln">4</span>        <span class="tk-k">lw</span>    <span class="tk-t">t1</span>, <span class="tk-n">0</span>(<span class="tk-t">t1</span>)        <span class="tk-c"># t1：还剩几个元素没看</span>
+<span class="ln">5</span>        <span class="tk-k">lw</span>    <span class="tk-t">a0</span>, <span class="tk-n">0</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 先假定第 0 个最大</span>
+<span class="ln">6</span><span class="tk-p">loop:</span>   <span class="tk-k">addi</span>  <span class="tk-t">t1</span>, <span class="tk-t">t1</span>, <span class="tk-n">-1</span>
+<span class="ln">7</span>        <span class="tk-k">beqz</span>  <span class="tk-t">t1</span>, done
+<span class="ln">8</span>        <span class="tk-k">addi</span>  <span class="tk-t">t0</span>, <span class="tk-t">t0</span>, <span class="tk-n">4</span>        <span class="tk-c"># 一个元素占 4 个字节</span>
+<span class="ln">9</span>        <span class="tk-k">lw</span>    <span class="tk-t">t2</span>, <span class="tk-n">0</span>(<span class="tk-t">t0</span>)
+<span class="ln">10</span>        <span class="tk-k">bge</span>   <span class="tk-t">a0</span>, <span class="tk-t">t2</span>, loop     <span class="tk-c"># 有符号比较：a0 &gt;= t2 就不用换</span>
+<span class="ln">11</span>        <span class="tk-k">mv</span>    <span class="tk-t">a0</span>, <span class="tk-t">t2</span>
+<span class="ln">12</span>        <span class="tk-k">j</span>     loop
+<span class="ln">13</span><span class="tk-p">done:</span>   <span class="tk-k">ebreak</span></code></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-max SRC=solutions/max.s">复制命令</button></div><pre><span class="cmd">make run-max SRC=solutions/max.s</span>
+python3 -B tools/rvsim.py build/max.hex --expect a0=93
+停机：ebreak，pc = 0x00000034，共执行 46 条指令
+<span class="ok">PASS  a0=93</span></pre></div>
+<p>两处容易错：数组元素是 4 个字节，指针每次加 4；数组里有负数，比较要用有符号的 <code>bge</code> 而不是 <code>bgeu</code>。把 <code>bge</code> 换成 <code>bgeu</code> 试试：−4 和 −120 会被当成很大的正数，答案变成 −4。</p></details></div>
+<div class="ex"><div class="hd"><span class="tag">练习 9.3</span>字符串的长度</div><p>完成 <code>labs/c09_isa/strlen.s</code>：数出字符串 <code>text</code> 里有多少个字符（不算结尾的 0），结果放进 <code>a0</code>。用 <code>make run-strlen</code> 检查（应为 12）。</p><details><summary>参考答案</summary><div class="code"><div class="bar"><span class="file">labs/c09_isa/solutions/strlen.s</span><span class="note">第 1–9 行</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 练习 9.3 参考答案</span>
+<span class="ln">2</span>        <span class="tk-k">la</span>    <span class="tk-t">t0</span>, text         <span class="tk-c"># t0：指向当前字符</span>
+<span class="ln">3</span>        <span class="tk-k">li</span>    <span class="tk-t">a0</span>, <span class="tk-n">0</span>            <span class="tk-c"># a0：已经数了几个</span>
+<span class="ln">4</span><span class="tk-p">loop:</span>   <span class="tk-k">lbu</span>   <span class="tk-t">t1</span>, <span class="tk-n">0</span>(<span class="tk-t">t0</span>)        <span class="tk-c"># 字符是 1 个字节，用 lbu</span>
+<span class="ln">5</span>        <span class="tk-k">beqz</span>  <span class="tk-t">t1</span>, done
+<span class="ln">6</span>        <span class="tk-k">addi</span>  <span class="tk-t">a0</span>, <span class="tk-t">a0</span>, <span class="tk-n">1</span>
+<span class="ln">7</span>        <span class="tk-k">addi</span>  <span class="tk-t">t0</span>, <span class="tk-t">t0</span>, <span class="tk-n">1</span>        <span class="tk-c"># 一个字符占 1 个字节</span>
+<span class="ln">8</span>        <span class="tk-k">j</span>     loop
+<span class="ln">9</span><span class="tk-p">done:</span>   <span class="tk-k">ebreak</span></code></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c09_isa</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-strlen SRC=solutions/strlen.s">复制命令</button></div><pre><span class="cmd">make run-strlen SRC=solutions/strlen.s</span>
+python3 -B tools/rvsim.py build/strlen.hex --expect a0=12
+停机：ebreak，pc = 0x00000020，共执行 66 条指令
+<span class="ok">PASS  a0=12</span></pre></div>
+<p>和上一题对比：字符是 1 个字节，所以用 <code>lbu</code>，指针每次加 1。</p></details></div><button type="button" class="done-btn" data-id="c09" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>标记本章已完成</span></button><nav class="pager"><a href="08-verify.html"><small>← 上一章</small><b>验证四式：自检、随机、断言、形式</b></a><a class="next" href="10-single.html"><small>下一章 →</small><b>单周期 CPU</b></a></nav><footer class="colophon">本页的终端输出、波形和原理图都不是手绘的示意：它们由 <code>tools/book/build.py</code> 在构建时运行随课代码得到。重建一次页面，等于把全书实验重跑一遍。<br>构建所用工具：<code>iverilog 14.0 (devel)</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby v0.71-7-gb21f778</code> · <code>nextpnr-ice40 0.11.1-123-ge4c78599</code> · <code>nextpnr-ecp5 0.11.1-123-ge4c78599</code> · 构建日期 2026-11-27</footer></article>
+</main>
+<script>
+window.SVLAB_WIDGETS = window.SVLAB_WIDGETS || {};
+/* 指令解剖台：给一个 32 位机器码，按格式把它切成字段、拼出立即数、写回汇编。
+   点任意一位可以翻转它。示例来自随课汇编器 rvasm（构建时生成）。 */
+window.SVLAB_WIDGETS.rvdecode = function (el) {
+  var h = window.SVLAB_H;
+  var M = window.SVLAB_WIDGETS.rvdecode.model;
+  var examples = JSON.parse(document.getElementById('data-rvdecode').textContent);     // [[汇编, 机器码], …]
+  var word = examples[0][1] >>> 0;
+
+  var chips = h('div', { class: 'wrow' });
+  examples.forEach(function (ex) {
+    chips.appendChild(h('button', { type: 'button', class: 'b', text: ex[0], onclick: function () { word = ex[1] >>> 0; paint(); } }));
+  });
+  var input = h('input', { type: 'text', size: '10', maxlength: '10', spellcheck: 'false', 'aria-label': '32 位机器码（十六进制）' });
+  input.addEventListener('input', function () {
+    var t = input.value.replace(/^0x/i, '').replace(/_/g, '');
+    if (/^[0-9a-fA-F]{8}$/.test(t)) { word = parseInt(t, 16) >>> 0; paint(true); }
+  });
+  var bitsEl = h('div', { class: 'insn-bits' });
+  var asmEl = h('b', { class: 'insn-asm' });
+  var fmtEl = h('span', { class: 'hint' });
+  var table = h('table', { class: 'wtable' });
+  var note = h('div', { class: 'wnote' });
+
+  el.appendChild(h('div', { class: 'hint', text: '选一条指令，或者直接改机器码、点下面任意一位：' }));
+  el.appendChild(chips);
+  el.appendChild(h('div', { class: 'wrow' }, [h('label', {}, [document.createTextNode('机器码 0x'), input]), asmEl, fmtEl]));
+  el.appendChild(bitsEl);
+  el.appendChild(table);
+  el.appendChild(note);
+
+  function hex8(v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); }
+
+  function paint(keepInput) {
+    var d = M.decode(word);
+    if (!keepInput) input.value = hex8(word);
+    asmEl.textContent = d.asm;
+    fmtEl.textContent = d.ok ? d.fmtName : '不是合法的 RV32I 指令';
+    bitsEl.textContent = '';
+    d.groups.forEach(function (g) {
+      var cells = h('div', { class: 'ig-cells' });
+      for (var b = g[0]; b >= g[1]; b--) {
+        (function (bit) {
+          var on = (word >>> bit) & 1;
+          cells.appendChild(h('button', { type: 'button', class: 'ib' + (on ? ' on' : ''), text: String(on), title: 'bit ' + bit,
+            onclick: function () { word = (word ^ (1 << bit)) >>> 0; paint(); } }));
+        })(b);
+      }
+      bitsEl.appendChild(h('div', { class: 'ig r-' + g[3] }, [
+        h('small', { text: g[0] === g[1] ? String(g[0]) : g[0] + ' … ' + g[1] }), cells, h('small', { class: 'nm', text: g[2] })
+      ]));
+    });
+    table.textContent = '';
+    d.rows.forEach(function (r) {
+      table.appendChild(h('tr', {}, [h('td', {}, [h('b', { text: r[0] })]), h('td', {}, [h('code', { text: r[1] })]), h('td', { text: r[2] })]));
+    });
+    note.textContent = d.note;
+  }
+  paint();
+};
+
+/* 纯函数部分：decode(word) 的 asm 字段与 tools/rvsim.py 的 disasm(word) 完全一致（用 node 对照测试）。 */
+window.SVLAB_WIDGETS.rvdecode.model = (function () {
+  var ABI = 'zero ra sp gp tp t0 t1 t2 s0 s1 a0 a1 a2 a3 a4 a5 a6 a7 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 t3 t4 t5 t6'.split(' ');
+  var CSR = { 0x300: 'mstatus', 0x301: 'misa', 0x304: 'mie', 0x305: 'mtvec', 0x340: 'mscratch', 0x341: 'mepc', 0x342: 'mcause',
+              0x343: 'mtval', 0x344: 'mip', 0xB00: 'mcycle', 0xB02: 'minstret', 0xB80: 'mcycleh', 0xB82: 'minstreth',
+              0xF11: 'mvendorid', 0xF12: 'marchid', 0xF13: 'mimpid', 0xF14: 'mhartid' };
+  var BRANCH = { 0: 'beq', 1: 'bne', 4: 'blt', 5: 'bge', 6: 'bltu', 7: 'bgeu' };
+  var LOAD = { 0: 'lb', 1: 'lh', 2: 'lw', 4: 'lbu', 5: 'lhu' };
+  var STORE = { 0: 'sb', 1: 'sh', 2: 'sw' };
+  var IMM = { 0: 'addi', 2: 'slti', 3: 'sltiu', 4: 'xori', 6: 'ori', 7: 'andi' };
+  var REG = { '0,0': 'add', '32,0': 'sub', '0,1': 'sll', '0,2': 'slt', '0,3': 'sltu', '0,4': 'xor', '0,5': 'srl', '32,5': 'sra', '0,6': 'or', '0,7': 'and' };
+  var MULDIV = ['mul', 'mulh', 'mulhsu', 'mulhu', 'div', 'divu', 'rem', 'remu'];
+  var CSROP = { 1: 'csrrw', 2: 'csrrs', 3: 'csrrc', 5: 'csrrwi', 6: 'csrrsi', 7: 'csrrci' };
+
+  function sx(v, bits) { var m = Math.pow(2, bits); v = ((v % m) + m) % m; return v >= m / 2 ? v - m : v; }
+  function bits(w, hi, lo) { return (w >>> lo) & (Math.pow(2, hi - lo + 1) - 1); }
+  function signed(n) { return (n >= 0 ? '+' : '') + n; }
+  function hex(v, n) { var s = (v >>> 0).toString(16); while (s.length < n) s = '0' + s; return s; }
+
+  function decode(w) {
+    w = w >>> 0;
+    var op = w & 0x7F, rd = bits(w, 11, 7), f3 = bits(w, 14, 12), rs1 = bits(w, 19, 15), rs2 = bits(w, 24, 20), f7 = w >>> 25;
+    var immI = sx(w >>> 20, 12);
+    var immS = sx((f7 << 5) | rd, 12);
+    var immB = sx((bits(w, 31, 31) << 12) | (bits(w, 7, 7) << 11) | (bits(w, 30, 25) << 5) | (bits(w, 11, 8) << 1), 13);
+    var immU = (w & 0xFFFFF000) >>> 0;
+    var immJ = sx((bits(w, 31, 31) << 20) | (bits(w, 19, 12) << 12) | (bits(w, 20, 20) << 11) | (bits(w, 30, 21) << 1), 21);
+    var name = null, fmt = null, asm, imm = null, note = '';
+    var OPC = [6, 0, 'opcode', 'io'], RD = [11, 7, 'rd', 'seq'], F3 = [14, 12, 'funct3', 'ctl'], RS1 = [19, 15, 'rs1', 'comb'], RS2 = [24, 20, 'rs2', 'data'];
+    var groups;
+
+    if ((w & 3) === 3) {
+      if (op === 0x37) { name = 'lui'; fmt = 'U'; }
+      else if (op === 0x17) { name = 'auipc'; fmt = 'U'; }
+      else if (op === 0x6F) { name = 'jal'; fmt = 'J'; }
+      else if (op === 0x67) { if (f3 === 0) { name = 'jalr'; fmt = 'I'; } }
+      else if (op === 0x63) { name = BRANCH[f3] || null; fmt = 'B'; }
+      else if (op === 0x03) { name = LOAD[f3] || null; fmt = 'I'; }
+      else if (op === 0x23) { name = STORE[f3] || null; fmt = 'S'; }
+      else if (op === 0x13) {
+        if (f3 === 1) { name = f7 === 0 ? 'slli' : null; fmt = 'SH'; }
+        else if (f3 === 5) { name = f7 === 0 ? 'srli' : f7 === 32 ? 'srai' : null; fmt = 'SH'; }
+        else { name = IMM[f3]; fmt = 'I'; }
+      }
+      else if (op === 0x33) { name = f7 === 1 ? MULDIV[f3] : (REG[f7 + ',' + f3] || null); fmt = 'R'; }
+      else if (op === 0x0F) { name = f3 === 0 ? 'fence' : null; fmt = 'I'; }
+      else if (op === 0x73) {
+        if (f3 === 0) { name = { 0x00000073: 'ecall', 0x00100073: 'ebreak', 0x30200073: 'mret', 0x10500073: 'wfi' }[w] || null; fmt = 'SYS'; }
+        else { name = CSROP[f3] || null; fmt = 'CSR'; }
+      }
+    }
+    if (name === null) {
+      return { ok: false, name: null, fmt: null, fmtName: '', imm: null, asm: '.word 0x' + hex(w, 8),
+               groups: [[31, 7, '？', 'io'], OPC], rows: [], note: (w & 3) !== 3 ? '最低两位不是 11：32 位的 RISC-V 指令最低两位一定是 11。'
+                 : '这个 opcode / funct3 / funct7 的组合在 RV32I 里没有定义。处理器遇到它会报“非法指令”。' };
+    }
+    var R = ABI[rd], A = ABI[rs1], B = ABI[rs2];
+    var rows = [['opcode', hex(op, 2) + ' = ' + ('000000' + op.toString(2)).slice(-7), '指令的大类']];
+    function regRow(nm, n, what) { rows.push([nm, 'x' + n + ' = ' + ABI[n], what]); }
+    function immRow(v, how) { rows.push(['立即数', v + ' = 0x' + hex(v, 8), how]); }
+
+    if (fmt === 'U') {
+      asm = name + ' ' + R + ', 0x' + (immU >>> 12).toString(16); imm = immU;
+      groups = [[31, 12, 'imm[31:12]', 'gold'], RD, OPC];
+      regRow('rd', rd, '结果写到这里');
+      rows.push(['立即数', '0x' + hex(immU, 8), '指令的高 20 位原样当作高 20 位，低 12 位补 0']);
+      note = name === 'lui' ? 'lui：把立即数直接装进 rd。' : 'auipc：rd = PC + 立即数。';
+    } else if (fmt === 'J') {
+      asm = 'jal ' + R + ', .' + signed(immJ); imm = immJ;
+      groups = [[31, 31, 'imm[20]', 'gold'], [30, 21, 'imm[10:1]', 'gold'], [20, 20, 'imm[11]', 'gold'], [19, 12, 'imm[19:12]', 'gold'], RD, OPC];
+      regRow('rd', rd, '返回地址 PC + 4 写到这里');
+      immRow(immJ, '四段拼起来，最低位补 0，再符号扩展');
+      note = '跳到 PC ' + (immJ >= 0 ? '+ ' + immJ : '− ' + (-immJ)) + '。立即数是相对当前指令的字节偏移。';
+    } else if (fmt === 'B') {
+      asm = name + ' ' + A + ', ' + B + ', .' + signed(immB); imm = immB;
+      groups = [[31, 31, 'imm[12]', 'gold'], [30, 25, 'imm[10:5]', 'gold'], RS2, RS1, F3, [11, 8, 'imm[4:1]', 'gold'], [7, 7, 'imm[11]', 'gold'], OPC];
+      regRow('rs1', rs1, '比较的左边'); regRow('rs2', rs2, '比较的右边');
+      rows.push(['funct3', String(f3), '哪一种比较：' + name]);
+      immRow(immB, '四段拼起来，最低位补 0，再符号扩展');
+      note = '条件成立就跳到 PC ' + (immB >= 0 ? '+ ' + immB : '− ' + (-immB)) + '，否则顺序执行。';
+    } else if (fmt === 'S') {
+      asm = name + ' ' + B + ', ' + immS + '(' + A + ')'; imm = immS;
+      groups = [[31, 25, 'imm[11:5]', 'gold'], RS2, RS1, F3, [11, 7, 'imm[4:0]', 'gold'], OPC];
+      regRow('rs1', rs1, '地址的基址'); regRow('rs2', rs2, '要写进存储器的数据');
+      rows.push(['funct3', String(f3), '写几个字节：' + name]);
+      immRow(immS, '高 7 位和低 5 位分在两处，拼起来再符号扩展');
+      note = '存数指令没有 rd：原本放 rd 的位置被立即数的低 5 位占了。';
+    } else if (fmt === 'R') {
+      asm = name + ' ' + R + ', ' + A + ', ' + B;
+      groups = [[31, 25, 'funct7', 'ctl'], RS2, RS1, F3, RD, OPC];
+      regRow('rd', rd, '结果写到这里'); regRow('rs1', rs1, '第一个操作数'); regRow('rs2', rs2, '第二个操作数');
+      rows.push(['funct7 / funct3', f7 + ' / ' + f3, '两个字段合起来决定做什么运算：' + name]);
+      note = '试着翻转第 30 位：add 和 sub、srl 和 sra 只差这一位。';
+    } else if (fmt === 'SH') {
+      asm = name + ' ' + R + ', ' + A + ', ' + rs2; imm = rs2;
+      groups = [[31, 25, 'funct7', 'ctl'], [24, 20, 'shamt', 'gold'], RS1, F3, RD, OPC];
+      regRow('rd', rd, '结果写到这里'); regRow('rs1', rs1, '被移位的数');
+      rows.push(['shamt', String(rs2), '移几位（0 到 31）']);
+      note = '移位的立即数只需要 5 位，高 7 位被拿来区分逻辑右移和算术右移。';
+    } else if (fmt === 'SYS') {
+      asm = name;
+      groups = [[31, 20, 'funct12', 'ctl'], [19, 7, '全 0', 'io'], OPC];
+      note = name === 'ebreak' ? 'ebreak：本教程约定执行到它就停机。' : name === 'ecall' ? 'ecall：向操作系统发起请求（第 14 章）。' : '特权指令（第 14 章）。';
+    } else if (fmt === 'CSR') {
+      var num = w >>> 20, cname = CSR[num] || ('0x' + hex(num, 3));
+      asm = name + ' ' + R + ', ' + cname + ', ' + (f3 >= 5 ? rs1 : A);
+      groups = [[31, 20, 'csr', 'gold'], [19, 15, f3 >= 5 ? 'uimm' : 'rs1', 'comb'], F3, RD, OPC];
+      regRow('rd', rd, 'CSR 原来的值写到这里');
+      rows.push(['csr', '0x' + hex(num, 3), '哪一个控制状态寄存器']);
+      note = '读写控制状态寄存器的指令（第 14 章）。';
+    } else {                                              // I：jalr、取数、带立即数的运算、fence
+      imm = immI;
+      groups = [[31, 20, 'imm[11:0]', 'gold'], RS1, F3, RD, OPC];
+      if (name === 'fence') { asm = 'fence'; note = 'fence：单核、没有缓存的处理器可以把它当成空操作。'; }
+      else if (name === 'jalr' || op === 0x03) {
+        asm = name + ' ' + R + ', ' + immI + '(' + A + ')';
+        regRow('rd', rd, name === 'jalr' ? '返回地址 PC + 4 写到这里' : '读出的数据写到这里'); regRow('rs1', rs1, '地址的基址');
+        if (name !== 'jalr') rows.push(['funct3', String(f3), '读几个字节、怎么扩展：' + name]);
+        immRow(immI, '指令的高 12 位，符号扩展');
+        note = name === 'jalr' ? '跳到 rs1 + 立即数。jalr zero, 0(ra) 就是函数返回 ret。' : '地址 = rs1 + 立即数。';
+      } else {
+        asm = name + ' ' + R + ', ' + A + ', ' + immI;
+        regRow('rd', rd, '结果写到这里'); regRow('rs1', rs1, '第一个操作数');
+        rows.push(['funct3', String(f3), '做什么运算：' + name]);
+        immRow(immI, '指令的高 12 位，符号扩展');
+        note = w === 0x00000013 ? '这就是 nop：addi zero, zero, 0，什么也不改。' : rs1 === 0 && name === 'addi' ? 'rs1 是 zero，所以这条 addi 就是“把立即数装进 rd”：伪指令 li。' : '';
+      }
+    }
+    var fmtName = { R: 'R 型：寄存器 ○ 寄存器', I: 'I 型：寄存器 ○ 12 位立即数', SH: 'I 型（移位）', S: 'S 型：存数', B: 'B 型：条件分支', U: 'U 型：20 位高位立即数',
+                    J: 'J 型：跳转', SYS: '系统指令', CSR: 'CSR 指令' }[fmt];
+    return { ok: true, name: name, fmt: fmt, fmtName: fmtName, imm: imm, asm: asm, groups: groups, rows: rows, note: note };
+  }
+  return { decode: decode };
+})();
+
+/* SystemVerilog × RV32 实验室 — 页面行为：主题、目录、复制、自测、放大、学习进度。 */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svlab.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svlab.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  /* 交互部件共用的小工具：h('div', {class: 'x', onclick: fn}, [子节点或字符串]) */
+  window.SVLAB_H = function h(tag, attrs, kids) {
+    var el = document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+
+  /* 主题 */
+  function applyTheme(t) { root.setAttribute('data-theme', t); }
+  var saved = store.get('theme', '');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  document.addEventListener('DOMContentLoaded', function () {
+    var tb = $('#theme-btn');
+    if (tb) tb.addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(t); store.set('theme', t);
+    });
+    var mb = $('#menu-btn');
+    if (mb) mb.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+    $$('.side a').forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('nav-open'); }); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = b.closest('.code').querySelector('pre').cloneNode(true);
+          $$('.ln', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var done = function () { var old = b.textContent; b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
+      });
+    });
+
+    /* 自测 */
+    $$('.q').forEach(function (q) {
+      $$('input', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1');
+          q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+    });
+
+    /* 图放大 */
+    var lb = document.createElement('div');
+    lb.className = 'lightbox';
+    document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.click(); });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var svg = $('svg', art);
+        if (!svg) return;
+        var wrap = document.createElement('div');
+        wrap.className = art.parentNode.className.replace('zoomable', '').replace('wide', '');
+        wrap.style.cssText = 'border:0;background:none;padding:0;margin:0';
+        var c = svg.cloneNode(true);
+        c.removeAttribute('width'); c.removeAttribute('height');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 数据图上的悬停提示：任何带 data-tip 的图形 */
+    var tip = document.createElement('div');
+    tip.className = 'tipbox';
+    document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip');
+      tip.style.display = 'block';
+      var w = tip.offsetWidth;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6)) + 'px';
+      tip.style.top = Math.max(6, y - 36) + 'px';
+    }
+    $$('[data-tip]').forEach(function (el) {
+      el.addEventListener('mousemove', function (e) { showTip(el, e.clientX, e.clientY); });
+      el.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+      el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); });
+      el.addEventListener('blur', function () { tip.style.display = 'none'; });
+    });
+
+    /* 阅读进度 + 目录高亮 */
+    var bar = $('.readbar');
+    var secLinks = $$('.side .secs a');
+    var heads = secLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+      var cur = -1;
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 120) cur = i;
+      secLinks.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    var on = $('.side a.ch.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+
+    /* 学习进度 */
+    var doneSet = {};
+    store.get('done', '').split(',').forEach(function (k) { if (k) doneSet[k] = 1; });
+    function paintDone() {
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!doneSet[el.getAttribute('data-ch')]); });
+      var btn = $('.done-btn');
+      if (btn) {
+        var d = !!doneSet[btn.getAttribute('data-id')];
+        btn.setAttribute('aria-pressed', d ? 'true' : 'false');
+        $('span', btn).textContent = d ? '本章已完成' : '标记本章已完成';
+      }
+      var cnt = $('#done-count');
+      if (cnt) cnt.textContent = Object.keys(doneSet).length;
+    }
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (doneSet[id]) delete doneSet[id]; else doneSet[id] = 1;
+      store.set('done', Object.keys(doneSet).join(','));
+      paintDone();
+    });
+    paintDone();
+
+    /* 交互部件 */
+    var W = window.SVLAB_WIDGETS || {};
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')];
+      if (!fn) return;
+      var args = {};
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) {}
+      try { fn($('.w-body', el), args); } catch (e) { $('.w-body', el).textContent = '部件加载失败：' + e.message; }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

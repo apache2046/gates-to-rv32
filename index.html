@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SystemVerilog × RV32 实验室 · 用开源 EDA 从一根导线做到一颗处理器</title>
+<script>(function(){try{var t=localStorage.getItem('svlab.theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* SystemVerilog × RV32 实验室 — 页面样式。
+   颜色全部走变量：浅色 / 深色两套；图里的角色色（组合、时序、控制、存储、外部、警示）与正文共用。 */
+:root {
+  color-scheme: light;
+  --bg: #f5f3ec; --paper: #fffefb; --paper2: #faf8f2; --ink: #1b2330; --ink2: #475264; --ink3: #7a8494;
+  --line: #e3ded2; --line2: #eeeae0; --shadow: 0 1px 2px rgba(40, 34, 20, .06), 0 8px 24px -12px rgba(40, 34, 20, .18);
+  --accent: #0c7a6e; --accent-ink: #095c53; --accent-bg: #dbf0ec; --accent-line: #a9d9d1;
+  --link: #0b6bcb;
+  /* 角色色：fg 用于描边和文字，bg 用于填充 */
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fcecd0; --ctl: #7438d8; --ctl-bg: #efe6fd;
+  --mem: #17803f; --mem-bg: #dff4e4; --io: #4a586b; --io-bg: #edf0f4; --hot: #cf3a1b; --hot-bg: #fde3dc;
+  --data: #0c7a6e; --data-bg: #dbf0ec; --gold: #a17a00; --gold-bg: #fbf1c7;
+  --fig-ink: #1b2330; --fig-ink2: #5a6677; --fig-wire: #3c4858; --fig-bg: #fffefb; --fig-grid: #ebe6da;
+  --code-bg: #fbfaf5; --code-line: #e7e2d6; --term-bg: #151b23; --term-ink: #d5dce6; --term-dim: #8593a5; --term-ok: #6fd69a; --term-bad: #ff8f7a; --term-cmd: #f3c969;
+  --k: #7a3fd0; --t: #0b7285; --n: #b25a06; --s: #17803f; --c: #8a8f7e; --f: #1f56c9; --p: #c02d76; --o: #475264;
+  --wave-hi: #0c7a6e; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #e9effc; --wave-x: #cf3a1b; --wave-x-bg: #fbd9d1; --wave-grid: #e6e1d5; --wave-mark: #c02d76;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --side: 284px; --top: 54px; --col: 860px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1319; --paper: #161c25; --paper2: #1a212b; --ink: #e4e9f0; --ink2: #aab5c4; --ink3: #7c8899;
+  --line: #2a3441; --line2: #212a36; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --accent: #46c9b8; --accent-ink: #7fe0d2; --accent-bg: #10332f; --accent-line: #1f5a53;
+  --link: #6db3ff;
+  --comb: #82abff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #3a2a10; --ctl: #b99cff; --ctl-bg: #2a2050;
+  --mem: #63d48c; --mem-bg: #12351f; --io: #a5b4c8; --io-bg: #202a37; --hot: #ff8b73; --hot-bg: #47211a;
+  --data: #46c9b8; --data-bg: #10332f; --gold: #e6c34f; --gold-bg: #3a3110;
+  --fig-ink: #e4e9f0; --fig-ink2: #a3afbf; --fig-wire: #b4c0d0; --fig-bg: #161c25; --fig-grid: #232c38;
+  --code-bg: #131920; --code-line: #26303c; --term-bg: #0a0e13; --term-ink: #d5dce6;
+  --k: #c39bff; --t: #5cc8d7; --n: #f3b257; --s: #7ad69c; --c: #77836f; --f: #82abff; --p: #ff8cc0; --o: #aab5c4;
+  --wave-hi: #46c9b8; --wave-clk: #f3b257; --wave-bus: #82abff; --wave-bus-bg: #172544; --wave-x: #ff8b73; --wave-x-bg: #47211a; --wave-grid: #232c38; --wave-mark: #ff8cc0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.brand small { font-weight: 500; color: var(--ink3); font-size: 12.5px; margin-left: 2px; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.topbar .spacer { flex: 1; }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 2px); left: 0; height: 2px; width: 0; background: var(--accent); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 18px 12px 40px 16px; border-right: 1px solid var(--line); background: var(--bg); z-index: 20; scrollbar-width: thin; }
+.side h2 { margin: 18px 8px 6px; font-size: 11.5px; letter-spacing: .12em; color: var(--ink3); font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.side h2:first-child { margin-top: 2px; }
+.side h2 i { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); letter-spacing: 0; font-size: 11px; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 5px 8px; border-radius: 8px; color: var(--ink2); font-size: 14px; line-height: 1.45; }
+.side a.ch:hover { background: var(--paper); text-decoration: none; color: var(--ink); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 18px; }
+.side a.ch.on { background: var(--paper); color: var(--ink); font-weight: 650; box-shadow: inset 2px 0 0 var(--accent); }
+.side a.ch.on b { color: var(--accent); }
+.side a.ch.done b::after { content: "✓"; color: var(--accent); margin-left: 2px; }
+.side .secs { margin: 2px 0 8px 35px; border-left: 1px solid var(--line); }
+.side .secs a { display: block; padding: 2.5px 0 2.5px 12px; margin-left: -1px; font-size: 13px; color: var(--ink3); border-left: 1px solid transparent; line-height: 1.5; }
+.side .secs a:hover { color: var(--ink); text-decoration: none; }
+.side .secs a.on { color: var(--accent-ink); border-left-color: var(--accent); }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); padding: calc(var(--top) + 34px) 40px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.wide { width: min(1080px, calc(100vw - var(--side) - 80px)); margin-left: 50%; transform: translateX(-50%); }
+/* 实验步骤里的宽图：不冲出卡片，只把步骤的缩进收回来 */
+.lab .wide { width: 100%; margin-left: 0; transform: none; }
+.lab ol.steps > li > .wide { width: calc(100% + 40px); margin-left: -40px; position: relative; z-index: 1; }
+
+/* 章首 */
+.hero { position: relative; margin: 0 0 34px; padding: 30px 34px 28px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--comb) 55%, var(--seq)); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--ink3); letter-spacing: .04em; }
+.hero .kicker .no { font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); padding: 5px 9px; border-radius: 7px; letter-spacing: .06em; }
+.hero h1 { margin: 14px 0 8px; font-size: 34px; line-height: 1.25; letter-spacing: -.01em; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17px; line-height: 1.75; max-width: 46em; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 650; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; }
+.chip.tool::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.hero .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 22px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px dashed var(--line); list-style: none; }
+.hero .goals li { position: relative; padding-left: 24px; font-size: 14.5px; line-height: 1.6; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 11px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+
+/* 标题与段落 */
+.page h2 { margin: 64px 0 16px; font-size: 25px; line-height: 1.35; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 12px; }
+.page h2 .sn { font: 700 14px/1 var(--mono); color: var(--accent); padding: 5px 0; border-bottom: 2px solid var(--accent); flex: none; position: relative; top: -3px; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.4; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page h2 .anchor, .page h3 .anchor { opacity: 0; margin-left: 4px; color: var(--ink3); font-weight: 400; font-size: .8em; }
+.page h2:hover .anchor, .page h3:hover .anchor { opacity: 1; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 5px 0; }
+.page li > p { margin: 6px 0; }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--accent-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px dashed var(--line); margin: 34px 0; }
+:not(pre) > code { font-size: .875em; padding: 2px 6px; border-radius: 5px; background: var(--paper2); border: 1px solid var(--line2); color: var(--ink); white-space: nowrap; }
+kbd { font-size: .8em; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--accent); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+.tbl th { text-align: left; padding: 9px 14px; background: var(--paper2); color: var(--ink2); font-size: 13px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { white-space: nowrap; }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 12px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: color-mix(in srgb, var(--code-bg) 60%, var(--paper2)); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar .lang { margin-left: auto; letter-spacing: .06em; font-size: 11px; text-transform: uppercase; }
+.code .bar .note { color: var(--ink3); }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 13px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.62; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: color-mix(in srgb, var(--gold-bg) 75%, transparent); box-shadow: -16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), 16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), inset 0 0 0 0 transparent; }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); font-style: italic; } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; border-radius: 12px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; border: 1px solid color-mix(in srgb, var(--term-bg) 70%, #5a6a80); }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; }
+.term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a4656; }
+.term .bar .cwd { font-family: var(--mono); }
+.term .bar .tag { margin-left: auto; font-size: 11px; letter-spacing: .06em; }
+.term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 12px 16px 14px; overflow-x: auto; font-size: 12.8px; line-height: 1.6; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); font-style: italic; } .term .warnl { color: var(--term-cmd); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 14px; background: var(--fig-bg); padding: 18px 18px 12px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font: 700 11.5px/1 var(--mono); letter-spacing: .05em; color: var(--accent-ink); background: var(--accent-bg); padding: 4px 7px; border-radius: 6px; }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--bg) 94%, transparent); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg { width: min(1500px, 96vw); height: auto; max-height: none; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; }
+.f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; }
+.f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; }
+.sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .55; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+/* 状态转移图（静态图 + 交互高亮共用） */
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; }
+.fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; }
+.fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); letter-spacing: .08em; }
+
+/* 数据图：系列色 --s1…--s4 已用 dataviz 校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --c-grid: #ebe6da; --c-axis: #c9c3b6; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --c-grid: #25303c; --c-axis: #3f4a59; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.chart [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); }
+.tipbox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 12.5px var(--font); padding: 5px 10px; border-radius: 7px; white-space: nowrap; box-shadow: var(--shadow); }
+details.datatable { margin: -12px 0 26px; font-size: 13.5px; }
+details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; }
+details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 14px 18px 14px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); position: relative; }
+.box::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--c1, var(--accent)); }
+.box > .hd { display: flex; align-items: center; gap: 9px; font-weight: 680; font-size: 15px; margin-bottom: 2px; }
+.box > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--c1, var(--accent)); background: var(--c2, var(--accent-bg)); flex: none; }
+.box > :last-child { margin-bottom: 2px; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); --c2: var(--comb-bg); } .box.tip { --c1: var(--mem); --c2: var(--mem-bg); }
+.box.warn { --c1: var(--hot); --c2: var(--hot-bg); } .box.tool { --c1: var(--ctl); --c2: var(--ctl-bg); }
+.box.hist { --c1: var(--gold); --c2: var(--gold-bg); } .box.rule { --c1: var(--seq); --c2: var(--seq-bg); background: color-mix(in srgb, var(--seq-bg) 35%, var(--paper)); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 11px 18px; font-weight: 650; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--ink2); background: var(--paper2); border: 1px solid var(--line); }
+details.fold > .in { padding: 0 18px 12px; border-top: 1px dashed var(--line); }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 14px; padding: 14px 18px; background: color-mix(in srgb, var(--accent-bg) 30%, var(--paper)); }
+.predict > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.predict > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--accent); }
+.predict details { margin-top: 10px; }
+.predict summary { cursor: pointer; display: inline-block; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker { display: none; }
+.predict details[open] summary { opacity: .6; }
+.predict .ans { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--accent-line); }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
+.lab > .hd { display: flex; align-items: center; gap: 12px; padding: 13px 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent-bg) 85%, transparent), transparent 70%); border-bottom: 1px solid var(--line); }
+.lab > .hd .no { font: 700 12px/1 var(--mono); letter-spacing: .06em; color: var(--paper); background: var(--accent); padding: 6px 9px; border-radius: 7px; flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; }
+.lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 22px 14px; }
+.lab ol.steps, .page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 40px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); }
+ol.steps > li::after { content: ""; position: absolute; left: 12.5px; top: 32px; bottom: -12px; width: 1px; background: var(--line); }
+ol.steps > li:last-child::after { display: none; }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child { margin-top: 0; } .cols > .col > :last-child { margin-bottom: 0; }
+.cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+.vs > .col > :first-child { margin-top: 0; } .vs > .col > :last-child { margin-bottom: 0; }
+
+/* 要点、自测、练习 */
+.key { margin: 44px 0 22px; padding: 20px 24px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+.key > .hd { font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+.key ul { padding-left: 1.2em; margin: 8px 0 2px; } .key li { margin: 7px 0; }
+.quiz { margin: 22px 0; padding: 18px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); }
+.quiz > .hd { font-weight: 700; font-size: 17px; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; }
+.quiz > .hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.q { padding: 12px 0; border-top: 1px dashed var(--line); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; margin: 5px 0; border-radius: 9px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); }
+.q input { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 9px 13px; border-radius: 9px; background: var(--paper2); font-size: 14.5px; color: var(--ink2); }
+.q.right .why, .q.wrong .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 16px 0; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.ex > .hd .tag { font: 700 11px/1 var(--mono); padding: 4px 7px; border-radius: 6px; color: var(--seq); background: var(--seq-bg); }
+.ex details { margin-top: 6px; } .ex summary { cursor: pointer; color: var(--accent-ink); font-size: 14px; font-weight: 600; }
+
+/* 章末导航 */
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; }
+.cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0; padding: 9px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 11.5px; letter-spacing: .1em; color: var(--accent-ink); background: var(--accent-bg); padding: 3px 8px; border-radius: 6px; margin-right: 2px; }
+.cheat .made span { padding: 2px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; }
+.cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; }
+.sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 6px; padding-bottom: 6px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--accent); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup td sup { font: 600 10px var(--mono); margin-left: 2px; color: var(--ink3); }
+.sup tr.grp td { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--ink3); background: var(--paper2); }
+.supsum { color: var(--ink3); font-size: 13.5px; margin-top: -8px; }
+.nldm table { font: 12.5px var(--mono); } .nldm th { font: 600 11.5px var(--mono); white-space: nowrap; } .nldm td, .nldm th { padding: 6px 9px; }
+.nldm tbody th { background: var(--paper2); color: var(--ink2); }
+.supwhy td:first-child { white-space: nowrap; } .supwhy td { vertical-align: top; font-size: 13.5px; }
+.supwhy code.msg { white-space: normal; word-break: break-word; font-size: 12px; border: 0; background: none; padding: 0; color: var(--ink2); }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 56px 0 0; }
+.pager a { display: block; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent-line); text-decoration: none; box-shadow: var(--shadow); }
+.pager a small { display: block; color: var(--ink3); font-size: 12.5px; letter-spacing: .06em; } .pager a.next { text-align: right; }
+.pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 30px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+footer.colophon { margin: 46px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.5px; line-height: 1.7; }
+footer.colophon code { font-size: 11.5px; }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { display: flex; gap: 10px; align-items: center; font-weight: 680; margin-bottom: 10px; }
+.widget > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--comb); }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text] { font: 13.5px var(--font); padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text] { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); }
+.widget button.b.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 14px var(--mono); padding: 5px 13px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--accent); color: var(--paper); }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); }
+.vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 8px 0; }
+.wrow label { font: 600 13.5px var(--mono); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.wtable td { padding: 6px 12px 6px 0; border-top: 1px dashed var(--line); vertical-align: middle; }
+.wtable td:first-child, .wtable td:nth-child(2) { white-space: nowrap; width: 1%; }
+.wtable td:last-child { color: var(--ink2); }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.bitcell { display: grid; justify-items: center; gap: 3px; }
+.bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 44px; height: 46px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 20px var(--mono); cursor: pointer; }
+.bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); }
+.bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.readout { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--paper2); }
+.readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 20px var(--mono); }
+/* 数据通路追踪（第 10 章起）：选中一条指令后，没用到的连线和部件淡下去 */
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; }
+.dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; }
+.dp-live .dp-w.on path { stroke-width: 2.6; }
+/* 指令解剖台（第 9 章）：32 个位按字段分组上色 */
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); }
+.ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); }
+.ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; }
+.ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); }
+.ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); }
+.ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); }
+.wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+/* 窄屏 */
+@media (max-width: 1020px) {
+  :root { --side: 0px; }
+  #menu-btn { display: inline-grid; }
+  .side { width: 290px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); }
+  body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; }
+  .wide { width: 100%; margin-left: 0; transform: none; }
+  .hero { padding: 22px 18px; } .hero h1 { font-size: 26px; }
+  .cols, .vs, .pager { grid-template-columns: 1fr; }
+  .brand small, .topbar .crumb { display: none; }
+}
+@media print {
+  .topbar, .side, .readbar, .copy, .done-btn { display: none !important; }
+  main { margin: 0; padding: 0; } body { background: #fff; }
+  .lab, .hero { box-shadow: none; } details > * { display: block !important; }
+}
+
+/* 首页 */
+.homehero h1 { font-size: 36px; }
+.homehero .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px dashed var(--line); }
+.homehero .cta a { display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 999px; font-weight: 650; font-size: 15px; }
+.homehero .cta a:hover { text-decoration: none; }
+.homehero .cta .go { background: var(--accent); color: var(--paper); }
+.homehero .cta .go:hover { filter: brightness(1.08); }
+.homehero .cta .ghost { border: 1px solid var(--accent-line); color: var(--accent-ink); background: var(--paper); }
+.homehero .cta .prog { margin-left: auto; color: var(--ink3); font-size: 13.5px; }
+.homehero .cta .prog b { color: var(--accent-ink); font: 700 15px var(--mono); }
+.tocpart { margin: 34px 0 0; }
+.tocpart .ph { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; }
+.tocpart .ph i { font-style: normal; font-weight: 700; font-size: 13px; color: var(--accent-ink); background: var(--accent-bg); border-radius: 7px; padding: 4px 9px; flex: none; }
+.tocpart .ph h3 { margin: 0; font-size: 19px; flex: none; }
+.tocpart .ph p { margin: 0; color: var(--ink3); font-size: 14px; }
+.tocpart .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { display: flex; gap: 14px; padding: 15px 18px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); position: relative; }
+a.card:hover { border-color: var(--accent-line); box-shadow: var(--shadow); text-decoration: none; }
+.card.off { opacity: .5; }
+.card .no { font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); border-radius: 7px; padding: 6px 8px; height: fit-content; flex: none; }
+.card.done .no { background: var(--accent); color: var(--paper); }
+.card.done .no::after { content: " ✓"; }
+.card h4 { margin: 1px 0 5px; font-size: 16px; line-height: 1.4; }
+.card p { margin: 0; color: var(--ink2); font-size: 13.5px; line-height: 1.65; }
+.card .mt { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; margin-top: 9px; color: var(--ink3); font-size: 12.5px; }
+.card .mt span { margin-right: 4px; }
+.card .mt code { font-size: 11px; padding: 1px 6px; color: var(--ink2); }
+.home .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+.home .principles > div { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.home .principles b { display: block; font-size: 16px; margin-bottom: 6px; }
+.home .principles p { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--ink2); }
+.home .principles i { font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; margin-bottom: 10px; font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); }
+@media (max-width: 900px) { .tocpart .cards, .home .principles { grid-template-columns: 1fr; } .tocpart .ph { flex-wrap: wrap; } .homehero h1 { font-size: 28px; } }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="4.5" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.8"/><path d="M10 19 h3 v-6 h4 v6 h3 v-6 h2" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 6V3M16 6V3M21 6V3M11 29v-3M16 29v-3M21 29v-3M6 11H3M6 16H3M6 21H3M29 11h-3M29 16h-3M29 21h-3" stroke="var(--seq)" stroke-width="1.8" stroke-linecap="round"/></svg><span>SystemVerilog × RV32 实验室</span><small>开源 EDA 实战教程</small></a>
+<span class="crumb">教程首页</span><span class="spacer"></span>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><h2><i>一</i>起步</h2><a class="ch" data-ch="c00" href="book/00-logic.html"><b>00</b><span>数字逻辑基础：从开关到触发器</span></a><a class="ch" data-ch="c01" href="book/01-toolbox.html"><b>01</b><span>开箱：五件开源工具与第一个电路</span></a><a class="ch" data-ch="c02" href="book/02-bits.html"><b>02</b><span>位、向量与数</span></a><h2><i>二</i>组合逻辑</h2><a class="ch" data-ch="c03" href="book/03-comb.html"><b>03</b><span>选择与译码：always_comb</span></a><a class="ch" data-ch="c04" href="book/04-arith.html"><b>04</b><span>加减、比较与移位：搭一个 ALU</span></a><h2><i>三</i>时序逻辑</h2><a class="ch" data-ch="c05" href="book/05-ff.html"><b>05</b><span>时钟、触发器与非阻塞赋值</span></a><a class="ch" data-ch="c06" href="book/06-fsm.html"><b>06</b><span>状态机：从序列检测到串口发送</span></a><a class="ch" data-ch="c07" href="book/07-mem.html"><b>07</b><span>存储器、参数化与握手</span></a><a class="ch" data-ch="c08" href="book/08-verify.html"><b>08</b><span>验证四式：自检、随机、断言、形式</span></a><h2><i>四</i>RV32I 处理器</h2><a class="ch" data-ch="c09" href="book/09-isa.html"><b>09</b><span>RV32I 一章通</span></a><a class="ch" data-ch="c10" href="book/10-single.html"><b>10</b><span>单周期 CPU</span></a><a class="ch" data-ch="c11" href="book/11-cpuverif.html"><b>11</b><span>把 CPU 测到放心</span></a><a class="ch" data-ch="c12" href="book/12-pipe1.html"><b>12</b><span>五级流水（上）：切开数据通路</span></a><a class="ch" data-ch="c13" href="book/13-pipe2.html"><b>13</b><span>五级流水（下）：冒险、转发与冲刷</span></a><h2><i>五</i>从核到系统</h2><a class="ch" data-ch="c14" href="book/14-trap.html"><b>14</b><span>例外与中断</span></a><a class="ch" data-ch="c15" href="book/15-soc.html"><b>15</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="c16" href="book/16-fpga.html"><b>16</b><span>综合、布局布线与时序收敛</span></a><h2><i>六</i>走向芯片</h2><a class="ch" data-ch="c17" href="book/17-tapeout.html"><b>17</b><span>走向流片：芯片的一生与工艺库</span></a><a class="ch" data-ch="c18" href="book/18-stdcell.html"><b>18</b><span>综合到标准单元：面积、存储器与工艺</span></a><a class="ch" data-ch="c19" href="book/19-sta.html"><b>19</b><span>静态时序分析与时序优化</span></a><a class="ch" data-ch="c20" href="book/20-cdc.html"><b>20</b><span>多个时钟：跨时钟域与复位</span></a><a class="ch" data-ch="c21" href="book/21-signoff.html"><b>21</b><span>流片之前：后端、签核与清单</span></a><h2><i>附</i>附录</h2><a class="ch" data-ch="a1" href="book/a1-cheatsheet.html"><b>A1</b><span>SystemVerilog 可综合子集速查</span></a><a class="ch" data-ch="a2" href="book/a2-tools.html"><b>A2</b><span>工具命令与特性支持矩阵</span></a><a class="ch" data-ch="a3" href="book/a3-glossary.html"><b>A3</b><span>芯片设计术语速查</span></a></nav>
+<main>
+<article class="page home"><header class="hero homehero"><div class="kicker"><span class="no">SystemVerilog × RV32</span><span>开源 EDA 实战教程</span></div><h1>从一根导线，做到一颗跑 C 程序的处理器</h1><p class="lead">从晶体管和触发器讲起，每章做出一样东西：选择器、ALU、串口、FIFO、单周期 CPU、五级流水、中断，然后是一个能在 FPGA 上运行 C 程序的片上系统，最后把它综合到一个真实的开源工艺库，看它做成芯片有多大、多快。全程只用开源工具；书里的每一段终端输出、每一张波形和原理图，都是构建网页时把随课代码实际运行一遍得到的。</p><div class="meta"><span class="chip"><b>22</b> 章 + <b>3</b> 个附录</span><span class="chip">约 <b>32</b> 小时</span><span class="chip"><b>89</b> 个实验</span><span class="chip"><b>156</b> 张图</span><span class="chip"><b>315</b> 段实测输出</span><span class="chip tool">iverilog</span><span class="chip tool">verilator</span><span class="chip tool">yosys</span><span class="chip tool">sby</span><span class="chip tool">nextpnr</span><span class="chip tool">riscv-gcc</span></div><div class="cta"><a class="go" href="book/00-logic.html">从第 0 章开始 →</a><a class="ghost" href="#toc">看目录</a><span class="prog">已完成 <b id="done-count">0</b> / 25</span></div></header>
+<h2 id="road"><span class="sn">01</span><span>一条路线</span></h2>
+<figure class="fig draw zoomable" id="fig-index_road"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 456" width="800" height="456" role="img"><rect x="22" y="36" width="248" height="96" rx="12" class="b-none s-io" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="36" y="26" width="83" height="20" rx="6" class="b-paper"/><text x="77.5" y="36" dy=".35em" font-size="11.5" text-anchor="middle" class="t-io" font-weight="650" >第一篇　起步</text><rect x="274" y="36" width="164" height="96" rx="12" class="b-none s-io" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="288" y="26" width="106" height="20" rx="6" class="b-paper"/><text x="341" y="36" dy=".35em" font-size="11.5" text-anchor="middle" class="t-io" font-weight="650" >第二篇　组合逻辑</text><rect x="442" y="36" width="332" height="96" rx="12" class="b-none s-io" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="456" y="26" width="106" height="20" rx="6" class="b-paper"/><text x="509" y="36" dy=".35em" font-size="11.5" text-anchor="middle" class="t-io" font-weight="650" >第三篇　时序逻辑</text><rect x="22" y="180" width="416" height="96" rx="12" class="b-none s-io" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="36" y="170" width="134.75" height="20" rx="6" class="b-paper"/><text x="103.375" y="180" dy=".35em" font-size="11.5" text-anchor="middle" class="t-io" font-weight="650" >第四篇　RV32I 处理器</text><rect x="442" y="180" width="248" height="96" rx="12" class="b-none s-io" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="456" y="170" width="117.5" height="20" rx="6" class="b-paper"/><text x="514.75" y="180" dy=".35em" font-size="11.5" text-anchor="middle" class="t-io" font-weight="650" >第五篇　从核到系统</text><rect x="22" y="324" width="416" height="96" rx="12" class="b-none s-io" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="36" y="314" width="106" height="20" rx="6" class="b-paper"/><text x="89" y="324" dy=".35em" font-size="11.5" text-anchor="middle" class="t-io" font-weight="650" >第六篇　走向芯片</text><rect x="26" y="60" width="72" height="46" rx="9" class="f-io" stroke-width="1.5"/><text x="62" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >数字逻辑</text><text x="33" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >0</text><text x="62" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >门 · 触发器</text><rect x="110" y="60" width="72" height="46" rx="9" class="f-comb" stroke-width="1.5"/><text x="146" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >第一个电路</text><text x="117" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >1</text><text x="146" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >二选一</text><rect x="194" y="60" width="72" height="46" rx="9" class="f-comb" stroke-width="1.5"/><text x="230" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >位与数</text><text x="201" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >2</text><text x="230" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >四态 · 补码</text><rect x="278" y="60" width="72" height="46" rx="9" class="f-comb" stroke-width="1.5"/><text x="314" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >选择 · 译码</text><text x="285" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >3</text><text x="314" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >七段译码器</text><rect x="362" y="60" width="72" height="46" rx="9" class="f-comb" stroke-width="1.5"/><text x="398" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >算术</text><text x="369" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >4</text><text x="398" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >32 位 ALU</text><rect x="446" y="60" width="72" height="46" rx="9" class="f-seq" stroke-width="1.5"/><text x="482" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >触发器</text><text x="453" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >5</text><text x="482" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >计数器</text><rect x="530" y="60" width="72" height="46" rx="9" class="f-seq" stroke-width="1.5"/><text x="566" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >状态机</text><text x="537" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >6</text><text x="566" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >串口发送器</text><rect x="614" y="60" width="72" height="46" rx="9" class="f-seq" stroke-width="1.5"/><text x="650" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >存储器</text><text x="621" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >7</text><text x="650" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >寄存器堆 · FIFO</text><rect x="698" y="60" width="72" height="46" rx="9" class="f-seq" stroke-width="1.5"/><text x="734" y="83" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >验证</text><text x="705" y="68" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >8</text><text x="734" y="118" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >断言 · 形式</text><rect x="26" y="204" width="72" height="46" rx="9" class="f-ctl" stroke-width="1.5"/><text x="62" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >指令集</text><text x="33" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >9</text><text x="62" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >汇编器 · 模拟器</text><rect x="110" y="204" width="72" height="46" rx="9" class="f-ctl" stroke-width="1.5"/><text x="146" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >单周期</text><text x="117" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >10</text><text x="146" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >37 条指令</text><rect x="194" y="204" width="72" height="46" rx="9" class="f-ctl" stroke-width="1.5"/><text x="230" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >CPU 验证</text><text x="201" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >11</text><text x="230" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >对拍 · 随机</text><rect x="278" y="204" width="72" height="46" rx="9" class="f-ctl" stroke-width="1.5"/><text x="314" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >五级流水</text><text x="285" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >12</text><text x="314" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >切开数据通路</text><rect x="362" y="204" width="72" height="46" rx="9" class="f-ctl" stroke-width="1.5"/><text x="398" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >冒险</text><text x="369" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >13</text><text x="398" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >转发 · 冲刷</text><rect x="446" y="204" width="72" height="46" rx="9" class="f-mem" stroke-width="1.5"/><text x="482" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >陷入</text><text x="453" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >14</text><text x="482" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >例外 · 中断</text><rect x="530" y="204" width="72" height="46" rx="9" class="f-mem" stroke-width="1.5"/><text x="566" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >SoC</text><text x="537" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >15</text><text x="566" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >跑 C 程序</text><rect x="614" y="204" width="72" height="46" rx="9" class="f-mem" stroke-width="1.5"/><text x="650" y="227" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >FPGA</text><text x="621" y="212" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >16</text><text x="650" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >时序 · 位流</text><rect x="26" y="348" width="72" height="46" rx="9" class="f-gold" stroke-width="1.5"/><text x="62" y="371" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >流片</text><text x="33" y="356" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >17</text><text x="62" y="406" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >PRD · 工艺库</text><rect x="110" y="348" width="72" height="46" rx="9" class="f-gold" stroke-width="1.5"/><text x="146" y="371" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >标准单元</text><text x="117" y="356" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >18</text><text x="146" y="406" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >面积 · 存储器</text><rect x="194" y="348" width="72" height="46" rx="9" class="f-gold" stroke-width="1.5"/><text x="230" y="371" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >时序分析</text><text x="201" y="356" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >19</text><text x="230" y="406" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >关键路径 · 借时间</text><rect x="278" y="348" width="72" height="46" rx="9" class="f-gold" stroke-width="1.5"/><text x="314" y="371" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >跨时钟域</text><text x="285" y="356" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >20</text><text x="314" y="406" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >同步器 · 异步 FIFO</text><rect x="362" y="348" width="72" height="46" rx="9" class="f-gold" stroke-width="1.5"/><text x="398" y="371" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >签核</text><text x="369" y="356" dy=".35em" font-size="9.5" text-anchor="start" class="f-ink2 m" font-weight="700" >21</text><text x="398" y="406" dy=".35em" font-size="9.5" text-anchor="middle" class="f-ink2" >后端 · 清单</text><path d="M98,83 L110,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M182,83 L194,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M266,83 L278,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M350,83 L362,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M434,83 L446,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M518,83 L530,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M602,83 L614,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M686,83 L698,83" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M770,83 L779,83 Q786,83 786,90 L786,155 Q786,162 779,162 L19,162 Q12,162 12,169 L12,220 Q12,227 19,227 L26,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M98,227 L110,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M182,227 L194,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M266,227 L278,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M350,227 L362,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M434,227 L446,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M518,227 L530,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M602,227 L614,227" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M686,227 L779,227 Q786,227 786,234 L786,299 Q786,306 779,306 L19,306 Q12,306 12,313 L12,364 Q12,371 19,371 L26,371" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M98,371 L110,371" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M182,371 L194,371" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M266,371 L278,371" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><path d="M350,371 L362,371" class="f-wire s-ink" marker-end="url(#ah-ink)" style="stroke-width:1.4"/><text x="400" y="444" dy=".35em" font-size="11" text-anchor="middle" class="f-ink2" >每一章做出一样东西，后面接着用：第 4 章的 ALU、第 6 章的串口、第 7 章的寄存器堆，都原样装进了后面的处理器和 SoC；最后一篇综合的还是这颗处理器。</text></svg></div><figcaption><span class="no">图 1</span><span>全书的路线。方框是每章的主题，下面一行是那一章做出来的东西。</span></figcaption></figure>
+<p>第 0 章先补一点数字逻辑的底子：门、锁存器、触发器。第 1 到 8 章的主角是 SystemVerilog 本身：怎样用它描述组合逻辑和时序逻辑，以及怎样证明写出来的电路是对的。第 9 章起主角换成一颗 RV32I 处理器：先做出最简单的单周期版本，把它测到放心，再切成五级流水、加上中断、接上外设、运行 C 程序，然后放进 FPGA 量一量它到底能跑多快。最后一篇走向芯片：从一页 PRD 讲到流片，把处理器综合到真实的开源工艺库里，用静态时序分析找出它最慢的那条路并改快，学会多个时钟之间怎么接，再列出流片之前还缺的东西。</p>
+<p>处理器只是载体。真正想留下的是三样能带走的本事：<em>看着代码能说出它是什么电路</em>，<em>知道怎样判断一个设计是对的</em>，<em>知道一个设计慢在哪里、该怎么改</em>。</p>
+<h2 id="how"><span class="sn">02</span><span>三个习惯</span></h2>
+<div class="principles">
+<div><i>1</i><b>先看电路，再写代码</b><p>每段 RTL 旁边都有它对应的电路：手绘的结构图，或者 Yosys 综合出来的原理图。读代码时脑子里要有元件和连线，而不是“执行到哪一行”。</p></div>
+<div><i>2</i><b>所见皆实测</b><p>终端输出、波形、综合出来的原理图和图表，都不是手写的示意。它们是构建网页时运行随课代码得到的，你在自己电脑上敲同一条命令，会看到同样的结果。</p></div>
+<div><i>3</i><b>故意犯错</b><p>重要的设计都配有几份“只改错一行”的版本。先猜哪种检查能抓住它，再看工具的回答：验证方法各有各的盲区，这要亲眼见过才记得住。</p></div>
+</div>
+<figure class="fig draw zoomable" id="fig-index_build"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 150" width="800" height="150" role="img"><rect x="20" y="40" width="176" height="56" rx="9" class="f-comb" stroke-width="1.5"/><text x="108" y="59" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="650" >labs/ cpu/ soc/ fpga/</text><text x="108" y="78" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >随课代码</text><rect x="234" y="40" width="124" height="56" rx="9" class="f-ctl" stroke-width="1.5"/><text x="296" y="59" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >build.py</text><text x="296" y="78" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >逐条运行命令</text><rect x="226" y="114" width="140" height="30" rx="9" class="f-paper" stroke-width="1.5"/><text x="296" y="129" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink m" font-weight="650" >iverilog · yosys · …</text><rect x="404" y="22" width="150" height="40" rx="9" class="f-mem" stroke-width="1.5"/><text x="479" y="42" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >终端输出</text><rect x="404" y="74" width="150" height="40" rx="9" class="f-mem" stroke-width="1.5"/><text x="479" y="94" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >波形 · 原理图 · 图表</text><rect x="604" y="40" width="176" height="56" rx="9" class="f-seq" stroke-width="1.5"/><text x="692" y="59" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >book/*.html</text><text x="692" y="78" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >你正在读的网页</text><path d="M196,68 L234,68" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M296,114 L296,96" class="f-wire s-ink" marker-end="url(#ah-ink)" marker-start="url(#ah-ink)"/><path d="M358,68 L374,68 Q381,68 381,61 L381,49 Q381,42 388,42 L404,42" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M358,68 L374,68 Q381,68 381,75 L381,87 Q381,94 388,94 L404,94" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M554,42 L572,42 Q579,42 579,49 L579,61 Q579,68 586,68 L604,68" class="f-wire s-ink" marker-end="url(#ah-ink)"/><path d="M554,94 L572,94 Q579,94 579,87 L579,75 Q579,68 586,68 L604,68" class="f-wire s-ink"/><text x="692" y="118" dy=".35em" font-size="10.5" text-anchor="middle" class="t-hot" font-weight="650" >命令失败或结果不符 → 构建报错</text></svg></div><figcaption><span class="no">图 2</span><span>一页教程是这样来的。书稿里只写“在这里运行哪条命令”，输出由构建脚本填进去；命令失败，或者输出里没有书稿指定的关键内容，构建就报错。</span></figcaption></figure>
+<p>每章的结构是一样的：先讲一个概念，接着是<em>实验</em>（一步一条命令，照着做就能复现），章末有要点、自测题和带参考答案的练习。标着“先猜后看”的地方，请真的先猜。</p>
+<h2 id="toc"><span class="sn">03</span><span>目录</span></h2>
+<section class="tocpart"><div class="ph"><i>一</i><h3>起步</h3><p>先补一点数字逻辑的底子，再装好工具，看见第一个电路；弄清一位、一串位和一个数。</p></div><div class="cards"><a class="card" data-ch="c00" href="book/00-logic.html"><b class="no">00</b><div class="tx"><h4>数字逻辑基础：从开关到触发器</h4><p>写 RTL 之前，先看一眼它下面是什么：晶体管怎样搭成门，两个门怎样记住一位，锁存器和触发器差在哪里，各种触发器为什么其实是同一个东西，以及“建立时间”这些词是怎么来的。</p><div class="mt"><span>70 分钟 · 5 个实验 · 13 张图</span><code>iverilog</code><code>yosys</code></div></div></a><a class="card" data-ch="c01" href="book/01-toolbox.html"><b class="no">01</b><div class="tx"><h4>开箱：五件开源工具与第一个电路</h4><p>写下 9 行 SystemVerilog，让它依次经过仿真器、静态检查器和综合器：看到波形、看到工具替你抓到的错、看到它变成的那个电路。</p><div class="mt"><span>45 分钟 · 3 个实验 · 9 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code><code>gtkwave</code></div></div></a><a class="card" data-ch="c02" href="book/02-bits.html"><b class="no">02</b><div class="tx"><h4>位、向量与数</h4><p>一根线上有四种取值，一串线可以是无符号数、有符号数，或者只是一串位。位宽和符号是硬件里最常见的出错点，这一章把规则一次讲清。</p><div class="mt"><span>60 分钟 · 4 个实验 · 7 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code></div></div></a></div></section><section class="tocpart"><div class="ph"><i>二</i><h3>组合逻辑</h3><p>没有记忆的电路：选择、译码、算术，直到一个 32 位 ALU。</p></div><div class="cards"><a class="card" data-ch="c03" href="book/03-comb.html"><b class="no">03</b><div class="tx"><h4>选择与译码：always_comb</h4><p>if 和 case 在硬件里不是“分支”，而是选择器。学会用 always_comb 描述组合逻辑，并认识初学者最常造出来的意外元件：锁存器。</p><div class="mt"><span>60 分钟 · 3 个实验 · 9 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code></div></div></a><a class="card" data-ch="c04" href="book/04-arith.html"><b class="no">04</b><div class="tx"><h4>加减、比较与移位：搭一个 ALU</h4><p>从一位全加器开始，长出 32 位加法器、减法器、比较器和桶形移位器，最后把它们装进同一个壳：后面那颗处理器的 ALU。</p><div class="mt"><span>75 分钟 · 6 个实验 · 10 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code></div></div></a></div></section><section class="tocpart"><div class="ph"><i>三</i><h3>时序逻辑</h3><p>有记忆的电路：触发器、状态机、存储器，以及怎样证明它们是对的。</p></div><div class="cards"><a class="card" data-ch="c05" href="book/05-ff.html"><b class="no">05</b><div class="tx"><h4>时钟、触发器与非阻塞赋值</h4><p>给电路加上记忆。触发器只在时钟沿看一眼输入，这一个动作撑起了所有同步数字系统；而 &lt;= 和 = 的区别，决定你描述的是不是你想要的电路。</p><div class="mt"><span>75 分钟 · 6 个实验 · 18 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code></div></div></a><a class="card" data-ch="c06" href="book/06-fsm.html"><b class="no">06</b><div class="tx"><h4>状态机：从序列检测到串口发送</h4><p>计数器只会数数，状态机会“按步骤办事”。从一个三状态的检测器写起，最后做出一个真正能用的 UART 发送器，它会跟着我们一直走到 SoC。</p><div class="mt"><span>75 分钟 · 3 个实验 · 11 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code></div></div></a><a class="card" data-ch="c07" href="book/07-mem.html"><b class="no">07</b><div class="tx"><h4>存储器、参数化与握手</h4><p>寄存器堆、RAM、FIFO：处理器里最大的几块面积都是存储。顺带学会让一个模块适配任意位宽，以及模块之间最通用的对话方式 valid / ready。</p><div class="mt"><span>80 分钟 · 3 个实验 · 7 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code></div></div></a><a class="card" data-ch="c08" href="book/08-verify.html"><b class="no">08</b><div class="tx"><h4>验证四式：自检、随机、断言、形式</h4><p>能跑出 PASS 不等于电路是对的。这一章给同一个 FIFO 换四种查法：定向用例、随机激励加参考模型、断言，以及让求解器穷尽所有输入的形式验证。</p><div class="mt"><span>90 分钟 · 7 个实验 · 9 张图</span><code>iverilog</code><code>verilator</code><code>sby</code><code>yices</code><code>abc</code></div></div></a></div></section><section class="tocpart"><div class="ph"><i>四</i><h3>RV32I 处理器</h3><p>从指令集到单周期 CPU，再切成五级流水并处理冒险。</p></div><div class="cards"><a class="card" data-ch="c09" href="book/09-isa.html"><b class="no">09</b><div class="tx"><h4>RV32I 一章通</h4><p>处理器是执行指令的状态机。先把它要执行的东西弄明白：32 个寄存器、六种指令格式、37 条指令，以及一个 300 行的汇编器和一个指令集模拟器。</p><div class="mt"><span>75 分钟 · 3 个实验 · 7 张图</span><code>python3</code><code>rvasm</code><code>rvsim</code></div></div></a><a class="card" data-ch="c10" href="book/10-single.html"><b class="no">10</b><div class="tx"><h4>单周期 CPU</h4><p>把前面做好的 ALU、寄存器堆和存储器接起来，再加一个译码器：每个时钟周期完整执行一条指令的处理器。37 条指令，一条一条点亮。</p><div class="mt"><span>120 分钟 · 3 个实验 · 7 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>netlistsvg</code></div></div></a><a class="card" data-ch="c11" href="book/11-cpuverif.html"><b class="no">11</b><div class="tx"><h4>把 CPU 测到放心</h4><p>一颗 CPU 的输入空间是“所有程序”。这一章搭起几道防线：官方指令测试、与模拟器逐条对拍、随机指令流，以及用形式验证对照指令集规范。</p><div class="mt"><span>90 分钟 · 4 个实验 · 4 张图</span><code>iverilog</code><code>sby</code><code>yices</code><code>rvsim</code></div></div></a><a class="card" data-ch="c12" href="book/12-pipe1.html"><b class="no">12</b><div class="tx"><h4>五级流水（上）：切开数据通路</h4><p>单周期 CPU 的时钟周期由最慢的那条指令决定。把数据通路切成五段，让五条指令同时在路上：吞吐量上去了，新的麻烦也来了。</p><div class="mt"><span>100 分钟 · 4 个实验 · 5 张图</span><code>iverilog</code><code>yosys</code></div></div></a><a class="card" data-ch="c13" href="book/13-pipe2.html"><b class="no">13</b><div class="tx"><h4>五级流水（下）：冒险、转发与冲刷</h4><p>相邻指令用到同一个寄存器，或者一条分支改了方向，朴素的流水线就会算错。转发、停顿和冲刷三件套让它重新正确，并尽量少丢周期。</p><div class="mt"><span>120 分钟 · 6 个实验 · 7 张图</span><code>iverilog</code><code>sby</code><code>yices</code><code>yosys</code></div></div></a></div></section><section class="tocpart"><div class="ph"><i>五</i><h3>从核到系统</h3><p>中断、外设、C 程序，最后放进 FPGA：综合、布局布线、收敛时序。</p></div><div class="cards"><a class="card" data-ch="c14" href="book/14-trap.html"><b class="no">14</b><div class="tx"><h4>例外与中断</h4><p>真实的处理器要能被打断：非法指令、系统调用、定时器到点。加上 CSR 和 M 模式的陷入机制，并保证被打断的那条指令“要么没做，要么做完”。</p><div class="mt"><span>100 分钟 · 5 个实验 · 7 张图</span><code>iverilog</code><code>sby</code><code>yosys</code><code>rvsim</code></div></div></a><a class="card" data-ch="c15" href="book/15-soc.html"><b class="no">15</b><div class="tx"><h4>SoC 与 C 程序</h4><p>给 CPU 配上内存、串口和定时器，它就成了一个片上系统。写启动代码和链接脚本，用 GCC 编译 C 程序，在自己的硬件上打印 Hello。</p><div class="mt"><span>110 分钟 · 5 个实验 · 6 张图</span><code>verilator</code><code>iverilog</code><code>riscv64-elf-gcc</code></div></div></a><a class="card" data-ch="c16" href="book/16-fpga.html"><b class="no">16</b><div class="tx"><h4>综合、布局布线与时序收敛</h4><p>仿真里的电路没有延迟。把 SoC 交给 Yosys 和 nextpnr，看它占多少逻辑单元、最高能跑多快、慢在哪条路径上，再动手把它改快。</p><div class="mt"><span>110 分钟 · 4 个实验 · 5 张图</span><code>yosys</code><code>nextpnr-ecp5</code><code>ecppack</code><code>iverilog</code></div></div></a></div></section><section class="tocpart"><div class="ph"><i>六</i><h3>走向芯片</h3><p>芯片的一生和工艺库；把处理器综合到标准单元；静态时序分析与时序优化；多个时钟之间怎么接；流片之前还要补什么。</p></div><div class="cards"><a class="card" data-ch="c17" href="book/17-tapeout.html"><b class="no">17</b><div class="tx"><h4>走向流片：芯片的一生与工艺库</h4><p>FPGA 上跑通的设计，离一颗真的芯片还有多远？先看一颗芯片从一页需求到量产要走哪些步、每一步叫什么；再打开一个开源的 130 nm 工艺库，看标准单元长什么样：一个与非门有几份文件，延迟为什么是一张表，库里的触发器有哪些，工艺角又是什么。</p><div class="mt"><span>80 分钟 · 4 个实验 · 4 张图</span><code>sky130 工艺库</code><code>libview</code><code>lefview</code></div></div></a><a class="card" data-ch="c18" href="book/18-stdcell.html"><b class="no">18</b><div class="tx"><h4>综合到标准单元：面积、存储器与工艺</h4><p>把处理器交给综合工具，让它用工艺库里的四百多种单元把电路搭出来：有多大，面积花在哪。然后是芯片上绕不开的两件事，存储器怎么做、寄存器堆用什么存；最后换一个 55 nm 的工艺，看同一颗处理器小了多少、快了多少。</p><div class="mt"><span>90 分钟 · 4 个实验 · 2 张图</span><code>yosys</code><code>yosys-abc</code><code>sky130 工艺库</code><code>ICsprout55 工艺库</code></div></div></a><a class="card" data-ch="c19" href="book/19-sta.html"><b class="no">19</b><div class="tx"><h4>静态时序分析与时序优化</h4><p>最慢的那条路到底是哪一条？用签核级的工具 OpenSTA 把它找出来，一级一级对应回 RTL，再动手改：换进位链、提前一拍算控制信号、挪寄存器、向下一段借时间。每改一次都重新验证，并确认收益不是综合器的运气。</p><div class="mt"><span>120 分钟 · 3 个实验 · 3 张图</span><code>OpenSTA</code><code>yosys</code><code>sby</code><code>sky130 工艺库</code></div></div></a><a class="card" data-ch="c20" href="book/20-cdc.html"><b class="no">20</b><div class="tx"><h4>多个时钟：跨时钟域与复位</h4><p>到这里为止，每个电路都只有一个时钟。真实的芯片有好几个，还有天生和时钟无关的输入和复位。信号从一个时钟走到另一个时钟的地方，仿真看不出错，静态时序分析也不查，却是芯片回来之后最难找的一类故障。这一章把出错的样子做出来，再把几种标准的接法一个个搭好、测过。</p><div class="mt"><span>110 分钟 · 4 个实验 · 5 张图</span><code>iverilog</code><code>verilator</code><code>yosys</code><code>sby</code><code>OpenSTA</code><code>cdccheck</code></div></div></a><a class="card" data-ch="c21" href="book/21-signoff.html"><b class="no">21</b><div class="tx"><h4>流片之前：后端、签核与清单</h4><p>网表离版图还有一整段后端流程，版图离流片还有一串必须全过的检查。把这条路看完，再拿第 16 章那个能在 FPGA 上跑的设计对一张清单：哪些东西是 FPGA 白送的，做芯片时要自己补。</p><div class="mt"><span>45 分钟 · 1 张图</span><code>yosys</code><code>sky130 工艺库</code></div></div></a></div></section><section class="tocpart"><div class="ph"><i>附</i><h3>附录</h3><p>速查与排错。</p></div><div class="cards"><a class="card" data-ch="a1" href="book/a1-cheatsheet.html"><b class="no">A1</b><div class="tx"><h4>SystemVerilog 可综合子集速查</h4><p>本教程用到的全部语法，按“想描述什么电路”组织，一页查完。</p><div class="mt"><span></span></div></div></a><a class="card" data-ch="a2" href="book/a2-tools.html"><b class="no">A2</b><div class="tx"><h4>工具命令与特性支持矩阵</h4><p>五件工具最常用的命令行，以及各个 SystemVerilog 特性在每件工具上能不能用：这张表是实测出来的。</p><div class="mt"><span></span></div></div></a><a class="card" data-ch="a3" href="book/a3-glossary.html"><b class="no">A3</b><div class="tx"><h4>芯片设计术语速查</h4><p>从 PRD 到量产，一路上会听到的缩写和行话：每个词一句话，注明它出现在芯片一生的哪个阶段、本教程的哪一章讲过。</p><div class="mt"><span></span></div></div></a></div></section>
+<h2 id="start"><span class="sn">04</span><span>开始之前</span></h2>
+<p><strong>需要准备的</strong>：一台 macOS 或 Linux 电脑（Windows 请用 WSL）、Python 3、<code>make</code>，以及大约 2 GB 磁盘空间。不需要开发板：最后一章会生成可以下载的位流，但全部实验都能在电脑上完成。</p>
+<p><strong>需要的基础</strong>：会一门编程语言，知道二进制和十六进制。不需要学过数字电路，也不需要写过 Verilog。</p>
+<p>三条命令装好工具并确认可用：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="tag">在课程目录里运行</span><button type="button" class="copy" data-copy="python3 tools/setup.py      # 把 OSS CAD Suite 下载到 .tools/，不改动系统
+make doctor                 # 逐个启动工具，打印版本
+make labs                   # 把第 0 – 9 章的实验全部跑一遍">复制命令</button></div><pre><span class="cmd">python3 tools/setup.py      # 把 OSS CAD Suite 下载到 .tools/，不改动系统</span>
+<span class="cmd">make doctor                 # 逐个启动工具，打印版本</span>
+<span class="cmd">make labs                   # 把第 0 – 9 章的实验全部跑一遍</span></pre></div>
+<p>安装的细节、各系统单独安装的办法，见 <a href="book/01-toolbox.html#setup">第 1 章的“装好工具”一节</a>。第 15 章起还需要一个 RISC-V 的 GCC，到那里再装。最后一篇要用开源的工艺库：<code>python3 tools/setup.py --pdk</code> 下载 sky130 的一部分（约 40 MB，第 17 章），<code>python3 tools/setup.py --ics55</code> 再下载 55 nm 的 ICsprout55 的一部分（约 190 MB，第 18 章）；第 19 章的静态时序分析还要从源码编译 OpenSTA（<code>python3 tools/build_sta.py</code>）。都在用到的那一章里说明。</p>
+<h2 id="layout"><span class="sn">05</span><span>目录里有什么</span></h2>
+<div class="tbl"><table><thead><tr><th>目录</th><th>内容</th><th>用在</th></tr></thead><tbody><tr><td><code>labs/c00_logic</code> … <code>labs/c09_isa</code></td><td>每章一个实验目录：设计、测试台、练习和参考答案</td><td>第 0 – 9 章</td></tr><tr><td><code>cpu/</code></td><td>三颗处理器（单周期、五级流水、带陷入的流水）和整套验证环境</td><td>第 10 – 14 章</td></tr><tr><td><code>soc/</code></td><td>片上系统、启动代码、C 程序、Verilator 测试台</td><td>第 15 章</td></tr><tr><td><code>fpga/</code></td><td>顶层、引脚约束，综合、布局布线和门级仿真的流程</td><td>第 16 章</td></tr><tr><td><code>asic/</code></td><td>看工艺库、综合到标准单元、静态时序分析的流程（sky130 和 ICsprout55 两个工艺库），锁存器版寄存器堆，重定时和借时间的例子，上电复位的反例</td><td>第 17 – 19、21 章</td></tr><tr><td><code>labs/c20_cdc</code></td><td>跨时钟域：同步器、Gray 码计数器、脉冲同步、握手过桥、异步 FIFO、复位同步器，以及它们的错误版本</td><td>第 20 章</td></tr><tr><td><code>labs/x1_support</code>、<code>labs/x2_cheat</code></td><td>附录用的特性探针和速查例子</td><td>附录 A1、A2</td></tr><tr><td><code>tools/</code></td><td>随课工具：汇编器 <code>rvasm.py</code>、指令集模拟器 <code>rvsim.py</code>、随机指令生成器 <code>rvgen.py</code>、对拍器 <code>rvcheck.py</code> 等</td><td>第 9 章起</td></tr><tr><td><code>src/</code>、<code>tools/book/</code></td><td>书稿和生成网页的脚本；<code>make book</code> 重建全书</td><td></td></tr></tbody></table></div>
+<p>每个目录里都有 <code>Makefile</code>，开头的注释列出了全部目标。第 0 – 9 章的 <code>make</code> 会把真正执行的命令打印出来，所以你始终看得到被调用的是哪件工具、带了哪些参数。</p><footer class="colophon">本页的终端输出、波形和原理图都不是手绘的示意：它们由 <code>tools/book/build.py</code> 在构建时运行随课代码得到。重建一次页面，等于把全书实验重跑一遍。<br>构建所用工具：<code>iverilog 14.0 (devel)</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby v0.71-7-gb21f778</code> · <code>nextpnr-ice40 0.11.1-123-ge4c78599</code> · <code>nextpnr-ecp5 0.11.1-123-ge4c78599</code> · 构建日期 2026-11-27</footer></article>
+</main>
+<script>
+/* SystemVerilog × RV32 实验室 — 页面行为：主题、目录、复制、自测、放大、学习进度。 */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svlab.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svlab.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  /* 交互部件共用的小工具：h('div', {class: 'x', onclick: fn}, [子节点或字符串]) */
+  window.SVLAB_H = function h(tag, attrs, kids) {
+    var el = document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+
+  /* 主题 */
+  function applyTheme(t) { root.setAttribute('data-theme', t); }
+  var saved = store.get('theme', '');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  document.addEventListener('DOMContentLoaded', function () {
+    var tb = $('#theme-btn');
+    if (tb) tb.addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(t); store.set('theme', t);
+    });
+    var mb = $('#menu-btn');
+    if (mb) mb.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+    $$('.side a').forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('nav-open'); }); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = b.closest('.code').querySelector('pre').cloneNode(true);
+          $$('.ln', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var done = function () { var old = b.textContent; b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
+      });
+    });
+
+    /* 自测 */
+    $$('.q').forEach(function (q) {
+      $$('input', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1');
+          q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+    });
+
+    /* 图放大 */
+    var lb = document.createElement('div');
+    lb.className = 'lightbox';
+    document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.click(); });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var svg = $('svg', art);
+        if (!svg) return;
+        var wrap = document.createElement('div');
+        wrap.className = art.parentNode.className.replace('zoomable', '').replace('wide', '');
+        wrap.style.cssText = 'border:0;background:none;padding:0;margin:0';
+        var c = svg.cloneNode(true);
+        c.removeAttribute('width'); c.removeAttribute('height');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 数据图上的悬停提示：任何带 data-tip 的图形 */
+    var tip = document.createElement('div');
+    tip.className = 'tipbox';
+    document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip');
+      tip.style.display = 'block';
+      var w = tip.offsetWidth;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6)) + 'px';
+      tip.style.top = Math.max(6, y - 36) + 'px';
+    }
+    $$('[data-tip]').forEach(function (el) {
+      el.addEventListener('mousemove', function (e) { showTip(el, e.clientX, e.clientY); });
+      el.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+      el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); });
+      el.addEventListener('blur', function () { tip.style.display = 'none'; });
+    });
+
+    /* 阅读进度 + 目录高亮 */
+    var bar = $('.readbar');
+    var secLinks = $$('.side .secs a');
+    var heads = secLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+      var cur = -1;
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 120) cur = i;
+      secLinks.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    var on = $('.side a.ch.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+
+    /* 学习进度 */
+    var doneSet = {};
+    store.get('done', '').split(',').forEach(function (k) { if (k) doneSet[k] = 1; });
+    function paintDone() {
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!doneSet[el.getAttribute('data-ch')]); });
+      var btn = $('.done-btn');
+      if (btn) {
+        var d = !!doneSet[btn.getAttribute('data-id')];
+        btn.setAttribute('aria-pressed', d ? 'true' : 'false');
+        $('span', btn).textContent = d ? '本章已完成' : '标记本章已完成';
+      }
+      var cnt = $('#done-count');
+      if (cnt) cnt.textContent = Object.keys(doneSet).length;
+    }
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (doneSet[id]) delete doneSet[id]; else doneSet[id] = 1;
+      store.set('done', Object.keys(doneSet).join(','));
+      paintDone();
+    });
+    paintDone();
+
+    /* 交互部件 */
+    var W = window.SVLAB_WIDGETS || {};
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')];
+      if (!fn) return;
+      var args = {};
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) {}
+      try { fn($('.w-body', el), args); } catch (e) { $('.w-body', el).textContent = '部件加载失败：' + e.message; }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

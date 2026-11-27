@@ -1,0 +1,21 @@
+[tasks]
+prove
+wrong
+
+[options]
+prove: mode prove
+prove: depth 4
+wrong: mode bmc
+wrong: depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+prove: read_verilog -formal -sv gray_cnt.sv
+wrong: read_verilog -formal -sv gray_wrong.sv
+prep -top gray_cnt
+
+[files]
+prove: gray_cnt.sv
+wrong: bugs/gray_wrong.sv

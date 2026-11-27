@@ -1,0 +1,15 @@
+# 工具和构建产物：都可以重新生成
+.tools/
+build/
+obj_dir/
+__pycache__/
+*.pyc
+*.vcd
+*.vvp
+coverage.dat
+
+# 编辑器和系统留下的文件
+.DS_Store
+*.swp
+*.swo
+*~

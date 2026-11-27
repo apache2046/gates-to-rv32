@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单周期 CPU · SystemVerilog × RV32 实验室</title>
+<script>(function(){try{var t=localStorage.getItem('svlab.theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* SystemVerilog × RV32 实验室 — 页面样式。
+   颜色全部走变量：浅色 / 深色两套；图里的角色色（组合、时序、控制、存储、外部、警示）与正文共用。 */
+:root {
+  color-scheme: light;
+  --bg: #f5f3ec; --paper: #fffefb; --paper2: #faf8f2; --ink: #1b2330; --ink2: #475264; --ink3: #7a8494;
+  --line: #e3ded2; --line2: #eeeae0; --shadow: 0 1px 2px rgba(40, 34, 20, .06), 0 8px 24px -12px rgba(40, 34, 20, .18);
+  --accent: #0c7a6e; --accent-ink: #095c53; --accent-bg: #dbf0ec; --accent-line: #a9d9d1;
+  --link: #0b6bcb;
+  /* 角色色：fg 用于描边和文字，bg 用于填充 */
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fcecd0; --ctl: #7438d8; --ctl-bg: #efe6fd;
+  --mem: #17803f; --mem-bg: #dff4e4; --io: #4a586b; --io-bg: #edf0f4; --hot: #cf3a1b; --hot-bg: #fde3dc;
+  --data: #0c7a6e; --data-bg: #dbf0ec; --gold: #a17a00; --gold-bg: #fbf1c7;
+  --fig-ink: #1b2330; --fig-ink2: #5a6677; --fig-wire: #3c4858; --fig-bg: #fffefb; --fig-grid: #ebe6da;
+  --code-bg: #fbfaf5; --code-line: #e7e2d6; --term-bg: #151b23; --term-ink: #d5dce6; --term-dim: #8593a5; --term-ok: #6fd69a; --term-bad: #ff8f7a; --term-cmd: #f3c969;
+  --k: #7a3fd0; --t: #0b7285; --n: #b25a06; --s: #17803f; --c: #8a8f7e; --f: #1f56c9; --p: #c02d76; --o: #475264;
+  --wave-hi: #0c7a6e; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #e9effc; --wave-x: #cf3a1b; --wave-x-bg: #fbd9d1; --wave-grid: #e6e1d5; --wave-mark: #c02d76;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --side: 284px; --top: 54px; --col: 860px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1319; --paper: #161c25; --paper2: #1a212b; --ink: #e4e9f0; --ink2: #aab5c4; --ink3: #7c8899;
+  --line: #2a3441; --line2: #212a36; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --accent: #46c9b8; --accent-ink: #7fe0d2; --accent-bg: #10332f; --accent-line: #1f5a53;
+  --link: #6db3ff;
+  --comb: #82abff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #3a2a10; --ctl: #b99cff; --ctl-bg: #2a2050;
+  --mem: #63d48c; --mem-bg: #12351f; --io: #a5b4c8; --io-bg: #202a37; --hot: #ff8b73; --hot-bg: #47211a;
+  --data: #46c9b8; --data-bg: #10332f; --gold: #e6c34f; --gold-bg: #3a3110;
+  --fig-ink: #e4e9f0; --fig-ink2: #a3afbf; --fig-wire: #b4c0d0; --fig-bg: #161c25; --fig-grid: #232c38;
+  --code-bg: #131920; --code-line: #26303c; --term-bg: #0a0e13; --term-ink: #d5dce6;
+  --k: #c39bff; --t: #5cc8d7; --n: #f3b257; --s: #7ad69c; --c: #77836f; --f: #82abff; --p: #ff8cc0; --o: #aab5c4;
+  --wave-hi: #46c9b8; --wave-clk: #f3b257; --wave-bus: #82abff; --wave-bus-bg: #172544; --wave-x: #ff8b73; --wave-x-bg: #47211a; --wave-grid: #232c38; --wave-mark: #ff8cc0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.brand small { font-weight: 500; color: var(--ink3); font-size: 12.5px; margin-left: 2px; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.topbar .spacer { flex: 1; }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 2px); left: 0; height: 2px; width: 0; background: var(--accent); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 18px 12px 40px 16px; border-right: 1px solid var(--line); background: var(--bg); z-index: 20; scrollbar-width: thin; }
+.side h2 { margin: 18px 8px 6px; font-size: 11.5px; letter-spacing: .12em; color: var(--ink3); font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.side h2:first-child { margin-top: 2px; }
+.side h2 i { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); letter-spacing: 0; font-size: 11px; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 5px 8px; border-radius: 8px; color: var(--ink2); font-size: 14px; line-height: 1.45; }
+.side a.ch:hover { background: var(--paper); text-decoration: none; color: var(--ink); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 18px; }
+.side a.ch.on { background: var(--paper); color: var(--ink); font-weight: 650; box-shadow: inset 2px 0 0 var(--accent); }
+.side a.ch.on b { color: var(--accent); }
+.side a.ch.done b::after { content: "✓"; color: var(--accent); margin-left: 2px; }
+.side .secs { margin: 2px 0 8px 35px; border-left: 1px solid var(--line); }
+.side .secs a { display: block; padding: 2.5px 0 2.5px 12px; margin-left: -1px; font-size: 13px; color: var(--ink3); border-left: 1px solid transparent; line-height: 1.5; }
+.side .secs a:hover { color: var(--ink); text-decoration: none; }
+.side .secs a.on { color: var(--accent-ink); border-left-color: var(--accent); }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); padding: calc(var(--top) + 34px) 40px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.wide { width: min(1080px, calc(100vw - var(--side) - 80px)); margin-left: 50%; transform: translateX(-50%); }
+/* 实验步骤里的宽图：不冲出卡片，只把步骤的缩进收回来 */
+.lab .wide { width: 100%; margin-left: 0; transform: none; }
+.lab ol.steps > li > .wide { width: calc(100% + 40px); margin-left: -40px; position: relative; z-index: 1; }
+
+/* 章首 */
+.hero { position: relative; margin: 0 0 34px; padding: 30px 34px 28px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--comb) 55%, var(--seq)); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--ink3); letter-spacing: .04em; }
+.hero .kicker .no { font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); padding: 5px 9px; border-radius: 7px; letter-spacing: .06em; }
+.hero h1 { margin: 14px 0 8px; font-size: 34px; line-height: 1.25; letter-spacing: -.01em; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17px; line-height: 1.75; max-width: 46em; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 650; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; }
+.chip.tool::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.hero .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 22px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px dashed var(--line); list-style: none; }
+.hero .goals li { position: relative; padding-left: 24px; font-size: 14.5px; line-height: 1.6; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 11px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+
+/* 标题与段落 */
+.page h2 { margin: 64px 0 16px; font-size: 25px; line-height: 1.35; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 12px; }
+.page h2 .sn { font: 700 14px/1 var(--mono); color: var(--accent); padding: 5px 0; border-bottom: 2px solid var(--accent); flex: none; position: relative; top: -3px; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.4; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page h2 .anchor, .page h3 .anchor { opacity: 0; margin-left: 4px; color: var(--ink3); font-weight: 400; font-size: .8em; }
+.page h2:hover .anchor, .page h3:hover .anchor { opacity: 1; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 5px 0; }
+.page li > p { margin: 6px 0; }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--accent-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px dashed var(--line); margin: 34px 0; }
+:not(pre) > code { font-size: .875em; padding: 2px 6px; border-radius: 5px; background: var(--paper2); border: 1px solid var(--line2); color: var(--ink); white-space: nowrap; }
+kbd { font-size: .8em; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--accent); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+.tbl th { text-align: left; padding: 9px 14px; background: var(--paper2); color: var(--ink2); font-size: 13px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { white-space: nowrap; }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 12px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: color-mix(in srgb, var(--code-bg) 60%, var(--paper2)); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar .lang { margin-left: auto; letter-spacing: .06em; font-size: 11px; text-transform: uppercase; }
+.code .bar .note { color: var(--ink3); }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 13px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.62; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: color-mix(in srgb, var(--gold-bg) 75%, transparent); box-shadow: -16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), 16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), inset 0 0 0 0 transparent; }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); font-style: italic; } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; border-radius: 12px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; border: 1px solid color-mix(in srgb, var(--term-bg) 70%, #5a6a80); }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; }
+.term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a4656; }
+.term .bar .cwd { font-family: var(--mono); }
+.term .bar .tag { margin-left: auto; font-size: 11px; letter-spacing: .06em; }
+.term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 12px 16px 14px; overflow-x: auto; font-size: 12.8px; line-height: 1.6; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); font-style: italic; } .term .warnl { color: var(--term-cmd); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 14px; background: var(--fig-bg); padding: 18px 18px 12px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font: 700 11.5px/1 var(--mono); letter-spacing: .05em; color: var(--accent-ink); background: var(--accent-bg); padding: 4px 7px; border-radius: 6px; }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--bg) 94%, transparent); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg { width: min(1500px, 96vw); height: auto; max-height: none; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; }
+.f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; }
+.f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; }
+.sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .55; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+/* 状态转移图（静态图 + 交互高亮共用） */
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; }
+.fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; }
+.fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); letter-spacing: .08em; }
+
+/* 数据图：系列色 --s1…--s4 已用 dataviz 校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --c-grid: #ebe6da; --c-axis: #c9c3b6; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --c-grid: #25303c; --c-axis: #3f4a59; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.chart [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); }
+.tipbox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 12.5px var(--font); padding: 5px 10px; border-radius: 7px; white-space: nowrap; box-shadow: var(--shadow); }
+details.datatable { margin: -12px 0 26px; font-size: 13.5px; }
+details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; }
+details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 14px 18px 14px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); position: relative; }
+.box::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--c1, var(--accent)); }
+.box > .hd { display: flex; align-items: center; gap: 9px; font-weight: 680; font-size: 15px; margin-bottom: 2px; }
+.box > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--c1, var(--accent)); background: var(--c2, var(--accent-bg)); flex: none; }
+.box > :last-child { margin-bottom: 2px; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); --c2: var(--comb-bg); } .box.tip { --c1: var(--mem); --c2: var(--mem-bg); }
+.box.warn { --c1: var(--hot); --c2: var(--hot-bg); } .box.tool { --c1: var(--ctl); --c2: var(--ctl-bg); }
+.box.hist { --c1: var(--gold); --c2: var(--gold-bg); } .box.rule { --c1: var(--seq); --c2: var(--seq-bg); background: color-mix(in srgb, var(--seq-bg) 35%, var(--paper)); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 11px 18px; font-weight: 650; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--ink2); background: var(--paper2); border: 1px solid var(--line); }
+details.fold > .in { padding: 0 18px 12px; border-top: 1px dashed var(--line); }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 14px; padding: 14px 18px; background: color-mix(in srgb, var(--accent-bg) 30%, var(--paper)); }
+.predict > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.predict > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--accent); }
+.predict details { margin-top: 10px; }
+.predict summary { cursor: pointer; display: inline-block; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker { display: none; }
+.predict details[open] summary { opacity: .6; }
+.predict .ans { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--accent-line); }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
+.lab > .hd { display: flex; align-items: center; gap: 12px; padding: 13px 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent-bg) 85%, transparent), transparent 70%); border-bottom: 1px solid var(--line); }
+.lab > .hd .no { font: 700 12px/1 var(--mono); letter-spacing: .06em; color: var(--paper); background: var(--accent); padding: 6px 9px; border-radius: 7px; flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; }
+.lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 22px 14px; }
+.lab ol.steps, .page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 40px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); }
+ol.steps > li::after { content: ""; position: absolute; left: 12.5px; top: 32px; bottom: -12px; width: 1px; background: var(--line); }
+ol.steps > li:last-child::after { display: none; }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child { margin-top: 0; } .cols > .col > :last-child { margin-bottom: 0; }
+.cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+.vs > .col > :first-child { margin-top: 0; } .vs > .col > :last-child { margin-bottom: 0; }
+
+/* 要点、自测、练习 */
+.key { margin: 44px 0 22px; padding: 20px 24px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+.key > .hd { font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+.key ul { padding-left: 1.2em; margin: 8px 0 2px; } .key li { margin: 7px 0; }
+.quiz { margin: 22px 0; padding: 18px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); }
+.quiz > .hd { font-weight: 700; font-size: 17px; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; }
+.quiz > .hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.q { padding: 12px 0; border-top: 1px dashed var(--line); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; margin: 5px 0; border-radius: 9px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); }
+.q input { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 9px 13px; border-radius: 9px; background: var(--paper2); font-size: 14.5px; color: var(--ink2); }
+.q.right .why, .q.wrong .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 16px 0; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.ex > .hd .tag { font: 700 11px/1 var(--mono); padding: 4px 7px; border-radius: 6px; color: var(--seq); background: var(--seq-bg); }
+.ex details { margin-top: 6px; } .ex summary { cursor: pointer; color: var(--accent-ink); font-size: 14px; font-weight: 600; }
+
+/* 章末导航 */
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; }
+.cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0; padding: 9px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 11.5px; letter-spacing: .1em; color: var(--accent-ink); background: var(--accent-bg); padding: 3px 8px; border-radius: 6px; margin-right: 2px; }
+.cheat .made span { padding: 2px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; }
+.cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; }
+.sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 6px; padding-bottom: 6px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--accent); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup td sup { font: 600 10px var(--mono); margin-left: 2px; color: var(--ink3); }
+.sup tr.grp td { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--ink3); background: var(--paper2); }
+.supsum { color: var(--ink3); font-size: 13.5px; margin-top: -8px; }
+.nldm table { font: 12.5px var(--mono); } .nldm th { font: 600 11.5px var(--mono); white-space: nowrap; } .nldm td, .nldm th { padding: 6px 9px; }
+.nldm tbody th { background: var(--paper2); color: var(--ink2); }
+.supwhy td:first-child { white-space: nowrap; } .supwhy td { vertical-align: top; font-size: 13.5px; }
+.supwhy code.msg { white-space: normal; word-break: break-word; font-size: 12px; border: 0; background: none; padding: 0; color: var(--ink2); }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 56px 0 0; }
+.pager a { display: block; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent-line); text-decoration: none; box-shadow: var(--shadow); }
+.pager a small { display: block; color: var(--ink3); font-size: 12.5px; letter-spacing: .06em; } .pager a.next { text-align: right; }
+.pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 30px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+footer.colophon { margin: 46px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.5px; line-height: 1.7; }
+footer.colophon code { font-size: 11.5px; }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { display: flex; gap: 10px; align-items: center; font-weight: 680; margin-bottom: 10px; }
+.widget > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--comb); }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text] { font: 13.5px var(--font); padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text] { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); }
+.widget button.b.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 14px var(--mono); padding: 5px 13px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--accent); color: var(--paper); }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); }
+.vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 8px 0; }
+.wrow label { font: 600 13.5px var(--mono); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.wtable td { padding: 6px 12px 6px 0; border-top: 1px dashed var(--line); vertical-align: middle; }
+.wtable td:first-child, .wtable td:nth-child(2) { white-space: nowrap; width: 1%; }
+.wtable td:last-child { color: var(--ink2); }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.bitcell { display: grid; justify-items: center; gap: 3px; }
+.bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 44px; height: 46px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 20px var(--mono); cursor: pointer; }
+.bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); }
+.bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.readout { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--paper2); }
+.readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 20px var(--mono); }
+/* 数据通路追踪（第 10 章起）：选中一条指令后，没用到的连线和部件淡下去 */
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; }
+.dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; }
+.dp-live .dp-w.on path { stroke-width: 2.6; }
+/* 指令解剖台（第 9 章）：32 个位按字段分组上色 */
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); }
+.ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); }
+.ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; }
+.ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); }
+.ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); }
+.ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); }
+.wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+/* 窄屏 */
+@media (max-width: 1020px) {
+  :root { --side: 0px; }
+  #menu-btn { display: inline-grid; }
+  .side { width: 290px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); }
+  body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; }
+  .wide { width: 100%; margin-left: 0; transform: none; }
+  .hero { padding: 22px 18px; } .hero h1 { font-size: 26px; }
+  .cols, .vs, .pager { grid-template-columns: 1fr; }
+  .brand small, .topbar .crumb { display: none; }
+}
+@media print {
+  .topbar, .side, .readbar, .copy, .done-btn { display: none !important; }
+  main { margin: 0; padding: 0; } body { background: #fff; }
+  .lab, .hero { box-shadow: none; } details > * { display: block !important; }
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="4.5" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.8"/><path d="M10 19 h3 v-6 h4 v6 h3 v-6 h2" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 6V3M16 6V3M21 6V3M11 29v-3M16 29v-3M21 29v-3M6 11H3M6 16H3M6 21H3M29 11h-3M29 16h-3M29 21h-3" stroke="var(--seq)" stroke-width="1.8" stroke-linecap="round"/></svg><span>SystemVerilog × RV32 实验室</span><small>开源 EDA 实战教程</small></a>
+<span class="crumb">第四篇 RV32I 处理器 / 单周期 CPU</span><span class="spacer"></span>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><h2><i>一</i>起步</h2><a class="ch" data-ch="c00" href="00-logic.html"><b>00</b><span>数字逻辑基础：从开关到触发器</span></a><a class="ch" data-ch="c01" href="01-toolbox.html"><b>01</b><span>开箱：五件开源工具与第一个电路</span></a><a class="ch" data-ch="c02" href="02-bits.html"><b>02</b><span>位、向量与数</span></a><h2><i>二</i>组合逻辑</h2><a class="ch" data-ch="c03" href="03-comb.html"><b>03</b><span>选择与译码：always_comb</span></a><a class="ch" data-ch="c04" href="04-arith.html"><b>04</b><span>加减、比较与移位：搭一个 ALU</span></a><h2><i>三</i>时序逻辑</h2><a class="ch" data-ch="c05" href="05-ff.html"><b>05</b><span>时钟、触发器与非阻塞赋值</span></a><a class="ch" data-ch="c06" href="06-fsm.html"><b>06</b><span>状态机：从序列检测到串口发送</span></a><a class="ch" data-ch="c07" href="07-mem.html"><b>07</b><span>存储器、参数化与握手</span></a><a class="ch" data-ch="c08" href="08-verify.html"><b>08</b><span>验证四式：自检、随机、断言、形式</span></a><h2><i>四</i>RV32I 处理器</h2><a class="ch" data-ch="c09" href="09-isa.html"><b>09</b><span>RV32I 一章通</span></a><a class="ch on" data-ch="c10" href="10-single.html"><b>10</b><span>单周期 CPU</span></a><div class="secs"><a href="#plan">零件都在手边了</a><a href="#step1">第一步：寄存器运算</a><a href="#step2">第二步：立即数</a><a href="#step3">第三步：访存</a><a href="#step4">第四步：条件分支</a><a href="#step5">第五步：跳转和大常数</a><a href="#decoder">译码器：控制信号从哪里来</a><a href="#run">装起来，运行</a></div><a class="ch" data-ch="c11" href="11-cpuverif.html"><b>11</b><span>把 CPU 测到放心</span></a><a class="ch" data-ch="c12" href="12-pipe1.html"><b>12</b><span>五级流水（上）：切开数据通路</span></a><a class="ch" data-ch="c13" href="13-pipe2.html"><b>13</b><span>五级流水（下）：冒险、转发与冲刷</span></a><h2><i>五</i>从核到系统</h2><a class="ch" data-ch="c14" href="14-trap.html"><b>14</b><span>例外与中断</span></a><a class="ch" data-ch="c15" href="15-soc.html"><b>15</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="c16" href="16-fpga.html"><b>16</b><span>综合、布局布线与时序收敛</span></a><h2><i>六</i>走向芯片</h2><a class="ch" data-ch="c17" href="17-tapeout.html"><b>17</b><span>走向流片：芯片的一生与工艺库</span></a><a class="ch" data-ch="c18" href="18-stdcell.html"><b>18</b><span>综合到标准单元：面积、存储器与工艺</span></a><a class="ch" data-ch="c19" href="19-sta.html"><b>19</b><span>静态时序分析与时序优化</span></a><a class="ch" data-ch="c20" href="20-cdc.html"><b>20</b><span>多个时钟：跨时钟域与复位</span></a><a class="ch" data-ch="c21" href="21-signoff.html"><b>21</b><span>流片之前：后端、签核与清单</span></a><h2><i>附</i>附录</h2><a class="ch" data-ch="a1" href="a1-cheatsheet.html"><b>A1</b><span>SystemVerilog 可综合子集速查</span></a><a class="ch" data-ch="a2" href="a2-tools.html"><b>A2</b><span>工具命令与特性支持矩阵</span></a><a class="ch" data-ch="a3" href="a3-glossary.html"><b>A3</b><span>芯片设计术语速查</span></a></nav>
+<main>
+<article class="page"><header class="hero"><div class="kicker"><span class="no">第 10 章</span><span>第四篇 · RV32I 处理器</span></div><h1>单周期 CPU</h1><p class="lead">把前面做好的 ALU、寄存器堆和存储器接起来，再加一个译码器：每个时钟周期完整执行一条指令的处理器。37 条指令，一条一条点亮。</p><div class="meta"><span class="chip">约 <b>120</b> 分钟</span><span class="chip"><b>3</b> 个实验</span><span class="chip"><b>7</b> 张图</span><span class="chip"><b>10</b> 段实测输出</span><span class="chip tool">iverilog</span><span class="chip tool">verilator</span><span class="chip tool">yosys</span><span class="chip tool">netlistsvg</span></div><ul class="goals"><li>从取指到写回，画出单周期数据通路</li><li>写出把 32 位指令翻译成控制信号的译码器</li><li>依次点亮算术、访存、分支和跳转指令</li><li>在自己的 CPU 上运行汇编程序并核对结果</li></ul></header><h2 id="plan"><span class="sn">10.1</span><span>零件都在手边了</span></h2>
+<p>上一章把处理器说成一台状态机：状态是 PC、32 个寄存器和存储器，每条指令是一次状态转移。这一章就照这句话造一台。最直接的造法是：<em>一个时钟周期做完一条指令。</em> 时钟沿到来时状态更新一次，两个时钟沿之间，一大片组合逻辑根据当前状态算出下一个状态。这叫<em>单周期处理器</em>。</p>
+<p>大部分零件前面已经做好了：</p>
+<div class="tbl"><table><thead><tr><th>零件</th><th>来自</th><th>在处理器里的职责</th></tr></thead><tbody><tr><td><code>alu.sv</code>、<code>alu_pkg.sv</code></td><td>第 4 章</td><td>所有的算术逻辑运算，也负责算访存地址和跳转目标</td></tr><tr><td><code>regfile.sv</code></td><td>第 7 章</td><td>32 个寄存器，两个读口一个写口</td></tr><tr><td>存储器</td><td>第 7 章</td><td>放指令和数据（在处理器外面，由测试台提供）</td></tr><tr><td><code>decoder.sv</code></td><td>本章</td><td>把指令翻译成控制信号</td></tr><tr><td><code>lsu.sv</code></td><td>本章</td><td>访存时处理字节和半字</td></tr><tr><td><code>rv32_single.sv</code></td><td>本章</td><td>把上面这些连起来</td></tr></tbody></table></div>
+<p>本章到第 14 章的处理器代码都在 <code>cpu/</code> 目录下：<code>rtl/</code> 是可综合的设计，<code>tb/</code> 是测试台，<code>prog/</code> 是汇编程序。<code>alu.sv</code> 和 <code>regfile.sv</code> 是从前面章节的实验目录原样复制过来的，一个字都没改。</p>
+<p>我们不一口气画出完整的电路，而是从最简单的一类指令开始，每次只加一点东西。</p>
+<h2 id="step1"><span class="sn">10.2</span><span>第一步：寄存器运算</span></h2>
+<p>先只考虑 <code>add a0, a1, a2</code> 这一类 R 型指令。执行它需要：按 PC 取出指令；从指令里拿出三个寄存器编号；读出两个源寄存器；交给 ALU；把结果写回目的寄存器；PC 加 4。</p>
+<figure class="fig draw zoomable wide" id="fig-c10_dp1"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 532" width="980" height="532" role="img"><g class="dp-b" data-b="pc"><rect x="74" y="238" width="46" height="44" rx="5" class="f-seq" stroke-width="1.5"/><text x="97" y="260" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >PC</text><path d="M90,282 L97,273 L104,282" class="b-none s-seq" stroke-width="1.5"/></g><g class="dp-b" data-b="imem"><rect x="156" y="214" width="96" height="92" rx="9" class="f-mem" stroke-width="1.5"/><text x="204" y="251" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >指令</text><text x="204" y="270" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-b" data-b="add4"><circle cx="150" cy="150" r="15" class="f-comb" stroke-width="1.5"/><text x="150" y="150" dy=".35em" font-size="17.25" text-anchor="middle" class="t-comb" font-weight="700" >+</text></g><text x="150" y="180" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >4</text><g class="dp-w" data-w="pc"><path d="M120,260 L156,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="134" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc"><path d="M134,260 L134,150.5 Q134,150 134.5,150 L135,150" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="pc4_pc"><path d="M165,150 L183,150 Q190,150 190,143 L190,27 Q190,20 183,20 L47,20 Q40,20 40,27 L40,253 Q40,260 47,260 L74,260" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="insn"><path d="M252,260 L276,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M276,260 L276,77 Q276,70 283,70 L320,70" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="dec"><rect x="320" y="44" width="120" height="52" rx="9" class="f-ctl" stroke-width="1.5"/><text x="380" y="61" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >译码器</text><text x="380" y="80" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >控制信号</text></g><g class="dp-b" data-b="regs"><rect x="330" y="214" width="120" height="120" rx="9" class="f-seq" stroke-width="1.5"/><text x="390" y="274" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >寄存器堆</text></g><g class="dp-w" data-w="f_rs1"><path d="M276,236 L330,236" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="236" r="3.2" class="b-data"/></g><text x="303" y="228" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs1</text><g class="dp-w" data-w="f_rs2"><path d="M276,270 L330,270" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="270" r="3.2" class="b-data"/></g><text x="303" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs2</text><g class="dp-w" data-w="f_rd"><path d="M276,304 L330,304" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><text x="303" y="296" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rd</text><g class="dp-w" data-w="insn"><path d="M276,260 L276,304" class="f-wire s-data"/></g><path d="M390,196 L390,214" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="363.037" y="186" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="390" y="196" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >reg_we</text><g class="dp-b" data-b="alu"><path d="M560,206 L636,239 L636,323 L560,356 L560,305 L576.72,281 L560,257 Z" class="f-comb" stroke-width="1.5" stroke-linejoin="round"/><text x="605.6" y="281" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >ALU</text></g><path d="M602,378 L602,344" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="575.037" y="368" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="602" y="378" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >alu_op</text><g class="dp-w" data-w="rs1"><path d="M450,244 L536,244 Q540,244 540,240 L540,240 Q540,236 544,236 L560,236" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="rs2"><path d="M450,300 L533,300 Q540,300 540,307 L540,319 Q540,326 547,326 L560,326" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="wb"><path d="M636,281 L951,281 Q958,281 958,288 L958,455 Q958,462 951,462 L443,462 Q436,462 436,455 L436,334" class="f-wire s-data" marker-end="url(#ah-data)"/></g><text x="462" y="236" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >rs1 的值</text><text x="648" y="272" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >结果</text><text x="670" y="472" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >写回 rd</text></svg></div><figcaption><span class="no">图 10-1</span><span>只支持 R 型指令的数据通路。时钟沿上发生两件事：PC 变成 PC + 4，ALU 的结果写进寄存器堆。</span></figcaption></figure>
+<p>对着图从左到右走一遍，这就是上一章说的四步：</p>
+<ul><li><strong>取指。</strong> PC 是一个 32 位寄存器，它的值送到指令存储器当地址，存储器当拍给出那条指令。旁边的加法器算出 PC + 4，在下一个时钟沿装回 PC。</li><li><strong>译码。</strong> 指令的三个 5 位字段直接连到寄存器堆的三个地址口。上一章说“<code>rs1</code>、<code>rs2</code>、<code>rd</code> 的位置固定”，好处就在这里：不用等译码器，寄存器堆立刻开始读。译码器同时在看 <code>opcode</code>、<code>funct3</code>、<code>funct7</code>，决定 ALU 做什么（<code>alu_op</code>）以及要不要写寄存器（<code>reg_we</code>）。</li><li><strong>执行。</strong> 两个读出的值进 ALU。</li><li><strong>写回。</strong> ALU 的结果绕回寄存器堆的写数据口，在时钟沿写入 <code>rd</code>。</li></ul>
+<p>对应的代码几乎就是把图抄成文字：</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/rv32_single.sv</span><span class="note">第 21–31 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// ───────────────────────── ① 取指 ─────────────────────────</span>
+<span class="tk-t">logic</span> [<span class="tk-n">31</span>:<span class="tk-n">0</span>] pc, pc_next, pc_plus4, insn;
+
+<span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">begin</span>
+    <span class="tk-k">if</span> (rst) pc &lt;= <span class="tk-n">32&#x27;d0</span>;
+    <span class="tk-k">else</span>     pc &lt;= pc_next;
+<span class="tk-k">end</span>
+
+<span class="tk-k">assign</span> imem_addr = pc;
+<span class="tk-k">assign</span> insn      = imem_rdata;
+<span class="tk-k">assign</span> pc_plus4  = pc + <span class="tk-n">32&#x27;d4</span>;</code></pre></div>
+<h2 id="step2"><span class="sn">10.3</span><span>第二步：立即数</span></h2>
+<p><code>addi a0, a1, 5</code> 的第二个操作数不来自寄存器，而是指令里的 12 位立即数。于是 ALU 的 b 输入前面要加一个二选一，由译码器给出的 <code>b_sel</code> 控制；另外需要一小块逻辑把立即数从指令里取出来并符号扩展到 32 位。</p>
+<figure class="fig draw zoomable wide" id="fig-c10_dp2"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 532" width="980" height="532" role="img"><g class="dp-b" data-b="pc"><rect x="74" y="238" width="46" height="44" rx="5" class="f-seq" stroke-width="1.5"/><text x="97" y="260" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >PC</text><path d="M90,282 L97,273 L104,282" class="b-none s-seq" stroke-width="1.5"/></g><g class="dp-b" data-b="imem"><rect x="156" y="214" width="96" height="92" rx="9" class="f-mem" stroke-width="1.5"/><text x="204" y="251" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >指令</text><text x="204" y="270" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-b" data-b="add4"><circle cx="150" cy="150" r="15" class="f-comb" stroke-width="1.5"/><text x="150" y="150" dy=".35em" font-size="17.25" text-anchor="middle" class="t-comb" font-weight="700" >+</text></g><text x="150" y="180" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >4</text><g class="dp-w" data-w="pc"><path d="M120,260 L156,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="134" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc"><path d="M134,260 L134,150.5 Q134,150 134.5,150 L135,150" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="pc4_pc"><path d="M165,150 L183,150 Q190,150 190,143 L190,27 Q190,20 183,20 L47,20 Q40,20 40,27 L40,253 Q40,260 47,260 L74,260" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="insn"><path d="M252,260 L276,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M276,260 L276,77 Q276,70 283,70 L320,70" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="dec"><rect x="320" y="44" width="120" height="52" rx="9" class="f-ctl" stroke-width="1.5"/><text x="380" y="61" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >译码器</text><text x="380" y="80" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >控制信号</text></g><g class="dp-b" data-b="regs"><rect x="330" y="214" width="120" height="120" rx="9" class="f-seq" stroke-width="1.5"/><text x="390" y="274" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >寄存器堆</text></g><g class="dp-w" data-w="f_rs1"><path d="M276,236 L330,236" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="236" r="3.2" class="b-data"/></g><text x="303" y="228" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs1</text><g class="dp-w" data-w="f_rs2"><path d="M276,270 L330,270" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="270" r="3.2" class="b-data"/></g><text x="303" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs2</text><g class="dp-w" data-w="f_rd"><path d="M276,304 L330,304" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><text x="303" y="296" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rd</text><g class="dp-w" data-w="insn"><path d="M276,260 L276,304" class="f-wire s-data"/></g><path d="M390,196 L390,214" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="363.037" y="186" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="390" y="196" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >reg_we</text><g class="dp-w" data-w="insn"><path d="M276,304 L276,415 Q276,422 283,422 L330,422" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><g class="dp-b" data-b="imm"><rect x="330" y="400" width="92" height="44" rx="9" class="f-comb" stroke-width="1.5"/><text x="376" y="422" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >立即数生成</text></g><circle cx="332" cy="402" r="9" class="b-hot"/><text x="332" y="402" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><g class="dp-b" data-b="alu"><path d="M560,206 L636,239 L636,323 L560,356 L560,305 L576.72,281 L560,257 Z" class="f-comb" stroke-width="1.5" stroke-linejoin="round"/><text x="605.6" y="281" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >ALU</text></g><path d="M602,378 L602,344" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="575.037" y="368" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="602" y="378" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >alu_op</text><g class="dp-w" data-w="rs1"><path d="M450,244 L536,244 Q540,244 540,240 L540,240 Q540,236 544,236 L560,236" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="bmux"><path d="M500,292 L530,302.08 L530,337.92 L500,348 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="508" y="310.667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="329.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><circle cx="502" cy="294" r="9" class="b-hot"/><text x="502" y="294" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><text x="515" y="310.667" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >rs2</text><text x="515" y="329.333" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >imm</text><g class="dp-w" data-w="rs2"><path d="M450,300 L470.667,300 Q476,300 476,305.333 L476,305.333 Q476,310.667 481.333,310.667 L500,310.667" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="imm"><path d="M422,422 L477,422 Q484,422 484,415 L484,336.333 Q484,329.333 491,329.333 L500,329.333" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="alu_b"><path d="M530,320 L542,320 Q545,320 545,323 L545,323 Q545,326 548,326 L560,326" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M515,368 L515,343" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="491.197" y="358" width="47.605" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="515" y="368" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >b_sel</text><g class="dp-w" data-w="wb"><path d="M636,281 L951,281 Q958,281 958,288 L958,455 Q958,462 951,462 L443,462 Q436,462 436,455 L436,334" class="f-wire s-data" marker-end="url(#ah-data)"/></g><text x="462" y="236" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >rs1 的值</text><text x="648" y="272" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >结果</text><text x="670" y="472" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >写回 rd</text></svg></div><figcaption><span class="no">图 10-2</span><span>加上立即数生成和 b 输入的选择器，就支持了全部 I 型运算指令。</span></figcaption></figure>
+<p>立即数生成就是上一章那张“被打散的立即数”图的硬件版本：纯粹的连线和符号位复制，一个门都不用。</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/decoder.sv</span><span class="note">第 15–21 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// ── 五种立即数：都从第 31 位做符号扩展 ──</span>
+<span class="tk-t">logic</span> [<span class="tk-n">31</span>:<span class="tk-n">0</span>] imm_i, imm_s, imm_b, imm_u, imm_j;
+<span class="tk-k">assign</span> imm_i = {{<span class="tk-n">20</span>{insn[<span class="tk-n">31</span>]}}, insn[<span class="tk-n">31</span>:<span class="tk-n">20</span>]};
+<span class="tk-k">assign</span> imm_s = {{<span class="tk-n">20</span>{insn[<span class="tk-n">31</span>]}}, insn[<span class="tk-n">31</span>:<span class="tk-n">25</span>], insn[<span class="tk-n">11</span>:<span class="tk-n">7</span>]};
+<span class="tk-k">assign</span> imm_b = {{<span class="tk-n">19</span>{insn[<span class="tk-n">31</span>]}}, insn[<span class="tk-n">31</span>], insn[<span class="tk-n">7</span>], insn[<span class="tk-n">30</span>:<span class="tk-n">25</span>], insn[<span class="tk-n">11</span>:<span class="tk-n">8</span>], <span class="tk-n">1&#x27;b0</span>};
+<span class="tk-k">assign</span> imm_u = {insn[<span class="tk-n">31</span>:<span class="tk-n">12</span>], <span class="tk-n">12&#x27;b0</span>};
+<span class="tk-k">assign</span> imm_j = {{<span class="tk-n">11</span>{insn[<span class="tk-n">31</span>]}}, insn[<span class="tk-n">31</span>], insn[<span class="tk-n">19</span>:<span class="tk-n">12</span>], insn[<span class="tk-n">20</span>], insn[<span class="tk-n">30</span>:<span class="tk-n">21</span>], <span class="tk-n">1&#x27;b0</span>};</code></pre></div>
+<p>五种都先拼好，后面由译码器按指令的大类选一个。<code>{{20{insn[31]}}, …}</code> 是把第 31 位复制 20 份放在高位，也就是符号扩展。</p>
+<h2 id="step3"><span class="sn">10.4</span><span>第三步：访存</span></h2>
+<p>取数 <code>lw a0, 8(sp)</code> 和存数 <code>sw a0, 8(sp)</code> 都要先算地址 <code>rs1 + 立即数</code>，这正好是 ALU 已经会做的加法。新增的是数据存储器，以及写回寄存器之前的一个选择器：写回去的可能是 ALU 的结果，也可能是存储器读出的数据。</p>
+<figure class="fig draw zoomable wide" id="fig-c10_dp3"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 532" width="980" height="532" role="img"><g class="dp-b" data-b="pc"><rect x="74" y="238" width="46" height="44" rx="5" class="f-seq" stroke-width="1.5"/><text x="97" y="260" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >PC</text><path d="M90,282 L97,273 L104,282" class="b-none s-seq" stroke-width="1.5"/></g><g class="dp-b" data-b="imem"><rect x="156" y="214" width="96" height="92" rx="9" class="f-mem" stroke-width="1.5"/><text x="204" y="251" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >指令</text><text x="204" y="270" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-b" data-b="add4"><circle cx="150" cy="150" r="15" class="f-comb" stroke-width="1.5"/><text x="150" y="150" dy=".35em" font-size="17.25" text-anchor="middle" class="t-comb" font-weight="700" >+</text></g><text x="150" y="180" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >4</text><g class="dp-w" data-w="pc"><path d="M120,260 L156,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="134" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc"><path d="M134,260 L134,150.5 Q134,150 134.5,150 L135,150" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="pc4_pc"><path d="M165,150 L183,150 Q190,150 190,143 L190,27 Q190,20 183,20 L47,20 Q40,20 40,27 L40,253 Q40,260 47,260 L74,260" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="insn"><path d="M252,260 L276,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M276,260 L276,77 Q276,70 283,70 L320,70" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="dec"><rect x="320" y="44" width="120" height="52" rx="9" class="f-ctl" stroke-width="1.5"/><text x="380" y="61" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >译码器</text><text x="380" y="80" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >控制信号</text></g><g class="dp-b" data-b="regs"><rect x="330" y="214" width="120" height="120" rx="9" class="f-seq" stroke-width="1.5"/><text x="390" y="274" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >寄存器堆</text></g><g class="dp-w" data-w="f_rs1"><path d="M276,236 L330,236" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="236" r="3.2" class="b-data"/></g><text x="303" y="228" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs1</text><g class="dp-w" data-w="f_rs2"><path d="M276,270 L330,270" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="270" r="3.2" class="b-data"/></g><text x="303" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs2</text><g class="dp-w" data-w="f_rd"><path d="M276,304 L330,304" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><text x="303" y="296" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rd</text><g class="dp-w" data-w="insn"><path d="M276,260 L276,304" class="f-wire s-data"/></g><path d="M390,196 L390,214" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="363.037" y="186" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="390" y="196" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >reg_we</text><g class="dp-w" data-w="insn"><path d="M276,304 L276,415 Q276,422 283,422 L330,422" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><g class="dp-b" data-b="imm"><rect x="330" y="400" width="92" height="44" rx="9" class="f-comb" stroke-width="1.5"/><text x="376" y="422" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >立即数生成</text></g><g class="dp-b" data-b="alu"><path d="M560,206 L636,239 L636,323 L560,356 L560,305 L576.72,281 L560,257 Z" class="f-comb" stroke-width="1.5" stroke-linejoin="round"/><text x="605.6" y="281" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >ALU</text></g><path d="M602,378 L602,344" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="575.037" y="368" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="602" y="378" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >alu_op</text><g class="dp-w" data-w="rs1"><path d="M450,244 L536,244 Q540,244 540,240 L540,240 Q540,236 544,236 L560,236" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="bmux"><path d="M500,292 L530,302.08 L530,337.92 L500,348 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="508" y="310.667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="329.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="515" y="310.667" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >rs2</text><text x="515" y="329.333" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >imm</text><g class="dp-w" data-w="rs2"><path d="M450,300 L470.667,300 Q476,300 476,305.333 L476,305.333 Q476,310.667 481.333,310.667 L500,310.667" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="462" cy="300" r="3.2" class="b-data"/></g><g class="dp-w" data-w="imm"><path d="M422,422 L477,422 Q484,422 484,415 L484,336.333 Q484,329.333 491,329.333 L500,329.333" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="alu_b"><path d="M530,320 L542,320 Q545,320 545,323 L545,323 Q545,326 548,326 L560,326" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M515,368 L515,343" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="491.197" y="358" width="47.605" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="515" y="368" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >b_sel</text><g class="dp-b" data-b="dmem"><rect x="720" y="236" width="120" height="120" rx="9" class="f-mem" stroke-width="1.5"/><text x="780" y="287" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >数据</text><text x="780" y="306" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><circle cx="722" cy="238" r="9" class="b-hot"/><text x="722" y="238" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><g class="dp-w" data-w="alu_dmem"><path d="M636,281 L720,281" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="660" cy="281" r="3.2" class="b-data"/></g><g class="dp-w" data-w="rs2_dmem"><path d="M462,300 L462,385 Q462,392 469,392 L693,392 Q700,392 700,385 L700,337 Q700,330 707,330 L720,330" class="f-wire s-data" marker-end="url(#ah-data)"/></g><text x="708" y="272" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim" >地址</text><text x="708" y="322" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim" >数据</text><path d="M780,216 L780,236" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="753.037" y="206" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="780" y="216" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >mem_we</text><g class="dp-b" data-b="wbmux"><path d="M900,232 L936,245 L936,311 L900,324 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="908" y="255" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="908" y="278" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="908" y="301" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><circle cx="902" cy="234" r="9" class="b-hot"/><text x="902" y="234" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><text x="918" y="255" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >alu</text><text x="918" y="278" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >mem</text><text x="918" y="301" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><g class="dp-w" data-w="alu_wb"><path d="M660,281 L660,203 Q660,196 667,196 L865,196 Q872,196 872,203 L872,248 Q872,255 879,255 L900,255" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="dmem_wb"><path d="M840,300 L853,300 Q860,300 860,293 L860,285 Q860,278 867,278 L900,278" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="wb"><path d="M936,278 L951,278 Q958,278 958,285 L958,455 Q958,462 951,462 L443,462 Q436,462 436,455 L436,334" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M918,212 L918,238" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="891.037" y="202" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="918" y="212" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >wb_sel</text><text x="462" y="236" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >rs1 的值</text><text x="648" y="272" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >结果</text><text x="670" y="472" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >写回 rd</text></svg></div><figcaption><span class="no">图 10-3</span><span>加上数据存储器和写回选择器。存数时，<code>rs2</code> 的值绕过 ALU 直接送到存储器的数据口。</span></figcaption></figure>
+<p>存储器一次读写一个 32 位的字，可 <code>lb</code>、<code>sb</code>、<code>lh</code>、<code>sh</code> 只要其中的一两个字节。这件事交给 <code>lsu</code>（load / store unit）：</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/lsu.sv</span><span class="note">第 15–39 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">15</span>    <span class="tk-c">// ── 存数：把数据复制到每条字节通道上，再用 wstrb 指定真正要写的通道 ──</span>
+<span class="ln">16</span>    <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] mask;
+<span class="ln">17</span>    <span class="tk-k">always_comb</span> <span class="tk-k">begin</span>
+<span class="ln">18</span>        <span class="tk-k">case</span> (funct3[<span class="tk-n">1</span>:<span class="tk-n">0</span>])
+<span class="ln">19</span>            <span class="tk-n">2&#x27;b00</span>:   <span class="tk-k">begin</span> wdata = {<span class="tk-n">4</span>{store_data[<span class="tk-n">7</span>:<span class="tk-n">0</span>]}};  mask = <span class="tk-n">4&#x27;b0001</span>; <span class="tk-k">end</span>
+<span class="ln">20</span>            <span class="tk-n">2&#x27;b01</span>:   <span class="tk-k">begin</span> wdata = {<span class="tk-n">2</span>{store_data[<span class="tk-n">15</span>:<span class="tk-n">0</span>]}}; mask = <span class="tk-n">4&#x27;b0011</span>; <span class="tk-k">end</span>
+<span class="ln">21</span>            <span class="tk-k">default</span>: <span class="tk-k">begin</span> wdata = store_data;            mask = <span class="tk-n">4&#x27;b1111</span>; <span class="tk-k">end</span>
+<span class="ln">22</span>        <span class="tk-k">endcase</span>
+<span class="ln">23</span>    <span class="tk-k">end</span>
+<span class="ln">24</span>    <span class="tk-k">assign</span> wstrb = we ? (mask &lt;&lt; offset) : <span class="tk-n">4&#x27;b0000</span>;
+<span class="ln">25</span>
+<span class="ln">26</span>    <span class="tk-c">// ── 取数：先把要的字节移到最低位，再按宽度截取、扩展 ──</span>
+<span class="ln">27</span>    <span class="tk-t">logic</span> [<span class="tk-n">31</span>:<span class="tk-n">0</span>] shifted;
+<span class="ln">28</span>    <span class="tk-k">assign</span> shifted = rdata &gt;&gt; {offset, <span class="tk-n">3&#x27;b000</span>};          <span class="tk-c">// 右移 0、8、16 或 24 位</span>
+<span class="ln">29</span>
+<span class="ln">30</span>    <span class="tk-k">always_comb</span> <span class="tk-k">begin</span>
+<span class="ln">31</span>        <span class="tk-k">case</span> (funct3)
+<span class="ln">32</span>            <span class="tk-n">3&#x27;b000</span>:  load_data = {{<span class="tk-n">24</span>{shifted[<span class="tk-n">7</span>]}},  shifted[<span class="tk-n">7</span>:<span class="tk-n">0</span>]};     <span class="tk-c">// lb</span>
+<span class="ln">33</span>            <span class="tk-n">3&#x27;b001</span>:  load_data = {{<span class="tk-n">16</span>{shifted[<span class="tk-n">15</span>]}}, shifted[<span class="tk-n">15</span>:<span class="tk-n">0</span>]};    <span class="tk-c">// lh</span>
+<span class="ln">34</span>            <span class="tk-n">3&#x27;b100</span>:  load_data = {<span class="tk-n">24&#x27;b0</span>, shifted[<span class="tk-n">7</span>:<span class="tk-n">0</span>]};                 <span class="tk-c">// lbu</span>
+<span class="ln">35</span>            <span class="tk-n">3&#x27;b101</span>:  load_data = {<span class="tk-n">16&#x27;b0</span>, shifted[<span class="tk-n">15</span>:<span class="tk-n">0</span>]};                <span class="tk-c">// lhu</span>
+<span class="ln">36</span>            <span class="tk-k">default</span>: load_data = shifted;                               <span class="tk-c">// lw</span>
+<span class="ln">37</span>        <span class="tk-k">endcase</span>
+<span class="ln">38</span>    <span class="tk-k">end</span>
+<span class="ln">39</span><span class="tk-k">endmodule</span></code></pre></div>
+<ul><li><strong>存数</strong>用了第 7 章练习里的字节写使能：<code>sb</code> 要把一个字节写到地址 <code>0x101</code>，就把这个字节复制到 4 条字节通道上，再让 <code>wstrb = 0010</code>，只有第 1 条通道真正写入。</li><li><strong>取数</strong>先把整个字右移，让要的那个字节落到最低位，再按 <code>funct3</code> 决定截多宽、补 0 还是补符号位。</li></ul>
+<h2 id="step4"><span class="sn">10.5</span><span>第四步：条件分支</span></h2>
+<p><code>beq a0, a1, 目标</code> 要做两件互不相干的事：比较两个寄存器，以及算出目标地址 <code>PC + 立即数</code>。ALU 只有一个，让它去算目标地址（于是 a 输入前也要加一个选择器，能选 PC）；比较另用一个小比较器。PC 前面加一个二选一：比较成立就装入目标，否则照常装入 PC + 4。</p>
+<figure class="fig draw zoomable wide" id="fig-c10_dp4"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 532" width="980" height="532" role="img"><g class="dp-b" data-b="pc"><rect x="74" y="238" width="46" height="44" rx="5" class="f-seq" stroke-width="1.5"/><text x="97" y="260" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >PC</text><path d="M90,282 L97,273 L104,282" class="b-none s-seq" stroke-width="1.5"/></g><g class="dp-b" data-b="imem"><rect x="156" y="214" width="96" height="92" rx="9" class="f-mem" stroke-width="1.5"/><text x="204" y="251" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >指令</text><text x="204" y="270" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-b" data-b="add4"><circle cx="150" cy="150" r="15" class="f-comb" stroke-width="1.5"/><text x="150" y="150" dy=".35em" font-size="17.25" text-anchor="middle" class="t-comb" font-weight="700" >+</text></g><text x="150" y="180" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >4</text><g class="dp-w" data-w="pc"><path d="M120,260 L156,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="134" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc"><path d="M134,260 L134,150.5 Q134,150 134.5,150 L135,150" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="pcmux"><path d="M26,226 L54,238.24 L54,281.76 L26,294 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="34" y="248.667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="34" y="271.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><circle cx="28" cy="228" r="9" class="b-hot"/><text x="28" y="228" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><text x="40" y="248.667" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >+4</text><text x="40" y="271.333" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl" font-weight="700" >跳</text><g class="dp-w" data-w="pc4_pc"><path d="M165,150 L183,150 Q190,150 190,143 L190,27 Q190,20 183,20 L17,20 Q10,20 10,27 L10,241.667 Q10,248.667 17,248.667 L26,248.667" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="pcnext"><path d="M54,260 L74,260" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="target"><path d="M660,281 L660,501 Q660,508 653,508 L25,508 Q18,508 18,501 L18,275.333 Q18,271.333 22,271.333 L26,271.333" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="660" cy="281" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M252,260 L276,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M276,260 L276,77 Q276,70 283,70 L320,70" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="dec"><rect x="320" y="44" width="120" height="52" rx="9" class="f-ctl" stroke-width="1.5"/><text x="380" y="61" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >译码器</text><text x="380" y="80" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >控制信号</text></g><g class="dp-b" data-b="regs"><rect x="330" y="214" width="120" height="120" rx="9" class="f-seq" stroke-width="1.5"/><text x="390" y="274" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >寄存器堆</text></g><g class="dp-w" data-w="f_rs1"><path d="M276,236 L330,236" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="236" r="3.2" class="b-data"/></g><text x="303" y="228" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs1</text><g class="dp-w" data-w="f_rs2"><path d="M276,270 L330,270" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="270" r="3.2" class="b-data"/></g><text x="303" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs2</text><g class="dp-w" data-w="f_rd"><path d="M276,304 L330,304" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><text x="303" y="296" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rd</text><g class="dp-w" data-w="insn"><path d="M276,260 L276,304" class="f-wire s-data"/></g><path d="M390,196 L390,214" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="363.037" y="186" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="390" y="196" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >reg_we</text><g class="dp-w" data-w="insn"><path d="M276,304 L276,415 Q276,422 283,422 L330,422" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><g class="dp-b" data-b="imm"><rect x="330" y="400" width="92" height="44" rx="9" class="f-comb" stroke-width="1.5"/><text x="376" y="422" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >立即数生成</text></g><g class="dp-b" data-b="alu"><path d="M560,206 L636,239 L636,323 L560,356 L560,305 L576.72,281 L560,257 Z" class="f-comb" stroke-width="1.5" stroke-linejoin="round"/><text x="605.6" y="281" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >ALU</text></g><path d="M602,378 L602,344" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="575.037" y="368" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="602" y="378" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >alu_op</text><g class="dp-b" data-b="amux"><path d="M500,212 L530,224.24 L530,267.76 L500,280 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="508" y="229" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="246" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="263" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><circle cx="502" cy="214" r="9" class="b-hot"/><text x="502" y="214" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><text x="515" y="229" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >rs1</text><text x="515" y="246" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >pc</text><text x="515" y="263" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><g class="dp-w" data-w="rs1"><path d="M450,244 L463,244 Q470,244 470,237 L470,236 Q470,229 477,229 L500,229" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="470" cy="244" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc_a"><path d="M134,260 L134,479 Q134,486 141,486 L484,486 Q491,486 491,479 L491,250.5 Q491,246 495.5,246 L500,246" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="alu_a"><path d="M530,246 L540,246 Q545,246 545,241 L545,241 Q545,236 550,236 L560,236" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M515,194 L515,218" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="491.197" y="184" width="47.605" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="515" y="194" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >a_sel</text><g class="dp-b" data-b="cmp"><rect x="560" y="118" width="90" height="40" rx="9" class="f-comb" stroke-width="1.5"/><text x="605" y="138" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >比较器</text></g><circle cx="562" cy="120" r="9" class="b-hot"/><text x="562" y="120" dy=".35em" font-size="9.45" text-anchor="middle" class="b-paper m" font-weight="700" >新</text><g class="dp-w" data-w="cmp_in"><path d="M470,244 L470,137 Q470,130 477,130 L560,130" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="cmp_in"><path d="M462,300 L462,153 Q462,146 469,146 L560,146" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="take"><path d="M605,118 L605,112 Q605,106 599,106 L47,106 Q40,106 40,113 L40,231" class="f-wire s-ctl" marker-end="url(#ah-ctl)"/></g><text x="330" y="116" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="600" >take = jump | (branch &amp; cond)</text><g class="dp-b" data-b="bmux"><path d="M500,292 L530,302.08 L530,337.92 L500,348 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="508" y="310.667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="329.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="515" y="310.667" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >rs2</text><text x="515" y="329.333" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >imm</text><g class="dp-w" data-w="rs2"><path d="M450,300 L470.667,300 Q476,300 476,305.333 L476,305.333 Q476,310.667 481.333,310.667 L500,310.667" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="462" cy="300" r="3.2" class="b-data"/></g><g class="dp-w" data-w="imm"><path d="M422,422 L477,422 Q484,422 484,415 L484,336.333 Q484,329.333 491,329.333 L500,329.333" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="alu_b"><path d="M530,320 L542,320 Q545,320 545,323 L545,323 Q545,326 548,326 L560,326" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M515,368 L515,343" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="491.197" y="358" width="47.605" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="515" y="368" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >b_sel</text><g class="dp-b" data-b="dmem"><rect x="720" y="236" width="120" height="120" rx="9" class="f-mem" stroke-width="1.5"/><text x="780" y="287" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >数据</text><text x="780" y="306" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-w" data-w="alu_dmem"><path d="M636,281 L720,281" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="rs2_dmem"><path d="M462,300 L462,385 Q462,392 469,392 L693,392 Q700,392 700,385 L700,337 Q700,330 707,330 L720,330" class="f-wire s-data" marker-end="url(#ah-data)"/></g><text x="708" y="272" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim" >地址</text><text x="708" y="322" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim" >数据</text><path d="M780,216 L780,236" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="753.037" y="206" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="780" y="216" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >mem_we</text><g class="dp-b" data-b="wbmux"><path d="M900,232 L936,245 L936,311 L900,324 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="908" y="255" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="908" y="278" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="908" y="301" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="918" y="255" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >alu</text><text x="918" y="278" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >mem</text><text x="918" y="301" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><g class="dp-w" data-w="alu_wb"><path d="M660,281 L660,203 Q660,196 667,196 L865,196 Q872,196 872,203 L872,248 Q872,255 879,255 L900,255" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="dmem_wb"><path d="M840,300 L853,300 Q860,300 860,293 L860,285 Q860,278 867,278 L900,278" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="wb"><path d="M936,278 L951,278 Q958,278 958,285 L958,455 Q958,462 951,462 L443,462 Q436,462 436,455 L436,334" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M918,212 L918,238" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="891.037" y="202" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="918" y="212" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >wb_sel</text><text x="648" y="272" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >结果</text><text x="670" y="472" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >写回 rd</text></svg></div><figcaption><span class="no">图 10-4</span><span>加上比较器、PC 选择器和 a 输入的选择器。<code>take</code> 为 1 时，下一个 PC 来自 ALU。</span></figcaption></figure>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/rv32_single.sv</span><span class="note">第 66–82 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// 分支比较器：ALU 这时正忙着算跳转目标，比较另用一组电路</span>
+<span class="tk-t">logic</span> eq, lt, ltu, cond, take;
+<span class="tk-k">assign</span> eq  = (rs1_data == rs2_data);
+<span class="tk-k">assign</span> lt  = (<span class="tk-f">$signed</span>(rs1_data) &lt; <span class="tk-f">$signed</span>(rs2_data));
+<span class="tk-k">assign</span> ltu = (rs1_data &lt; rs2_data);
+
+<span class="tk-k">always_comb</span> <span class="tk-k">begin</span>
+    <span class="tk-k">case</span> (insn[<span class="tk-n">14</span>:<span class="tk-n">12</span>])
+        <span class="tk-n">3&#x27;b000</span>:  cond = eq;          <span class="tk-c">// beq</span>
+        <span class="tk-n">3&#x27;b001</span>:  cond = !eq;         <span class="tk-c">// bne</span>
+        <span class="tk-n">3&#x27;b100</span>:  cond = lt;          <span class="tk-c">// blt</span>
+        <span class="tk-n">3&#x27;b101</span>:  cond = !lt;         <span class="tk-c">// bge</span>
+        <span class="tk-n">3&#x27;b110</span>:  cond = ltu;         <span class="tk-c">// bltu</span>
+        <span class="tk-k">default</span>: cond = !ltu;        <span class="tk-c">// bgeu</span>
+    <span class="tk-k">endcase</span>
+<span class="tk-k">end</span>
+<span class="tk-k">assign</span> take = ctrl.jump || (ctrl.branch &amp;&amp; cond);</code></pre></div>
+<p>六种分支只需要三个比较结果：相等、有符号小于、无符号小于，另外三种是它们的反。</p>
+<h2 id="step5"><span class="sn">10.6</span><span>第五步：跳转和大常数</span></h2>
+<p>剩下四条指令，各自只需要在现有的选择器上多加一个选项：</p>
+<ul><li><strong><code>jal</code></strong>：目标也是 <code>PC + 立即数</code>，和分支走同一条路，只是无条件。它还要把返回地址 PC + 4 写进 <code>rd</code>，所以写回选择器多一个输入。</li><li><strong><code>jalr</code></strong>：目标是 <code>rs1 + 立即数</code>，ALU 的 a 输入选回 <code>rs1</code> 即可。</li><li><strong><code>auipc</code></strong>：<code>rd = PC + 立即数</code>，就是让 ALU 的 a 选 PC，结果照常写回。</li><li><strong><code>lui</code></strong>：<code>rd = 立即数</code>。让 a 输入选常数 0，ALU 做 0 + 立即数。</li></ul>
+<figure class="fig draw zoomable wide" id="fig-c10_datapath"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 532" width="980" height="532" role="img"><g class="dp-b" data-b="pc"><rect x="74" y="238" width="46" height="44" rx="5" class="f-seq" stroke-width="1.5"/><text x="97" y="260" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="650" >PC</text><path d="M90,282 L97,273 L104,282" class="b-none s-seq" stroke-width="1.5"/></g><g class="dp-b" data-b="imem"><rect x="156" y="214" width="96" height="92" rx="9" class="f-mem" stroke-width="1.5"/><text x="204" y="251" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >指令</text><text x="204" y="270" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-b" data-b="add4"><circle cx="150" cy="150" r="15" class="f-comb" stroke-width="1.5"/><text x="150" y="150" dy=".35em" font-size="17.25" text-anchor="middle" class="t-comb" font-weight="700" >+</text></g><text x="150" y="180" dy=".35em" font-size="12" text-anchor="middle" class="f-ink m" font-weight="700" >4</text><g class="dp-w" data-w="pc"><path d="M120,260 L156,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="134" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc"><path d="M134,260 L134,150.5 Q134,150 134.5,150 L135,150" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="pcmux"><path d="M26,226 L54,238.24 L54,281.76 L26,294 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="34" y="248.667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="34" y="271.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="40" y="248.667" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >+4</text><text x="40" y="271.333" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl" font-weight="700" >跳</text><g class="dp-w" data-w="pc4_pc"><path d="M165,150 L183,150 Q190,150 190,143 L190,27 Q190,20 183,20 L17,20 Q10,20 10,27 L10,241.667 Q10,248.667 17,248.667 L26,248.667" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="190" cy="20" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pcnext"><path d="M54,260 L74,260" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="target"><path d="M660,281 L660,501 Q660,508 653,508 L25,508 Q18,508 18,501 L18,275.333 Q18,271.333 22,271.333 L26,271.333" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="660" cy="281" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M252,260 L276,260" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="260" r="3.2" class="b-data"/></g><g class="dp-w" data-w="insn"><path d="M276,260 L276,77 Q276,70 283,70 L320,70" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-b" data-b="dec"><rect x="320" y="44" width="120" height="52" rx="9" class="f-ctl" stroke-width="1.5"/><text x="380" y="61" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >译码器</text><text x="380" y="80" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >控制信号</text></g><g class="dp-b" data-b="regs"><rect x="330" y="214" width="120" height="120" rx="9" class="f-seq" stroke-width="1.5"/><text x="390" y="274" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >寄存器堆</text></g><g class="dp-w" data-w="f_rs1"><path d="M276,236 L330,236" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="236" r="3.2" class="b-data"/></g><text x="303" y="228" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs1</text><g class="dp-w" data-w="f_rs2"><path d="M276,270 L330,270" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="270" r="3.2" class="b-data"/></g><text x="303" y="262" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rs2</text><g class="dp-w" data-w="f_rd"><path d="M276,304 L330,304" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><text x="303" y="296" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim m" >rd</text><g class="dp-w" data-w="insn"><path d="M276,260 L276,304" class="f-wire s-data"/></g><path d="M390,196 L390,214" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="363.037" y="186" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="390" y="196" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >reg_we</text><g class="dp-w" data-w="insn"><path d="M276,304 L276,415 Q276,422 283,422 L330,422" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="276" cy="304" r="3.2" class="b-data"/></g><g class="dp-b" data-b="imm"><rect x="330" y="400" width="92" height="44" rx="9" class="f-comb" stroke-width="1.5"/><text x="376" y="422" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >立即数生成</text></g><g class="dp-b" data-b="alu"><path d="M560,206 L636,239 L636,323 L560,356 L560,305 L576.72,281 L560,257 Z" class="f-comb" stroke-width="1.5" stroke-linejoin="round"/><text x="605.6" y="281" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="650" >ALU</text></g><path d="M602,378 L602,344" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="575.037" y="368" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="602" y="378" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >alu_op</text><g class="dp-b" data-b="amux"><path d="M500,212 L530,224.24 L530,267.76 L500,280 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="508" y="229" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="246" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="263" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="515" y="229" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >rs1</text><text x="515" y="246" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >pc</text><text x="515" y="263" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >0</text><g class="dp-w" data-w="rs1"><path d="M450,244 L463,244 Q470,244 470,237 L470,236 Q470,229 477,229 L500,229" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="470" cy="244" r="3.2" class="b-data"/></g><g class="dp-w" data-w="pc_a"><path d="M134,260 L134,479 Q134,486 141,486 L484,486 Q491,486 491,479 L491,250.5 Q491,246 495.5,246 L500,246" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="alu_a"><path d="M530,246 L540,246 Q545,246 545,241 L545,241 Q545,236 550,236 L560,236" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M515,194 L515,218" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="491.197" y="184" width="47.605" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="515" y="194" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >a_sel</text><g class="dp-b" data-b="cmp"><rect x="560" y="118" width="90" height="40" rx="9" class="f-comb" stroke-width="1.5"/><text x="605" y="138" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >比较器</text></g><g class="dp-w" data-w="cmp_in"><path d="M470,244 L470,137 Q470,130 477,130 L560,130" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="cmp_in"><path d="M462,300 L462,153 Q462,146 469,146 L560,146" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="take"><path d="M605,118 L605,112 Q605,106 599,106 L47,106 Q40,106 40,113 L40,231" class="f-wire s-ctl" marker-end="url(#ah-ctl)"/></g><text x="330" y="116" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="600" >take = jump | (branch &amp; cond)</text><g class="dp-b" data-b="bmux"><path d="M500,292 L530,302.08 L530,337.92 L500,348 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="508" y="310.667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="508" y="329.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="515" y="310.667" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >rs2</text><text x="515" y="329.333" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >imm</text><g class="dp-w" data-w="rs2"><path d="M450,300 L470.667,300 Q476,300 476,305.333 L476,305.333 Q476,310.667 481.333,310.667 L500,310.667" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="462" cy="300" r="3.2" class="b-data"/></g><g class="dp-w" data-w="imm"><path d="M422,422 L477,422 Q484,422 484,415 L484,336.333 Q484,329.333 491,329.333 L500,329.333" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="alu_b"><path d="M530,320 L542,320 Q545,320 545,323 L545,323 Q545,326 548,326 L560,326" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M515,368 L515,343" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="491.197" y="358" width="47.605" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="515" y="368" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >b_sel</text><g class="dp-b" data-b="dmem"><rect x="720" y="236" width="120" height="120" rx="9" class="f-mem" stroke-width="1.5"/><text x="780" y="287" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >数据</text><text x="780" y="306" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >存储器</text></g><g class="dp-w" data-w="alu_dmem"><path d="M636,281 L720,281" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="rs2_dmem"><path d="M462,300 L462,385 Q462,392 469,392 L693,392 Q700,392 700,385 L700,337 Q700,330 707,330 L720,330" class="f-wire s-data" marker-end="url(#ah-data)"/></g><text x="708" y="272" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim" >地址</text><text x="708" y="322" dy=".35em" font-size="9.5" text-anchor="middle" class="f-dim" >数据</text><path d="M780,216 L780,236" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="753.037" y="206" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="780" y="216" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >mem_we</text><g class="dp-b" data-b="wbmux"><path d="M900,232 L936,245 L936,311 L900,324 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="908" y="255" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="908" y="278" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text><text x="908" y="301" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" ></text></g><text x="918" y="255" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >alu</text><text x="918" y="278" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >mem</text><text x="918" y="301" dy=".35em" font-size="9.5" text-anchor="middle" class="t-ctl m" font-weight="700" >pc+4</text><g class="dp-w" data-w="alu_wb"><path d="M660,281 L660,203 Q660,196 667,196 L865,196 Q872,196 872,203 L872,248 Q872,255 879,255 L900,255" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="dmem_wb"><path d="M840,300 L853,300 Q860,300 860,293 L860,285 Q860,278 867,278 L900,278" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="pc4_wb"><path d="M190,20 L877,20 Q884,20 884,27 L884,294 Q884,301 891,301 L900,301" class="f-wire s-data" marker-end="url(#ah-data)"/></g><g class="dp-w" data-w="wb"><path d="M936,278 L951,278 Q958,278 958,285 L958,455 Q958,462 951,462 L443,462 Q436,462 436,455 L436,334" class="f-wire s-data" marker-end="url(#ah-data)"/></g><path d="M918,212 L918,238" class="f-wire s-ctl f-dash" style="stroke-width:1.3"/><rect x="891.037" y="202" width="53.926" height="20" rx="10" class="f-ctl" stroke-width="1.1"/><text x="918" y="212" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="650" >wb_sel</text><text x="648" y="272" dy=".35em" font-size="9.5" text-anchor="start" class="f-dim" >结果</text><text x="670" y="472" dy=".35em" font-size="10.5" text-anchor="middle" class="f-ink2" >写回 rd</text></svg></div><figcaption><span class="no">图 10-5</span><span>完整的单周期数据通路，支持 RV32I 的全部 37 条指令。紫色标签是译码器给出的控制信号。</span></figcaption></figure>
+<p>每条指令只用到这张图的一部分。选一条看看：</p>
+<script type="application/json" id="data-dptrace">[{"word":12944691,"imm":12,"reg_we":1,"a_sel":0,"b_sel":0,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"add a0, a1, a2"},{"word":1086686515,"imm":1036,"reg_we":1,"a_sel":0,"b_sel":0,"alu_op":8,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"sub a0, a1, a2"},{"word":4278255891,"imm":-16,"reg_we":1,"a_sel":0,"b_sel":1,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"addi sp, sp, -16"},{"word":1078121107,"imm":1028,"reg_we":1,"a_sel":0,"b_sel":1,"alu_op":13,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"srai t0, t0, 4"},{"word":12656771,"imm":12,"reg_we":1,"a_sel":0,"b_sel":1,"alu_op":0,"wb_sel":1,"mem_re":1,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"lw ra, 12(sp)"},{"word":1123875,"imm":12,"reg_we":0,"a_sel":0,"b_sel":1,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":1,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"sw ra, 12(sp)"},{"word":11864163,"imm":16,"reg_we":0,"a_sel":1,"b_sel":1,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":1,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"beq a0, a1, .+16"},{"word":12583151,"imm":12,"reg_we":1,"a_sel":1,"b_sel":1,"alu_op":0,"wb_sel":2,"mem_re":0,"mem_we":0,"branch":0,"jump":1,"jalr":0,"halt":0,"illegal":0,"asm":"jal ra, .+12"},{"word":32871,"imm":0,"reg_we":1,"a_sel":0,"b_sel":1,"alu_op":0,"wb_sel":2,"mem_re":0,"mem_we":0,"branch":0,"jump":1,"jalr":1,"halt":0,"illegal":0,"asm":"jalr zero, 0(ra)"},{"word":305419575,"imm":305418240,"reg_we":1,"a_sel":2,"b_sel":1,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"lui a0, 0x12345"},{"word":5399,"imm":4096,"reg_we":1,"a_sel":1,"b_sel":1,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":0,"illegal":0,"asm":"auipc a0, 0x1"},{"word":1048691,"imm":1,"reg_we":0,"a_sel":0,"b_sel":1,"alu_op":0,"wb_sel":0,"mem_re":0,"mem_we":0,"branch":0,"jump":0,"jalr":0,"halt":1,"illegal":0,"asm":"ebreak"}]</script>
+<div class="widget" data-w="dptrace" data-args="{}"><div class="hd"><span class="tag">动手试</span>一条指令走过哪些路</div><div class="w-body"></div></div>
+<p>把几条都点一遍，注意两件事。其一，<em>取数指令走的路最长</em>：指令存储器、寄存器堆、ALU、数据存储器、写回选择器，全走了一遍。其二，<em>数据通路上的硬件永远都在工作</em>：执行 <code>add</code> 时，数据存储器照样在按 ALU 的输出“读”着什么，只是结果没人要。控制信号的作用不是让硬件“做”或“不做”，而是决定哪些结果被选中、哪些状态被写入。</p>
+<h2 id="decoder"><span class="sn">10.7</span><span>译码器：控制信号从哪里来</span></h2>
+<p>上面出现的 <code>a_sel</code>、<code>b_sel</code>、<code>alu_op</code>、<code>wb_sel</code>、<code>reg_we</code>、<code>mem_we</code> 等等，都是指令的函数。把它们打包成一个结构体：</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/rv_pkg.sv</span><span class="note">第 16–35 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// ── 数据通路上三个选择器的选项 ──</span>
+<span class="tk-k">typedef</span> <span class="tk-k">enum</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] {A_RS1, A_PC, A_ZERO}   a_sel_t;     <span class="tk-c">// ALU 的 a 输入</span>
+<span class="tk-k">typedef</span> <span class="tk-k">enum</span> <span class="tk-t">logic</span>       {B_RS2, B_IMM}          b_sel_t;     <span class="tk-c">// ALU 的 b 输入</span>
+<span class="tk-k">typedef</span> <span class="tk-k">enum</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] {WB_ALU, WB_MEM, WB_PC4} wb_sel_t;   <span class="tk-c">// 写回寄存器堆的数据</span>
+
+<span class="tk-c">// ── 译码器的输出：一条指令需要的全部控制信号 ──</span>
+<span class="tk-k">typedef</span> <span class="tk-k">struct</span> <span class="tk-k">packed</span> {
+    <span class="tk-t">logic</span>             reg_we;     <span class="tk-c">// 要写寄存器 rd</span>
+    a_sel_t           a_sel;
+    b_sel_t           b_sel;
+    <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>]       alu_op;     <span class="tk-c">// ALU 做什么运算（alu_pkg::alu_op_t 的编码）</span>
+    wb_sel_t          wb_sel;
+    <span class="tk-t">logic</span>             mem_re;     <span class="tk-c">// 取数指令</span>
+    <span class="tk-t">logic</span>             mem_we;     <span class="tk-c">// 存数指令</span>
+    <span class="tk-t">logic</span>             branch;     <span class="tk-c">// 条件分支</span>
+    <span class="tk-t">logic</span>             jump;       <span class="tk-c">// jal 或 jalr</span>
+    <span class="tk-t">logic</span>             jalr;       <span class="tk-c">// 是 jalr（目标的最低位要清零）</span>
+    <span class="tk-t">logic</span>             halt;       <span class="tk-c">// ebreak：停机</span>
+    <span class="tk-t">logic</span>             illegal;    <span class="tk-c">// 不认识的指令</span>
+} ctrl_t;</code></pre></div>
+<p>译码器就是一个大的 <code>case (opcode)</code>。开头先给所有信号一个“什么也不做”的默认值，每个分支只写不同的地方，这是第 3 章避免锁存器的写法：</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/decoder.sv</span><span class="note">第 23–64 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">always_comb</span> <span class="tk-k">begin</span>
+    <span class="tk-c">// 默认值：一条什么也不改的指令。每个分支只写和默认值不同的地方</span>
+    ctrl.reg_we  = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.a_sel   = rv_pkg::A_RS1;
+    ctrl.b_sel   = rv_pkg::B_IMM;
+    ctrl.alu_op  = alu_pkg::ALU_ADD;
+    ctrl.wb_sel  = rv_pkg::WB_ALU;
+    ctrl.mem_re  = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.mem_we  = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.branch  = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.jump    = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.jalr    = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.halt    = <span class="tk-n">1&#x27;b0</span>;
+    ctrl.illegal = <span class="tk-n">1&#x27;b0</span>;
+    imm          = imm_i;
+
+    <span class="tk-k">case</span> (opcode)
+        rv_pkg::OP_REG: <span class="tk-k">begin</span>                          <span class="tk-c">// add sub sll slt sltu xor srl sra or and</span>
+            ctrl.reg_we = <span class="tk-n">1&#x27;b1</span>;
+            ctrl.b_sel  = rv_pkg::B_RS2;
+            ctrl.alu_op = {funct7[<span class="tk-n">5</span>], funct3};
+            <span class="tk-c">// funct7 只能是 0；sub 和 sra 是 0100000</span>
+            <span class="tk-k">if</span> (funct7 != <span class="tk-n">7&#x27;b0000000</span> &amp;&amp; !(funct7 == <span class="tk-n">7&#x27;b0100000</span> &amp;&amp; (funct3 == <span class="tk-n">3&#x27;b000</span> || funct3 == <span class="tk-n">3&#x27;b101</span>)))
+                ctrl.illegal = <span class="tk-n">1&#x27;b1</span>;
+        <span class="tk-k">end</span>
+        rv_pkg::OP_IMM: <span class="tk-k">begin</span>                          <span class="tk-c">// addi slti sltiu xori ori andi slli srli srai</span>
+            ctrl.reg_we = <span class="tk-n">1&#x27;b1</span>;
+            <span class="tk-k">if</span> (funct3 == <span class="tk-n">3&#x27;b001</span> || funct3 == <span class="tk-n">3&#x27;b101</span>) <span class="tk-k">begin</span>        <span class="tk-c">// 移位：funct7 区分逻辑 / 算术</span>
+                ctrl.alu_op = {funct7[<span class="tk-n">5</span>], funct3};
+                <span class="tk-k">if</span> (funct7 != <span class="tk-n">7&#x27;b0000000</span> &amp;&amp; !(funct7 == <span class="tk-n">7&#x27;b0100000</span> &amp;&amp; funct3 == <span class="tk-n">3&#x27;b101</span>))
+                    ctrl.illegal = <span class="tk-n">1&#x27;b1</span>;
+            <span class="tk-k">end</span> <span class="tk-k">else</span> <span class="tk-k">begin</span>
+                ctrl.alu_op = {<span class="tk-n">1&#x27;b0</span>, funct3};
+            <span class="tk-k">end</span>
+        <span class="tk-k">end</span>
+        rv_pkg::OP_LOAD: <span class="tk-k">begin</span>                         <span class="tk-c">// lb lh lw lbu lhu：地址 = rs1 + imm</span>
+            ctrl.reg_we = <span class="tk-n">1&#x27;b1</span>;
+            ctrl.mem_re = <span class="tk-n">1&#x27;b1</span>;
+            ctrl.wb_sel = rv_pkg::WB_MEM;
+            <span class="tk-k">if</span> (funct3 == <span class="tk-n">3&#x27;b011</span> || funct3 == <span class="tk-n">3&#x27;b110</span> || funct3 == <span class="tk-n">3&#x27;b111</span>) ctrl.illegal = <span class="tk-n">1&#x27;b1</span>;
+        <span class="tk-k">end</span>
+        rv_pkg::OP_STORE: <span class="tk-k">begin</span>                        <span class="tk-c">// sb sh sw：地址 = rs1 + imm</span></code></pre></div>
+<p>（后面的分支写法相同，完整的文件在 <code>cpu/rtl/decoder.sv</code>。）<code>alu_op</code> 直接取 <code>{funct7[5], funct3}</code>，这正是第 4 章定 ALU 操作码时埋下的伏笔：R 型指令几乎不用译码。</p>
+<section class="lab" id="lab-1"><div class="hd"><span class="no">实验 10.1</span><h3>看译码器的输出</h3><span class="dir">cpu/</span></div><div class="in"><ol class="steps"><li><p><code>prog/kinds.s</code> 里每类指令各放了一条。只把译码器拿出来，喂给它这些指令：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make decode-kinds">复制命令</button></div><pre><span class="cmd">make decode-kinds</span>
+机器码    指令              reg_we  a_sel  b_sel  alu_op  wb_sel  存储器  改 PC  立即数
+00c58533  add a0, a1, a2    1       rs1    rs2    add     alu     -       -      -
+40c58533  sub a0, a1, a2    1       rs1    rs2    sub     alu     -       -      -
+ff010113  addi sp, sp, -16  1       rs1    imm    add     alu     -       -      -16
+4042d293  srai t0, t0, 4    1       rs1    imm    sra     alu     -       -      1028
+00c12083  lw ra, 12(sp)     1       rs1    imm    add     mem     读      -      12
+00112623  sw ra, 12(sp)     0       rs1    imm    add     -       写      -      12
+00b50863  beq a0, a1, .+16  0       pc     imm    add     -       -       分支   16
+00c000ef  jal ra, .+12      1       pc     imm    add     pc+4    -       jal    12
+00008067  jalr zero, 0(ra)  1       rs1    imm    add     pc+4    -       jalr   0
+12345537  lui a0, 0x12345   1       0      imm    add     alu     -       -      305418240
+00001517  auipc a0, 0x1     1       pc     imm    add     alu     -       -      4096
+00100073  ebreak            停机</pre></div>
+<p>这张表就是译码器的“真值表”，每一行对应上面小部件里的一种点亮方式。</p></li><li><p>对照着读几行：</p><ul><li><code>sw</code> 的 <code>reg_we</code> 是 0：存数指令不写寄存器。</li><li><code>beq</code>、<code>jal</code>、<code>auipc</code> 的 <code>a_sel</code> 都是 <code>pc</code>：它们都要算“PC 加上什么”。</li><li><code>srai t0, t0, 4</code> 的立即数是 1028，而不是 4。因为移位指令的 I 型立即数里，高 7 位被 <code>funct7</code> 占着（<code>0100000_00100</code> = 1028）。不要紧：ALU 做移位时只看 b 的低 5 位。</li></ul></li></ol></div></section>
+<h2 id="run"><span class="sn">10.8</span><span>装起来，运行</span></h2>
+<p>把五步的结果写在一个文件里，就是 <code>rv32_single.sv</code>，一百多行。除了前面看过的片段，只剩下一头一尾。一头是“下一个 PC”：</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/rv32_single.sv</span><span class="note">第 84–89 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// 下一个 PC：停机时不动；要跳就去 ALU 算出的目标（jalr 的最低位清零）；否则顺序往下</span>
+<span class="tk-k">always_comb</span> <span class="tk-k">begin</span>
+    <span class="tk-k">if</span> (stop)      pc_next = pc;
+    <span class="tk-k">else</span> <span class="tk-k">if</span> (take) pc_next = {alu_y[<span class="tk-n">31</span>:<span class="tk-n">1</span>], alu_y[<span class="tk-n">0</span>] &amp;&amp; !ctrl.jalr};
+    <span class="tk-k">else</span>           pc_next = pc_plus4;
+<span class="tk-k">end</span></code></pre></div>
+<p>一尾是写回选择：</p>
+<div class="code"><div class="bar"><span class="file">cpu/rtl/rv32_single.sv</span><span class="note">第 107–117 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// ───────────────────────── ⑤ 写回 ─────────────────────────</span>
+<span class="tk-k">always_comb</span> <span class="tk-k">begin</span>
+    <span class="tk-k">case</span> (ctrl.wb_sel)
+        rv_pkg::WB_MEM: wb_data = load_data;
+        rv_pkg::WB_PC4: wb_data = pc_plus4;
+        <span class="tk-k">default</span>:        wb_data = alu_y;
+    <span class="tk-k">endcase</span>
+<span class="tk-k">end</span>
+
+<span class="tk-k">assign</span> halt    = ctrl.halt &amp;&amp; !rst;
+<span class="tk-k">assign</span> illegal = ctrl.illegal &amp;&amp; !rst;</code></pre></div>
+<p><code>stop</code> 是“遇到 <code>ebreak</code> 或者不认识的指令”。这时 PC 停在原地，寄存器和存储器的写使能都被关掉。任何时候，<em>决定状态是否改变的只有那几个写使能和 PC 的下一个值</em>，把它们管住就够了。</p>
+<section class="lab" id="lab-2"><div class="hd"><span class="no">实验 10.2</span><h3>第一次点亮</h3><span class="dir">cpu/</span></div><div class="in"><ol class="steps"><li><p>把上一章的 <code>sum.s</code> 装进处理器。<code>make run-sum</code> 做三件事：汇编 <code>prog/sum.s</code>，在 Icarus Verilog 里仿真处理器，停机后把 32 个寄存器和模拟器 <code>rvsim</code> 的结果对比。</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-sum">复制命令</button></div><pre><span class="cmd">make run-sum</span>
+停机：ebreak，pc = 0x00000018，共 34 个周期，34 条指令
+<span class="ok">PASS  sum：34 条指令，与 rvsim 停机时的寄存器全部一致</span></pre></div>
+<p>34 条指令用了 34 个周期：单周期处理器每个周期恰好完成一条指令。</p></li><li><p>写出波形看前几个周期：</p><figure class="fig wave zoomable wide" id="fig-6"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 354" width="780" height="354" role="img"><line class="w-grid" x1="74.0" y1="24" x2="74.0" y2="332"/><text class="w-tick" x="74.0" y="19" text-anchor="middle">10</text><line class="w-grid" x1="136.91" y1="24" x2="136.91" y2="332"/><text class="w-tick" x="136.91" y="19" text-anchor="middle">20</text><line class="w-grid" x1="199.82" y1="24" x2="199.82" y2="332"/><text class="w-tick" x="199.82" y="19" text-anchor="middle">30</text><line class="w-grid" x1="262.73" y1="24" x2="262.73" y2="332"/><text class="w-tick" x="262.73" y="19" text-anchor="middle">40</text><line class="w-grid" x1="325.64" y1="24" x2="325.64" y2="332"/><text class="w-tick" x="325.64" y="19" text-anchor="middle">50</text><line class="w-grid" x1="388.55" y1="24" x2="388.55" y2="332"/><text class="w-tick" x="388.55" y="19" text-anchor="middle">60</text><line class="w-grid" x1="451.45" y1="24" x2="451.45" y2="332"/><text class="w-tick" x="451.45" y="19" text-anchor="middle">70</text><line class="w-grid" x1="514.36" y1="24" x2="514.36" y2="332"/><text class="w-tick" x="514.36" y="19" text-anchor="middle">80</text><line class="w-grid" x1="577.27" y1="24" x2="577.27" y2="332"/><text class="w-tick" x="577.27" y="19" text-anchor="middle">90</text><line class="w-grid" x1="640.18" y1="24" x2="640.18" y2="332"/><text class="w-tick" x="640.18" y="19" text-anchor="middle">100</text><line class="w-grid" x1="703.09" y1="24" x2="703.09" y2="332"/><text class="w-tick" x="703.09" y="19" text-anchor="middle">110</text><line class="w-grid" x1="766.0" y1="24" x2="766.0" y2="332"/><text class="w-tick" x="766.0" y="19" text-anchor="middle">120</text><text class="w-tick" x="62.2" y="19" text-anchor="end">ns</text><line class="w-edge" x1="105.45" y1="28" x2="105.45" y2="332"/><line class="w-edge" x1="168.36" y1="28" x2="168.36" y2="332"/><line class="w-edge" x1="231.27" y1="28" x2="231.27" y2="332"/><line class="w-edge" x1="294.18" y1="28" x2="294.18" y2="332"/><line class="w-edge" x1="357.09" y1="28" x2="357.09" y2="332"/><line class="w-edge" x1="420.0" y1="28" x2="420.0" y2="332"/><line class="w-edge" x1="482.91" y1="28" x2="482.91" y2="332"/><line class="w-edge" x1="545.82" y1="28" x2="545.82" y2="332"/><line class="w-edge" x1="608.73" y1="28" x2="608.73" y2="332"/><line class="w-edge" x1="671.64" y1="28" x2="671.64" y2="332"/><line class="w-edge" x1="734.55" y1="28" x2="734.55" y2="332"/><text class="w-sub" x="136.91" y="346" text-anchor="middle">1</text><text class="w-sub" x="199.81" y="346" text-anchor="middle">2</text><text class="w-sub" x="262.73" y="346" text-anchor="middle">3</text><text class="w-sub" x="325.63" y="346" text-anchor="middle">4</text><text class="w-sub" x="388.54" y="346" text-anchor="middle">5</text><text class="w-sub" x="451.46" y="346" text-anchor="middle">6</text><text class="w-sub" x="514.37" y="346" text-anchor="middle">7</text><text class="w-sub" x="577.28" y="346" text-anchor="middle">8</text><text class="w-sub" x="640.18" y="346" text-anchor="middle">9</text><text class="w-sub" x="703.1" y="346" text-anchor="middle">10</text><text class="w-sub" x="750.27" y="346" text-anchor="middle">11</text><text class="w-sub" x="62" y="346" text-anchor="end">周期</text><rect class="w-row" x="0" y="30" width="780" height="30"/><text class="w-name" x="62" y="49.0" text-anchor="end">clk</text><rect class="w-clkfill" x="105.45" y="36" width="31.46" height="18"/><rect class="w-clkfill" x="168.36" y="36" width="31.46" height="18"/><rect class="w-clkfill" x="231.27" y="36" width="31.46" height="18"/><rect class="w-clkfill" x="294.18" y="36" width="31.46" height="18"/><rect class="w-clkfill" x="357.09" y="36" width="31.46" height="18"/><rect class="w-clkfill" x="420.0" y="36" width="31.45" height="18"/><rect class="w-clkfill" x="482.91" y="36" width="31.45" height="18"/><rect class="w-clkfill" x="545.82" y="36" width="31.45" height="18"/><rect class="w-clkfill" x="608.73" y="36" width="31.45" height="18"/><rect class="w-clkfill" x="671.64" y="36" width="31.45" height="18"/><rect class="w-clkfill" x="734.55" y="36" width="31.45" height="18"/><polyline class="w-bit w-clk" points="74.0,54 105.45,54 105.45,36 136.91,36 136.91,54 168.36,54 168.36,36 199.82,36 199.82,54 231.27,54 231.27,36 262.73,36 262.73,54 294.18,54 294.18,36 325.64,36 325.64,54 357.09,54 357.09,36 388.55,36 388.55,54 420.0,54 420.0,36 451.45,36 451.45,54 482.91,54 482.91,36 514.36,36 514.36,54 545.82,54 545.82,36 577.27,36 577.27,54 608.73,54 608.73,36 640.18,36 640.18,54 671.64,54 671.64,36 703.09,36 703.09,54 734.55,54 734.55,36 766.0,36"/><text class="w-name" x="62" y="79.0" text-anchor="end">rst</text><rect class="w-bitfill" x="74.0" y="66" width="62.91" height="18"/><polyline class="w-bit" points="74.0,66 136.91,66 136.91,84 766.0,84"/><rect class="w-row" x="0" y="90" width="780" height="30"/><text class="w-name" x="62" y="109.0" text-anchor="end">pc</text><polygon class="w-bus" points="74.0,96 164.86,96 168.36,105.0 164.86,114 74.0,114"/><polygon class="w-bus" points="168.36,105.0 171.86,96 227.77,96 231.27,105.0 227.77,114 171.86,114"/><polygon class="w-bus" points="231.27,105.0 234.77,96 290.68,96 294.18,105.0 290.68,114 234.77,114"/><polygon class="w-bus" points="294.18,105.0 297.68,96 353.59,96 357.09,105.0 353.59,114 297.68,114"/><polygon class="w-bus" points="357.09,105.0 360.59,96 416.5,96 420.0,105.0 416.5,114 360.59,114"/><polygon class="w-bus" points="420.0,105.0 423.5,96 479.41,96 482.91,105.0 479.41,114 423.5,114"/><polygon class="w-bus" points="482.91,105.0 486.41,96 542.32,96 545.82,105.0 542.32,114 486.41,114"/><polygon class="w-bus" points="545.82,105.0 549.32,96 605.23,96 608.73,105.0 605.23,114 549.32,114"/><polygon class="w-bus" points="608.73,105.0 612.23,96 668.14,96 671.64,105.0 668.14,114 612.23,114"/><polygon class="w-bus" points="671.64,105.0 675.14,96 731.05,96 734.55,105.0 731.05,114 675.14,114"/><polygon class="w-bus" points="734.55,105.0 738.05,96 766.0,96 766.0,114 738.05,114"/><text class="w-name" x="62" y="139.0" text-anchor="end">insn</text><polygon class="w-bus" points="74.0,126 164.86,126 168.36,135.0 164.86,144 74.0,144"/><polygon class="w-bus" points="168.36,135.0 171.86,126 227.77,126 231.27,135.0 227.77,144 171.86,144"/><polygon class="w-bus" points="231.27,135.0 234.77,126 290.68,126 294.18,135.0 290.68,144 234.77,144"/><polygon class="w-bus" points="294.18,135.0 297.68,126 353.59,126 357.09,135.0 353.59,144 297.68,144"/><polygon class="w-bus" points="357.09,135.0 360.59,126 416.5,126 420.0,135.0 416.5,144 360.59,144"/><polygon class="w-bus" points="420.0,135.0 423.5,126 479.41,126 482.91,135.0 479.41,144 423.5,144"/><polygon class="w-bus" points="482.91,135.0 486.41,126 542.32,126 545.82,135.0 542.32,144 486.41,144"/><polygon class="w-bus" points="545.82,135.0 549.32,126 605.23,126 608.73,135.0 605.23,144 549.32,144"/><polygon class="w-bus" points="608.73,135.0 612.23,126 668.14,126 671.64,135.0 668.14,144 612.23,144"/><polygon class="w-bus" points="671.64,135.0 675.14,126 731.05,126 734.55,135.0 731.05,144 675.14,144"/><polygon class="w-bus" points="734.55,135.0 738.05,126 766.0,126 766.0,144 738.05,144"/><rect class="w-row" x="0" y="150" width="780" height="30"/><text class="w-name" x="62" y="169.0" text-anchor="end">alu_a</text><polygon class="w-bus" points="74.0,156 353.59,156 357.09,165.0 353.59,174 74.0,174"/><polygon class="w-bus" points="357.09,165.0 360.59,156 416.5,156 420.0,165.0 416.5,174 360.59,174"/><polygon class="w-bus" points="420.0,165.0 423.5,156 479.41,156 482.91,165.0 479.41,174 423.5,174"/><polygon class="w-bus" points="482.91,165.0 486.41,156 542.32,156 545.82,165.0 542.32,174 486.41,174"/><polygon class="w-bus" points="545.82,165.0 549.32,156 605.23,156 608.73,165.0 605.23,174 549.32,174"/><polygon class="w-bus" points="608.73,165.0 612.23,156 668.14,156 671.64,165.0 668.14,174 612.23,174"/><polygon class="w-bus" points="671.64,165.0 675.14,156 766.0,156 766.0,174 675.14,174"/><text class="w-name" x="62" y="199.0" text-anchor="end">alu_b</text><polygon class="w-bus" points="74.0,186 164.86,186 168.36,195.0 164.86,204 74.0,204"/><polygon class="w-bus" points="168.36,195.0 171.86,186 227.77,186 231.27,195.0 227.77,204 171.86,204"/><polygon class="w-bus" points="231.27,195.0 234.77,186 290.68,186 294.18,195.0 290.68,204 234.77,204"/><polygon class="w-bus" points="294.18,195.0 297.68,186 416.5,186 420.0,195.0 416.5,204 297.68,204"/><polygon class="w-bus" points="420.0,195.0 423.5,186 479.41,186 482.91,195.0 479.41,204 423.5,204"/><polygon class="w-bus" points="482.91,195.0 486.41,186 542.32,186 545.82,195.0 542.32,204 486.41,204"/><polygon class="w-bus" points="545.82,195.0 549.32,186 605.23,186 608.73,195.0 605.23,204 549.32,204"/><polygon class="w-bus" points="608.73,195.0 612.23,186 668.14,186 671.64,195.0 668.14,204 612.23,204"/><polygon class="w-bus" points="671.64,195.0 675.14,186 731.05,186 734.55,195.0 731.05,204 675.14,204"/><polygon class="w-bus" points="734.55,195.0 738.05,186 766.0,186 766.0,204 738.05,204"/><rect class="w-row" x="0" y="210" width="780" height="30"/><text class="w-name" x="62" y="229.0" text-anchor="end">alu_y</text><polygon class="w-bus" points="74.0,216 164.86,216 168.36,225.0 164.86,234 74.0,234"/><polygon class="w-bus" points="168.36,225.0 171.86,216 227.77,216 231.27,225.0 227.77,234 171.86,234"/><polygon class="w-bus" points="231.27,225.0 234.77,216 290.68,216 294.18,225.0 290.68,234 234.77,234"/><polygon class="w-bus" points="294.18,225.0 297.68,216 353.59,216 357.09,225.0 353.59,234 297.68,234"/><polygon class="w-bus" points="357.09,225.0 360.59,216 416.5,216 420.0,225.0 416.5,234 360.59,234"/><polygon class="w-bus" points="420.0,225.0 423.5,216 479.41,216 482.91,225.0 479.41,234 423.5,234"/><polygon class="w-bus" points="482.91,225.0 486.41,216 605.23,216 608.73,225.0 605.23,234 486.41,234"/><polygon class="w-bus" points="608.73,225.0 612.23,216 668.14,216 671.64,225.0 668.14,234 612.23,234"/><polygon class="w-bus" points="671.64,225.0 675.14,216 731.05,216 734.55,225.0 731.05,234 675.14,234"/><polygon class="w-bus" points="734.55,225.0 738.05,216 766.0,216 766.0,234 738.05,234"/><text class="w-name" x="62" y="259.0" text-anchor="end">take</text><rect class="w-bitfill" x="420.0" y="246" width="62.91" height="18"/><rect class="w-bitfill" x="608.73" y="246" width="62.91" height="18"/><polyline class="w-bit" points="74.0,264 420.0,264 420.0,246 482.91,246 482.91,264 608.73,264 608.73,246 671.64,246 671.64,264 766.0,264"/><rect class="w-row" x="0" y="270" width="780" height="30"/><text class="w-name" x="62" y="289.0" text-anchor="end">reg_we</text><rect class="w-bitfill" x="136.91" y="276" width="283.09" height="18"/><rect class="w-bitfill" x="482.91" y="276" width="125.82" height="18"/><rect class="w-bitfill" x="671.64" y="276" width="94.36" height="18"/><polyline class="w-bit" points="74.0,294 136.91,294 136.91,276 420.0,276 420.0,294 482.91,294 482.91,276 608.73,276 608.73,294 671.64,294 671.64,276 766.0,276"/><text class="w-name" x="62" y="319.0" text-anchor="end">写回</text><polygon class="w-bus" points="74.0,306 164.86,306 168.36,315.0 164.86,324 74.0,324"/><polygon class="w-bus" points="168.36,315.0 171.86,306 227.77,306 231.27,315.0 227.77,324 171.86,324"/><polygon class="w-bus" points="231.27,315.0 234.77,306 290.68,306 294.18,315.0 290.68,324 234.77,324"/><polygon class="w-bus" points="294.18,315.0 297.68,306 353.59,306 357.09,315.0 353.59,324 297.68,324"/><polygon class="w-bus" points="357.09,315.0 360.59,306 416.5,306 420.0,315.0 416.5,324 360.59,324"/><polygon class="w-bus" points="420.0,315.0 423.5,306 479.41,306 482.91,315.0 479.41,324 423.5,324"/><polygon class="w-bus" points="482.91,315.0 486.41,306 605.23,306 608.73,315.0 605.23,324 486.41,324"/><polygon class="w-bus" points="608.73,315.0 612.23,306 668.14,306 671.64,315.0 668.14,324 612.23,324"/><polygon class="w-bus" points="671.64,315.0 675.14,306 731.05,306 734.55,315.0 731.05,324 675.14,324"/><polygon class="w-bus" points="734.55,315.0 738.05,306 766.0,306 766.0,324 738.05,324"/><text class="w-val" x="121.18" y="109.0">00000000</text><text class="w-val" x="199.81" y="109.0">00000004</text><text class="w-val" x="262.73" y="109.0">00000008</text><text class="w-val" x="325.63" y="109.0">0000000c</text><text class="w-val" x="388.54" y="109.0">00000010</text><text class="w-val" x="451.46" y="109.0">00000014</text><text class="w-val" x="514.37" y="109.0">0000000c</text><text class="w-val" x="577.28" y="109.0">00000010</text><text class="w-val" x="640.18" y="109.0">00000014</text><text class="w-val" x="703.1" y="109.0">0000000c</text><text class="w-val" x="750.27" y="109.0">…10</text><text class="w-val" x="121.18" y="139.0">00000513</text><text class="w-val" x="199.81" y="139.0">00100293</text><text class="w-val" x="262.73" y="139.0">00a00313</text><text class="w-val" x="325.63" y="139.0">00550533</text><text class="w-val" x="388.54" y="139.0">00128293</text><text class="w-val" x="451.46" y="139.0">fe535ce3</text><text class="w-val" x="514.37" y="139.0">00550533</text><text class="w-val" x="577.28" y="139.0">00128293</text><text class="w-val" x="640.18" y="139.0">fe535ce3</text><text class="w-val" x="703.1" y="139.0">00550533</text><text class="w-val" x="750.27" y="139.0">…93</text><text class="w-val" x="215.54" y="169.0">0</text><text class="w-val" x="388.54" y="169.0">1</text><text class="w-val" x="451.46" y="169.0">20</text><text class="w-val" x="514.37" y="169.0">1</text><text class="w-val" x="577.28" y="169.0">2</text><text class="w-val" x="640.18" y="169.0">20</text><text class="w-val" x="718.82" y="169.0">3</text><text class="w-val" x="121.18" y="199.0">0</text><text class="w-val" x="199.81" y="199.0">1</text><text class="w-val" x="262.73" y="199.0">10</text><text class="w-val" x="357.09" y="199.0">1</text><text class="w-val" x="451.46" y="199.0">-8</text><text class="w-val" x="514.37" y="199.0">2</text><text class="w-val" x="577.28" y="199.0">1</text><text class="w-val" x="640.18" y="199.0">-8</text><text class="w-val" x="703.1" y="199.0">3</text><text class="w-val" x="750.27" y="199.0">1</text><text class="w-val" x="121.18" y="229.0">0</text><text class="w-val" x="199.81" y="229.0">1</text><text class="w-val" x="262.73" y="229.0">10</text><text class="w-val" x="325.63" y="229.0">1</text><text class="w-val" x="388.54" y="229.0">2</text><text class="w-val" x="451.46" y="229.0">12</text><text class="w-val" x="545.82" y="229.0">3</text><text class="w-val" x="640.18" y="229.0">12</text><text class="w-val" x="703.1" y="229.0">6</text><text class="w-val" x="750.27" y="229.0">4</text><text class="w-val" x="121.18" y="319.0">0</text><text class="w-val" x="199.81" y="319.0">1</text><text class="w-val" x="262.73" y="319.0">10</text><text class="w-val" x="325.63" y="319.0">1</text><text class="w-val" x="388.54" y="319.0">2</text><text class="w-val" x="451.46" y="319.0">12</text><text class="w-val" x="545.82" y="319.0">3</text><text class="w-val" x="640.18" y="319.0">12</text><text class="w-val" x="703.1" y="319.0">6</text><text class="w-val" x="750.27" y="319.0">4</text></svg></div><figcaption><span class="no">图 10-6</span><span><code>sum.s</code> 的前 11 个周期（第 1 个周期的前一半还在复位）。每个周期 <code>pc</code> 换一个值，<code>insn</code> 跟着换，ALU 当拍给出结果。第 6 个周期是 <code>bge t1, t0, loop</code>：ALU 的两个输入是 PC（20）和立即数（−8），算出目标 12，<code>take</code> 为 1，于是下一个周期 <code>pc</code> 回到 <code>0x0c</code>。</span><span class="src">实测波形 · sum.vcd</span></figcaption></figure></li><li><p>按组运行其余的测试程序。它们分别覆盖第一步到第五步加进来的指令：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-arith">复制命令</button></div><pre><span class="cmd">make run-arith</span>
+<span class="ok">PASS  arith：23 条指令，与 rvsim 停机时的寄存器全部一致</span>
+<span class="cut">（另有 2 行输出未显示）</span></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-mem">复制命令</button></div><pre><span class="cmd">make run-mem</span>
+<span class="ok">PASS  mem：20 条指令，与 rvsim 停机时的寄存器全部一致</span>
+<span class="cut">（另有 2 行输出未显示）</span></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-branch">复制命令</button></div><pre><span class="cmd">make run-branch</span>
+<span class="ok">PASS  branch：33 条指令，与 rvsim 停机时的寄存器全部一致</span>
+<span class="cut">（另有 2 行输出未显示）</span></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-jump">复制命令</button></div><pre><span class="cmd">make run-jump</span>
+<span class="ok">PASS  jump：14 条指令，与 rvsim 停机时的寄存器全部一致</span>
+<span class="cut">（另有 2 行输出未显示）</span></pre></div></li><li><p>上一章那段往串口写字符串的程序，也原样能跑：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-hello">复制命令</button></div><pre><span class="cmd">make run-hello</span>
+Hello, RV32I!
+停机：ebreak，pc = 0x00000024，共 77 个周期，77 条指令
+<span class="ok">PASS  hello：77 条指令，与 rvsim 停机时的寄存器全部一致</span></pre></div>
+<p>这一行 <code>Hello, RV32I!</code> 是你的处理器执行了 77 条指令、往地址 <code>0x1000_0000</code> 写了 14 次的结果。测试台里的存储器模型看到这个地址，就把写进来的字节打印出来。</p></li></ol></div></section>
+<section class="lab" id="lab-3"><div class="hd"><span class="no">实验 10.3</span><h3>它有多大，有多快</h3><span class="dir">cpu/</span></div><div class="in"><ol class="steps"><li><p>综合一下：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make synth">复制命令</button></div><pre><span class="cmd">make synth</span>
+     5394 cells
+     1024   $_DFFE_PP_
+       30   $_SDFFE_PP0N_
+        2   $_SDFFE_PP0P_
+<span class="cut">（另有 25 行输出未显示）</span></pre></div>
+<p>五千多个门里，1024 个触发器是寄存器堆，另外 32 个是 PC。整个处理器的状态就这么多（存储器在外面，不算）。</p></li><li><p>它能跑多快，取决于两个时钟沿之间最长的那条组合路径：</p><figure class="fig draw zoomable" id="fig-c10_cycle"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 214" width="800" height="214" role="img"><path d="M70,50 L70,170" class="f-wire s-seq f-dash" style="stroke-width:1.6"/><path d="M730,50 L730,170" class="f-wire s-seq f-dash" style="stroke-width:1.6"/><text x="70" y="36" dy=".35em" font-size="11.5" text-anchor="middle" class="t-seq" font-weight="650" >时钟沿：PC 更新</text><text x="730" y="36" dy=".35em" font-size="11.5" text-anchor="end" class="t-seq" font-weight="650" >时钟沿：写寄存器、写存储器、PC 再更新</text><rect x="77" y="84" width="146" height="46" rx="9" class="f-mem" stroke-width="1.5"/><text x="150" y="98" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >取指</text><text x="150" y="117" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >读指令存储器</text><rect x="227" y="84" width="126" height="46" rx="9" class="f-seq" stroke-width="1.5"/><text x="290" y="107" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >译码 + 读寄存器</text><rect x="357" y="84" width="146" height="46" rx="9" class="f-comb" stroke-width="1.5"/><text x="430" y="98" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >ALU</text><text x="430" y="117" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >加法、移位</text><rect x="507" y="84" width="146" height="46" rx="9" class="f-mem" stroke-width="1.5"/><text x="580" y="98" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >访存</text><text x="580" y="117" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >读数据存储器</text><rect x="657" y="84" width="62" height="46" rx="9" class="f-ctl" stroke-width="1.5"/><text x="688" y="107" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" font-weight="650" >写回选择</text><path d="M77,144 v6 H395 l5,5 l5,-5 H723 v-6" class="b-none s-hot" stroke-width="1.3"/><text x="400" y="166" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >这些延迟加起来，必须小于一个时钟周期</text><text x="400" y="196" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >最慢的指令（取数：五段全走一遍）决定了所有指令的时钟周期</text></svg></div><figcaption><span class="no">图 10-7</span><span>单周期处理器的时钟周期，要容得下最慢的那条指令走完全程。</span></figcaption></figure>
+<p>取数指令要依次穿过指令存储器、寄存器堆、ALU、数据存储器和写回选择器。哪怕程序里九成是 <code>addi</code>，时钟也只能按 <code>lw</code> 来定。这个问题的答案是把这条长路切成几段，中间插入寄存器，让几条指令同时处在不同的段里：<em>流水线</em>，第 12 章的主题。</p></li></ol></div></section>
+<div class="box note"><div class="hd"><span class="tag">概念</span>Icarus 打印的 sorry 是什么</div><p>如果直接用 <code>iverilog</code> 编译 <code>cpu/rtl</code>，会看到许多行 <code>sorry: constant selects in always_* processes are not fully supported</code>。它的意思是：<code>always_comb</code> 里用到了某个信号的一部分（比如结构体的一个成员），Icarus 目前会让这个过程块对<em>整个</em>信号敏感，也就是可能多算几次，结果不受影响。<code>cpu/Makefile</code> 把这一种提示滤掉了，其他警告照常显示。Verilator 和 Yosys 没有这个问题。</p></div>
+<section class="key"><div class="hd">本章要点</div><ul><li>单周期处理器：状态只在时钟沿更新；两个沿之间，组合逻辑完成取指、译码、执行、访存和写回的全部计算。</li><li>数据通路是逐步长出来的：寄存器运算 → 立即数（b 选择器）→ 访存（数据存储器、写回选择器）→ 分支（比较器、PC 选择器、a 选择器）→ 跳转（给选择器加选项）。</li><li>一个 ALU 身兼数职：运算、算访存地址、算跳转目标。</li><li>译码器是指令到控制信号的纯组合函数。先给默认值，再按 <code>opcode</code> 覆盖。</li><li>控制信号不“启动”硬件，它们只决定选哪个结果、写哪些状态。</li><li>时钟周期由最慢的指令决定，这是单周期结构的根本局限。</li></ul></section>
+<section class="quiz"><div class="hd">自测<small>选一个答案，立即看解析</small></div><div class="q"><p class="qt">1. 单周期处理器执行 <code>sw a0, 8(sp)</code> 时，ALU 在算什么？</p><label><input type="radio" name="q1" value="0"><span><code>a0 + 8</code></span></label><label><input type="radio" name="q1" value="1"><span><code>sp + 8</code>，也就是要写的地址</span></label><label><input type="radio" name="q1" value="0"><span>什么也不算，存数指令用不到 ALU</span></label><div class="why"><b>解析</b>　访存地址是 rs1 + 立即数。要写的数据 a0（rs2）绕过 ALU 直接送到存储器。</div></div><div class="q"><p class="qt">2. 执行 <code>add a0, a1, a2</code> 的那个周期里，数据存储器在做什么？</p><label><input type="radio" name="q2" value="0"><span>被关掉了，不工作</span></label><label><input type="radio" name="q2" value="1"><span>照样按 ALU 的输出当地址读出一个字，只是没人用这个结果</span></label><label><input type="radio" name="q2" value="0"><span>在写入 ALU 的结果</span></label><div class="why"><b>解析</b>　组合逻辑不会“停”。写回选择器选了 ALU 的结果，mem_we 为 0，所以存储器的输出被忽略、内容不变。</div></div><div class="q"><p class="qt">3. 为什么分支要另用一个比较器，而不让 ALU 做减法来比较？</p><label><input type="radio" name="q3" value="0"><span>ALU 做不了比较</span></label><label><input type="radio" name="q3" value="1"><span>这一拍 ALU 正在算跳转目标 PC + 立即数</span></label><label><input type="radio" name="q3" value="0"><span>比较器比 ALU 快</span></label><div class="why"><b>解析</b>　单周期里每个部件每拍只能做一件事。目标地址和比较结果要同时得到，就得有两套电路。</div></div><div class="q"><p class="qt">4. 译码器开头给所有控制信号赋默认值，如果去掉这一段，会怎样？</p><label><input type="radio" name="q4" value="0"><span>没有影响</span></label><label><input type="radio" name="q4" value="0"><span>仿真变慢</span></label><label><input type="radio" name="q4" value="1"><span>没被某个分支赋值的信号会推断出锁存器</span></label><div class="why"><b>解析</b>　第 3 章的规则：always_comb 里每个输出在每条路径上都要被赋值。默认值是最省事的保证。</div></div><div class="q"><p class="qt">5. <code>lui a0, 0x12345</code> 是怎样通过 ALU 把立即数送到 <code>a0</code> 的？</p><label><input type="radio" name="q5" value="0"><span>ALU 有一个专门的“直通”功能</span></label><label><input type="radio" name="q5" value="1"><span>a 输入选常数 0，ALU 做加法，0 + 立即数</span></label><label><input type="radio" name="q5" value="0"><span>lui 不经过 ALU</span></label><div class="why"><b>解析</b>　给 a 选择器加一个“0”的输入，比给 ALU 加一种运算更省。</div></div></section>
+<div class="ex"><div class="hd"><span class="tag">练习 10.1</span>用对拍找出错误</div><p><code>cpu/bugs/decoder__srai.sv</code> 是一份被改错了一处的译码器。<code>make run-arith BUG=decoder__srai</code> 会报告停机时某个寄存器不对；<code>make cosim-arith BUG=decoder__srai</code> 则逐条指令对照，直接指出第一条出错的指令。运行后者，根据报告说出错在哪条指令、可能是译码器的哪一行，再打开文件核实。</p><details><summary>参考答案</summary><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make cosim-arith BUG=decoder__srai">复制命令</button></div><pre><span class="cmd">make cosim-arith BUG=decoder__srai</span>
+<span class="bad">FAIL  arith：第 19 条指令不一致</span>
+        一致  pc=00000040  fff54c93  xori s9, a0, -1             s9 = ffffff9b
+        一致  pc=00000044  00451d13  slli s10, a0, 4             s10 = 00000640
+        一致  pc=00000048  01c2dd93  srli s11, t0, 28            s11 = 0000000f
+      模拟器  pc=0000004c  41c2de13  srai t3, t0, 28             t3 = ffffffff
+      处理器  pc=0000004c  41c2de13  srai t3, t0, 28             t3 = 0000000f
+<span class="bad">FAIL  arith：停机时 t3 = 0000000f，模拟器是 ffffffff</span>
+make: *** [cosim-arith] Error 1</pre></div>
+<p>第 19 条指令 <code>srai t3, t0, 28</code>，模拟器的结果是 <code>ffffffff</code>（算术右移，高位补符号位 1），处理器给的是 <code>0000000f</code>（逻辑右移，高位补 0）。前一条 <code>srli</code> 是对的。两者的机器码只差第 30 位，所以多半是译码移位指令时丢了 <code>funct7</code> 的那一位：</p>
+<div class="code"><div class="bar"><span class="file">cpu/bugs/decoder__srai.sv</span><span class="note">第 2 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-c">// （由 decoder.sv 改一处得到：if (funct3 == 3&#x27;b001 || funct3 == 3&#x27;b101) begin // 移位：funct7 区分逻辑 / 算术 ctrl.alu_op = {funct7[5], funct3};  →  if (funct3 == 3&#x27;b001 || funct3 == 3&#x27;b101) begin // 移位：funct7 区分逻辑 / 算术 ctrl.alu_op = {1&#x27;b0, funct3};）</span></code></pre></div>
+<p>正确的写法是 <code>{funct7[5], funct3}</code>。这个练习的要点不在这一行代码，而在方法：<em>有了逐条对照，定位一个错误只需要读一行报告。</em> 下一章专门讲这件事。</p></details></div>
+<div class="ex"><div class="hd"><span class="tag">练习 10.2</span>在自己的处理器上跑自己的程序</div><p>完成 <code>cpu/prog/gcd.s</code>：用辗转相减法求 1071 和 462 的最大公约数，结果放进 <code>a0</code>。<code>make run-gcd</code> 会在处理器上运行它，并检查 <code>a0</code> 是否为 21。</p><details><summary>参考答案</summary><div class="code"><div class="bar"><span class="file">cpu/prog/solutions/gcd.s</span><span class="lang">RISC-V 汇编</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 练习 10.2 参考答案：辗转相减</span>
+<span class="ln">2</span>        <span class="tk-k">li</span>    <span class="tk-t">a0</span>, <span class="tk-n">1071</span>
+<span class="ln">3</span>        <span class="tk-k">li</span>    <span class="tk-t">a1</span>, <span class="tk-n">462</span>
+<span class="ln">4</span><span class="tk-p">loop:</span>   <span class="tk-k">beq</span>   <span class="tk-t">a0</span>, <span class="tk-t">a1</span>, done     <span class="tk-c"># 相等：a0 就是最大公约数</span>
+<span class="ln">5</span>        <span class="tk-k">blt</span>   <span class="tk-t">a0</span>, <span class="tk-t">a1</span>, less
+<span class="ln">6</span>        <span class="tk-k">sub</span>   <span class="tk-t">a0</span>, <span class="tk-t">a0</span>, <span class="tk-t">a1</span>       <span class="tk-c"># a0 &gt; a1：a0 -= a1</span>
+<span class="ln">7</span>        <span class="tk-k">j</span>     loop
+<span class="ln">8</span><span class="tk-p">less:</span>   <span class="tk-k">sub</span>   <span class="tk-t">a1</span>, <span class="tk-t">a1</span>, <span class="tk-t">a0</span>       <span class="tk-c"># a0 &lt; a1：a1 -= a0</span>
+<span class="ln">9</span>        <span class="tk-k">j</span>     loop
+<span class="ln">10</span><span class="tk-p">done:</span>   <span class="tk-k">ebreak</span></code></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">cpu</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make run-gcd SRC=prog/solutions/gcd.s">复制命令</button></div><pre><span class="cmd">make run-gcd SRC=prog/solutions/gcd.s</span>
+停机：ebreak，pc = 0x00000020，共 48 个周期，48 条指令
+<span class="ok">PASS  gcd：48 条指令，与 rvsim 停机时的寄存器全部一致</span>
+<span class="ok">PASS  a0=21</span></pre></div>
+<p>48 条指令，48 个周期。这段程序没有用到乘法或除法指令（RV32I 里本来也没有），只靠比较、减法和跳转。</p></details></div><button type="button" class="done-btn" data-id="c10" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>标记本章已完成</span></button><nav class="pager"><a href="09-isa.html"><small>← 上一章</small><b>RV32I 一章通</b></a><a class="next" href="11-cpuverif.html"><small>下一章 →</small><b>把 CPU 测到放心</b></a></nav><footer class="colophon">本页的终端输出、波形和原理图都不是手绘的示意：它们由 <code>tools/book/build.py</code> 在构建时运行随课代码得到。重建一次页面，等于把全书实验重跑一遍。<br>构建所用工具：<code>iverilog 14.0 (devel)</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby v0.71-7-gb21f778</code> · <code>nextpnr-ice40 0.11.1-123-ge4c78599</code> · <code>nextpnr-ecp5 0.11.1-123-ge4c78599</code> · 构建日期 2026-11-27</footer></article>
+</main>
+<script>
+window.SVLAB_WIDGETS = window.SVLAB_WIDGETS || {};
+/* 数据通路追踪：选一条指令，在上面那张完整的数据通路图上点亮它用到的连线和部件。
+   每条指令的控制信号来自真实的译码器（构建时运行 make decode-kinds 得到）。 */
+window.SVLAB_WIDGETS.dptrace = function (el) {
+  var h = window.SVLAB_H;
+  var M = window.SVLAB_WIDGETS.dptrace.model;
+  var rows = JSON.parse(document.getElementById('data-dptrace').textContent);
+  var svg = document.querySelector('#fig-c10_datapath svg');
+  var cur = -1;
+  var chips = h('div', { class: 'wrow' });
+  var btns = rows.map(function (r, i) {
+    var b = h('button', { type: 'button', class: 'b', text: r.asm, onclick: function () { cur = i; paint(); } });
+    chips.appendChild(b);
+    return b;
+  });
+  chips.appendChild(h('button', { type: 'button', class: 'b', text: '全部显示', onclick: function () { cur = -1; paint(); } }));
+  var table = h('table', { class: 'wtable' });
+  var note = h('div', { class: 'wnote' });
+  el.appendChild(h('div', { class: 'hint', text: '选一条指令，上面的图里只留下它用到的部分：' }));
+  el.appendChild(chips);
+  el.appendChild(table);
+  el.appendChild(note);
+
+  function paint() {
+    btns.forEach(function (b, i) { b.classList.toggle('primary', i === cur); });
+    table.textContent = '';
+    if (!svg) return;
+    if (cur < 0) {
+      svg.classList.remove('dp-live');
+      note.textContent = '现在显示的是完整的数据通路。';
+      return;
+    }
+    var r = rows[cur], a = M.active(r);
+    svg.classList.add('dp-live');
+    Array.prototype.forEach.call(svg.querySelectorAll('.dp-w'), function (g) { g.classList.toggle('on', a.wires.indexOf(g.getAttribute('data-w')) >= 0); });
+    Array.prototype.forEach.call(svg.querySelectorAll('.dp-b'), function (g) { g.classList.toggle('on', a.blocks.indexOf(g.getAttribute('data-b')) >= 0); });
+    M.explain(r).forEach(function (row) {
+      table.appendChild(h('tr', {}, [h('td', {}, [h('b', { text: row[0] })]), h('td', {}, [h('code', { text: row[1] })]), h('td', { text: row[2] })]));
+    });
+    note.textContent = a.note;
+  }
+  paint();
+};
+
+/* 纯函数部分：由控制信号推出用到了哪些连线和部件（用 node 做对照测试）。 */
+window.SVLAB_WIDGETS.dptrace.model = (function () {
+  var A = ['rs1', 'pc', '0'], B = ['rs2', 'imm'], WB = ['alu', 'mem', 'pc+4'];
+  var ALU = { 0: '加', 8: '减', 1: '左移', 2: '有符号比较', 3: '无符号比较', 4: '异或', 5: '逻辑右移', 13: '算术右移', 6: '或', 7: '与' };
+
+  function active(r) {
+    var w = ['pc', 'insn'], b = ['pc', 'imem', 'dec', 'add4', 'pcmux'], note = '';
+    if (r.halt || r.illegal) {
+      return { wires: w, blocks: ['pc', 'imem', 'dec'], note: r.halt ? 'ebreak：译码器认出它之后让处理器停在原地，PC 不再变化，什么也不写。' : '译码器不认识这条指令。' };
+    }
+    w.push('pcnext'); b.push('alu', 'amux', 'bmux'); w.push('alu_a', 'alu_b');
+    if (r.a_sel === 0) w.push('f_rs1', 'rs1');
+    if (r.a_sel === 1) w.push('pc_a');
+    if (r.b_sel === 0) w.push('f_rs2', 'rs2'); else { w.push('imm'); b.push('imm'); }
+    if (r.branch) { w.push('f_rs1', 'f_rs2', 'cmp_in', 'take', 'target', 'pc4_pc'); b.push('cmp'); note = '分支：比较器的结果决定下一个 PC 走“+4”还是走 ALU 算出的目标，所以两条路都亮着。'; }
+    else if (r.jump) { w.push('take', 'target'); note = r.jalr ? 'jalr：目标是 rs1 + 立即数，由 ALU 算出；同时把 PC + 4 写进 rd。' : 'jal：目标是 PC + 立即数，由 ALU 算出；同时把 PC + 4 写进 rd。'; }
+    else w.push('pc4_pc');
+    if (r.mem_re || r.mem_we) { w.push('alu_dmem'); b.push('dmem'); }
+    if (r.mem_we) { w.push('f_rs2', 'rs2_dmem'); note = '存数：ALU 算地址，rs2 的值绕过 ALU 直接送到存储器。没有东西写回寄存器。'; }
+    if (r.reg_we) {
+      w.push('f_rd', 'wb'); b.push('regs', 'wbmux');
+      w.push(['alu_wb', 'dmem_wb', 'pc4_wb'][r.wb_sel]);
+    }
+    if (r.mem_re) note = '取数：ALU 算地址，存储器读出的数据经过写回选择器写进 rd。这是走得最长的一条路。';
+    if (w.indexOf('f_rs1') >= 0 || w.indexOf('f_rs2') >= 0 || r.reg_we) b.push('regs');
+    if (!note) note = r.a_sel === 2 ? 'lui：ALU 的 a 输入选 0，于是结果就是立即数本身。' : r.a_sel === 1 ? 'auipc：ALU 算 PC + 立即数，结果写进 rd。' : '运算结果从 ALU 直接绕回寄存器堆。数据存储器这一拍没有参与。';
+    return { wires: uniq(w), blocks: uniq(b), note: note };
+  }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+
+  function explain(r) {
+    if (r.halt) return [['halt', '1', '停机']];
+    if (r.illegal) return [['illegal', '1', '非法指令']];
+    var out = [['a_sel / b_sel', A[r.a_sel] + ' / ' + B[r.b_sel], 'ALU 的两个输入'],
+               ['alu_op', String(r.alu_op), 'ALU 做' + (ALU[r.alu_op] || '?')]];
+    out.push(['reg_we', String(r.reg_we), r.reg_we ? '写寄存器 rd，数据来自 ' + WB[r.wb_sel] : '不写寄存器']);
+    if (r.mem_re || r.mem_we) out.push([r.mem_we ? 'mem_we' : 'mem_re', '1', r.mem_we ? '写数据存储器' : '读数据存储器']);
+    if (r.branch || r.jump) out.push([r.branch ? 'branch' : 'jump', '1', r.branch ? '条件成立时 PC = ALU 的结果' : 'PC = ALU 的结果']);
+    return out;
+  }
+  return { active: active, explain: explain };
+})();
+
+/* SystemVerilog × RV32 实验室 — 页面行为：主题、目录、复制、自测、放大、学习进度。 */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svlab.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svlab.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  /* 交互部件共用的小工具：h('div', {class: 'x', onclick: fn}, [子节点或字符串]) */
+  window.SVLAB_H = function h(tag, attrs, kids) {
+    var el = document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+
+  /* 主题 */
+  function applyTheme(t) { root.setAttribute('data-theme', t); }
+  var saved = store.get('theme', '');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  document.addEventListener('DOMContentLoaded', function () {
+    var tb = $('#theme-btn');
+    if (tb) tb.addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(t); store.set('theme', t);
+    });
+    var mb = $('#menu-btn');
+    if (mb) mb.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+    $$('.side a').forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('nav-open'); }); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = b.closest('.code').querySelector('pre').cloneNode(true);
+          $$('.ln', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var done = function () { var old = b.textContent; b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
+      });
+    });
+
+    /* 自测 */
+    $$('.q').forEach(function (q) {
+      $$('input', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1');
+          q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+    });
+
+    /* 图放大 */
+    var lb = document.createElement('div');
+    lb.className = 'lightbox';
+    document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.click(); });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var svg = $('svg', art);
+        if (!svg) return;
+        var wrap = document.createElement('div');
+        wrap.className = art.parentNode.className.replace('zoomable', '').replace('wide', '');
+        wrap.style.cssText = 'border:0;background:none;padding:0;margin:0';
+        var c = svg.cloneNode(true);
+        c.removeAttribute('width'); c.removeAttribute('height');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 数据图上的悬停提示：任何带 data-tip 的图形 */
+    var tip = document.createElement('div');
+    tip.className = 'tipbox';
+    document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip');
+      tip.style.display = 'block';
+      var w = tip.offsetWidth;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6)) + 'px';
+      tip.style.top = Math.max(6, y - 36) + 'px';
+    }
+    $$('[data-tip]').forEach(function (el) {
+      el.addEventListener('mousemove', function (e) { showTip(el, e.clientX, e.clientY); });
+      el.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+      el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); });
+      el.addEventListener('blur', function () { tip.style.display = 'none'; });
+    });
+
+    /* 阅读进度 + 目录高亮 */
+    var bar = $('.readbar');
+    var secLinks = $$('.side .secs a');
+    var heads = secLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+      var cur = -1;
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 120) cur = i;
+      secLinks.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    var on = $('.side a.ch.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+
+    /* 学习进度 */
+    var doneSet = {};
+    store.get('done', '').split(',').forEach(function (k) { if (k) doneSet[k] = 1; });
+    function paintDone() {
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!doneSet[el.getAttribute('data-ch')]); });
+      var btn = $('.done-btn');
+      if (btn) {
+        var d = !!doneSet[btn.getAttribute('data-id')];
+        btn.setAttribute('aria-pressed', d ? 'true' : 'false');
+        $('span', btn).textContent = d ? '本章已完成' : '标记本章已完成';
+      }
+      var cnt = $('#done-count');
+      if (cnt) cnt.textContent = Object.keys(doneSet).length;
+    }
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (doneSet[id]) delete doneSet[id]; else doneSet[id] = 1;
+      store.set('done', Object.keys(doneSet).join(','));
+      paintDone();
+    });
+    paintDone();
+
+    /* 交互部件 */
+    var W = window.SVLAB_WIDGETS || {};
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')];
+      if (!fn) return;
+      var args = {};
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) {}
+      try { fn($('.w-body', el), args); } catch (e) { $('.w-body', el).textContent = '部件加载失败：' + e.message; }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

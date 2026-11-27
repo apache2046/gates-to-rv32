@@ -1,0 +1,166 @@
+# 怎么用这一页 {#use}
+
+芯片行业的缩写多，而且同一件事在不同公司叫法不完全一样。这一页按“芯片的一生”排：从立项到量产，每个阶段会听到哪些词。每个词只给一句话，够你听懂会议、看懂流程图；想知道来龙去脉，最后一篇（[[c17|第 17 章]]到[[c21|第 21 章]]）把整条流程走了一遍。
+
+最右一列标着本教程里碰过它的地方。空着的，是这套教程没有覆盖的。
+
+# 立项与定义 {#define}
+
+| 术语 | 全称 | 一句话 | 本教程 |
+|---|---|---|---|
+| MRD | Market Requirements Document | 市场需求文档：市场上谁需要、需要什么、愿意付多少钱。回答“为什么做” | |
+| PRD | Product Requirements Document | 产品需求文档：这颗芯片要有哪些功能、性能、功耗、成本、接口，什么时候要。回答“做成什么样”，不管怎么实现 | [[c17#prd|第 17 章]] |
+| Spec | Specification | 规格书：把 PRD 的每一条翻译成工程上能检查的说法。常分成架构规格和各模块的设计规格 | [[c09|第 9 章]]的指令集就是一份规格 |
+| 架构（Architecture） | | 系统由哪些大块组成、块之间怎么连、软件看到什么。先于 RTL | [[c15|第 15 章]]的存储映射 |
+| 微架构（Microarchitecture） | | 一个块内部怎么实现：几级流水、哪里放寄存器、状态机有几个状态 | [[c12|第 12 章]] |
+| PPA | Performance, Power, Area | 性能、功耗、面积：芯片设计里永远在互相交换的三样东西 | [[c13|第 13]]、[[c16|16 章]] |
+| IP | Intellectual Property | 可以复用的设计模块。软核给 RTL，硬核给做好的版图 | |
+| SoC | System on Chip | 片上系统：处理器、存储器、外设做在同一颗芯片里 | [[c15|第 15 章]] |
+| NRE | Non-Recurring Engineering | 一次性投入：设计人力、EDA、IP 授权、光罩。和每颗芯片的制造成本相对 | [[c17#fpga-asic|第 17 章]] |
+| 需求追踪 | Requirements Traceability | 每条需求对应到哪条规格、哪段设计、哪个测试，做成一张表，保证没有漏掉的 | [[c17#prd|第 17 章]] |
+| Kick-off | | 项目正式启动的会 | |
+
+# 产业里的角色 {#roles}
+
+| 术语 | 全称 | 一句话 | 本教程 |
+|---|---|---|---|
+| Fabless | | 只设计、不制造的芯片公司 | |
+| Foundry | | 晶圆代工厂：只制造、不设计自己的产品 | |
+| IDM | Integrated Device Manufacturer | 设计和制造都自己做的公司 | |
+| EDA | Electronic Design Automation | 设计芯片用的软件的统称 | [[c01|第 1 章]] |
+| OSAT | Outsourced Semiconductor Assembly and Test | 封装测试厂 | |
+| 设计服务（Turnkey） | | 替别人完成后端、流片、封测的公司；小团队常把这一段外包 | |
+| 前端（Front-end） | | 从规格到门级网表：写 RTL、验证、综合 | 第 1 – 15 章 |
+| 后端（Back-end） | | 从门级网表到版图：布局布线、时序收敛、物理验证 | [[c16|第 16]]、[[c21|21 章]] |
+| DV | Design Verification | 验证工程师，或者验证这件事本身 | [[c08|第 8]]、[[c11|11 章]] |
+| PD | Physical Design | 物理设计，即后端 | |
+
+# 前端设计 {#frontend}
+
+| 术语 | 全称 | 一句话 | 本教程 |
+|---|---|---|---|
+| RTL | Register-Transfer Level | 用寄存器和它们之间的组合逻辑描述电路的那一层 | [[c00#sync|第 0 章]] |
+| HDL | Hardware Description Language | 硬件描述语言：Verilog、SystemVerilog、VHDL | |
+| Lint | | 不运行、只读代码的静态检查 | [[c01|第 1 章]] |
+| 综合（Synthesis） | | 把 RTL 翻译成门级网表 | [[c01|第 1 章]]起 |
+| 网表（Netlist） | | 只剩单元和连线的电路描述 | [[c16|第 16 章]] |
+| SDC | Synopsys Design Constraints | 时序约束文件：时钟多快、输入输出什么时候到。综合和时序分析都读它 | [[c19#sta|第 19 章]] |
+| CDC | Clock Domain Crossing | 跨时钟域：信号从一个时钟的触发器去往另一个时钟的触发器，要专门处理 | [[c20|第 20 章]] |
+| 亚稳态（Metastability） | | 触发器的输入在时钟沿附近变化，输出要过一段说不准多长的时间才稳定到 0 或 1 | [[c00#timing|第 0 章]]、[[c20#why|第 20 章]] |
+| 同步器（Synchronizer） | | 连续两级触发器：给第一级留出一整个周期安定下来 | [[c20#sync2|第 20 章]] |
+| MTBF | Mean Time Between Failures | 平均多久出一次错。同步器的好坏用它衡量 | [[c20#sync2|第 20 章]] |
+| Gray 码 | Gray Code | 相邻两个数只差一位的编码。多位的计数值要过时钟域时用它 | [[c20#gray|第 20 章]] |
+| 异步 FIFO | Asynchronous FIFO | 写入端和读出端用不同时钟的 FIFO，两个指针各用 Gray 码过同步器 | [[c20#afifo|第 20 章]] |
+| 复位同步器 | Reset Synchronizer | 异步拉起、同步撤销：复位立刻生效，松开的时刻对齐到时钟 | [[c20#reset|第 20 章]] |
+| 恢复 / 移除时间 | Recovery / Removal | 异步复位松开的时刻离时钟沿要够远，相当于复位引脚上的建立 / 保持时间 | [[c20#reset|第 20 章]] |
+| RDC | Reset Domain Crossing | 跨复位域：和 CDC 类似，出在不同复位之间 | |
+| 时钟门控（Clock Gating） | | 寄存器不用更新时把它的时钟关掉，省功耗 | [[c17#flops|第 17 章]]的门控单元 |
+| UPF | Unified Power Format | 描述电源域、何时断电、如何隔离的文件 | |
+| DFT | Design for Test | 可测性设计：为了出厂时能测出制造缺陷而加进去的电路 | [[c21#checklist|第 21 章]] |
+| 扫描链（Scan Chain） | | 把所有触发器串成移位寄存器，测试时能从引脚直接装入、读出每一个 | [[c17#flops|第 17 章]]的扫描触发器 |
+| ATPG | Automatic Test Pattern Generation | 自动生成测试向量的工具 | |
+| BIST / MBIST | (Memory) Built-In Self-Test | 内建自测，多用于存储器 | |
+| JTAG | Joint Test Action Group | 四五根线的测试与调试接口 | |
+| RTL 冻结（RTL Freeze） | | 一个时间点：之后 RTL 只许修 bug，每次改动都要评审 | [[c17#life|第 17 章]] |
+
+# 验证 {#verif}
+
+| 术语 | 全称 | 一句话 | 本教程 |
+|---|---|---|---|
+| 测试台（Testbench） | | 给设计加激励、检查输出的代码 | [[c01|第 1 章]] |
+| 验证计划（vPlan） | Verification Plan | 要验证哪些功能、各用什么办法、怎样算验完 | [[c11|第 11 章]] |
+| 参考模型（Reference Model） | | 用另一种方式实现同一份规格，拿来对答案 | [[c09|第 9 章]]的 `rvsim` |
+| 覆盖率（Coverage） | | 代码覆盖率看哪些行被执行过，功能覆盖率看哪些情形出现过 | [[c08|第 8]]、[[c11|11 章]] |
+| 回归（Regression） | | 每次改动之后把全部测试重跑一遍 | `make check` |
+| 受约束随机（Constrained Random） | | 在规则允许的范围内随机生成激励 | [[c08|第 8]]、[[c11|11 章]] |
+| 断言（Assertion） | | 写在设计旁边、任何时刻都该成立的性质 | [[c08|第 8 章]] |
+| SVA | SystemVerilog Assertions | SystemVerilog 的断言语法 | [[c08|第 8 章]] |
+| UVM | Universal Verification Methodology | 业界通用的测试台搭建方法和类库 | |
+| 形式验证（Formal） | | 用求解器对所有可能的输入做证明，不靠跑用例 | [[c08|第 8]]、[[c11|11 章]] |
+| LEC | Logic Equivalence Check | 等价性检查：证明综合前后、改动前后的两份电路功能相同 | [[c19#sta-fix|第 19 章]] |
+| GLS | Gate-Level Simulation | 门级仿真：对综合后的网表做仿真 | [[c08#gate|第 8 章]]、[[c16#gatesim|第 16 章]] |
+| 硬件仿真（Emulation） | | 把设计放进专用的大型硬件里，比软件仿真快几个数量级 | |
+| FPGA 原型（Prototyping） | | 流片之前把设计放进 FPGA，让软件先跑起来 | [[c16|第 16 章]] |
+| 验证签核（Verification Sign-off） | | 覆盖率达标、bug 曲线走平、遗留问题都有结论，才算验完 | |
+
+# 后端与签核 {#backend}
+
+| 术语 | 全称 | 一句话 | 本教程 |
+|---|---|---|---|
+| PDK | Process Design Kit | 工艺设计套件：代工厂给的器件模型、设计规则、工艺文件 | [[c17#pdk|第 17 章]] |
+| 工艺节点（Node） | | 一代工艺的名字，如 130 nm、28 nm。只是代号，不等于晶体管的某个尺寸 | [[c18#shrink|第 18 章]] |
+| 阈值电压类型（HVT / SVT / LVT） | High / Standard / Low Threshold Voltage | 同一套单元做成几种阈值电压：高的漏电少、速度慢，低的正相反，可以混用 | [[c18#ics55|第 18 章]] |
+| 走线（Track）、单元高度 | | 单元高度常用“能放几条第一层金属走线”来说，如 9T 就是 9 条 | [[c18#shrink|第 18 章]] |
+| 标准单元（Standard Cell） | | 高度统一、预先画好版图的门和触发器 | [[c17#pdk|第 17 章]] |
+| 工艺库 | | 一套标准单元及其各种描述文件 | [[c17#pdk|第 17 章]] |
+| Liberty（.lib） | | 单元的时序、功耗、面积、逻辑功能 | [[c17#cell|第 17 章]] |
+| LEF | Library Exchange Format | 单元的外形和引脚位置，布局布线用 | [[c17#cell|第 17 章]] |
+| GDSII | | 版图文件：每一层上的每一个图形。流片交出去的就是它 | |
+| 硬宏（Macro） | | 预先做好版图的大块：存储器、PLL、模拟电路 | [[c18#mem|第 18 章]] |
+| SRAM 编译器 | Memory Compiler | 按给定的容量和位宽生成存储器硬宏的工具 | |
+| 工艺角（Corner）、PVT | Process, Voltage, Temperature | 制造偏差、电压、温度的一种组合。电路要在几种极端组合下都过关 | [[c17#pvt|第 17 章]] |
+| OCV | On-Chip Variation | 同一颗芯片内部各处的偏差 | |
+| Floorplan | | 布图规划：芯片多大、硬宏和引脚放哪里、电源怎么走 | [[c21#backend|第 21 章]] |
+| Placement | | 布局：给每个标准单元找位置 | [[c16#pnr|第 16 章]] |
+| CTS | Clock Tree Synthesis | 时钟树综合：让时钟尽量同时到达每个触发器 | [[c21#backend|第 21 章]] |
+| Routing | | 布线 | [[c16#pnr|第 16 章]] |
+| PnR / APR | Place and Route | 布局布线的合称 | [[c16|第 16 章]] |
+| STA | Static Timing Analysis | 静态时序分析：不仿真，把每条路径的延迟加起来检查 | [[c16|第 16 章]]、[[c19#sta|第 19 章]] |
+| 关键路径（Critical Path） | | 余量最小的那条路径，决定最高频率 | [[c16#closure|第 16 章]]、[[c19#sta-rtl|第 19 章]] |
+| 时序优化（Timing Optimization） | | 为了缩短关键路径改电路：换结构、提前计算、加流水级等 | [[c19#timing-tricks|第 19 章]] |
+| 重定时（Retiming） | | 不改功能，把寄存器挪到前后两段逻辑更匀的位置 | [[c19#retime|第 19 章]] |
+| 借时间（Time Borrowing） | | 锁存器开着的时候数据晚到也能通过：长的一段向下一段借时间 | [[c19#borrow|第 19 章]] |
+| 有用的时钟偏斜（Useful Skew） | | 有意让某些触发器的时钟晚一点到，替它前面那段逻辑多争取时间 | [[c19#borrow|第 19 章]]提到 |
+| 伪路径（False Path） | | 结构上连得通、实际上永远不会那样用的路径；要用约束告诉时序工具 | [[c19#sta|第 19 章]] |
+| 线负载模型（Wire Load Model） | | 布局之前按扇出猜每根线有多长、多大电容 | [[c19#sta|第 19 章]] |
+| 建立 / 保持（Setup / Hold） | | 触发器对数据到达时间的两个要求 | [[c00#timing|第 0 章]] |
+| Slack | | 时序余量：要求的时间减去实际的时间，负的就是违例 | [[c16#pnr|第 16 章]]、[[c19#sta|第 19 章]] |
+| WNS / TNS | Worst / Total Negative Slack | 最差的那条路径差多少、所有违例加起来差多少 | [[c19#sta|第 19 章]] |
+| 时序收敛（Timing Closure） | | 反复修改直到所有路径都满足时序 | [[c16#closure|第 16 章]] |
+| ECO | Engineering Change Order | 后期只做小范围修改，不重跑整个流程 | |
+| 寄生参数提取（PEX） | Parasitic Extraction | 从版图里算出连线的电阻、电容 | |
+| IR Drop | | 电源线上的压降：离电源远的单元电压偏低，会变慢 | |
+| EM | Electromigration | 电迁移：电流太大，金属线会慢慢被“冲”坏 | |
+| DRC | Design Rule Check | 设计规则检查：版图是否满足代工厂的几何规则 | [[c21#backend|第 21 章]] |
+| LVS | Layout Versus Schematic | 版图和网表是不是同一个电路 | [[c21#backend|第 21 章]] |
+| 天线效应（Antenna） | | 制造过程中长金属线积累电荷，可能击穿栅极 | |
+| 签核（Sign-off） | | 流片前的最终检查：时序、物理验证、功耗、等价性全部通过 | [[c21#backend|第 21 章]] |
+
+# 流片、封装与测试 {#fab}
+
+| 术语 | 全称 | 一句话 | 本教程 |
+|---|---|---|---|
+| 流片（Tape-out，TO） | | 把最终的版图交给代工厂。名字来自早年用磁带交数据 | [[c17#life|第 17 章]] |
+| 光罩（Mask） | | 每一层图形的母版，先进工艺一套极贵 | |
+| MPW / Shuttle | Multi-Project Wafer | 多个项目拼在同一片晶圆上分摊光罩费，适合试产和教学 | [[c21#open|第 21 章]] |
+| Full Mask | | 整套光罩只做自己的芯片，用于量产 | |
+| 晶圆（Wafer）、裸片（Die） | | 圆形的硅片，以及从上面切下来的一颗颗芯片 | |
+| 良率（Yield） | | 一片晶圆上合格的裸片所占的比例 | |
+| 回片（Silicon Back） | | 流片后第一批芯片回到手里 | |
+| 点亮（Bring-up） | | 回片后让芯片第一次工作起来：上电、时钟、复位、第一条指令 | |
+| 硅后验证（Post-silicon Validation） | | 在真的芯片上验证功能和性能 | |
+| CP | Chip Probing | 晶圆测试：切割之前用探针测每一颗裸片 | |
+| FT | Final Test | 成品测试：封装之后再测一遍 | |
+| ATE | Automatic Test Equipment | 做 CP、FT 的自动测试机台 | |
+| 封装（Package） | | 把裸片装进带引脚的外壳：QFN、BGA 等 | |
+| ES / CS | Engineering / Customer Sample | 工程样片、客户样片 | |
+| 改版（Respin） | | 发现问题后重新流片。只改金属层的叫 Metal ECO，便宜一些 | |
+| MP | Mass Production | 量产 | |
+| FA | Failure Analysis | 失效分析：找出一颗坏芯片到底坏在哪里 | |
+
+# 开源的那一套 {#open}
+
+| 名字 | 是什么 | 本教程 |
+|---|---|---|
+| SKY130 | SkyWater 的 130 nm 工艺，第一个开源的 PDK | [[c17|第 17]] – [[c19|19 章]]用的就是它 |
+| GF180MCU | GlobalFoundries 的 180 nm 开源 PDK | |
+| IHP SG13G2 | IHP 的 130 nm SiGe BiCMOS 开源 PDK，适合模拟和射频 | |
+| ICsprout55（ICS55） | 浙江创芯的 55 nm 开源 PDK，目前最先进的开源真实工艺；预览版，禁止商业量产 | [[c18#ics55|第 18 章]]拿它和 sky130 比 |
+| ASAP7 | 7 nm FinFET 的预测性 PDK，假想工艺，不能流片，用于研究 | |
+| Yosys | 开源综合工具 | 全书 |
+| OpenROAD | 开源的布局布线工具，从网表做到版图 | |
+| OpenLane | 把 Yosys、OpenROAD 等串成一条从 RTL 到 GDSII 的流程 | |
+| OpenSTA | 开源的静态时序分析工具 | [[c19#sta|第 19 章]]从源码编译来用 |
+| Magic、KLayout | 开源的版图工具：查看、编辑、DRC | |
+| Netgen | 开源的 LVS 工具 | |
+| Tiny Tapeout | 把许多个小设计拼进同一颗芯片的流片项目，面向学习者 | |

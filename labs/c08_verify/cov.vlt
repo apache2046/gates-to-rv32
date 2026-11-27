@@ -1,0 +1,4 @@
+// 覆盖率配置：只统计被测电路 fifo，测试台和检查器不算
+`verilator_config
+coverage_off -file "tb_*.sv"
+coverage_off -file "fifo_chk.sv"

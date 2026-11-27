@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工具命令与特性支持矩阵 · SystemVerilog × RV32 实验室</title>
+<script>(function(){try{var t=localStorage.getItem('svlab.theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* SystemVerilog × RV32 实验室 — 页面样式。
+   颜色全部走变量：浅色 / 深色两套；图里的角色色（组合、时序、控制、存储、外部、警示）与正文共用。 */
+:root {
+  color-scheme: light;
+  --bg: #f5f3ec; --paper: #fffefb; --paper2: #faf8f2; --ink: #1b2330; --ink2: #475264; --ink3: #7a8494;
+  --line: #e3ded2; --line2: #eeeae0; --shadow: 0 1px 2px rgba(40, 34, 20, .06), 0 8px 24px -12px rgba(40, 34, 20, .18);
+  --accent: #0c7a6e; --accent-ink: #095c53; --accent-bg: #dbf0ec; --accent-line: #a9d9d1;
+  --link: #0b6bcb;
+  /* 角色色：fg 用于描边和文字，bg 用于填充 */
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fcecd0; --ctl: #7438d8; --ctl-bg: #efe6fd;
+  --mem: #17803f; --mem-bg: #dff4e4; --io: #4a586b; --io-bg: #edf0f4; --hot: #cf3a1b; --hot-bg: #fde3dc;
+  --data: #0c7a6e; --data-bg: #dbf0ec; --gold: #a17a00; --gold-bg: #fbf1c7;
+  --fig-ink: #1b2330; --fig-ink2: #5a6677; --fig-wire: #3c4858; --fig-bg: #fffefb; --fig-grid: #ebe6da;
+  --code-bg: #fbfaf5; --code-line: #e7e2d6; --term-bg: #151b23; --term-ink: #d5dce6; --term-dim: #8593a5; --term-ok: #6fd69a; --term-bad: #ff8f7a; --term-cmd: #f3c969;
+  --k: #7a3fd0; --t: #0b7285; --n: #b25a06; --s: #17803f; --c: #8a8f7e; --f: #1f56c9; --p: #c02d76; --o: #475264;
+  --wave-hi: #0c7a6e; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #e9effc; --wave-x: #cf3a1b; --wave-x-bg: #fbd9d1; --wave-grid: #e6e1d5; --wave-mark: #c02d76;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --side: 284px; --top: 54px; --col: 860px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1319; --paper: #161c25; --paper2: #1a212b; --ink: #e4e9f0; --ink2: #aab5c4; --ink3: #7c8899;
+  --line: #2a3441; --line2: #212a36; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --accent: #46c9b8; --accent-ink: #7fe0d2; --accent-bg: #10332f; --accent-line: #1f5a53;
+  --link: #6db3ff;
+  --comb: #82abff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #3a2a10; --ctl: #b99cff; --ctl-bg: #2a2050;
+  --mem: #63d48c; --mem-bg: #12351f; --io: #a5b4c8; --io-bg: #202a37; --hot: #ff8b73; --hot-bg: #47211a;
+  --data: #46c9b8; --data-bg: #10332f; --gold: #e6c34f; --gold-bg: #3a3110;
+  --fig-ink: #e4e9f0; --fig-ink2: #a3afbf; --fig-wire: #b4c0d0; --fig-bg: #161c25; --fig-grid: #232c38;
+  --code-bg: #131920; --code-line: #26303c; --term-bg: #0a0e13; --term-ink: #d5dce6;
+  --k: #c39bff; --t: #5cc8d7; --n: #f3b257; --s: #7ad69c; --c: #77836f; --f: #82abff; --p: #ff8cc0; --o: #aab5c4;
+  --wave-hi: #46c9b8; --wave-clk: #f3b257; --wave-bus: #82abff; --wave-bus-bg: #172544; --wave-x: #ff8b73; --wave-x-bg: #47211a; --wave-grid: #232c38; --wave-mark: #ff8cc0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.brand small { font-weight: 500; color: var(--ink3); font-size: 12.5px; margin-left: 2px; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.topbar .spacer { flex: 1; }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 2px); left: 0; height: 2px; width: 0; background: var(--accent); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 18px 12px 40px 16px; border-right: 1px solid var(--line); background: var(--bg); z-index: 20; scrollbar-width: thin; }
+.side h2 { margin: 18px 8px 6px; font-size: 11.5px; letter-spacing: .12em; color: var(--ink3); font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.side h2:first-child { margin-top: 2px; }
+.side h2 i { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); letter-spacing: 0; font-size: 11px; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 5px 8px; border-radius: 8px; color: var(--ink2); font-size: 14px; line-height: 1.45; }
+.side a.ch:hover { background: var(--paper); text-decoration: none; color: var(--ink); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 18px; }
+.side a.ch.on { background: var(--paper); color: var(--ink); font-weight: 650; box-shadow: inset 2px 0 0 var(--accent); }
+.side a.ch.on b { color: var(--accent); }
+.side a.ch.done b::after { content: "✓"; color: var(--accent); margin-left: 2px; }
+.side .secs { margin: 2px 0 8px 35px; border-left: 1px solid var(--line); }
+.side .secs a { display: block; padding: 2.5px 0 2.5px 12px; margin-left: -1px; font-size: 13px; color: var(--ink3); border-left: 1px solid transparent; line-height: 1.5; }
+.side .secs a:hover { color: var(--ink); text-decoration: none; }
+.side .secs a.on { color: var(--accent-ink); border-left-color: var(--accent); }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); padding: calc(var(--top) + 34px) 40px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.wide { width: min(1080px, calc(100vw - var(--side) - 80px)); margin-left: 50%; transform: translateX(-50%); }
+/* 实验步骤里的宽图：不冲出卡片，只把步骤的缩进收回来 */
+.lab .wide { width: 100%; margin-left: 0; transform: none; }
+.lab ol.steps > li > .wide { width: calc(100% + 40px); margin-left: -40px; position: relative; z-index: 1; }
+
+/* 章首 */
+.hero { position: relative; margin: 0 0 34px; padding: 30px 34px 28px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--comb) 55%, var(--seq)); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--ink3); letter-spacing: .04em; }
+.hero .kicker .no { font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); padding: 5px 9px; border-radius: 7px; letter-spacing: .06em; }
+.hero h1 { margin: 14px 0 8px; font-size: 34px; line-height: 1.25; letter-spacing: -.01em; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17px; line-height: 1.75; max-width: 46em; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 650; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; }
+.chip.tool::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.hero .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 22px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px dashed var(--line); list-style: none; }
+.hero .goals li { position: relative; padding-left: 24px; font-size: 14.5px; line-height: 1.6; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 11px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+
+/* 标题与段落 */
+.page h2 { margin: 64px 0 16px; font-size: 25px; line-height: 1.35; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 12px; }
+.page h2 .sn { font: 700 14px/1 var(--mono); color: var(--accent); padding: 5px 0; border-bottom: 2px solid var(--accent); flex: none; position: relative; top: -3px; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.4; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page h2 .anchor, .page h3 .anchor { opacity: 0; margin-left: 4px; color: var(--ink3); font-weight: 400; font-size: .8em; }
+.page h2:hover .anchor, .page h3:hover .anchor { opacity: 1; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 5px 0; }
+.page li > p { margin: 6px 0; }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--accent-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px dashed var(--line); margin: 34px 0; }
+:not(pre) > code { font-size: .875em; padding: 2px 6px; border-radius: 5px; background: var(--paper2); border: 1px solid var(--line2); color: var(--ink); white-space: nowrap; }
+kbd { font-size: .8em; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--accent); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+.tbl th { text-align: left; padding: 9px 14px; background: var(--paper2); color: var(--ink2); font-size: 13px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { white-space: nowrap; }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 12px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: color-mix(in srgb, var(--code-bg) 60%, var(--paper2)); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar .lang { margin-left: auto; letter-spacing: .06em; font-size: 11px; text-transform: uppercase; }
+.code .bar .note { color: var(--ink3); }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 13px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.62; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: color-mix(in srgb, var(--gold-bg) 75%, transparent); box-shadow: -16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), 16px 0 0 color-mix(in srgb, var(--gold-bg) 75%, transparent), inset 0 0 0 0 transparent; }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); font-style: italic; } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; border-radius: 12px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; border: 1px solid color-mix(in srgb, var(--term-bg) 70%, #5a6a80); }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; }
+.term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a4656; }
+.term .bar .cwd { font-family: var(--mono); }
+.term .bar .tag { margin-left: auto; font-size: 11px; letter-spacing: .06em; }
+.term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 12px 16px 14px; overflow-x: auto; font-size: 12.8px; line-height: 1.6; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); font-style: italic; } .term .warnl { color: var(--term-cmd); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 14px; background: var(--fig-bg); padding: 18px 18px 12px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font: 700 11.5px/1 var(--mono); letter-spacing: .05em; color: var(--accent-ink); background: var(--accent-bg); padding: 4px 7px; border-radius: 6px; }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--bg) 94%, transparent); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg { width: min(1500px, 96vw); height: auto; max-height: none; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; }
+.f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; }
+.f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; }
+.sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .55; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+/* 状态转移图（静态图 + 交互高亮共用） */
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; }
+.fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; }
+.fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); letter-spacing: .08em; }
+
+/* 数据图：系列色 --s1…--s4 已用 dataviz 校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --c-grid: #ebe6da; --c-axis: #c9c3b6; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --c-grid: #25303c; --c-axis: #3f4a59; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.chart [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); }
+.tipbox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 12.5px var(--font); padding: 5px 10px; border-radius: 7px; white-space: nowrap; box-shadow: var(--shadow); }
+details.datatable { margin: -12px 0 26px; font-size: 13.5px; }
+details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; }
+details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 14px 18px 14px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); position: relative; }
+.box::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--c1, var(--accent)); }
+.box > .hd { display: flex; align-items: center; gap: 9px; font-weight: 680; font-size: 15px; margin-bottom: 2px; }
+.box > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--c1, var(--accent)); background: var(--c2, var(--accent-bg)); flex: none; }
+.box > :last-child { margin-bottom: 2px; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); --c2: var(--comb-bg); } .box.tip { --c1: var(--mem); --c2: var(--mem-bg); }
+.box.warn { --c1: var(--hot); --c2: var(--hot-bg); } .box.tool { --c1: var(--ctl); --c2: var(--ctl-bg); }
+.box.hist { --c1: var(--gold); --c2: var(--gold-bg); } .box.rule { --c1: var(--seq); --c2: var(--seq-bg); background: color-mix(in srgb, var(--seq-bg) 35%, var(--paper)); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 11px 18px; font-weight: 650; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--ink2); background: var(--paper2); border: 1px solid var(--line); }
+details.fold > .in { padding: 0 18px 12px; border-top: 1px dashed var(--line); }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 14px; padding: 14px 18px; background: color-mix(in srgb, var(--accent-bg) 30%, var(--paper)); }
+.predict > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.predict > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--accent); }
+.predict details { margin-top: 10px; }
+.predict summary { cursor: pointer; display: inline-block; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker { display: none; }
+.predict details[open] summary { opacity: .6; }
+.predict .ans { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--accent-line); }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
+.lab > .hd { display: flex; align-items: center; gap: 12px; padding: 13px 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent-bg) 85%, transparent), transparent 70%); border-bottom: 1px solid var(--line); }
+.lab > .hd .no { font: 700 12px/1 var(--mono); letter-spacing: .06em; color: var(--paper); background: var(--accent); padding: 6px 9px; border-radius: 7px; flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; }
+.lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 22px 14px; }
+.lab ol.steps, .page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 40px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-bg); }
+ol.steps > li::after { content: ""; position: absolute; left: 12.5px; top: 32px; bottom: -12px; width: 1px; background: var(--line); }
+ol.steps > li:last-child::after { display: none; }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child { margin-top: 0; } .cols > .col > :last-child { margin-bottom: 0; }
+.cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+.vs > .col > :first-child { margin-top: 0; } .vs > .col > :last-child { margin-bottom: 0; }
+
+/* 要点、自测、练习 */
+.key { margin: 44px 0 22px; padding: 20px 24px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+.key > .hd { font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+.key ul { padding-left: 1.2em; margin: 8px 0 2px; } .key li { margin: 7px 0; }
+.quiz { margin: 22px 0; padding: 18px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); }
+.quiz > .hd { font-weight: 700; font-size: 17px; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; }
+.quiz > .hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.q { padding: 12px 0; border-top: 1px dashed var(--line); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; margin: 5px 0; border-radius: 9px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); }
+.q input { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 9px 13px; border-radius: 9px; background: var(--paper2); font-size: 14.5px; color: var(--ink2); }
+.q.right .why, .q.wrong .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 16px 0; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { font-weight: 680; display: flex; gap: 9px; align-items: center; }
+.ex > .hd .tag { font: 700 11px/1 var(--mono); padding: 4px 7px; border-radius: 6px; color: var(--seq); background: var(--seq-bg); }
+.ex details { margin-top: 6px; } .ex summary { cursor: pointer; color: var(--accent-ink); font-size: 14px; font-weight: 600; }
+
+/* 章末导航 */
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; }
+.cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0; padding: 9px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 11.5px; letter-spacing: .1em; color: var(--accent-ink); background: var(--accent-bg); padding: 3px 8px; border-radius: 6px; margin-right: 2px; }
+.cheat .made span { padding: 2px 10px; border-radius: 999px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; }
+.cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; }
+.sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 6px; padding-bottom: 6px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--accent); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup td sup { font: 600 10px var(--mono); margin-left: 2px; color: var(--ink3); }
+.sup tr.grp td { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--ink3); background: var(--paper2); }
+.supsum { color: var(--ink3); font-size: 13.5px; margin-top: -8px; }
+.nldm table { font: 12.5px var(--mono); } .nldm th { font: 600 11.5px var(--mono); white-space: nowrap; } .nldm td, .nldm th { padding: 6px 9px; }
+.nldm tbody th { background: var(--paper2); color: var(--ink2); }
+.supwhy td:first-child { white-space: nowrap; } .supwhy td { vertical-align: top; font-size: 13.5px; }
+.supwhy code.msg { white-space: normal; word-break: break-word; font-size: 12px; border: 0; background: none; padding: 0; color: var(--ink2); }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 56px 0 0; }
+.pager a { display: block; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent-line); text-decoration: none; box-shadow: var(--shadow); }
+.pager a small { display: block; color: var(--ink3); font-size: 12.5px; letter-spacing: .06em; } .pager a.next { text-align: right; }
+.pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 30px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+footer.colophon { margin: 46px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.5px; line-height: 1.7; }
+footer.colophon code { font-size: 11.5px; }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { display: flex; gap: 10px; align-items: center; font-weight: 680; margin-bottom: 10px; }
+.widget > .hd .tag { font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 4px 7px; border-radius: 6px; color: var(--paper); background: var(--comb); }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text] { font: 13.5px var(--font); padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text] { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); }
+.widget button.b.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 14px var(--mono); padding: 5px 13px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--accent); color: var(--paper); }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); }
+.vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 8px 0; }
+.wrow label { font: 600 13.5px var(--mono); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.wtable td { padding: 6px 12px 6px 0; border-top: 1px dashed var(--line); vertical-align: middle; }
+.wtable td:first-child, .wtable td:nth-child(2) { white-space: nowrap; width: 1%; }
+.wtable td:last-child { color: var(--ink2); }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.bitcell { display: grid; justify-items: center; gap: 3px; }
+.bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 44px; height: 46px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 20px var(--mono); cursor: pointer; }
+.bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); }
+.bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.readout { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--paper2); }
+.readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 20px var(--mono); }
+/* 数据通路追踪（第 10 章起）：选中一条指令后，没用到的连线和部件淡下去 */
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; }
+.dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; }
+.dp-live .dp-w.on path { stroke-width: 2.6; }
+/* 指令解剖台（第 9 章）：32 个位按字段分组上色 */
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); }
+.ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); }
+.ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; }
+.ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); }
+.ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); }
+.ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); }
+.wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+/* 窄屏 */
+@media (max-width: 1020px) {
+  :root { --side: 0px; }
+  #menu-btn { display: inline-grid; }
+  .side { width: 290px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); }
+  body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; }
+  .wide { width: 100%; margin-left: 0; transform: none; }
+  .hero { padding: 22px 18px; } .hero h1 { font-size: 26px; }
+  .cols, .vs, .pager { grid-template-columns: 1fr; }
+  .brand small, .topbar .crumb { display: none; }
+}
+@media print {
+  .topbar, .side, .readbar, .copy, .done-btn { display: none !important; }
+  main { margin: 0; padding: 0; } body { background: #fff; }
+  .lab, .hero { box-shadow: none; } details > * { display: block !important; }
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="4.5" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.8"/><path d="M10 19 h3 v-6 h4 v6 h3 v-6 h2" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 6V3M16 6V3M21 6V3M11 29v-3M16 29v-3M21 29v-3M6 11H3M6 16H3M6 21H3M29 11h-3M29 16h-3M29 21h-3" stroke="var(--seq)" stroke-width="1.8" stroke-linecap="round"/></svg><span>SystemVerilog × RV32 实验室</span><small>开源 EDA 实战教程</small></a>
+<span class="crumb">附录 / 工具命令与特性支持矩阵</span><span class="spacer"></span>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><h2><i>一</i>起步</h2><a class="ch" data-ch="c00" href="00-logic.html"><b>00</b><span>数字逻辑基础：从开关到触发器</span></a><a class="ch" data-ch="c01" href="01-toolbox.html"><b>01</b><span>开箱：五件开源工具与第一个电路</span></a><a class="ch" data-ch="c02" href="02-bits.html"><b>02</b><span>位、向量与数</span></a><h2><i>二</i>组合逻辑</h2><a class="ch" data-ch="c03" href="03-comb.html"><b>03</b><span>选择与译码：always_comb</span></a><a class="ch" data-ch="c04" href="04-arith.html"><b>04</b><span>加减、比较与移位：搭一个 ALU</span></a><h2><i>三</i>时序逻辑</h2><a class="ch" data-ch="c05" href="05-ff.html"><b>05</b><span>时钟、触发器与非阻塞赋值</span></a><a class="ch" data-ch="c06" href="06-fsm.html"><b>06</b><span>状态机：从序列检测到串口发送</span></a><a class="ch" data-ch="c07" href="07-mem.html"><b>07</b><span>存储器、参数化与握手</span></a><a class="ch" data-ch="c08" href="08-verify.html"><b>08</b><span>验证四式：自检、随机、断言、形式</span></a><h2><i>四</i>RV32I 处理器</h2><a class="ch" data-ch="c09" href="09-isa.html"><b>09</b><span>RV32I 一章通</span></a><a class="ch" data-ch="c10" href="10-single.html"><b>10</b><span>单周期 CPU</span></a><a class="ch" data-ch="c11" href="11-cpuverif.html"><b>11</b><span>把 CPU 测到放心</span></a><a class="ch" data-ch="c12" href="12-pipe1.html"><b>12</b><span>五级流水（上）：切开数据通路</span></a><a class="ch" data-ch="c13" href="13-pipe2.html"><b>13</b><span>五级流水（下）：冒险、转发与冲刷</span></a><h2><i>五</i>从核到系统</h2><a class="ch" data-ch="c14" href="14-trap.html"><b>14</b><span>例外与中断</span></a><a class="ch" data-ch="c15" href="15-soc.html"><b>15</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="c16" href="16-fpga.html"><b>16</b><span>综合、布局布线与时序收敛</span></a><h2><i>六</i>走向芯片</h2><a class="ch" data-ch="c17" href="17-tapeout.html"><b>17</b><span>走向流片：芯片的一生与工艺库</span></a><a class="ch" data-ch="c18" href="18-stdcell.html"><b>18</b><span>综合到标准单元：面积、存储器与工艺</span></a><a class="ch" data-ch="c19" href="19-sta.html"><b>19</b><span>静态时序分析与时序优化</span></a><a class="ch" data-ch="c20" href="20-cdc.html"><b>20</b><span>多个时钟：跨时钟域与复位</span></a><a class="ch" data-ch="c21" href="21-signoff.html"><b>21</b><span>流片之前：后端、签核与清单</span></a><h2><i>附</i>附录</h2><a class="ch" data-ch="a1" href="a1-cheatsheet.html"><b>A1</b><span>SystemVerilog 可综合子集速查</span></a><a class="ch on" data-ch="a2" href="a2-tools.html"><b>A2</b><span>工具命令与特性支持矩阵</span></a><div class="secs"><a href="#cmds">每件工具的命令行</a><a href="#matrix">支持矩阵</a><a href="#workaround">绕开的办法</a><a href="#src">每一行测的是什么</a></div><a class="ch" data-ch="a3" href="a3-glossary.html"><b>A3</b><span>芯片设计术语速查</span></a></nav>
+<main>
+<article class="page"><header class="hero"><div class="kicker"><span class="no">附录 2</span><span>速查与排错</span></div><h1>工具命令与特性支持矩阵</h1><p class="lead">五件工具最常用的命令行，以及各个 SystemVerilog 特性在每件工具上能不能用：这张表是实测出来的。</p><div class="meta"><span class="chip"><b>9</b> 段实测输出</span></div></header><h2 id="cmds"><span class="sn">A2.1</span><span>每件工具的命令行</span></h2>
+<p>教程里一直敲的是 <code>make 目标</code>。<code>make -n 目标</code> 只打印、不执行，能看到 Makefile 背后真正的命令。下面每一段都是这样得到的。</p>
+<h3 id="iverilog">Icarus Verilog：仿真</h3>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c01_hello</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n sim-mux2">复制命令</button></div><pre><span class="cmd">make -n sim-mux2</span>
+iverilog -g2012 -Wall -Wno-timescale -s tb_mux2 -o build/tb_mux2.vvp  mux2.sv tb_mux2.sv
+vvp -n build/tb_mux2.vvp</pre></div>
+<div class="tbl"><table><thead><tr><th>参数</th><th>含义</th></tr></thead><tbody><tr><td><code>-g2012</code></td><td>按 SystemVerilog（IEEE 1800-2012）解析。不加它，<code>logic</code>、<code>always_comb</code> 都不认</td></tr><tr><td><code>-Wall</code></td><td>打开全部警告</td></tr><tr><td><code>-s tb_mux2</code></td><td>指定顶层模块</td></tr><tr><td><code>-o 文件.vvp</code></td><td>编译结果。Icarus 分两步：<code>iverilog</code> 编译，<code>vvp</code> 运行</td></tr><tr><td><code>vvp -n</code></td><td>运行；<code>-n</code> 让 <code>$stop</code> 直接结束而不是停下来等键盘输入</td></tr><tr><td><code>vvp … +名字=值</code></td><td>传给测试台的参数，测试台里用 <code>$value$plusargs</code> 读</td></tr></tbody></table></div>
+<h3 id="verilator">Verilator：检查与高速仿真</h3>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c01_hello</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n lint-mux2">复制命令</button></div><pre><span class="cmd">make -n lint-mux2</span>
+verilator --lint-only -Wall -Wno-DECLFILENAME --quiet --top-module mux2  mux2.sv</pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c01_hello</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n vsim-mux2">复制命令</button></div><pre><span class="cmd">make -n vsim-mux2</span>
+verilator --binary --timing --assert -Wno-fatal -Wno-DECLFILENAME --top-module tb_mux2 -Mdir build/v_mux2 -o sim  mux2.sv tb_mux2.sv &gt; build/v_mux2.log 2&gt;&amp;1 || (cat build/v_mux2.log; false)
+build/v_mux2/sim</pre></div>
+<div class="tbl"><table><thead><tr><th>参数</th><th>含义</th></tr></thead><tbody><tr><td><code>--lint-only -Wall</code></td><td>只检查不仿真，打开全部警告</td></tr><tr><td><code>--top-module 名字</code></td><td>指定顶层</td></tr><tr><td><code>--binary</code></td><td>把设计和测试台一起编译成可执行文件，然后直接运行它</td></tr><tr><td><code>--timing</code></td><td>允许测试台里的 <code>#延时</code> 和 <code>@(posedge clk)</code></td></tr><tr><td><code>--assert</code></td><td>打开断言（默认是关的）</td></tr><tr><td><code>-Wno-fatal</code></td><td>有警告也继续</td></tr><tr><td><code>--coverage</code></td><td>统计代码覆盖率（第 8 章）</td></tr><tr><td><code>--cc --exe --build</code></td><td>生成 C++ 类，和自己写的 <code>main.cpp</code> 一起编译（第 15 章）</td></tr><tr><td><code>-G名字=值</code></td><td>改顶层模块的参数</td></tr></tbody></table></div>
+<h3 id="yosys">Yosys：综合</h3>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c01_hello</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n synth-mux2">复制命令</button></div><pre><span class="cmd">make -n synth-mux2</span>
+yosys -q -p &quot;read_verilog -sv  mux2.sv; synth -top mux2; tee -o build/mux2.stat stat&quot;
+cat build/mux2.stat</pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c01_hello</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n sch-mux2">复制命令</button></div><pre><span class="cmd">make -n sch-mux2</span>
+yosys -q -p &quot;read_verilog -sv  mux2.sv; hierarchy -top mux2; proc; opt_clean -purge; write_json build/mux2.json&quot;
+netlistsvg build/mux2.json -o build/mux2.svg
+echo &quot;原理图已写到 build/mux2.svg&quot;</pre></div>
+<p>Yosys 的命令行只有一个要紧的参数：<code>-p &quot;命令; 命令; …&quot;</code>，引号里是一串按顺序执行的 Yosys 命令。</p>
+<div class="tbl"><table><thead><tr><th>Yosys 命令</th><th>含义</th></tr></thead><tbody><tr><td><code>read_verilog -sv 文件…</code></td><td>读入 SystemVerilog</td></tr><tr><td><code>hierarchy -top 名字</code></td><td>指定顶层，丢掉用不到的模块</td></tr><tr><td><code>proc; opt_clean</code></td><td>把 <code>always</code> 块变成选择器和触发器，清理没用的线</td></tr><tr><td><code>synth -top 名字</code></td><td>综合成与工艺无关的门和触发器</td></tr><tr><td><code>synth_ice40</code>、<code>synth_ecp5</code></td><td>综合成某个 FPGA 系列上真有的单元（第 3、5、7、16 章）</td></tr><tr><td><code>stat</code></td><td>统计用了哪些单元；<code>tee -o 文件 stat</code> 同时存一份</td></tr><tr><td><code>ltp -noff</code></td><td>最长的组合路径有几级（第 4、12 章）</td></tr><tr><td><code>write_json 文件</code></td><td>写出网表，给 netlistsvg 画图，或者给 nextpnr 布线</td></tr><tr><td><code>chparam -set 名字 值 模块</code></td><td>改参数</td></tr><tr><td><code>plugin -i slang; read_slang …</code></td><td>换一个更完整的 SystemVerilog 前端（见下面的支持矩阵）</td></tr></tbody></table></div>
+<h3 id="sby">SymbiYosys：形式验证</h3>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">labs/c08_verify</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n fv-bmc">复制命令</button></div><pre><span class="cmd">make -n fv-bmc</span>
+sby -f -d build/fv_bmc fifo.sby bmc</pre></div>
+<p><code>sby</code> 读一个 <code>.sby</code> 文件。这是第 8 章练习用的那一份，五段都在：</p>
+<div class="code"><div class="bar"><span class="file">labs/c08_verify/seq101.sby</span><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>[tasks]
+todo
+answer
+shallow
+
+[options]
+mode prove
+shallow:  depth 2
+~shallow: depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -sv seq101.sv seq101_fv.sv
+prep -top seq101_fv
+
+[files]
+../c06_fsm/seq101.sv
+todo:    seq101_fv.sv
+answer:  solutions/seq101_fv.sv
+shallow: solutions/seq101_fv.sv</code></pre></div>
+<div class="tbl"><table><thead><tr><th>段</th><th>写什么</th></tr></thead><tbody><tr><td><code>[tasks]</code></td><td>一个文件里放几种跑法，命令行最后那个词选其中一种</td></tr><tr><td><code>[options]</code></td><td><code>mode bmc</code>（有界检查）、<code>prove</code>（归纳证明）、<code>cover</code>（找一条能到达的路径），以及 <code>depth</code></td></tr><tr><td><code>[engines]</code></td><td>用哪个求解器，本教程多用 <code>smtbmc yices</code></td></tr><tr><td><code>[script]</code></td><td>一段 Yosys 命令：读入文件，<code>prep -top 顶层</code></td></tr><tr><td><code>[files]</code></td><td>要用到的源文件</td></tr></tbody></table></div>
+<p><code>sby -f</code> 表示覆盖上一次的结果目录，<code>-d 目录</code> 指定结果放在哪里。失败时反例的波形在结果目录的 <code>engine_0/trace.vcd</code>。</p>
+<h3 id="nextpnr">nextpnr 与 ecppack：布局布线、位流</h3>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">fpga</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n pnr">复制命令</button></div><pre><span class="cmd">make -n pnr</span>
+<span class="bad">nextpnr-ecp5 --25k --package CABGA381 --json build/blink_s0_seed1.json --lpf ulx3s.lpf --freq 25 --seed 1 --textcfg build/blink_s0_seed1.config --report build/blink_s0_seed1.report.json -q -l build/blink_s0_seed1.pnr.log || (grep -E &quot;ERROR&quot; build/blink_s0_seed1.pnr.log; false)</span>
+<span class="cut">（另有 4 行输出未显示）</span></pre></div>
+<div class="tbl"><table><thead><tr><th>参数</th><th>含义</th></tr></thead><tbody><tr><td><code>--25k --package CABGA381</code></td><td>器件型号和封装</td></tr><tr><td><code>--json 文件</code></td><td>Yosys 写出的网表</td></tr><tr><td><code>--lpf 文件</code></td><td>引脚约束。只想量频率、不关心引脚时用 <code>--lpf-allow-unconstrained</code></td></tr><tr><td><code>--freq 25</code></td><td>要求的时钟频率（MHz）</td></tr><tr><td><code>--seed 1</code></td><td>布局的随机种子</td></tr><tr><td><code>--textcfg 文件</code></td><td>布线结果，交给 <code>ecppack</code> 打包成位流</td></tr><tr><td><code>--report 文件</code></td><td>JSON 格式的资源和时序报告</td></tr><tr><td><code>--timing-allow-fail</code></td><td>达不到要求的频率也不算失败</td></tr></tbody></table></div>
+<p>iCE40 系列换成 <code>nextpnr-ice40 --hx8k --package ct256 --pcf 文件 --asc 文件</code>，打包用 <code>icepack</code>。</p>
+<h3 id="gcc">RISC-V GCC：把 C 变成机器码</h3>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">soc</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n sw-hello">复制命令</button></div><pre><span class="cmd">make -n sw-hello</span>
+riscv64-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -Os -g -Wall -Wextra -ffreestanding -fno-builtin -Isw -nostdlib -nostartfiles -T sw/link.ld -Wl,--no-warn-rwx-segments sw/crt0.S sw/hello.c sw/lib.c -lgcc -o build/hello.elf
+riscv64-elf-objcopy -O binary build/hello.elf build/hello.bin
+riscv64-elf-objdump -d -M no-aliases,numeric build/hello.elf &gt; build/hello.lst
+<span class="cut">（另有 2 行输出未显示）</span></pre></div>
+<div class="tbl"><table><thead><tr><th>参数</th><th>含义</th></tr></thead><tbody><tr><td><code>-march=rv32i_zicsr -mabi=ilp32</code></td><td>只许用 RV32I 和 CSR 指令；<code>int</code>、<code>long</code>、指针都是 32 位</td></tr><tr><td><code>-ffreestanding -fno-builtin</code></td><td>没有操作系统：不要假定 C 标准库里的函数存在</td></tr><tr><td><code>-nostdlib -nostartfiles</code></td><td>不链接 C 标准库和默认的启动代码</td></tr><tr><td><code>-T link.ld</code></td><td>用我们自己的链接脚本决定各段放在哪里</td></tr><tr><td><code>-lgcc</code></td><td>只要编译器自带的那一小撮辅助函数（比如软件除法）</td></tr><tr><td><code>objcopy -O binary</code></td><td>从 ELF 里只取出要装进存储器的内容</td></tr><tr><td><code>objdump -d</code></td><td>反汇编</td></tr></tbody></table></div>
+<h3 id="stdcell">Yosys：综合到标准单元</h3>
+<p>第 18 章起，Yosys 的目标从 FPGA 换成了工艺库。还是那条 <code>-p &quot;命令; 命令; …&quot;</code>，后半段不一样：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make -n synth TOP=alu">复制命令</button></div><pre><span class="cmd">make -n synth TOP=alu</span>
+yosys -q -l build/alu_tt.log -p &quot;read_verilog -sv  cpu/rtl/alu_pkg.sv cpu/rtl/alu.sv;  synth -top alu -flatten;  dfflibmap -liberty .tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib -dont_use sky130_fd_sc_hd__lpflow* -dont_use sky130_fd_sc_hd__clk*; abc -liberty .tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib -constr sky130.constr -D 1000 -dont_use sky130_fd_sc_hd__lpflow* -dont_use sky130_fd_sc_hd__clk*; opt_clean; tee -o build/alu_tt.stat stat -liberty .tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib; setundef -zero; hilomap -hicell sky130_fd_sc_hd__conb_1 HI -locell sky130_fd_sc_hd__conb_1 LO; rename -wire -suffix _reg; write_verilog -noattr -noexpr -nohex -nodec build/alu_tt.v&quot;
+<span class="cut">（另有 1 行输出未显示）</span></pre></div>
+<div class="tbl"><table><thead><tr><th>命令</th><th>含义</th></tr></thead><tbody><tr><td><code>synth -top 模块 -flatten</code></td><td>和工艺无关的综合，把层次压平</td></tr><tr><td><code>dfflibmap -liberty 库.lib</code></td><td>把触发器换成库里的触发器单元</td></tr><tr><td><code>abc -liberty 库.lib -constr 文件 -D 皮秒</code></td><td>把组合逻辑映射成库里的门。<code>-D</code> 是目标延迟：给得够不着，它就往快里做；够得着，就转去省面积</td></tr><tr><td><code>-dont_use 单元*</code></td><td>这些单元不许用（时钟树专用的、低功耗流程专用的）</td></tr><tr><td><code>stat -liberty 库.lib</code></td><td>统计每种单元的个数，按库里的面积求和</td></tr><tr><td><code>hilomap -hicell … -locell …</code></td><td>常数 1、0 接到库里的 tie 单元上</td></tr><tr><td><code>write_verilog -noattr 网表.v</code></td><td>写出门级网表，给静态时序分析和后端用</td></tr></tbody></table></div>
+<h3 id="opensta">OpenSTA：静态时序分析</h3>
+<p>OpenSTA 读一份 Tcl 脚本。第 19 章的脚本由 <code>tools/starun.py</code> 生成，约束在 <code>asic/core.sdc</code>；第 20 章的 <code>cross.tcl</code> 是一份完整的、自己能跑的小例子：</p>
+<div class="code"><div class="bar"><span class="file">labs/c20_cdc/cross.tcl</span><span class="lang">Tcl</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span><span class="tk-c"># 两个互不相干的时钟，静态时序分析会怎么看从 clk_a 域到 clk_b 域的那条路径（make sta-cross [ASYNC=1]）</span>
+<span class="ln">2</span><span class="tk-k">read_liberty</span> $::env(LIB)
+<span class="ln">3</span><span class="tk-k">read_verilog</span> $::env(NET)
+<span class="ln">4</span><span class="tk-k">link_design</span> pulse_sync
+<span class="ln">5</span>
+<span class="ln">6</span><span class="tk-k">create_clock</span> <span class="tk-t">-name</span> clk_a <span class="tk-t">-period</span> <span class="tk-n">10</span> [get_ports clk_a]
+<span class="ln">7</span><span class="tk-k">create_clock</span> <span class="tk-t">-name</span> clk_b <span class="tk-t">-period</span> <span class="tk-n">7</span>  [get_ports clk_b]
+<span class="ln">8</span><span class="tk-k">if</span> {$::env(CDC_ASYNC)} {
+<span class="ln">9</span>    <span class="tk-c"># 告诉工具：这两个时钟之间没有固定的关系，它们之间的路径不要按时序去查</span>
+<span class="ln">10</span>    <span class="tk-k">set_clock_groups</span> <span class="tk-t">-asynchronous</span> <span class="tk-t">-group</span> clk_a <span class="tk-t">-group</span> clk_b
+<span class="ln">11</span>    <span class="tk-k">puts</span> <span class="tk-s">&quot;约束：clk_a 10 ns，clk_b 7 ns，并且 set_clock_groups -asynchronous&quot;</span>
+<span class="ln">12</span>} else {
+<span class="ln">13</span>    <span class="tk-k">puts</span> <span class="tk-s">&quot;约束：clk_a 10 ns，clk_b 7 ns（没有说明两个时钟的关系）&quot;</span>
+<span class="ln">14</span>}
+<span class="ln">15</span><span class="tk-k">puts</span> <span class="tk-s">&quot;网表里的触发器（名字是综合工具起的）和它输出的信号：&quot;</span>
+<span class="ln">16</span><span class="tk-k">foreach</span> r [all_registers <span class="tk-t">-cells</span>] {
+<span class="ln">17</span>    <span class="tk-k">set</span> q [get_pins <span class="tk-t">-of_objects</span> $r <span class="tk-t">-filter</span> {direction == output}]
+<span class="ln">18</span>    <span class="tk-k">puts</span> <span class="tk-s">&quot;  [get_full_name $r]  [get_full_name [get_nets -of_objects $q]]&quot;</span>
+<span class="ln">19</span>}
+<span class="ln">20</span><span class="tk-k">puts</span> <span class="tk-s">&quot;从 clk_a 域到 clk_b 域的路径：&quot;</span>
+<span class="ln">21</span><span class="tk-k">report_checks</span> <span class="tk-t">-from</span> [get_clocks clk_a] <span class="tk-t">-to</span> [get_clocks clk_b] <span class="tk-t">-digits</span> <span class="tk-n">2</span></code></pre></div>
+<div class="tbl"><table><thead><tr><th>命令</th><th>含义</th></tr></thead><tbody><tr><td><code>read_liberty 库.lib</code></td><td>读工艺库：每个单元的延迟表、建立和保持时间</td></tr><tr><td><code>read_verilog 网表.v</code>、<code>link_design 顶层</code></td><td>读门级网表，把里面的单元和库对上</td></tr><tr><td><code>create_clock -name 名字 -period 周期 [get_ports 端口]</code></td><td>定义时钟（周期的单位跟着库，这里是 ns）</td></tr><tr><td><code>set_input_delay</code> / <code>set_output_delay</code></td><td>输入在时钟沿之后多久才到；输出在下一个沿之前多久就要用</td></tr><tr><td><code>set_clock_groups -asynchronous -group A -group B</code></td><td>这两个时钟没有固定的关系，它们之间的路径不查</td></tr><tr><td><code>report_checks -path_delay max</code></td><td>建立时间检查，列出最慢的路径；<code>min</code> 是保持时间</td></tr><tr><td><code>-from</code> / <code>-to</code>、<code>-group_path_count N</code>、<code>-format full</code></td><td>只看某些起点、终点；列几条；逐级列出</td></tr><tr><td><code>report_tns</code>、<code>report_wns</code></td><td>所有违例之和；最差的余量</td></tr></tbody></table></div>
+<p>运行：<code>sta -no_splash -exit 脚本.tcl</code>。OpenSTA 用 <code>python3 tools/build_sta.py</code> 从源码编译，装在 <code>.tools/opensta/</code> 下。</p>
+<h2 id="matrix"><span class="sn">A2.2</span><span>支持矩阵</span></h2>
+<p>SystemVerilog 的标准有一千多页，没有哪件开源工具全部支持，而且每件工具支持的部分不一样。下面这张表不是从文档里抄的：<code>labs/x1_support/probe.py</code> 为每种写法准备了一小段带自检的代码，交给五种用法各跑一遍。</p>
+<div class="tbl sup"><table><thead><tr><th>写法</th><th>Icarus<small>仿真</small></th><th>Verilator<small>lint</small></th><th>Verilator<small>仿真</small></th><th>Yosys<small>自带前端</small></th><th>Yosys<small>slang 前端</small></th></tr></thead><tbody><tr class="grp"><td colspan="6">设计里用的写法（要过综合）</td></tr><tr><td>logic / always_comb / always_ff</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>typedef enum 与 .name()</td><td class="no">✗<sup>1</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>typedef struct packed</td><td class="ok">✓<sup>注</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>package 与 import</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>2</sup></td><td class="ok">✓</td></tr><tr><td>unique case / priority if</td><td class="ok">✓<sup>注</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>case inside 与通配</td><td class="no">✗<sup>3</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>4</sup></td><td class="ok">✓</td></tr><tr><td>parameter / generate for</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>function automatic 与 for 循环</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>signed&#x27;() / $signed / &gt;&gt;&gt;</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>二维数组存储器 与 $readmemh</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>interface 与 modport</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓<sup>注</sup></td><td class="ok">✓</td></tr><tr><td>立即断言 assert (…) else（在设计里）</td><td class="ok">✓<sup>注</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>5</sup></td><td class="ok">✓</td></tr><tr><td>并发断言 assert property (|-&gt;, ##1)</td><td class="no">✗<sup>6</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>7</sup></td><td class="no">✗<sup>8</sup></td></tr><tr><td>$past / $stable / $rose</td><td class="no">✗<sup>9</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>enum 变量取三目表达式（不加 cast）</td><td class="no">✗<sup>10</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>函数读取非参数的模块信号（用于 assign）</td><td class="no">✗<sup>11</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>层次引用子实例的内部信号</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>12</sup></td><td class="ok">✓</td></tr><tr><td>包内结构体成员用另一个包的类型</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>13</sup></td><td class="ok">✓</td></tr><tr><td>函数内声明局部变量</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>always_comb 读结构体成员与部分选择</td><td class="ok">✓<sup>注</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>以 Verilator 开头的 // 注释</td><td class="ok">✓</td><td class="no">✗<sup>14</sup></td><td class="no">✗<sup>15</sup></td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>函数里的 return 语句</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>16</sup></td><td class="ok">✓</td></tr><tr><td>模块头里的 import（module m import p::*;）</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>17</sup></td><td class="ok">✓</td></tr><tr><td>位宽转换 N&#x27;(x)</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>端口连接简写 .name 与 .*</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>参数列表里的 localparam</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr><tr><td>always_comb 里漏了分支（锁存器）</td><td class="ok">✓</td><td class="ok">✓<sup>注</sup></td><td class="ok">✓</td><td class="no">✗<sup>18</sup></td><td class="no">✗<sup>19</sup></td></tr><tr><td>函数里带初值的局部变量</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗<sup>20</sup></td><td class="ok">✓</td></tr><tr class="grp"><td colspan="6">只在测试台里用的写法</td></tr><tr><td>class 与 rand / randomize()</td><td class="no">✗<sup>21</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr><tr><td>队列 [$] 与关联数组</td><td class="no">✗<sup>22</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr><tr><td>fork / join 与 task</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr><tr><td>covergroup 功能覆盖</td><td class="no">✗<sup>23</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr><tr><td>string / $sformatf / $value$plusargs</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr><tr><td>string&#x27;() 转换部分选择再拼接</td><td class="no">✗<sup>24</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr><tr><td>$urandom(seed) 不应改写 seed</td><td class="no">✗<sup>25</sup></td><td class="ok">✓</td><td class="ok">✓</td><td class="na">—</td><td class="na">—</td></tr></tbody></table></div><p class="supsum">35 种写法 × 5 种用法，共 161 次实测：136 次通过，25 次不通过。✗ 右上角的编号对应下面“原话”一表的行号。</p>
+<p>怎么读这张表：</p>
+<ul><li><strong>Verilator 最宽容</strong>：两列只有一行是红的，而且是它自己的规矩，注释不能以 <code>verilator</code> 这个词开头。</li><li><strong>设计那一半</strong>，红格最多的是 Yosys 自带的前端。换成 slang 前端，只剩两格。</li><li><strong>测试台那一半</strong>，红格全在 Icarus 一列：类、队列、覆盖组它都不支持。</li><li>所以本教程主线的做法是：<em>设计代码只用 Icarus 和 Yosys 自带前端两列都绿的写法，测试台只用 Icarus 一列绿的写法</em>。这样同一份代码五种用法都能跑。只有第 8 章为了演示，特意用了一次 slang 前端和 Verilator 的并发断言。</li></ul>
+<p>每个 ✗，工具的原话：</p>
+<div class="tbl supwhy"><table><thead><tr><th></th><th>写法</th><th>工具</th><th>工具的原话（第一行报错）</th></tr></thead><tbody><tr><td>1</td><td>typedef enum 与 .name()</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:17: compiler error: The second argument to enum method $ivl_enum_method$name() must be an enumeration variable, found a vpiNet.</code></td></tr><tr><td>2</td><td>package 与 import</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:7: ERROR: syntax error, unexpected TOK_IMPORT</code></td></tr><tr><td>3</td><td>case inside 与通配</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:2: syntax error</code></td></tr><tr><td>4</td><td>case inside 与通配</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:3: ERROR: Cast operation must be applied on sized constants, e.g. &lt;ID&gt;&#x27;d0, while 8&#x27;b0000_???? is not a sized constant.</code></td></tr><tr><td>5</td><td>立即断言 assert (…) else（在设计里）</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:3: ERROR: syntax error, unexpected TOK_ELSE, expecting &#x27;;&#x27;</code></td></tr><tr><td>6</td><td>并发断言 assert property (|-&gt;, ##1)</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:3: syntax error</code></td></tr><tr><td>7</td><td>并发断言 assert property (|-&gt;, ##1)</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:3: ERROR: syntax error, unexpected &#x27;@&#x27;</code></td></tr><tr><td>8</td><td>并发断言 assert property (|-&gt;, ##1)</td><td>Yosys slang 前端</td><td><code class='msg'>dut.sv:3: ERROR: encountered unsupported SVA feature</code></td></tr><tr><td>9</td><td>$past / $stable / $rose</td><td>Icarus 仿真</td><td><code class='msg'>t.vvp: Program not runnable, 1 errors.</code></td></tr><tr><td>10</td><td>enum 变量取三目表达式（不加 cast）</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:3: error: This assignment requires an explicit cast.</code></td></tr><tr><td>11</td><td>函数读取非参数的模块信号（用于 assign）</td><td>Icarus 仿真</td><td><code class='msg'>FATAL: t.sv:16: stale rdata xx</code></td></tr><tr><td>12</td><td>层次引用子实例的内部信号</td><td>Yosys 自带前端</td><td><code class='msg'>ERROR: Found 1 problems in &#x27;check -assert&#x27;.</code></td></tr><tr><td>13</td><td>包内结构体成员用另一个包的类型</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:5: ERROR:Unknown identifier `\a_pkg::op_t&#x27; used as type name</code></td></tr><tr><td>14</td><td>以 Verilator 开头的 // 注释</td><td>Verilator lint</td><td><code class='msg'>%Error-BADVLTPRAGMA: t.sv:2:5: Unknown verilator comment: &#x27;/*verilator 对这种注释有特殊处理*/&#x27;</code></td></tr><tr><td>15</td><td>以 Verilator 开头的 // 注释</td><td>Verilator 仿真</td><td><code class='msg'>%Error-BADVLTPRAGMA: t.sv:2:5: Unknown verilator comment: &#x27;/*verilator 对这种注释有特殊处理*/&#x27;</code></td></tr><tr><td>16</td><td>函数里的 return 语句</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:3: ERROR: syntax error, unexpected TOK_ID</code></td></tr><tr><td>17</td><td>模块头里的 import（module m import p::*;）</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:4: ERROR: syntax error, unexpected TOK_IMPORT, expecting &#x27;#&#x27; or &#x27;(&#x27; or &#x27;;&#x27;</code></td></tr><tr><td>18</td><td>always_comb 里漏了分支（锁存器）</td><td>Yosys 自带前端</td><td><code class='msg'>ERROR: Latch inferred for signal `\dut.\q&#x27; from always_comb process `\dut.$dut.sv:2$proc$1&#x27;.</code></td></tr><tr><td>19</td><td>always_comb 里漏了分支（锁存器）</td><td>Yosys slang 前端</td><td><code class='msg'>ERROR: Found 4 problems in &#x27;check -assert&#x27;.</code></td></tr><tr><td>20</td><td>函数里带初值的局部变量</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:3: ERROR:Invalid nesting of always blocks and/or initializations.</code></td></tr><tr><td>21</td><td>class 与 rand / randomize()</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:1: sorry: &quot;inside&quot; expressions not supported yet.</code></td></tr><tr><td>22</td><td>队列 [$] 与关联数组</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:2: error: Type names are not valid expressions here.</code></td></tr><tr><td>23</td><td>covergroup 功能覆盖</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:3: syntax error</code></td></tr><tr><td>24</td><td>string&#x27;() 转换部分选择再拼接</td><td>Icarus 仿真</td><td><code class='msg'>Assertion failed: (ivl_signal_data_type(sig) == IVL_VT_DARRAY || ivl_signal_data_type(sig) == IVL_VT_QUEUE), function string_ex_select, file eval_string.c, line 134.</code></td></tr><tr><td>25</td><td>$urandom(seed) 不应改写 seed</td><td>Icarus 仿真</td><td><code class='msg'>FATAL: t.sv:5: seed overwritten: 69070</code></td></tr></tbody></table></div>
+<p>另外有几格是通过的，但工具多说了一句：</p>
+<div class="tbl supwhy"><table><thead><tr><th>写法</th><th>工具</th><th>通过了，但工具多说了一句</th></tr></thead><tbody><tr><td>typedef struct packed</td><td>Icarus 仿真</td><td><code class='msg'>:0: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in &#x27;a[12:0]&#x27;).</code></td></tr><tr><td>unique case / priority if</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:2: vvp.tgt sorry: Case unique/unique0 qualities are ignored.</code></td></tr><tr><td>interface 与 modport</td><td>Yosys 自带前端</td><td><code class='msg'>dut.sv:2: Warning: Identifier `\o.valid&#x27; is implicitly declared.</code></td></tr><tr><td>立即断言 assert (…) else（在设计里）</td><td>Icarus 仿真</td><td><code class='msg'>t.sv:3: warning: System task ($error) cannot be synthesized in an always_ff process.</code></td></tr><tr><td>always_comb 读结构体成员与部分选择</td><td>Icarus 仿真</td><td><code class='msg'>:0: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in &#x27;s[7:0]&#x27;).</code></td></tr><tr><td>always_comb 里漏了分支（锁存器）</td><td>Verilator lint</td><td><code class='msg'>%Warning-LATCH: t.sv:2:5: Latch inferred for signal &#x27;tb.u.q&#x27; (not all control paths of combinational always assign a value)</code></td></tr></tbody></table></div>
+<h2 id="workaround"><span class="sn">A2.3</span><span>绕开的办法</span></h2>
+<div class="tbl"><table><thead><tr><th>遇到</th><th>改成</th></tr></thead><tbody><tr><td><code>case … inside</code>（Icarus、Yosys 自带前端都不认）</td><td><code>casez</code>，不关心的位写 <code>?</code></td></tr><tr><td>函数里的 <code>return</code>（Yosys 自带前端）</td><td>给函数名赋值：<code>max2 = …;</code></td></tr><tr><td>函数里带初值的局部变量（Yosys 自带前端）</td><td>声明和赋值分成两行</td></tr><tr><td><code>import 包::*</code>，写在模块头或模块里（Yosys 自带前端）</td><td>每处写全名 <code>包::名字</code></td></tr><tr><td>一个包里的结构体用了另一个包的类型（Yosys 自带前端）</td><td>把互相要用的类型放进同一个包，或者那个字段直接写 <code>logic [N-1:0]</code></td></tr><tr><td>设计里的 <code>assert (…) else $error(…)</code>（Yosys 自带前端）</td><td>把断言放进单独的检查模块（第 8 章的 <code>fifo_chk.sv</code>），综合时不带它</td></tr><tr><td>并发断言 <code>assert property</code>（只有 Verilator 认）</td><td>用一个寄存器记住“上一拍的值”，再写立即断言（第 8、11 章的做法）</td></tr><tr><td><code>$past</code>（Icarus）</td><td>同上：自己用寄存器存上一拍</td></tr><tr><td>从外面引用子模块内部的信号 <code>u.cnt</code></td><td>测试台里可以用。设计里不要用：Yosys 自带前端只给一句警告，然后把它当成一根没人驱动的线</td></tr><tr><td>enum 变量 <code>= 条件 ? A : B</code>（Icarus 要求显式转换）</td><td>改用 <code>if … else</code></td></tr><tr><td>对接在模块输出上的 enum 信号调用 <code>.name()</code>（Icarus）</td><td>按数值打印：<code>%0d</code></td></tr><tr><td>函数读了参数以外的信号，再用在 <code>assign</code> 里（Icarus 不会随那个信号更新）</td><td>要读的信号都作为参数传进去</td></tr><tr><td><code>class</code>、<code>rand</code>、队列、<code>covergroup</code>（Icarus）</td><td>测试台用 <code>task</code> 加 <code>$urandom</code>（第 8 章）；覆盖率用 Verilator 的 <code>--coverage</code></td></tr><tr><td><code>$urandom(seed)</code> 会改写 <code>seed</code>（Icarus）</td><td>别把循环变量当种子传进去</td></tr><tr><td><code>string&#x27;(data[8*i +: 8])</code> 拼接（Icarus 崩溃）</td><td>先赋给一个 <code>byte</code> 变量再拼</td></tr><tr><td>注释以 <code>Verilator</code> 开头（Verilator 当成指令）</td><td>换个说法开头</td></tr><tr><td><code>always_comb</code> 里漏了分支</td><td>开头先给默认值，见 <a href="a1-cheatsheet.html#bad">附录 A1</a></td></tr></tbody></table></div>
+<div class="box note"><div class="hd"><span class="tag">概念</span>两句常见的“sorry”</div><p>Icarus 编译时偶尔会打印以 <code>sorry:</code> 开头的行，比如 <code>constant selects in always_* processes are not fully supported</code>。它不是错误：意思是“这个 <code>always_comb</code> 我会多算几次，结果不受影响”。<code>cpu/</code> 和 <code>soc/</code> 的 Makefile 把这一句过滤掉了。另一句 <code>Case unique/unique0 qualities are ignored</code> 出现在用了 <code>unique case</code> 的地方：Icarus 没有完整地检查 <code>unique</code> 的承诺。没有任何分支匹配时它仍然会在仿真里警告（<a href="03-comb.html">第 3 章</a>的实验里见过），电路的功能不受影响。</p></div>
+<h2 id="src"><span class="sn">A2.4</span><span>每一行测的是什么</span></h2>
+<p>支持矩阵里每一行对应的代码。<code>dut</code> 是交给综合工具的部分，<code>tb</code> 负责检查并打印 <code>PASS</code>。</p>
+<details class="fold"><summary>logic / always_comb / always_ff</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · logic_always</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] q, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] n);
+    <span class="tk-k">always_comb</span> n = ~d;
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) q &lt;= d;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, q, n;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        d = <span class="tk-n">4&#x27;h5</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (q !== <span class="tk-n">4&#x27;h5</span> || n !== <span class="tk-n">4&#x27;ha</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>typedef enum 与 .name()</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · enum</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">typedef</span> <span class="tk-k">enum</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] {IDLE, RUN, DONE} state_t;
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, rst, go, <span class="tk-k">output</span> state_t s);
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk)
+        <span class="tk-k">if</span> (rst) s &lt;= IDLE;
+        <span class="tk-k">else</span> <span class="tk-k">case</span> (s)
+            IDLE: <span class="tk-k">if</span> (go) s &lt;= RUN;
+            RUN:  s &lt;= DONE;
+            <span class="tk-k">default</span>: s &lt;= IDLE;
+        <span class="tk-k">endcase</span>
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>, rst = <span class="tk-n">1</span>, go = <span class="tk-n">0</span>; state_t s;
+    dut u(.*);
+    <span class="tk-k">always</span> #<span class="tk-n">1</span> clk = ~clk;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        #<span class="tk-n">2</span> rst = <span class="tk-n">0</span>; go = <span class="tk-n">1</span>; #<span class="tk-n">2</span>;
+        <span class="tk-k">if</span> (s !== RUN) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %s&quot;</span>, s.name());
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>typedef struct packed</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · struct_packed</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">typedef</span> <span class="tk-k">struct</span> <span class="tk-k">packed</span> { <span class="tk-t">logic</span> valid; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] tag; <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] data; } pkt_t;
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> pkt_t a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] y, <span class="tk-k">output</span> pkt_t b);
+    <span class="tk-k">assign</span> y = a.valid ? a.data : <span class="tk-n">8&#x27;h00</span>;
+    <span class="tk-k">always_comb</span> <span class="tk-k">begin</span> b = a; b.tag = a.tag + <span class="tk-n">4&#x27;d1</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    pkt_t a, b; <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        a = &#x27;{valid: <span class="tk-n">1&#x27;b1</span>, tag: <span class="tk-n">4&#x27;h3</span>, data: <span class="tk-n">8&#x27;h5a</span>}; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (y !== <span class="tk-n">8&#x27;h5a</span> || b.tag !== <span class="tk-n">4&#x27;h4</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>package 与 import</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · package</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">package</span> p;
+    <span class="tk-k">localparam</span> <span class="tk-t">int</span> W = <span class="tk-n">8</span>;
+    <span class="tk-k">typedef</span> <span class="tk-t">logic</span> [W-<span class="tk-n">1</span>:<span class="tk-n">0</span>] word_t;
+    <span class="tk-k">function</span> <span class="tk-k">automatic</span> word_t inc(word_t x); inc = x + <span class="tk-n">1&#x27;b1</span>; <span class="tk-k">endfunction</span>
+<span class="tk-k">endpackage</span>
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> p::word_t a, <span class="tk-k">output</span> p::word_t y);
+    <span class="tk-k">import</span> p::*;
+    <span class="tk-k">assign</span> y = inc(a);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-k">import</span> p::*;
+    word_t a, y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">8&#x27;hff</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">8&#x27;h00</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>unique case / priority if</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · unique_case</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] s, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-k">always_comb</span> <span class="tk-k">unique</span> <span class="tk-k">case</span> (s)
+        <span class="tk-n">2&#x27;d0</span>: y = a;
+        <span class="tk-n">2&#x27;d1</span>: y = ~a;
+        <span class="tk-n">2&#x27;d2</span>: y = a &lt;&lt; <span class="tk-n">1</span>;
+        <span class="tk-n">2&#x27;d3</span>: y = a &gt;&gt; <span class="tk-n">1</span>;
+    <span class="tk-k">endcase</span>
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] s; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">4&#x27;b0110</span>; s = <span class="tk-n">2</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">4&#x27;b1100</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>case inside 与通配</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · case_inside</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] op, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] k);
+    <span class="tk-k">always_comb</span> <span class="tk-k">case</span> (op) <span class="tk-k">inside</span>
+        <span class="tk-n">8&#x27;b0000_????</span>: k = <span class="tk-n">2&#x27;d0</span>;
+        [<span class="tk-n">8&#x27;h10</span>:<span class="tk-n">8&#x27;h1f</span>]: k = <span class="tk-n">2&#x27;d1</span>;
+        <span class="tk-n">8&#x27;h80</span>, <span class="tk-n">8&#x27;h81</span>: k = <span class="tk-n">2&#x27;d2</span>;
+        <span class="tk-k">default</span>: k = <span class="tk-n">2&#x27;d3</span>;
+    <span class="tk-k">endcase</span>
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] op; <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] k;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        op = <span class="tk-n">8&#x27;h07</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (k !== <span class="tk-n">0</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;a&quot;</span>);
+        op = <span class="tk-n">8&#x27;h15</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (k !== <span class="tk-n">1</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;b&quot;</span>);
+        op = <span class="tk-n">8&#x27;h81</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (k !== <span class="tk-n">2</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;c&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>parameter / generate for</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · param_generate</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut #(<span class="tk-k">parameter</span> <span class="tk-t">int</span> N = <span class="tk-n">4</span>)(<span class="tk-k">input</span> <span class="tk-t">logic</span> [N-<span class="tk-n">1</span>:<span class="tk-n">0</span>] a, b, <span class="tk-k">output</span> <span class="tk-t">logic</span> [N-<span class="tk-n">1</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-k">for</span> (<span class="tk-k">genvar</span> i = <span class="tk-n">0</span>; i &lt; N; i++) <span class="tk-k">begin</span> : g
+        <span class="tk-k">assign</span> y[i] = a[i] ^ b[N-<span class="tk-n">1</span>-i];
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">5</span>:<span class="tk-n">0</span>] a, b, y;
+    dut #(.N(<span class="tk-n">6</span>)) u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">6&#x27;b101010</span>; b = <span class="tk-n">6&#x27;b000111</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">6&#x27;b010010</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %b&quot;</span>, y); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>function automatic 与 for 循环</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · function_auto</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] ones);
+    <span class="tk-k">function</span> <span class="tk-k">automatic</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] popcount(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] v);
+        <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] n;
+        n = <span class="tk-n">&#x27;0</span>;
+        <span class="tk-k">for</span> (<span class="tk-t">int</span> i = <span class="tk-n">0</span>; i &lt; <span class="tk-n">8</span>; i++) n += {<span class="tk-n">3&#x27;b0</span>, v[i]};
+        popcount = n;
+    <span class="tk-k">endfunction</span>
+    <span class="tk-k">assign</span> ones = popcount(a);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] ones;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">8&#x27;b1011_0010</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (ones !== <span class="tk-n">4</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>signed&#x27;() / $signed / &gt;&gt;&gt;</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · signed_cast</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">2</span>:<span class="tk-n">0</span>] n, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] sra, <span class="tk-k">output</span> <span class="tk-t">logic</span> lt);
+    <span class="tk-k">assign</span> sra = <span class="tk-f">$signed</span>(a) &gt;&gt;&gt; n;
+    <span class="tk-k">assign</span> lt  = <span class="tk-t">signed</span>&#x27;(a) &lt; <span class="tk-n">8&#x27;sd3</span>;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a, sra; <span class="tk-t">logic</span> [<span class="tk-n">2</span>:<span class="tk-n">0</span>] n; <span class="tk-t">logic</span> lt;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">8&#x27;hf0</span>; n = <span class="tk-n">2</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (sra !== <span class="tk-n">8&#x27;hfc</span> || lt !== <span class="tk-n">1&#x27;b1</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>二维数组存储器 与 $readmemh</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · array_mem</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, we, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] wa, ra, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] wd, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] rd);
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] mem [<span class="tk-n">16</span>];
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">if</span> (we) mem[wa] &lt;= wd;
+    <span class="tk-k">assign</span> rd = mem[ra];
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>, we; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] wa, ra; <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] wd, rd;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        we = <span class="tk-n">1</span>; wa = <span class="tk-n">3</span>; wd = <span class="tk-n">8&#x27;h77</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">0</span>; we = <span class="tk-n">0</span>; ra = <span class="tk-n">3</span>; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (rd !== <span class="tk-n">8&#x27;h77</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>interface 与 modport</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · interface</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">interface</span> bus_if; <span class="tk-t">logic</span> valid; <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] data; <span class="tk-k">modport</span> src(<span class="tk-k">output</span> valid, data); <span class="tk-k">modport</span> dst(<span class="tk-k">input</span> valid, data); <span class="tk-k">endinterface</span>
+<span class="tk-k">module</span> prod(bus_if.src o); <span class="tk-k">assign</span> o.valid = <span class="tk-n">1&#x27;b1</span>; <span class="tk-k">assign</span> o.data = <span class="tk-n">8&#x27;h3c</span>; <span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> cons(bus_if.dst i, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] y); <span class="tk-k">assign</span> y = i.valid ? i.data : <span class="tk-n">8&#x27;h00</span>; <span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> dut(<span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] y);
+    bus_if b(); prod p(.o(b)); cons c(.i(b), .y(y));
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] y; dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">8&#x27;h3c</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>立即断言 assert (…) else（在设计里）</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · assert_immediate</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] onehot, <span class="tk-k">output</span> <span class="tk-t">logic</span> y);
+    <span class="tk-k">assign</span> y = onehot[<span class="tk-n">1</span>];
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">assert</span> (onehot != <span class="tk-n">2&#x27;b11</span>) <span class="tk-k">else</span> <span class="tk-f">$error</span>(<span class="tk-s">&quot;both set&quot;</span>);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>; <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] onehot = <span class="tk-n">2&#x27;b01</span>; <span class="tk-t">logic</span> y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span>; <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>并发断言 assert property (|-&gt;, ##1)</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · assert_concurrent</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, rst, req, <span class="tk-k">output</span> <span class="tk-t">logic</span> ack);
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) ack &lt;= rst ? <span class="tk-n">1&#x27;b0</span> : req;
+    a_ack: <span class="tk-k">assert</span> <span class="tk-k">property</span> (@(<span class="tk-k">posedge</span> clk) <span class="tk-k">disable</span> <span class="tk-k">iff</span> (rst) req |-&gt; ##<span class="tk-n">1</span> ack);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>, rst = <span class="tk-n">1</span>, req = <span class="tk-n">0</span>, ack;
+    dut u(.*);
+    <span class="tk-k">always</span> #<span class="tk-n">1</span> clk = ~clk;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> #<span class="tk-n">4</span> rst = <span class="tk-n">0</span>; @(<span class="tk-k">negedge</span> clk) req = <span class="tk-n">1</span>; @(<span class="tk-k">negedge</span> clk) req = <span class="tk-n">0</span>; #<span class="tk-n">6</span>; <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>$past / $stable / $rose</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · past_stable</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] q, <span class="tk-k">output</span> <span class="tk-t">logic</span> same);
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">begin</span> q &lt;= d; same &lt;= (d == <span class="tk-f">$past</span>(d)); <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d = <span class="tk-n">4&#x27;h3</span>, q; <span class="tk-t">logic</span> same;
+    dut u(.*);
+    <span class="tk-k">always</span> #<span class="tk-n">1</span> clk = ~clk;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> #<span class="tk-n">7</span>; <span class="tk-k">if</span> (same !== <span class="tk-n">1&#x27;b1</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>class 与 rand / randomize()</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · tb_class</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">class</span> item; <span class="tk-k">rand</span> <span class="tk-t">bit</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a; <span class="tk-k">constraint</span> c { a <span class="tk-k">inside</span> {[<span class="tk-n">10</span>:<span class="tk-n">20</span>]}; } <span class="tk-k">endclass</span>
+<span class="tk-k">module</span> tb;
+    item it = <span class="tk-k">new</span>;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        <span class="tk-k">repeat</span> (<span class="tk-n">20</span>) <span class="tk-k">begin</span>
+            <span class="tk-k">if</span> (!it.randomize()) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;rand&quot;</span>);
+            <span class="tk-k">if</span> (it.a &lt; <span class="tk-n">10</span> || it.a &gt; <span class="tk-n">20</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;range&quot;</span>);
+        <span class="tk-k">end</span>
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>队列 [$] 与关联数组</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · tb_queue</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> tb;
+    <span class="tk-t">int</span> q[$]; <span class="tk-t">int</span> m[<span class="tk-t">string</span>];
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        q.push_back(<span class="tk-n">3</span>); q.push_back(<span class="tk-n">5</span>); m[<span class="tk-s">&quot;a&quot;</span>] = q.pop_front();
+        <span class="tk-k">if</span> (q.size() != <span class="tk-n">1</span> || m[<span class="tk-s">&quot;a&quot;</span>] != <span class="tk-n">3</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>fork / join 与 task</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · tb_fork</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> tb;
+    <span class="tk-t">int</span> n = <span class="tk-n">0</span>;
+    <span class="tk-k">task</span> <span class="tk-k">automatic</span> bump(<span class="tk-t">int</span> d, <span class="tk-t">int</span> k); #d n += k; <span class="tk-k">endtask</span>
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        <span class="tk-k">fork</span> bump(<span class="tk-n">2</span>, <span class="tk-n">1</span>); bump(<span class="tk-n">1</span>, <span class="tk-n">10</span>); <span class="tk-k">join</span>
+        <span class="tk-k">if</span> (n != <span class="tk-n">11</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>covergroup 功能覆盖</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · tb_covergroup</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>; <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] v = <span class="tk-n">0</span>;
+    <span class="tk-k">covergroup</span> cg @(<span class="tk-k">posedge</span> clk); <span class="tk-k">coverpoint</span> v; <span class="tk-k">endgroup</span>
+    cg c = <span class="tk-k">new</span>;
+    <span class="tk-k">always</span> #<span class="tk-n">1</span> clk = ~clk;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> <span class="tk-k">repeat</span> (<span class="tk-n">4</span>) <span class="tk-k">begin</span> @(<span class="tk-k">negedge</span> clk) v++; <span class="tk-k">end</span> <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>string / $sformatf / $value$plusargs</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · tb_string_fmt</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> tb;
+    <span class="tk-t">string</span> s; <span class="tk-t">int</span> n;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        s = <span class="tk-f">$sformatf</span>(<span class="tk-s">&quot;%0d-%s&quot;</span>, <span class="tk-n">42</span>, <span class="tk-s">&quot;ok&quot;</span>);
+        <span class="tk-k">if</span> (s != <span class="tk-s">&quot;42-ok&quot;</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>);
+        <span class="tk-k">if</span> (!<span class="tk-f">$value</span><span class="tk-f">$plusargs</span>(<span class="tk-s">&quot;N=%d&quot;</span>, n)) n = <span class="tk-n">7</span>;
+        <span class="tk-k">if</span> (n != <span class="tk-n">7</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;plus&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>enum 变量取三目表达式（不加 cast）</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · enum_ternary</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">typedef</span> <span class="tk-k">enum</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] {IDLE, S1, S2} state_t;
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> din, <span class="tk-k">output</span> state_t next);
+    <span class="tk-k">always_comb</span> next = din ? S1 : IDLE;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> din; state_t next;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        din = <span class="tk-n">1</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (next !== S1) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;a&quot;</span>);
+        din = <span class="tk-n">0</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (next !== IDLE) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;b&quot;</span>);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>函数读取非参数的模块信号（用于 assign）</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · func_reads_signal</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, we, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] waddr, raddr, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] wdata, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] rdata);
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] regs [<span class="tk-n">4</span>];
+    <span class="tk-k">function</span> <span class="tk-k">automatic</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] rd(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] a);
+        rd = (a == <span class="tk-n">0</span>) ? <span class="tk-n">8&#x27;d0</span> : regs[a];
+    <span class="tk-k">endfunction</span>
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">if</span> (we) regs[waddr] &lt;= wdata;
+    <span class="tk-k">assign</span> rdata = rd(raddr);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>, we = <span class="tk-n">0</span>; <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] waddr = <span class="tk-n">0</span>, raddr = <span class="tk-n">2</span>; <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] wdata = <span class="tk-n">0</span>, rdata;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        #<span class="tk-n">1</span> we = <span class="tk-n">1</span>; waddr = <span class="tk-n">2</span>; wdata = <span class="tk-n">8&#x27;h5a</span>;
+        #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">0</span>; we = <span class="tk-n">0</span>; #<span class="tk-n">1</span>;
+        <span class="tk-c">// raddr 自始至终是 2，没有变过</span>
+        <span class="tk-k">if</span> (rdata !== <span class="tk-n">8&#x27;h5a</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;stale rdata %h&quot;</span>, rdata);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>层次引用子实例的内部信号</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · hier_ref</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> child(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, rst);
+    <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] cnt;
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">if</span> (rst) cnt &lt;= <span class="tk-n">&#x27;0</span>; <span class="tk-k">else</span> cnt &lt;= cnt + <span class="tk-n">4&#x27;d1</span>;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, rst, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y);
+    child u(.clk, .rst);
+    <span class="tk-k">assign</span> y = u.cnt;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>, rst = <span class="tk-n">1</span>; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">0</span>; rst = <span class="tk-n">0</span>;
+        <span class="tk-k">repeat</span> (<span class="tk-n">3</span>) <span class="tk-k">begin</span> #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">0</span>; <span class="tk-k">end</span>
+        #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">4&#x27;d3</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %0d&quot;</span>, y);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>包内结构体成员用另一个包的类型</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · pkg_type_in_pkg</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">package</span> a_pkg;
+    <span class="tk-k">typedef</span> <span class="tk-k">enum</span> <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] {OP_ADD, OP_SUB} op_t;
+<span class="tk-k">endpackage</span>
+<span class="tk-k">package</span> b_pkg;
+    <span class="tk-k">typedef</span> <span class="tk-k">struct</span> <span class="tk-k">packed</span> { a_pkg::op_t op; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] imm; } ctrl_t;
+<span class="tk-k">endpackage</span>
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> b_pkg::ctrl_t c, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-k">assign</span> y = (c.op == a_pkg::OP_SUB) ? a - c.imm : a + c.imm;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    b_pkg::ctrl_t c; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        c.op = a_pkg::OP_SUB; c.imm = <span class="tk-n">4&#x27;d3</span>; a = <span class="tk-n">4&#x27;d10</span>; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (y !== <span class="tk-n">4&#x27;d7</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %0d&quot;</span>, y);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>函数内声明局部变量</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · func_local_var</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] ones);
+    <span class="tk-k">function</span> <span class="tk-k">automatic</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] popcount(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] v);
+        <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] n;
+        n = <span class="tk-n">0</span>;
+        <span class="tk-k">for</span> (<span class="tk-t">int</span> i = <span class="tk-n">0</span>; i &lt; <span class="tk-n">8</span>; i++) n = n + v[i];
+        popcount = n;
+    <span class="tk-k">endfunction</span>
+    <span class="tk-k">assign</span> ones = popcount(a);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] ones;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        a = <span class="tk-n">8&#x27;b1011_0010</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (ones !== <span class="tk-n">4</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;a %0d&quot;</span>, ones);
+        a = <span class="tk-n">8&#x27;hff</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (ones !== <span class="tk-n">8</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;b %0d&quot;</span>, ones);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>string&#x27;() 转换部分选择再拼接</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · string_cast_slice</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">31</span>:<span class="tk-n">0</span>] data = <span class="tk-n">32&#x27;h44434241</span>;
+    <span class="tk-t">string</span> s;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        s = <span class="tk-s">&quot;&quot;</span>;
+        <span class="tk-k">for</span> (<span class="tk-t">int</span> b = <span class="tk-n">0</span>; b &lt; <span class="tk-n">4</span>; b++) s = {s, <span class="tk-t">string</span>&#x27;(data[<span class="tk-n">8</span>*b +: <span class="tk-n">8</span>])};
+        <span class="tk-k">if</span> (s != <span class="tk-s">&quot;ABCD&quot;</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %s&quot;</span>, s);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>$urandom(seed) 不应改写 seed</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · urandom_seed</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> tb;
+    <span class="tk-t">int</span> seed = <span class="tk-n">1</span>; <span class="tk-t">int</span> <span class="tk-t">unsigned</span> x;
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        x = <span class="tk-f">$urandom</span>(seed);
+        <span class="tk-k">if</span> (seed != <span class="tk-n">1</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;seed overwritten: %0d&quot;</span>, seed);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>always_comb 读结构体成员与部分选择</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · comb_struct_select</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">typedef</span> <span class="tk-k">struct</span> <span class="tk-k">packed</span> { <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] tag; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] data; } pkt_t;
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> pkt_t s, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-k">always_comb</span> y = s.tag + {<span class="tk-n">2&#x27;b0</span>, s.data[<span class="tk-n">3</span>:<span class="tk-n">2</span>]};
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    pkt_t s; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        s.tag = <span class="tk-n">4&#x27;d5</span>; s.data = <span class="tk-n">4&#x27;b1011</span>; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (y !== <span class="tk-n">4&#x27;d7</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %0d&quot;</span>, y);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>以 Verilator 开头的 // 注释</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · verilator_comment</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-c">// Verilator 对这种注释有特殊处理</span>
+    <span class="tk-k">assign</span> y = a + <span class="tk-n">4&#x27;d1</span>;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">4&#x27;d6</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">4&#x27;d7</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>函数里的 return 语句</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · func_return</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-k">function</span> <span class="tk-k">automatic</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] inc(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] x);
+        <span class="tk-k">return</span> x + <span class="tk-n">4&#x27;d1</span>;
+    <span class="tk-k">endfunction</span>
+    <span class="tk-k">assign</span> y = inc(a);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] a, y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">4&#x27;d6</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">4&#x27;d7</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %0d&quot;</span>, y); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>模块头里的 import（module m import p::*;）</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · pkg_import_header</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">package</span> p;
+    <span class="tk-k">typedef</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] word_t;
+<span class="tk-k">endpackage</span>
+<span class="tk-k">module</span> dut <span class="tk-k">import</span> p::*; (<span class="tk-k">input</span> word_t a, <span class="tk-k">output</span> word_t y);
+    <span class="tk-k">assign</span> y = a + <span class="tk-n">8&#x27;d1</span>;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-k">import</span> p::*;
+    word_t a, y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">8&#x27;hff</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">8&#x27;h00</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad&quot;</span>); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>位宽转换 N&#x27;(x)</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · sizecast</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">4</span>:<span class="tk-n">0</span>] y);
+    <span class="tk-c">// 4&#x27;(a) 先截成 4 位再在 5 位上下文里加：0x3f -&gt; 0xf + 1 = 16；若转换被忽略则得 0</span>
+    <span class="tk-k">assign</span> y = <span class="tk-n">4</span>&#x27;(a) + <span class="tk-n">4&#x27;d1</span>;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a; <span class="tk-t">logic</span> [<span class="tk-n">4</span>:<span class="tk-n">0</span>] y;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">8&#x27;h3f</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (y !== <span class="tk-n">5&#x27;d16</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %0d&quot;</span>, y); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>端口连接简写 .name 与 .*</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · port_implicit</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> child(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] q);
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) q &lt;= d;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> clk, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] q, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] q1);
+    child c1(.clk, .d, .q(q1));
+    child c2(.*);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> clk = <span class="tk-n">0</span>; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, q, q1;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        d = <span class="tk-n">4&#x27;d5</span>; #<span class="tk-n">1</span> clk = <span class="tk-n">1</span>; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (q !== <span class="tk-n">4&#x27;d5</span> || q1 !== <span class="tk-n">4&#x27;d5</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad q=%0d q1=%0d&quot;</span>, q, q1);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>参数列表里的 localparam</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · param_localparam_port</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut #(<span class="tk-k">parameter</span> <span class="tk-t">int</span> DEPTH = <span class="tk-n">4</span>, <span class="tk-k">localparam</span> <span class="tk-t">int</span> AW = <span class="tk-f">$clog2</span>(DEPTH))
+            (<span class="tk-k">input</span> <span class="tk-t">logic</span> [AW-<span class="tk-n">1</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [DEPTH-<span class="tk-n">1</span>:<span class="tk-n">0</span>] onehot);
+    <span class="tk-k">assign</span> onehot = {{(DEPTH-<span class="tk-n">1</span>){<span class="tk-n">1&#x27;b0</span>}}, <span class="tk-n">1&#x27;b1</span>} &lt;&lt; a;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">2</span>:<span class="tk-n">0</span>] a; <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] onehot;
+    dut #(.DEPTH(<span class="tk-n">8</span>)) u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span> a = <span class="tk-n">3&#x27;d5</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (onehot !== <span class="tk-n">8&#x27;b0010_0000</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;bad %b&quot;</span>, onehot); <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>; <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>always_comb 里漏了分支（锁存器）</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · always_latch_missing_else</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> en, <span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] q);
+    <span class="tk-k">always_comb</span> <span class="tk-k">if</span> (en) q = d;
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> en; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] d, q;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        en = <span class="tk-n">1</span>; d = <span class="tk-n">4&#x27;d5</span>; #<span class="tk-n">1</span>;
+        en = <span class="tk-n">0</span>; #<span class="tk-n">1</span>; d = <span class="tk-n">4&#x27;d9</span>; #<span class="tk-n">1</span>;
+        <span class="tk-k">if</span> (q !== <span class="tk-n">4&#x27;d5</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;q did not hold: %0d&quot;</span>, q);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><details class="fold"><summary>函数里带初值的局部变量</summary><div class="in"><div class="code"><div class="bar"><span class="file">labs/x1_support/probe.py · func_local_init</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> dut(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a, <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] ones);
+    <span class="tk-k">function</span> <span class="tk-k">automatic</span> <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] popcount(<span class="tk-k">input</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] v);
+        <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] n = <span class="tk-n">&#x27;0</span>;
+        <span class="tk-k">for</span> (<span class="tk-t">int</span> i = <span class="tk-n">0</span>; i &lt; <span class="tk-n">8</span>; i++) n += {<span class="tk-n">3&#x27;b0</span>, v[i]};
+        popcount = n;
+    <span class="tk-k">endfunction</span>
+    <span class="tk-k">assign</span> ones = popcount(a);
+<span class="tk-k">endmodule</span>
+<span class="tk-k">module</span> tb;
+    <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] a; <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] ones;
+    dut u(.*);
+    <span class="tk-k">initial</span> <span class="tk-k">begin</span>
+        a = <span class="tk-n">8&#x27;b1011_0010</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (ones !== <span class="tk-n">4</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;a %0d&quot;</span>, ones);
+        a = <span class="tk-n">8&#x27;hff</span>; #<span class="tk-n">1</span>; <span class="tk-k">if</span> (ones !== <span class="tk-n">8</span>) <span class="tk-f">$fatal</span>(<span class="tk-n">1</span>, <span class="tk-s">&quot;b %0d&quot;</span>, ones);
+        <span class="tk-f">$display</span>(<span class="tk-s">&quot;PASS&quot;</span>); <span class="tk-f">$finish</span>;
+    <span class="tk-k">end</span>
+<span class="tk-k">endmodule</span></code></pre></div></div></details><button type="button" class="done-btn" data-id="a2" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>标记本章已完成</span></button><nav class="pager"><a href="a1-cheatsheet.html"><small>← 上一章</small><b>SystemVerilog 可综合子集速查</b></a><a class="next" href="a3-glossary.html"><small>下一章 →</small><b>芯片设计术语速查</b></a></nav><footer class="colophon">本页的终端输出、波形和原理图都不是手绘的示意：它们由 <code>tools/book/build.py</code> 在构建时运行随课代码得到。重建一次页面，等于把全书实验重跑一遍。<br>构建所用工具：<code>iverilog 14.0 (devel)</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby v0.71-7-gb21f778</code> · <code>nextpnr-ice40 0.11.1-123-ge4c78599</code> · <code>nextpnr-ecp5 0.11.1-123-ge4c78599</code> · 构建日期 2026-11-27</footer></article>
+</main>
+<script>
+/* SystemVerilog × RV32 实验室 — 页面行为：主题、目录、复制、自测、放大、学习进度。 */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svlab.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svlab.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  /* 交互部件共用的小工具：h('div', {class: 'x', onclick: fn}, [子节点或字符串]) */
+  window.SVLAB_H = function h(tag, attrs, kids) {
+    var el = document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+
+  /* 主题 */
+  function applyTheme(t) { root.setAttribute('data-theme', t); }
+  var saved = store.get('theme', '');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  document.addEventListener('DOMContentLoaded', function () {
+    var tb = $('#theme-btn');
+    if (tb) tb.addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(t); store.set('theme', t);
+    });
+    var mb = $('#menu-btn');
+    if (mb) mb.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+    $$('.side a').forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('nav-open'); }); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = b.closest('.code').querySelector('pre').cloneNode(true);
+          $$('.ln', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var done = function () { var old = b.textContent; b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
+      });
+    });
+
+    /* 自测 */
+    $$('.q').forEach(function (q) {
+      $$('input', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1');
+          q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+    });
+
+    /* 图放大 */
+    var lb = document.createElement('div');
+    lb.className = 'lightbox';
+    document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.click(); });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var svg = $('svg', art);
+        if (!svg) return;
+        var wrap = document.createElement('div');
+        wrap.className = art.parentNode.className.replace('zoomable', '').replace('wide', '');
+        wrap.style.cssText = 'border:0;background:none;padding:0;margin:0';
+        var c = svg.cloneNode(true);
+        c.removeAttribute('width'); c.removeAttribute('height');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 数据图上的悬停提示：任何带 data-tip 的图形 */
+    var tip = document.createElement('div');
+    tip.className = 'tipbox';
+    document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip');
+      tip.style.display = 'block';
+      var w = tip.offsetWidth;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6)) + 'px';
+      tip.style.top = Math.max(6, y - 36) + 'px';
+    }
+    $$('[data-tip]').forEach(function (el) {
+      el.addEventListener('mousemove', function (e) { showTip(el, e.clientX, e.clientY); });
+      el.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+      el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); });
+      el.addEventListener('blur', function () { tip.style.display = 'none'; });
+    });
+
+    /* 阅读进度 + 目录高亮 */
+    var bar = $('.readbar');
+    var secLinks = $$('.side .secs a');
+    var heads = secLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+      var cur = -1;
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 120) cur = i;
+      secLinks.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    var on = $('.side a.ch.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+
+    /* 学习进度 */
+    var doneSet = {};
+    store.get('done', '').split(',').forEach(function (k) { if (k) doneSet[k] = 1; });
+    function paintDone() {
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!doneSet[el.getAttribute('data-ch')]); });
+      var btn = $('.done-btn');
+      if (btn) {
+        var d = !!doneSet[btn.getAttribute('data-id')];
+        btn.setAttribute('aria-pressed', d ? 'true' : 'false');
+        $('span', btn).textContent = d ? '本章已完成' : '标记本章已完成';
+      }
+      var cnt = $('#done-count');
+      if (cnt) cnt.textContent = Object.keys(doneSet).length;
+    }
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (doneSet[id]) delete doneSet[id]; else doneSet[id] = 1;
+      store.set('done', Object.keys(doneSet).join(','));
+      paintDone();
+    });
+    paintDone();
+
+    /* 交互部件 */
+    var W = window.SVLAB_WIDGETS || {};
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')];
+      if (!fn) return;
+      var args = {};
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) {}
+      try { fn($('.w-body', el), args); } catch (e) { $('.w-body', el).textContent = '部件加载失败：' + e.message; }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

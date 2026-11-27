@@ -1,0 +1,437 @@
+
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+   0:	00000093          	addi	x1,x0,0
+   4:	00000113          	addi	x2,x0,0
+   8:	00000193          	addi	x3,x0,0
+   c:	00000213          	addi	x4,x0,0
+  10:	00000293          	addi	x5,x0,0
+  14:	00000313          	addi	x6,x0,0
+  18:	00000393          	addi	x7,x0,0
+  1c:	00000413          	addi	x8,x0,0
+  20:	00000493          	addi	x9,x0,0
+  24:	00000513          	addi	x10,x0,0
+  28:	00000593          	addi	x11,x0,0
+  2c:	00000613          	addi	x12,x0,0
+  30:	00000693          	addi	x13,x0,0
+  34:	00000713          	addi	x14,x0,0
+  38:	00000793          	addi	x15,x0,0
+  3c:	00000813          	addi	x16,x0,0
+  40:	00000893          	addi	x17,x0,0
+  44:	00000913          	addi	x18,x0,0
+  48:	00000993          	addi	x19,x0,0
+  4c:	00000a13          	addi	x20,x0,0
+  50:	00000a93          	addi	x21,x0,0
+  54:	00000b13          	addi	x22,x0,0
+  58:	00000b93          	addi	x23,x0,0
+  5c:	00000c13          	addi	x24,x0,0
+  60:	00000c93          	addi	x25,x0,0
+  64:	00000d13          	addi	x26,x0,0
+  68:	00000d93          	addi	x27,x0,0
+  6c:	00000e13          	addi	x28,x0,0
+  70:	00000e93          	addi	x29,x0,0
+  74:	00000f13          	addi	x30,x0,0
+  78:	00000f93          	addi	x31,x0,0
+
+0000007c <test_2>:
+  7c:	00200193          	addi	x3,x0,2
+  80:	00000593          	addi	x11,x0,0
+  84:	00000613          	addi	x12,x0,0
+  88:	00c5a733          	slt	x14,x11,x12
+  8c:	00000393          	addi	x7,x0,0
+  90:	4a771a63          	bne	x14,x7,544 <fail>
+
+00000094 <test_3>:
+  94:	00300193          	addi	x3,x0,3
+  98:	00100593          	addi	x11,x0,1
+  9c:	00100613          	addi	x12,x0,1
+  a0:	00c5a733          	slt	x14,x11,x12
+  a4:	00000393          	addi	x7,x0,0
+  a8:	48771e63          	bne	x14,x7,544 <fail>
+
+000000ac <test_4>:
+  ac:	00400193          	addi	x3,x0,4
+  b0:	00300593          	addi	x11,x0,3
+  b4:	00700613          	addi	x12,x0,7
+  b8:	00c5a733          	slt	x14,x11,x12
+  bc:	00100393          	addi	x7,x0,1
+  c0:	48771263          	bne	x14,x7,544 <fail>
+
+000000c4 <test_5>:
+  c4:	00500193          	addi	x3,x0,5
+  c8:	00700593          	addi	x11,x0,7
+  cc:	00300613          	addi	x12,x0,3
+  d0:	00c5a733          	slt	x14,x11,x12
+  d4:	00000393          	addi	x7,x0,0
+  d8:	46771663          	bne	x14,x7,544 <fail>
+
+000000dc <test_6>:
+  dc:	00600193          	addi	x3,x0,6
+  e0:	00000593          	addi	x11,x0,0
+  e4:	ffff8637          	lui	x12,0xffff8
+  e8:	00c5a733          	slt	x14,x11,x12
+  ec:	00000393          	addi	x7,x0,0
+  f0:	44771a63          	bne	x14,x7,544 <fail>
+
+000000f4 <test_7>:
+  f4:	00700193          	addi	x3,x0,7
+  f8:	800005b7          	lui	x11,0x80000
+  fc:	00000613          	addi	x12,x0,0
+ 100:	00c5a733          	slt	x14,x11,x12
+ 104:	00100393          	addi	x7,x0,1
+ 108:	42771e63          	bne	x14,x7,544 <fail>
+
+0000010c <test_8>:
+ 10c:	00800193          	addi	x3,x0,8
+ 110:	800005b7          	lui	x11,0x80000
+ 114:	ffff8637          	lui	x12,0xffff8
+ 118:	00c5a733          	slt	x14,x11,x12
+ 11c:	00100393          	addi	x7,x0,1
+ 120:	42771263          	bne	x14,x7,544 <fail>
+
+00000124 <test_9>:
+ 124:	00900193          	addi	x3,x0,9
+ 128:	00000593          	addi	x11,x0,0
+ 12c:	00008637          	lui	x12,0x8
+ 130:	fff60613          	addi	x12,x12,-1 # 7fff <begin_signature+0x7a6f>
+ 134:	00c5a733          	slt	x14,x11,x12
+ 138:	00100393          	addi	x7,x0,1
+ 13c:	40771463          	bne	x14,x7,544 <fail>
+
+00000140 <test_10>:
+ 140:	00a00193          	addi	x3,x0,10
+ 144:	800005b7          	lui	x11,0x80000
+ 148:	fff58593          	addi	x11,x11,-1 # 7fffffff <begin_signature+0x7ffffa6f>
+ 14c:	00000613          	addi	x12,x0,0
+ 150:	00c5a733          	slt	x14,x11,x12
+ 154:	00000393          	addi	x7,x0,0
+ 158:	3e771663          	bne	x14,x7,544 <fail>
+
+0000015c <test_11>:
+ 15c:	00b00193          	addi	x3,x0,11
+ 160:	800005b7          	lui	x11,0x80000
+ 164:	fff58593          	addi	x11,x11,-1 # 7fffffff <begin_signature+0x7ffffa6f>
+ 168:	00008637          	lui	x12,0x8
+ 16c:	fff60613          	addi	x12,x12,-1 # 7fff <begin_signature+0x7a6f>
+ 170:	00c5a733          	slt	x14,x11,x12
+ 174:	00000393          	addi	x7,x0,0
+ 178:	3c771663          	bne	x14,x7,544 <fail>
+
+0000017c <test_12>:
+ 17c:	00c00193          	addi	x3,x0,12
+ 180:	800005b7          	lui	x11,0x80000
+ 184:	00008637          	lui	x12,0x8
+ 188:	fff60613          	addi	x12,x12,-1 # 7fff <begin_signature+0x7a6f>
+ 18c:	00c5a733          	slt	x14,x11,x12
+ 190:	00100393          	addi	x7,x0,1
+ 194:	3a771863          	bne	x14,x7,544 <fail>
+
+00000198 <test_13>:
+ 198:	00d00193          	addi	x3,x0,13
+ 19c:	800005b7          	lui	x11,0x80000
+ 1a0:	fff58593          	addi	x11,x11,-1 # 7fffffff <begin_signature+0x7ffffa6f>
+ 1a4:	ffff8637          	lui	x12,0xffff8
+ 1a8:	00c5a733          	slt	x14,x11,x12
+ 1ac:	00000393          	addi	x7,x0,0
+ 1b0:	38771a63          	bne	x14,x7,544 <fail>
+
+000001b4 <test_14>:
+ 1b4:	00e00193          	addi	x3,x0,14
+ 1b8:	00000593          	addi	x11,x0,0
+ 1bc:	fff00613          	addi	x12,x0,-1
+ 1c0:	00c5a733          	slt	x14,x11,x12
+ 1c4:	00000393          	addi	x7,x0,0
+ 1c8:	36771e63          	bne	x14,x7,544 <fail>
+
+000001cc <test_15>:
+ 1cc:	00f00193          	addi	x3,x0,15
+ 1d0:	fff00593          	addi	x11,x0,-1
+ 1d4:	00100613          	addi	x12,x0,1
+ 1d8:	00c5a733          	slt	x14,x11,x12
+ 1dc:	00100393          	addi	x7,x0,1
+ 1e0:	36771263          	bne	x14,x7,544 <fail>
+
+000001e4 <test_16>:
+ 1e4:	01000193          	addi	x3,x0,16
+ 1e8:	fff00593          	addi	x11,x0,-1
+ 1ec:	fff00613          	addi	x12,x0,-1
+ 1f0:	00c5a733          	slt	x14,x11,x12
+ 1f4:	00000393          	addi	x7,x0,0
+ 1f8:	34771663          	bne	x14,x7,544 <fail>
+
+000001fc <test_17>:
+ 1fc:	01100193          	addi	x3,x0,17
+ 200:	00e00593          	addi	x11,x0,14
+ 204:	00d00613          	addi	x12,x0,13
+ 208:	00c5a5b3          	slt	x11,x11,x12
+ 20c:	00000393          	addi	x7,x0,0
+ 210:	32759a63          	bne	x11,x7,544 <fail>
+
+00000214 <test_18>:
+ 214:	01200193          	addi	x3,x0,18
+ 218:	00b00593          	addi	x11,x0,11
+ 21c:	00d00613          	addi	x12,x0,13
+ 220:	00c5a633          	slt	x12,x11,x12
+ 224:	00100393          	addi	x7,x0,1
+ 228:	30761e63          	bne	x12,x7,544 <fail>
+
+0000022c <test_19>:
+ 22c:	01300193          	addi	x3,x0,19
+ 230:	00d00593          	addi	x11,x0,13
+ 234:	00b5a5b3          	slt	x11,x11,x11
+ 238:	00000393          	addi	x7,x0,0
+ 23c:	30759463          	bne	x11,x7,544 <fail>
+
+00000240 <test_20>:
+ 240:	01400193          	addi	x3,x0,20
+ 244:	00000213          	addi	x4,x0,0
+ 248:	00b00093          	addi	x1,x0,11
+ 24c:	00d00113          	addi	x2,x0,13
+ 250:	0020a733          	slt	x14,x1,x2
+ 254:	00070313          	addi	x6,x14,0
+ 258:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 25c:	00200293          	addi	x5,x0,2
+ 260:	fe5214e3          	bne	x4,x5,248 <test_20+0x8>
+ 264:	00100393          	addi	x7,x0,1
+ 268:	2c731e63          	bne	x6,x7,544 <fail>
+
+0000026c <test_21>:
+ 26c:	01500193          	addi	x3,x0,21
+ 270:	00000213          	addi	x4,x0,0
+ 274:	00e00093          	addi	x1,x0,14
+ 278:	00d00113          	addi	x2,x0,13
+ 27c:	0020a733          	slt	x14,x1,x2
+ 280:	00000013          	addi	x0,x0,0
+ 284:	00070313          	addi	x6,x14,0
+ 288:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 28c:	00200293          	addi	x5,x0,2
+ 290:	fe5212e3          	bne	x4,x5,274 <test_21+0x8>
+ 294:	00000393          	addi	x7,x0,0
+ 298:	2a731663          	bne	x6,x7,544 <fail>
+
+0000029c <test_22>:
+ 29c:	01600193          	addi	x3,x0,22
+ 2a0:	00000213          	addi	x4,x0,0
+ 2a4:	00c00093          	addi	x1,x0,12
+ 2a8:	00d00113          	addi	x2,x0,13
+ 2ac:	0020a733          	slt	x14,x1,x2
+ 2b0:	00000013          	addi	x0,x0,0
+ 2b4:	00000013          	addi	x0,x0,0
+ 2b8:	00070313          	addi	x6,x14,0
+ 2bc:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 2c0:	00200293          	addi	x5,x0,2
+ 2c4:	fe5210e3          	bne	x4,x5,2a4 <test_22+0x8>
+ 2c8:	00100393          	addi	x7,x0,1
+ 2cc:	26731c63          	bne	x6,x7,544 <fail>
+
+000002d0 <test_23>:
+ 2d0:	01700193          	addi	x3,x0,23
+ 2d4:	00000213          	addi	x4,x0,0
+ 2d8:	00e00093          	addi	x1,x0,14
+ 2dc:	00d00113          	addi	x2,x0,13
+ 2e0:	0020a733          	slt	x14,x1,x2
+ 2e4:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 2e8:	00200293          	addi	x5,x0,2
+ 2ec:	fe5216e3          	bne	x4,x5,2d8 <test_23+0x8>
+ 2f0:	00000393          	addi	x7,x0,0
+ 2f4:	24771863          	bne	x14,x7,544 <fail>
+
+000002f8 <test_24>:
+ 2f8:	01800193          	addi	x3,x0,24
+ 2fc:	00000213          	addi	x4,x0,0
+ 300:	00b00093          	addi	x1,x0,11
+ 304:	00d00113          	addi	x2,x0,13
+ 308:	00000013          	addi	x0,x0,0
+ 30c:	0020a733          	slt	x14,x1,x2
+ 310:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 314:	00200293          	addi	x5,x0,2
+ 318:	fe5214e3          	bne	x4,x5,300 <test_24+0x8>
+ 31c:	00100393          	addi	x7,x0,1
+ 320:	22771263          	bne	x14,x7,544 <fail>
+
+00000324 <test_25>:
+ 324:	01900193          	addi	x3,x0,25
+ 328:	00000213          	addi	x4,x0,0
+ 32c:	00f00093          	addi	x1,x0,15
+ 330:	00d00113          	addi	x2,x0,13
+ 334:	00000013          	addi	x0,x0,0
+ 338:	00000013          	addi	x0,x0,0
+ 33c:	0020a733          	slt	x14,x1,x2
+ 340:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 344:	00200293          	addi	x5,x0,2
+ 348:	fe5212e3          	bne	x4,x5,32c <test_25+0x8>
+ 34c:	00000393          	addi	x7,x0,0
+ 350:	1e771a63          	bne	x14,x7,544 <fail>
+
+00000354 <test_26>:
+ 354:	01a00193          	addi	x3,x0,26
+ 358:	00000213          	addi	x4,x0,0
+ 35c:	00a00093          	addi	x1,x0,10
+ 360:	00000013          	addi	x0,x0,0
+ 364:	00d00113          	addi	x2,x0,13
+ 368:	0020a733          	slt	x14,x1,x2
+ 36c:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 370:	00200293          	addi	x5,x0,2
+ 374:	fe5214e3          	bne	x4,x5,35c <test_26+0x8>
+ 378:	00100393          	addi	x7,x0,1
+ 37c:	1c771463          	bne	x14,x7,544 <fail>
+
+00000380 <test_27>:
+ 380:	01b00193          	addi	x3,x0,27
+ 384:	00000213          	addi	x4,x0,0
+ 388:	01000093          	addi	x1,x0,16
+ 38c:	00000013          	addi	x0,x0,0
+ 390:	00d00113          	addi	x2,x0,13
+ 394:	00000013          	addi	x0,x0,0
+ 398:	0020a733          	slt	x14,x1,x2
+ 39c:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 3a0:	00200293          	addi	x5,x0,2
+ 3a4:	fe5212e3          	bne	x4,x5,388 <test_27+0x8>
+ 3a8:	00000393          	addi	x7,x0,0
+ 3ac:	18771c63          	bne	x14,x7,544 <fail>
+
+000003b0 <test_28>:
+ 3b0:	01c00193          	addi	x3,x0,28
+ 3b4:	00000213          	addi	x4,x0,0
+ 3b8:	00900093          	addi	x1,x0,9
+ 3bc:	00000013          	addi	x0,x0,0
+ 3c0:	00000013          	addi	x0,x0,0
+ 3c4:	00d00113          	addi	x2,x0,13
+ 3c8:	0020a733          	slt	x14,x1,x2
+ 3cc:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 3d0:	00200293          	addi	x5,x0,2
+ 3d4:	fe5212e3          	bne	x4,x5,3b8 <test_28+0x8>
+ 3d8:	00100393          	addi	x7,x0,1
+ 3dc:	16771463          	bne	x14,x7,544 <fail>
+
+000003e0 <test_29>:
+ 3e0:	01d00193          	addi	x3,x0,29
+ 3e4:	00000213          	addi	x4,x0,0
+ 3e8:	00d00113          	addi	x2,x0,13
+ 3ec:	01100093          	addi	x1,x0,17
+ 3f0:	0020a733          	slt	x14,x1,x2
+ 3f4:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 3f8:	00200293          	addi	x5,x0,2
+ 3fc:	fe5216e3          	bne	x4,x5,3e8 <test_29+0x8>
+ 400:	00000393          	addi	x7,x0,0
+ 404:	14771063          	bne	x14,x7,544 <fail>
+
+00000408 <test_30>:
+ 408:	01e00193          	addi	x3,x0,30
+ 40c:	00000213          	addi	x4,x0,0
+ 410:	00d00113          	addi	x2,x0,13
+ 414:	00800093          	addi	x1,x0,8
+ 418:	00000013          	addi	x0,x0,0
+ 41c:	0020a733          	slt	x14,x1,x2
+ 420:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 424:	00200293          	addi	x5,x0,2
+ 428:	fe5214e3          	bne	x4,x5,410 <test_30+0x8>
+ 42c:	00100393          	addi	x7,x0,1
+ 430:	10771a63          	bne	x14,x7,544 <fail>
+
+00000434 <test_31>:
+ 434:	01f00193          	addi	x3,x0,31
+ 438:	00000213          	addi	x4,x0,0
+ 43c:	00d00113          	addi	x2,x0,13
+ 440:	01200093          	addi	x1,x0,18
+ 444:	00000013          	addi	x0,x0,0
+ 448:	00000013          	addi	x0,x0,0
+ 44c:	0020a733          	slt	x14,x1,x2
+ 450:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 454:	00200293          	addi	x5,x0,2
+ 458:	fe5212e3          	bne	x4,x5,43c <test_31+0x8>
+ 45c:	00000393          	addi	x7,x0,0
+ 460:	0e771263          	bne	x14,x7,544 <fail>
+
+00000464 <test_32>:
+ 464:	02000193          	addi	x3,x0,32
+ 468:	00000213          	addi	x4,x0,0
+ 46c:	00d00113          	addi	x2,x0,13
+ 470:	00000013          	addi	x0,x0,0
+ 474:	00700093          	addi	x1,x0,7
+ 478:	0020a733          	slt	x14,x1,x2
+ 47c:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 480:	00200293          	addi	x5,x0,2
+ 484:	fe5214e3          	bne	x4,x5,46c <test_32+0x8>
+ 488:	00100393          	addi	x7,x0,1
+ 48c:	0a771c63          	bne	x14,x7,544 <fail>
+
+00000490 <test_33>:
+ 490:	02100193          	addi	x3,x0,33
+ 494:	00000213          	addi	x4,x0,0
+ 498:	00d00113          	addi	x2,x0,13
+ 49c:	00000013          	addi	x0,x0,0
+ 4a0:	01300093          	addi	x1,x0,19
+ 4a4:	00000013          	addi	x0,x0,0
+ 4a8:	0020a733          	slt	x14,x1,x2
+ 4ac:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 4b0:	00200293          	addi	x5,x0,2
+ 4b4:	fe5212e3          	bne	x4,x5,498 <test_33+0x8>
+ 4b8:	00000393          	addi	x7,x0,0
+ 4bc:	08771463          	bne	x14,x7,544 <fail>
+
+000004c0 <test_34>:
+ 4c0:	02200193          	addi	x3,x0,34
+ 4c4:	00000213          	addi	x4,x0,0
+ 4c8:	00d00113          	addi	x2,x0,13
+ 4cc:	00000013          	addi	x0,x0,0
+ 4d0:	00000013          	addi	x0,x0,0
+ 4d4:	00600093          	addi	x1,x0,6
+ 4d8:	0020a733          	slt	x14,x1,x2
+ 4dc:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 4e0:	00200293          	addi	x5,x0,2
+ 4e4:	fe5212e3          	bne	x4,x5,4c8 <test_34+0x8>
+ 4e8:	00100393          	addi	x7,x0,1
+ 4ec:	04771c63          	bne	x14,x7,544 <fail>
+
+000004f0 <test_35>:
+ 4f0:	02300193          	addi	x3,x0,35
+ 4f4:	fff00093          	addi	x1,x0,-1
+ 4f8:	00102133          	slt	x2,x0,x1
+ 4fc:	00000393          	addi	x7,x0,0
+ 500:	04711263          	bne	x2,x7,544 <fail>
+
+00000504 <test_36>:
+ 504:	02400193          	addi	x3,x0,36
+ 508:	fff00093          	addi	x1,x0,-1
+ 50c:	0000a133          	slt	x2,x1,x0
+ 510:	00100393          	addi	x7,x0,1
+ 514:	02711863          	bne	x2,x7,544 <fail>
+
+00000518 <test_37>:
+ 518:	02500193          	addi	x3,x0,37
+ 51c:	000020b3          	slt	x1,x0,x0
+ 520:	00000393          	addi	x7,x0,0
+ 524:	02709063          	bne	x1,x7,544 <fail>
+
+00000528 <test_38>:
+ 528:	02600193          	addi	x3,x0,38
+ 52c:	01000093          	addi	x1,x0,16
+ 530:	01e00113          	addi	x2,x0,30
+ 534:	0020a033          	slt	x0,x1,x2
+ 538:	00000393          	addi	x7,x0,0
+ 53c:	00701463          	bne	x0,x7,544 <fail>
+ 540:	02301663          	bne	x0,x3,56c <pass>
+
+00000544 <fail>:
+ 544:	00018c63          	beq	x3,x0,55c <fail+0x18>
+ 548:	00119193          	slli	x3,x3,0x1
+ 54c:	0011e193          	ori	x3,x3,1
+ 550:	00018513          	addi	x10,x3,0
+ 554:	00100073          	ebreak
+ 558:	0000006f          	jal	x0,558 <fail+0x14>
+ 55c:	fff00193          	addi	x3,x0,-1
+ 560:	00018513          	addi	x10,x3,0
+ 564:	00100073          	ebreak
+ 568:	0000006f          	jal	x0,568 <fail+0x24>
+
+0000056c <pass>:
+ 56c:	00100193          	addi	x3,x0,1
+ 570:	00000513          	addi	x10,x0,0
+ 574:	00100073          	ebreak
+ 578:	0000006f          	jal	x0,578 <pass+0xc>
+ 57c:	00100073          	ebreak
+ 580:	0000006f          	jal	x0,580 <pass+0x14>

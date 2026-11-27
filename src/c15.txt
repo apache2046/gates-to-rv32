@@ -1,0 +1,268 @@
+# 从核到系统 {#soc}
+
+前面五章造出来的处理器核，对外只有两个口：一个取指令，一个读写数据。口的另一头接的一直是测试台里的一个数组，“打印字符”也是测试台代劳的。真正的芯片里没有测试台。这一章把核外面的东西也用硬件搭出来，凑成一个*片上系统*（SoC，system on chip）：一块 RAM、一个串口、一个定时器、八根输出引脚。然后在它上面运行用 C 写的程序。
+
+@fig c15_soc :: 本章的 SoC。处理器的访存口经过地址译码，分到四个设备上；取指口只接 RAM。
+
+处理器不知道，也不需要知道外面有什么。它只管“往某个地址写”“从某个地址读”；哪个地址后面是 RAM，哪个地址后面是串口，由地址译码决定。让外设看起来像存储器的这种做法叫*存储映射 I/O*，好处是不需要任何新的指令：`sw` 就能发一个字节，`lw` 就能读定时器。
+
+# 存储映射 {#map}
+
+| 地址 | 设备 | 读 | 写 |
+|---|---|---|---|
+| `0x0000_0000` – `0x0000_FFFF` | RAM，64 KiB | 存储的内容 | 存储 |
+| `0x1000_0000` | 串口 | 0 | 发送低 8 位 |
+| `0x1000_0004` | 串口状态 | 第 0 位：1 = 现在可以发送 | 无效 |
+| `0x2000_0000` – `0x2000_000F` | 定时器 | `mtime`、`mtimecmp` | 同左 |
+| `0x3000_0000` | GPIO | 当前的输出值 | 低 8 位接到引脚 |
+
+@fig c15_map :: 左：四个设备在地址空间里的位置，中间大片地址后面什么也没有。右：RAM 内部怎么分配由链接脚本决定，后面会讲。
+
+四个设备的地址最高 4 位各不相同，译码只看这 4 位：
+
+@code file=soc/rtl/soc.sv from="地址译码：看最高 4 位" to="assign sel_gpio" noln
+
+读的方向反过来：四个设备各自给出读数据，谁被选中就用谁的。
+
+@code file=soc/rtl/soc.sv from="读：谁被选中" to="^    end" noln
+
+::: note 这条“总线”简单到不能再简单
+每次访问都在当拍完成，设备不能说“等一下”。真实的总线（AXI、Wishbone、TileLink）在此之上加了第 7 章的 valid / ready 握手，让慢的设备可以拖几拍，让一个主设备的请求可以排队。我们的设备都足够快，用不着。
+:::
+
+## 三个外设 {#periph}
+
+**串口**不用重写：第 6 章的 `uart_tx` 原样拿来，它的 valid / ready 握手口正好对上。往 `0x1000_0000` 写的那一拍给它一个 `valid`；它的 `ready` 就是状态寄存器的第 0 位。
+
+@code file=soc/rtl/soc.sv from="logic uart_ready, uart_valid;" to="^    \);" noln
+
+发一个字节要 10 位、每位 `CLKS_PER_BIT` 个时钟周期，处理器在这段时间里能执行几百条指令。发送器忙的时候再写，这个字节会被丢掉；所以软件每次发送之前要先读状态寄存器，等它变成 1。
+
+**定时器**就是上一章测试台里的那个，现在是一个正经的模块：
+
+@code file=soc/rtl/timer.sv from="logic \[63:0\] mtime, mtimecmp;" to="assign irq" noln
+
+**GPIO** 是能想到的最简单的外设，一个 8 位寄存器，输出直接连到引脚：
+
+@code file=soc/rtl/soc.sv from="always_ff @\(posedge clk\) begin" to="^    end" noln
+
+::: lab soc 检查一遍
+1. 整个 SoC 交给 Verilator 做静态检查。本章的工程在 `soc/` 目录，处理器的源文件直接引用 `cpu/rtl/` 里的：
+
+   @run cmd="make lint"
+
+   没有输出，就是没有警告。
+:::
+
+# C 程序怎么变成机器码 {#toolchain}
+
+硬件有了，软件这边还缺三样东西：一个能生成 RV32I 机器码的 C 编译器，一段在 `main` 之前运行的启动代码，一份告诉链接器“存储器长什么样”的链接脚本。
+
+@fig c15_flow :: 从 C 源文件到可以装进 RAM 的 `hello.hex`。
+
+**编译器**用 GCC。它运行在你的电脑上，生成的却是 RISC-V 的机器码，所以叫*交叉*编译器，命令的名字带着目标的前缀：`riscv64-elf-gcc`。几个关键的选项：
+
+| 选项 | 含义 |
+|---|---|
+| `-march=rv32i_zicsr` | 只许用 RV32I 和 CSR 指令：没有乘除法，没有压缩指令 |
+| `-mabi=ilp32` | `int`、`long`、指针都是 32 位；参数用 `a0`–`a7` 传 |
+| `-ffreestanding -nostdlib` | 没有操作系统，没有 C 标准库：没有 `printf`，`main` 也不是特殊的 |
+| `-nostartfiles` | 不要编译器自带的启动代码，用我们自己的 |
+| `-T sw/link.ld` | 链接脚本 |
+| `-lgcc` | 但要编译器自带的那一小撮辅助函数，比如软件实现的除法 |
+
+**启动代码。** C 语言对 `main` 开始时的状态有几条假定：有栈可用，没有初值的全局变量是 0。处理器复位后只有 PC 是确定的，这些假定得有人去兑现：
+
+@code file=soc/sw/crt0.S noln lang=asm
+
+**链接脚本。** 编译器把指令放进 `.text` 段，字符串放进 `.rodata`，全局变量放进 `.data` 或 `.bss`，但它不知道这些段该放在存储器的什么位置。链接脚本回答的就是这个问题：
+
+@code file=soc/sw/link.ld noln
+
+其中最要紧的一行是 `*(.init)` 排在最前面。处理器复位后从地址 0 取第一条指令，那里必须是 `_start`，不能是别的函数。
+
+::: lab soc 编译第一个 C 程序
+1. `hello.c`，以及它用到的“驱动”：
+
+   @code file=./sw/hello.c noln
+
+   @code file=./sw/soc.h from="#define REG32" to="#define GPIO" noln lang=c
+
+   `UART_TX = c` 这样一句赋值，编译出来就是一条往 `0x10000000` 写的 `sw`。`volatile` 是说“这个地址后面是硬件”：每一次读写都必须老老实实做，编译器不许觉得“刚写过，不用再写”而把它优化掉。
+
+   @code file=./sw/lib.c from="void uart_putc" to="^}" noln
+
+2. 编译：
+
+   @run cmd="make sw-hello"
+
+   指令和常数一共 677 个字节。各个段落在哪里：
+
+   @run cmd="make sections-hello"
+
+3. 反汇编出来看看启动代码。地址 0 处正是 `_start`：
+
+   @run cmd="make dis-hello FN=_start" must="00000000 <_start>"
+
+   `la sp, __stack_top` 变成了 `auipc` 加 `addi`，算出来是 `0x10000`，RAM 的最高处；`.bss` 的起止地址（680）也已经由链接器填好。
+
+4. 先不碰硬件，在指令集模拟器上运行。模拟器认识这几个外设地址：
+
+   @run cmd="make iss-hello" must="= 5050"
+
+   软件是对的。这一步的意义在于*把软件的问题和硬件的问题分开*：以后在 SoC 上跑不出结果，先回到模拟器上看软件自己对不对。
+:::
+
+# 在 SoC 上运行 {#run}
+
+测试台 `tb/tb_soc.sv` 现在只做三件事：给时钟，给复位，当一个串口终端。终端不偷看总线，它只看 `uart_txd` 这一根线，像真的串口接收器那样等起始位、在每一位的中间采样：
+
+@code file=soc/tb/tb_soc.sv from="串口终端：等起始位" to="^    end" noln
+
+::: lab soc Hello from C
+1. 在 SoC 上运行：
+   @run cmd="make run-hello" must="Hello from C!;;= 5050"
+
+   这两行字的来历：C 程序往 `0x10000000` 写字节，地址译码把它交给 `uart_tx`，`uart_tx` 把它变成一位一位的高低电平，测试台里的终端再把电平还原成字符。
+
+2. 第一个字符 `H`（`0x48`）在线上的样子：
+
+   @wave vcd=./build/hello.vcd run="make wave-hello" rows="tb_soc.clk=clk tb_soc.dut.uart_valid=uart_valid tb_soc.dut.uart_ready=uart_ready tb_soc.uart_txd=uart_txd" t0=395 t1=835 tick=40 w=780 bands="415-455:起始位;455-495:0;495-535:0;535-575:0;575-615:1;615-655:0;655-695:0;695-735:1;735-775:0;775-815:停止位" :: `H` 是 `0x48`，二进制 `0100 1000`，低位先发：0、0、0、1、0、0、1、0。仿真里每一位只占 4 个时钟周期。
+
+3. 逐条对拍。C 程序同样可以和模拟器一条一条比：
+
+   @run cmd="make cosim-hello" must="逐条一致"
+:::
+
+::: note 对拍前的一个小动作
+寄存器堆没有复位，仿真里它的初值是 `x`。汇编程序里我们总是先写后读，没碰上过；C 编译器生成的函数一进来就把“被调用者保存”的寄存器压栈，不管里面有没有东西。为了能和模拟器逐条比较，测试台在开始时把寄存器堆清成了 0。真实的硬件上那里是随机的数，程序同样不受影响：它只是把一个没用的值存起来，再原样取回去。
+:::
+
+# Verilator：把电路编译成程序 {#verilator}
+
+`hello` 跑了两千多个周期，Icarus 一眨眼就完成了。可是 C 程序很容易就是几百万、几亿个周期。第 1 章提过 Verilator 快，现在量一量到底快多少。
+
+@fig c15_sims :: 两种仿真器的工作方式。
+
+Icarus 是*事件驱动*的：它维护一张“哪个信号在什么时刻变成什么”的表，一个事件一个事件地处理，支持四态和任意的延迟。Verilator 走另一条路：把整个设计翻译成一个 C++ 类，每调用一次 `eval()`，就把电路里所有的逻辑按排好的顺序算一遍。信号只有 0 和 1，没有延迟，换来的是编译器可以把它优化成很紧凑的机器码。
+
+代价是测试台得用 C++ 写。`sim/main.cpp` 的主循环：
+
+@code file=soc/sim/main.cpp from="while \(cycles < max_cycles\)" to="下降沿" noln lang=c
+
+`top->clk = 1; top->eval();` 就是一个上升沿。串口终端也改用 C++ 写了一遍，逻辑和 SystemVerilog 那个一样。
+
+::: lab soc 同一个程序，三种跑法
+1. 一个更有分量的程序：用筛法找出 3000 以内的素数。
+
+   @code file=./sw/primes.c from="static uint8_t composite" noln
+
+2. 用 Verilator 运行。第一次要等十几秒：它在翻译和编译。
+
+   @run cmd="make vrun-primes" must="430 primes"
+
+3. 三种方式各跑一遍，计时：
+
+   @run cmd="make speed"
+
+   @gen simspeed
+
+   Icarus 每秒仿真三万多个周期，Verilator 每秒一千多万个。差出来的这几百倍，决定了哪些事情做得了：启动一个小的操作系统要几亿个周期，在 Icarus 上是几个小时，在 Verilator 上是几十秒。
+:::
+
+两种仿真器各有用处，不是谁取代谁：
+
+| | Icarus Verilog | Verilator |
+|---|---|---|
+| 测试台 | SystemVerilog | C++（也支持一部分 SystemVerilog 测试台） |
+| `x` 和 `z` | 有 | 没有：没初始化的触发器是 0 或随机数 |
+| 改一行代码到重新跑起来 | 一两秒 | 十几秒（要重新编译 C++） |
+| 适合 | 模块级的调试、看波形、对拍 | 跑长程序、跑软件 |
+
+# 用 C 写中断处理程序 {#isr}
+
+上一章的定时器中断是用汇编写的，处理程序小心地只用主程序不碰的寄存器。C 编译器生成的代码用哪些寄存器，我们说了不算。办法是给函数加一个属性，告诉编译器“这是中断处理程序”：
+
+@code file=soc/sw/blink.c from="static volatile uint32_t ticks" to="^    return 0;" noln
+
+::: lab soc 定时器、GPIO 和串口一起工作
+1. 运行 `blink`：
+   @run cmd="make run-blink" must="tick 5"
+
+2. 看编译器替我们做了什么：
+
+   @run cmd="make dis-blink FN=on_trap" must="mret"
+
+   函数体里用到了 `a4` 和 `a5`，编译器就在开头把这两个寄存器存到栈上，结尾取回来；返回用的是 `mret` 而不是普通函数的 `ret`。这正是上一章说的“处理程序不能弄脏寄存器”，现在由编译器保证。
+
+3. 波形上，GPIO 的值每隔 3000 个周期加 1，同时串口在不停地发字符：
+
+   @wave vcd=./build/blink.vcd run="make wave-blink" rows="tb_soc.dut.irq_timer=irq_timer tb_soc.gpio=gpio:dec tb_soc.uart_txd=uart_txd" t0=0 t1=154000 tick=30000 w=780 noaxis :: `blink` 的全过程，一万五千多个周期。`irq_timer` 的每个脉冲是一次中断；`uart_txd` 上密密麻麻的是 `tick 1` 到 `tick 5` 这几行字。
+
+4. 对拍。中断的时刻由硬件决定，模拟器跟着走，和上一章的做法一样：
+
+   @run cmd="make cosim-blink" must="逐条一致"
+:::
+
+`ticks` 前面的 `volatile` 不能省。主程序里的 `while (ticks != shown)` 在编译器看来，循环体内没有任何语句修改 `ticks`，它有权把 `ticks` 读一次就放在寄存器里，从此不再看存储器，于是永远等不到变化。`volatile` 告诉它：这个变量会被别的地方改，每次都要重新读。凡是处理程序和主程序共用的变量，都要这样声明。
+
+::: key 本章要点
+- SoC = 处理器核 + 存储器 + 外设，用地址译码连起来。存储映射 I/O 让外设看起来像存储器，用 `lw`、`sw` 就能访问。
+- 外设的寄存器要讲清楚每个地址读是什么、写是什么。慢的外设（串口）要提供状态，软件先查状态再操作。
+- C 程序在裸机上运行需要：交叉编译器、启动代码（设栈指针、清 `.bss`、调 `main`）、链接脚本（各段放在哪里，启动代码在最前面）。
+- 访问硬件寄存器、中断处理程序和主程序共用的变量，都要加 `volatile`。
+- 用 `interrupt` 属性让编译器生成保存和恢复寄存器、以 `mret` 返回的函数。
+- 先在指令集模拟器上验证软件，再上硬件；Icarus 适合调试，Verilator 适合跑长程序，两者差几百倍。
+:::
+
+::: quiz
+? 程序执行了 `sw a0, 0(t0)`，其中 `t0 = 0x10000000`。硬件上发生了什么？
+- RAM 的某个字被改写
++ 地址译码选中串口，`a0` 的低 8 位被送去发送（如果发送器空闲）
+- 处理器陷入
+! 最高 4 位是 1，选中串口。RAM 的写使能要求最高 4 位是 0，所以 RAM 不受影响。
+? `uart_putc` 里为什么要先循环读状态寄存器？
+- 为了让程序慢一点
++ 发送一个字节需要几十个周期，这期间再写会被丢掉
+- 因为串口只能读不能写
+! 处理器比串口快得多。状态寄存器的第 0 位就是 `uart_tx` 的 `ready`。
+? 启动代码为什么要把 `.bss` 段清零？
+- 为了省电
+- 因为链接器要求
++ 因为 C 语言规定没有初值的全局变量是 0，而 RAM 上电后的内容是不确定的
+! `.bss` 在可执行文件里不占空间，装载时没有人给它赋值，只能由启动代码来清。
+? 中断处理程序和主程序共用变量 `ticks`。主程序里写 `while (ticks == 0) ;`，`ticks` 没有声明成 `volatile`。开了优化之后可能发生什么？
+- 编译报错
++ 编译器只读一次 `ticks`，之后死循环，哪怕处理程序已经改了它
+- 处理程序进不去
+! 编译器看不到循环里有谁会改 `ticks`，于是把它的值缓存在寄存器里。
+? 同一个设计，Verilator 比 Icarus 快几百倍，主要原因是什么？
+- Verilator 用了多线程
++ Verilator 把电路编译成本机代码，每个周期按固定顺序算一遍，而且只有两态、没有延迟
+- Verilator 跳过了一部分电路
+! 事件驱动的仿真器要为每个信号的每次变化排队、调度；周期精确的编译型仿真器省掉了这些。
+:::
+
+::: ex 十六进制转储
+补全 `soc/sw/ex_hex.c` 里的 `dump()`：每行先打印这一行第一个字节的偏移（8 位十六进制），一个冒号，然后是最多 8 个字节，每个字节前面一个空格、两位十六进制。`make run-ex_hex` 会把输出和 `sw/ex_hex.expect` 比较。
+---
+@code file=soc/sw/solutions/ex_hex.c from="static void hex2" upto="^int main" noln
+
+@run cmd="make run-ex_hex SRC=sw/solutions/ex_hex.c"
+
+`i % 8` 里的取余，在没有乘除法指令的 RV32I 上本该是一次库函数调用；除数是 8，编译器把它换成了 `andi`。
+:::
+
+::: ex 启动代码不在最前面
+`sw/link_noinit.ld` 和 `link.ld` 只差一处：`*(.init)` 被挪到了 `*(.text*)` 的后面。先猜一猜用它链接出来的 `hello` 会怎样，再运行 `make run-hello LDSCRIPT=sw/link_noinit.ld PLUS=+max=6000`，并用 `make dis-hello LDSCRIPT=sw/link_noinit.ld FN=main` 看看地址 0 处现在是什么。
+---
+@run cmd="make run-hello LDSCRIPT=sw/link_noinit.ld PLUS=+max=6000" expect=2 head=4 tail=3
+
+`Hello from C!` 没完没了地打印，直到超时。
+
+@run cmd="make dis-hello LDSCRIPT=sw/link_noinit.ld FN=main" must="00000000 <main>"
+
+地址 0 处成了 `main`。处理器复位后直接进了 `main`，没有人设过栈指针：`sp` 是 0，减 16 之后指向地址空间的最顶上，那里没有存储器，写进去的东西全丢了，读出来全是 0。`uart_puts` 打印完第一行，从“栈”上取回来的返回地址是 0，于是又跳回地址 0，也就是 `main` 的开头。
+
+C 程序员眼里天经地义的东西（有栈、能返回），都是启动代码和链接脚本事先安排好的。
+:::
