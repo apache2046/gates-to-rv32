@@ -1,0 +1,43 @@
+# prove：五条断言永远成立                      seen：断言查的情形走得到，包括“tck 停住了也做得完”
+# nohold、rdata：两份写错的，必须抓住          nosync：没有同步器的那一份，这里查不出来：模型里只有同步器会犹豫（要用 make clocks）
+[tasks]
+prove  good
+seen   good
+nohold bad
+rdata  bad
+nosync blind
+
+[options]
+multiclock on
+prove: mode prove
+seen:  mode cover
+seen:  depth 50
+bad:   mode bmc
+bad:   expect fail
+bad:   depth 50
+blind: mode bmc
+blind: depth 40
+
+[engines]
+prove: abc pdr
+seen:  smtbmc bitwuzla
+bad:   smtbmc bitwuzla
+blind: smtbmc bitwuzla
+
+[script]
+seen:   read -define SEEN
+read -formal dbg_sync2_fv.sv
+good:   read -formal dmi_cdc.sv
+nohold: read -formal dmi_cdc__nohold.sv
+rdata:  read -formal dmi_cdc__rdata.sv
+nosync: read -formal dmi_cdc__nosync.sv
+read -formal cdc_fv.sv
+prep -top cdc_fv
+
+[files]
+fv/dbg_sync2_fv.sv
+fv/cdc_fv.sv
+../rtl/dmi_cdc.sv
+bugs/dmi_cdc__nohold.sv
+bugs/dmi_cdc__rdata.sv
+bugs/dmi_cdc__nosync.sv

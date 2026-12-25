@@ -1,0 +1,110 @@
+{
+ "limit": 60,
+ "jobs": [
+  {
+   "title": "查 16 步，FIFO 是对的",
+   "rows": [
+    {
+     "engine": "smtbmc yices",
+     "note": "",
+     "cpu": 22.07,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc bitwuzla",
+     "note": "",
+     "cpu": 2.96,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc boolector",
+     "note": "",
+     "cpu": 3.46,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc z3",
+     "note": "",
+     "cpu": 37.12,
+     "ok": true
+    },
+    {
+     "engine": "btor btormc",
+     "note": "",
+     "cpu": 4.53,
+     "ok": true
+    },
+    {
+     "engine": "abc bmc3",
+     "note": "",
+     "cpu": 0.34,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "title": "找错，要走 10 步",
+   "rows": [
+    {
+     "engine": "smtbmc yices",
+     "note": "",
+     "cpu": 0.23,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc bitwuzla",
+     "note": "",
+     "cpu": 0.21,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc boolector",
+     "note": "",
+     "cpu": 0.23,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc z3",
+     "note": "",
+     "cpu": 1.58,
+     "ok": true
+    },
+    {
+     "engine": "btor btormc",
+     "note": "",
+     "cpu": 0.13,
+     "ok": true
+    },
+    {
+     "engine": "abc bmc3",
+     "note": "",
+     "cpu": 0.09,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "title": "证明永远成立",
+   "rows": [
+    {
+     "engine": "abc pdr",
+     "note": "",
+     "cpu": 1.09,
+     "ok": true
+    },
+    {
+     "engine": "aiger rIC3",
+     "note": "",
+     "cpu": 3.15,
+     "ok": true
+    },
+    {
+     "engine": "smtbmc yices",
+     "note": "k 归纳，给了四条不变式",
+     "cpu": 0.12,
+     "ok": true
+    }
+   ]
+  }
+ ]
+}

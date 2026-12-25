@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 632" width="960" height="632"><title>DRC 查得出的错和 LVS 查得出的错</title><rect width="960" height="632" fill="#10151c"/>
+<text x="16.0" y="38.0" font-size="20" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">DRC 查得出来：形状不合规则</text>
+<clipPath id="b2"><rect x="16.0" y="56.0" width="220.0" height="194.6"/></clipPath><g clip-path="url(#b2)">
+<rect x="16.00" y="56.00" width="220.00" height="194.62" fill="#161d27"/>
+<polygon points="121.77,237.92 130.23,237.92 130.23,68.69 121.77,68.69" fill="#338ced" opacity="0.72"/>
+<rect x="127.23" y="65.69" width="9.38" height="175.23" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+</g>
+<rect x="16.00" y="56.00" width="220.00" height="194.62" fill="none" stroke="#4a5869" stroke-width="1"/>
+<text x="16.0" y="274.6" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">线太细</text>
+<text x="16.0" y="296.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">宽 0.10 µm，至少要 0.14</text>
+<text x="16.0" y="317.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">规则 met1.1</text>
+<rect x="20.00" y="212.62" width="54.31" height="34.00" fill="#10151c" opacity="0.8"/>
+<path d="M26.0 231.6V236.6H68.3V231.6" fill="none" stroke="#dfe6f0" stroke-width="2" />
+<text x="47.2" y="228.6" font-size="13" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="middle">500 nm</text>
+<clipPath id="b14"><rect x="252.0" y="56.0" width="220.0" height="194.6"/></clipPath><g clip-path="url(#b14)">
+<rect x="252.00" y="56.00" width="220.00" height="194.62" fill="#161d27"/>
+<polygon points="340.85,237.92 357.77,237.92 357.77,68.69 340.85,68.69" fill="#338ced" opacity="0.72"/>
+<polygon points="366.23,237.92 383.15,237.92 383.15,68.69 366.23,68.69" fill="#338ced" opacity="0.72"/>
+<rect x="363.23" y="65.69" width="9.38" height="175.23" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="351.38" y="65.69" width="9.38" height="175.23" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+</g>
+<rect x="252.00" y="56.00" width="220.00" height="194.62" fill="none" stroke="#4a5869" stroke-width="1"/>
+<text x="252.0" y="274.6" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">两根线靠得太近</text>
+<text x="252.0" y="296.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">相隔 0.10 µm，至少要 0.14</text>
+<text x="252.0" y="317.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">规则 met1.2</text>
+<clipPath id="b25"><rect x="488.0" y="56.0" width="220.0" height="194.6"/></clipPath><g clip-path="url(#b25)">
+<rect x="488.00" y="56.00" width="220.00" height="194.62" fill="#161d27"/>
+<polygon points="589.54,161.77 606.46,161.77 606.46,144.85 589.54,144.85" fill="#338ced" opacity="0.72"/>
+<rect x="586.54" y="141.85" width="22.92" height="22.92" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+</g>
+<rect x="488.00" y="56.00" width="220.00" height="194.62" fill="none" stroke="#4a5869" stroke-width="1"/>
+<text x="488.0" y="274.6" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">一块金属太小</text>
+<text x="488.0" y="296.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">0.04 µm²，至少要 0.083</text>
+<text x="488.0" y="317.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">规则 met1.6</text>
+<clipPath id="b34"><rect x="724.0" y="56.0" width="220.0" height="194.6"/></clipPath><g clip-path="url(#b34)">
+<rect x="724.00" y="56.00" width="220.00" height="194.62" fill="#161d27"/>
+<polygon points="823.00,195.62 845.00,195.62 845.00,111.00 823.00,111.00" fill="#338ced" opacity="0.72"/>
+<polygon points="823.00,195.62 845.00,195.62 845.00,111.00 823.00,111.00" fill="#e76624" opacity="0.72"/>
+<polygon points="838.23,160.08 850.92,160.08 850.92,147.38 838.23,147.38" fill="#dfe6f0" opacity="0.95"/>
+<rect x="852.58" y="139.73" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="852.58" y="159.19" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="850.04" y="137.19" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="850.04" y="161.73" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="852.58" y="139.73" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="852.58" y="159.19" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="850.04" y="137.19" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="850.04" y="161.73" width="8.54" height="8.54" fill="none" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="5 4"/>
+</g>
+<rect x="724.00" y="56.00" width="220.00" height="194.62" fill="none" stroke="#4a5869" stroke-width="1"/>
+<text x="724.0" y="274.6" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">金属没有包住通孔</text>
+<text x="724.0" y="296.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">通孔露出一半，应包住 0.055</text>
+<text x="724.0" y="317.6" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">规则 via.4a、met2.4</text>
+<text x="16.0" y="360.6" font-size="20" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">只有 LVS 查得出来：形状样样合格，电路却不对</text>
+<clipPath id="b53"><rect x="16.0" y="378.6" width="456.0" height="190.0"/></clipPath><g clip-path="url(#b53)">
+<rect x="16.00" y="378.62" width="456.00" height="190.00" fill="#161d27"/>
+<polygon points="-761.10,409.02 1686.10,409.02 1686.10,378.62 -761.10,378.62" fill="#338ced" opacity="0.72"/>
+<polygon points="20.12,418.83 1.75,418.83 1.75,433.40 20.12,433.40 20.12,430.55 88.20,430.55 88.20,434.35 108.47,434.35 108.47,417.88 88.20,417.88 88.20,421.68 20.12,421.68" fill="#338ced" opacity="0.72"/>
+<polygon points="341.53,439.42 321.27,439.42 321.27,455.88 341.53,455.88 341.53,452.08 612.60,452.08 612.60,455.88 632.87,455.88 632.87,452.08 822.23,452.08 822.23,473.62 846.62,473.62 846.62,476.47 864.98,476.47 864.98,461.90 846.62,461.90 846.62,464.75 831.10,464.75 831.10,443.22 632.87,443.22 632.87,439.42 612.60,439.42 612.60,443.22 341.53,443.22" fill="#338ced" opacity="0.72"/>
+<polygon points="292.13,477.42 312.40,477.42 312.40,460.95 292.13,460.95" fill="#338ced" opacity="0.72"/>
+<polygon points="-67.28,483.43 -85.65,483.43 -85.65,498.00 -67.28,498.00 -67.28,495.15 322.22,495.15 322.22,498.00 340.58,498.00 340.58,483.43 322.22,483.43 322.22,486.28 -67.28,486.28" fill="#338ced" opacity="0.72"/>
+<polygon points="-386.80,504.02 -407.07,504.02 -407.07,520.48 -386.80,520.48 -386.80,516.68 175.60,516.68 175.60,520.48 195.87,520.48 195.87,504.02 175.60,504.02 175.60,507.82 -386.80,507.82" fill="#338ced" opacity="0.72"/>
+<polygon points="-761.10,581.28 1686.10,581.28 1686.10,550.88 -761.10,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="-324.10,581.28 25.50,581.28 25.50,550.88 -324.10,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="25.50,581.28 54.63,581.28 54.63,550.88 25.50,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="83.77,581.28 258.57,581.28 258.57,550.88 83.77,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="258.57,581.28 287.70,581.28 287.70,550.88 258.57,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="54.63,581.28 83.77,581.28 83.77,550.88 54.63,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="579.03,581.28 375.10,581.28 375.10,550.88 579.03,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="375.10,581.28 287.70,581.28 287.70,550.88 375.10,550.88" fill="#338ced" opacity="0.72"/>
+<polygon points="-178.43,378.62 25.50,378.62 25.50,409.02 -178.43,409.02" fill="#338ced" opacity="0.72"/>
+<polygon points="-178.43,550.88 25.50,550.88 25.50,581.28 -178.43,581.28" fill="#338ced" opacity="0.72"/>
+<polygon points="25.50,550.88 258.57,550.88 258.57,581.28 25.50,581.28" fill="#338ced" opacity="0.72"/>
+<polygon points="25.50,378.62 258.57,378.62 258.57,409.02 25.50,409.02" fill="#338ced" opacity="0.72"/>
+<polygon points="258.57,550.88 287.70,550.88 287.70,581.28 258.57,581.28" fill="#338ced" opacity="0.72"/>
+<polygon points="258.57,378.62 287.70,378.62 287.70,409.02 258.57,409.02" fill="#338ced" opacity="0.72"/>
+<polygon points="287.70,378.62 782.97,378.62 782.97,409.02 287.70,409.02" fill="#338ced" opacity="0.72"/>
+<polygon points="287.70,550.88 782.97,550.88 782.97,581.28 287.70,581.28" fill="#338ced" opacity="0.72"/>
+<polygon points="-411.50,409.02 54.63,409.02 54.63,378.62 -411.50,378.62" fill="#338ced" opacity="0.72"/>
+<polygon points="171.17,409.02 520.77,409.02 520.77,378.62 171.17,378.62" fill="#338ced" opacity="0.72"/>
+<polygon points="54.63,409.02 83.77,409.02 83.77,378.62 54.63,378.62" fill="#338ced" opacity="0.72"/>
+<polygon points="83.77,409.02 171.17,409.02 171.17,378.62 83.77,378.62" fill="#338ced" opacity="0.72"/>
+<polygon points="310.50,-509.95 294.03,-509.95 294.03,-489.68 297.83,-489.68 297.83,459.05 294.03,459.05 294.03,479.32 297.83,479.32 297.83,588.25 294.03,588.25 294.03,608.52 310.50,608.52 310.50,588.25 306.70,588.25 306.70,479.32 310.50,479.32 310.50,459.05 306.70,459.05 306.70,-489.68 310.50,-489.68" fill="#e76624" opacity="0.72"/>
+<polygon points="193.97,-36.22 177.50,-36.22 177.50,-15.95 181.30,-15.95 181.30,502.12 177.50,502.12 177.50,522.38 181.30,522.38 181.30,803.58 177.50,803.58 177.50,823.85 193.97,823.85 193.97,803.58 190.17,803.58 190.17,522.38 193.97,522.38 193.97,502.12 190.17,502.12 190.17,-15.95 193.97,-15.95" fill="#e76624" opacity="0.72"/>
+<polygon points="106.57,308.32 90.10,308.32 90.10,328.58 93.90,328.58 93.90,415.98 90.10,415.98 90.10,436.25 106.57,436.25 106.57,415.98 102.77,415.98 102.77,328.58 106.57,328.58" fill="#e76624" opacity="0.72"/>
+<polygon points="239.57,505.28 239.57,1221.90 235.13,1221.90 235.13,1245.33 252.87,1245.33 252.87,1221.90 248.43,1221.90 248.43,505.28" fill="#e76624" opacity="0.72"/>
+<polygon points="252.23,114.52 235.77,114.52 235.77,134.78 239.57,134.78 239.57,479.95 248.43,479.95 248.43,134.78 252.23,134.78" fill="#e76624" opacity="0.72"/>
+<polygon points="339.63,308.32 323.17,308.32 323.17,328.58 326.97,328.58 326.97,437.52 323.17,437.52 323.17,457.78 326.97,457.78 326.97,652.85 323.17,652.85 323.17,673.12 339.63,673.12 339.63,652.85 335.83,652.85 335.83,457.78 339.63,457.78 339.63,437.52 335.83,437.52 335.83,328.58 339.63,328.58" fill="#e76624" opacity="0.72"/>
+<polygon points="93.58,430.87 103.08,430.87 103.08,421.37 93.58,421.37" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="326.65,452.40 336.15,452.40 336.15,442.90 326.65,442.90" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="297.52,473.93 307.02,473.93 307.02,464.43 297.52,464.43" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="180.98,517.00 190.48,517.00 190.48,507.50 180.98,507.50" fill="#dfe6f0" opacity="0.95"/>
+</g>
+<rect x="16.00" y="378.62" width="456.00" height="190.00" fill="none" stroke="#4a5869" stroke-width="1"/>
+<rect x="227.13" y="479.95" width="33.73" height="25.33" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="270.9" y="497.6" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600" stroke="#10151c" stroke-width="4.2" paint-order="stroke" stroke-linejoin="round">clk 在这里断开 0.4 µm</text>
+<text x="16.0" y="594.6" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">DRC：0 处。LVS：引脚 clk 和里面的时钟树对不上</text>
+<rect x="20.00" y="530.62" width="75.33" height="34.00" fill="#10151c" opacity="0.8"/>
+<path d="M26.0 549.6V554.6H89.3V549.6" fill="none" stroke="#dfe6f0" stroke-width="2" />
+<text x="57.7" y="546.6" font-size="13" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="middle">1 µm</text>
+<clipPath id="b99"><rect x="488.0" y="378.6" width="456.0" height="190.0"/></clipPath><g clip-path="url(#b99)">
+<rect x="488.00" y="378.62" width="456.00" height="190.00" fill="#161d27"/>
+<polygon points="594.08,365.63 575.72,365.63 575.72,380.20 594.08,380.20 594.08,377.35 1099.17,377.35 1099.17,381.15 1119.43,381.15 1119.43,364.68 1099.17,364.68 1099.17,368.48 594.08,368.48" fill="#338ced" opacity="0.72"/>
+<polygon points="828.10,386.22 807.83,386.22 807.83,390.02 580.47,390.02 580.47,408.70 575.72,408.70 575.72,423.27 594.08,423.27 594.08,408.70 589.33,408.70 589.33,398.88 807.83,398.88 807.83,402.68 828.10,402.68" fill="#338ced" opacity="0.72"/>
+<polygon points="711.57,407.75 691.30,407.75 691.30,411.55 609.60,411.55 609.60,433.08 477.55,433.08 477.55,430.23 459.18,430.23 459.18,444.80 463.93,444.80 463.93,454.62 186.22,454.62 186.22,451.77 167.85,451.77 167.85,466.33 186.22,466.33 186.22,463.48 472.80,463.48 472.80,444.80 477.55,444.80 477.55,441.95 618.47,441.95 618.47,420.42 691.30,420.42 691.30,424.22 711.57,424.22" fill="#338ced" opacity="0.72"/>
+<polygon points="720.43,424.22 740.70,424.22 740.70,407.75 720.43,407.75" fill="#338ced" opacity="0.72"/>
+<polygon points="778.70,424.22 798.97,424.22 798.97,407.75 778.70,407.75" fill="#338ced" opacity="0.72"/>
+<polygon points="886.37,407.75 866.10,407.75 866.10,408.70 855.97,408.70 855.97,423.27 866.10,423.27 866.10,424.22 886.37,424.22" fill="#338ced" opacity="0.72"/>
+<polygon points="652.35,430.23 633.98,430.23 633.98,444.80 652.35,444.80 652.35,441.95 667.87,441.95 667.87,451.77 663.12,451.77 663.12,466.33 681.48,466.33 681.48,451.77 676.73,451.77 676.73,433.08 652.35,433.08" fill="#338ced" opacity="0.72"/>
+<polygon points="768.88,430.23 750.52,430.23 750.52,444.80 768.88,444.80 768.88,441.95 823.35,441.95 823.35,444.80 841.72,444.80 841.72,430.23 823.35,430.23 823.35,433.08 768.88,433.08" fill="#338ced" opacity="0.72"/>
+<polygon points="798.02,473.30 779.65,473.30 779.65,487.87 798.02,487.87 798.02,485.02 924.37,485.02 924.37,488.82 944.63,488.82 944.63,472.35 924.37,472.35 924.37,476.15 798.02,476.15" fill="#338ced" opacity="0.72"/>
+<polygon points="16.80,528.08 2464.00,528.08 2464.00,497.68 16.80,497.68" fill="#338ced" opacity="0.72"/>
+<polygon points="827.15,537.90 808.78,537.90 808.78,552.47 827.15,552.47 827.15,549.62 866.10,549.62 866.10,553.42 886.37,553.42 886.37,536.95 866.10,536.95 866.10,540.75 827.15,540.75" fill="#338ced" opacity="0.72"/>
+<polygon points="653.30,559.43 634.93,559.43 634.93,562.28 553.87,562.28 553.87,559.43 535.50,559.43 535.50,562.28 420.87,562.28 420.87,559.43 402.50,559.43 402.50,574.00 420.87,574.00 420.87,571.15 535.50,571.15 535.50,574.00 553.87,574.00 553.87,571.15 634.93,571.15 634.93,574.00 653.30,574.00" fill="#338ced" opacity="0.72"/>
+<polygon points="366.40,528.08 832.53,528.08 832.53,497.68 366.40,497.68" fill="#338ced" opacity="0.72"/>
+<polygon points="832.53,528.08 861.67,528.08 861.67,497.68 832.53,497.68" fill="#338ced" opacity="0.72"/>
+<polygon points="861.67,528.08 949.07,528.08 949.07,497.68 861.67,497.68" fill="#338ced" opacity="0.72"/>
+<polygon points="657.73,497.68 453.80,497.68 453.80,528.08 657.73,528.08" fill="#338ced" opacity="0.72"/>
+<polygon points="890.80,497.68 1065.60,497.68 1065.60,528.08 890.80,528.08" fill="#338ced" opacity="0.72"/>
+<polygon points="890.80,497.68 803.40,497.68 803.40,528.08 890.80,528.08" fill="#338ced" opacity="0.72"/>
+<polygon points="803.40,497.68 657.73,497.68 657.73,528.08 803.40,528.08" fill="#338ced" opacity="0.72"/>
+<polygon points="738.80,-89.42 722.33,-89.42 722.33,-69.15 738.80,-69.15 738.80,-74.85 755.27,-74.85 755.27,135.10 750.83,135.10 750.83,158.53 755.27,158.53 755.27,233.58 751.47,233.58 751.47,253.85 767.93,253.85 767.93,248.15 784.40,248.15 784.40,405.85 780.60,405.85 780.60,426.12 797.07,426.12 797.07,405.85 793.27,405.85 793.27,239.28 767.93,239.28 767.93,233.58 764.13,233.58 764.13,158.53 768.57,158.53 768.57,135.10 764.13,135.10 764.13,-83.72 738.80,-83.72" fill="#e76624" opacity="0.72"/>
+<polygon points="709.67,82.85 693.20,82.85 693.20,103.12 697.00,103.12 697.00,405.85 693.20,405.85 693.20,426.12 697.00,426.12 697.00,578.12 693.20,578.12 693.20,598.38 709.67,598.38 709.67,578.12 705.87,578.12 705.87,426.12 709.67,426.12 709.67,405.85 705.87,405.85 705.87,103.12 709.67,103.12" fill="#e76624" opacity="0.72"/>
+<polygon points="738.80,233.58 722.33,233.58 722.33,253.85 726.13,253.85 726.13,405.85 722.33,405.85 722.33,426.12 726.13,426.12 726.13,750.38 722.33,750.38 722.33,770.65 738.80,770.65 738.80,750.38 735.00,750.38 735.00,426.12 738.80,426.12 738.80,405.85 735.00,405.85 735.00,253.85 738.80,253.85" fill="#e76624" opacity="0.72"/>
+<polygon points="884.47,255.12 868.00,255.12 868.00,275.38 871.80,275.38 871.80,405.85 868.00,405.85 868.00,426.12 871.80,426.12 871.80,535.05 868.00,535.05 868.00,555.32 884.47,555.32 884.47,535.05 880.67,535.05 880.67,426.12 884.47,426.12 884.47,405.85 880.67,405.85 880.67,275.38 884.47,275.38" fill="#e76624" opacity="0.72"/>
+<polygon points="942.73,255.12 926.27,255.12 926.27,275.38 930.07,275.38 930.07,298.18 926.27,298.18 926.27,318.45 930.07,318.45 930.07,470.45 926.27,470.45 926.27,490.72 942.73,490.72 942.73,470.45 938.93,470.45 938.93,318.45 942.73,318.45 942.73,298.18 938.93,298.18 938.93,275.38 942.73,275.38" fill="#e76624" opacity="0.72"/>
+<polygon points="826.20,298.18 809.73,298.18 809.73,318.45 813.53,318.45 813.53,384.32 809.73,384.32 809.73,404.58 826.20,404.58 826.20,384.32 822.40,384.32 822.40,318.45 826.20,318.45" fill="#e76624" opacity="0.72"/>
+<polygon points="703.33,479.95 728.67,479.95 728.67,467.28 703.33,467.28" fill="#e76624" opacity="0.72"/>
+<polygon points="813.22,399.20 822.72,399.20 822.72,389.70 813.22,389.70" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="696.68,420.73 706.18,420.73 706.18,411.23 696.68,411.23" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="725.82,420.73 735.32,420.73 735.32,411.23 725.82,411.23" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="784.08,420.73 793.58,420.73 793.58,411.23 784.08,411.23" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="871.48,420.73 880.98,420.73 880.98,411.23 871.48,411.23" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="929.75,485.33 939.25,485.33 939.25,475.83 929.75,475.83" fill="#dfe6f0" opacity="0.95"/>
+<polygon points="871.48,549.93 880.98,549.93 880.98,540.43 871.48,540.43" fill="#dfe6f0" opacity="0.95"/>
+</g>
+<rect x="488.00" y="378.62" width="456.00" height="190.00" fill="none" stroke="#4a5869" stroke-width="1"/>
+<rect x="703.33" y="467.28" width="25.33" height="12.67" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="742.7" y="478.6" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600" stroke="#10151c" stroke-width="4.2" paint-order="stroke" stroke-linejoin="round">多出来的一小块金属</text>
+<text x="693.3" y="550.6" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">net2</text>
+<text x="738.7" y="550.6" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">_21_</text>
+<text x="488.0" y="594.6" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">DRC：0 处。LVS：版图里的一条线，在网表里是两条</text>
+<rect x="492.00" y="530.62" width="75.33" height="34.00" fill="#10151c" opacity="0.8"/>
+<path d="M498.0 549.6V554.6H561.3V549.6" fill="none" stroke="#dfe6f0" stroke-width="2" />
+<text x="529.7" y="546.6" font-size="13" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="middle">1 µm</text></svg>

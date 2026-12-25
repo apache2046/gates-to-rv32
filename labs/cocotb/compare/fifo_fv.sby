@@ -1,0 +1,31 @@
+[tasks]
+fifo
+fifo_lap
+fifo_full32
+fifo_push
+fifo_elseif
+fifo_zero
+fifo_timeout
+
+[options]
+mode bmc
+depth 20
+expect pass,fail
+
+[engines]
+abc bmc3
+
+[script]
+read_verilog -formal -sv dut.sv
+read_verilog -formal -sv fifo_fv.sv
+prep -top fifo_fv
+
+[files]
+fifo_fv.sv
+fifo: dut.sv ../../oop/fifo.sv
+fifo_lap: dut.sv ../../oop/bugs/fifo_lap.sv
+fifo_full32: dut.sv ../../oop/bugs/fifo_full32.sv
+fifo_push: dut.sv ../../oop/bugs/fifo_push.sv
+fifo_elseif: dut.sv ../../oop/bugs/fifo_elseif.sv
+fifo_zero: dut.sv ../../oop/bugs/fifo_zero.sv
+fifo_timeout: dut.sv ../../oop/bugs/fifo_timeout.sv

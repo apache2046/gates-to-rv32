@@ -1,0 +1,203 @@
+这本书可以单独学完，不需要别的资料。下面这些，是你想换一个人讲一遍、想多做些题、想查原文、想买块板子、想把芯片真的做出来的时候用的。
+
+每一条都在 2026 年 12 月 25 日打开看过。版本、价格、有没有货，都是那一天的样子；隔了很久再来，先点开看一眼。教程、书、板子这几张表，第一行就是“只挑一样”时的选择。
+
+# 学到哪里，配哪一样 {#when}
+
+一次只配一样。两份教程同时看，多半两份都看不完。
+
+| 正在学 | 配这一样 | 怎么配 |
+|---|---|---|
+| 第一、二篇 | [HDLBits](https://hdlbits.01xz.net/wiki/Main_Page)（英） | 每读完一章，去做名字对得上的那一组题。在浏览器里写，马上知道对不对 |
+| 第三篇 | [ZipCPU 的入门十课](https://zipcpu.com/tutorial/)（英） | 同样讲状态机、串口、FIFO，换一个人、换一种次序，从一开始就带着仿真和形式验证 |
+| 第四篇 | [写给 RTL 设计者的断言](https://sutherland-hdl.com/papers/2015-SNUG-SV_SVA-for-RTL-Designers_paper.pdf)（英） | 26 页。读完[[sva]]再看，它回答的是：哪些断言该由写设计的人自己写 |
+| 第五篇 | [《RISC-V 手册》中文版](http://www.riscvbook.com/chinese/)（中） | 免费的 PDF。写汇编、写译码器时放在手边翻 |
+| 第六篇 | [ETH 的课程录像](https://safari.ethz.ch/ddca/spring2026/doku.php?id=start)（英） | 只挑流水线、乱序执行、分支预测、cache 那几讲，同一批主题的另一种讲法 |
+| 第七篇 | [xv6：很小的教学操作系统](https://pdos.csail.mit.edu/6.1810/2025/xv6.html)（英） | 配套的书只有 116 页，写的就是 RISC-V。先读讲页表和 trap 的两章，再读[[linux]] |
+| 第八篇 | [learn-fpga](https://github.com/BrunoLevy/learn-fpga)（英） | 从一颗闪灯做到一颗 RV32I，每一步都能放到板子上 |
+| 第九篇 | [Tiny Tapeout 的动手教程](https://tinytapeout.com/digital_design/)（英） | 在浏览器里画晶体管、搭门电路，直到生成一份版图，先看到全程再学细节 |
+| 第十篇 | [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5)（英） | 第 7 版，2025 年出版。这时候再读，书里的每个公式都有你自己量过的数字可以对照 |
+
+# 教程和课程 {#courses}
+
+## 英文 {#courses-en}
+
+| 资料 | 适合谁，看哪一部分 |
+|---|---|
+| [HDLBits](https://hdlbits.01xz.net/wiki/Problem_sets) | 182 道小题，在浏览器里写，自动和参考解答比对。适合刚学会语法、想快点练熟的人；语言题和电路题交替着做。它不教时序，也不教怎样验证大一点的设计 |
+| [ETH 数字设计与计算机体系结构](https://safari.ethz.ch/ddca/spring2026/doku.php?id=schedule) | 从晶体管一直讲到乱序执行和虚拟内存的一整门大学课，幻灯片、实验和历年录像都公开。适合喜欢跟着一位老师听完的人；实验要用 FPGA 板，没有板子就只看课 |
+| [learn-fpga：从闪灯到 RISC-V](https://github.com/BrunoLevy/learn-fpga/blob/master/FemtoRV/TUTORIALS/FROM_BLINKER_TO_RISCV/README.md) | 24 步，每一步只加一样东西，有代码、有现象。没有板子也能全部仿真。做完再看它的[第二部](https://github.com/BrunoLevy/learn-fpga/blob/master/FemtoRV/TUTORIALS/FROM_BLINKER_TO_RISCV/PIPELINE.md)：同一颗核一步步改成五级流水，每一步都量 CPI 和频率 |
+| [ZipCPU 的教程和博客](https://zipcpu.com/tutorial/) | 适合想把形式验证变成日常习惯的人。博客里先读这两篇：[新手规则](https://zipcpu.com/blog/2017/08/21/rules-for-newbies.html)、[FPGA 地狱](https://zipcpu.com/blog/2017/05/19/fpga-hell.html)（板子上不对又不知道为什么）。文章长，代码风格也和这本书不同 |
+| [From Nand to Tetris](https://www.nand2tetris.org/) | 12 个项目，从与非门搭到编译器和小操作系统。适合完全没有基础、想先看见全景的人。它用自己的简化语言，不碰真实的工具，也不谈频率和面积 |
+| [Berkeley EECS 151 的 FPGA 实验](https://github.com/EECS150/fpga_labs_sp24) | 公开的实验讲义：同步器、去抖、PWM、串口、FIFO，最后接一个 RISC-V 项目。适合做完第三篇、想看大学怎样布置作业的人；Lab 5 里那张调试清单值得抄下来。同一门课的[芯片实验](https://github.com/EECS150/asic-labs-sp24)用的是商业工具，只能读，做不了 |
+| [SiliWiz](https://tinytapeout.com/siliwiz/) | 在浏览器里一层一层画出晶体管，马上看到它怎样导通。适合读[[gates]]或[[spice]]时玩半小时 |
+
+## 中文 {#courses-zh}
+
+| 资料 | 适合谁，看哪一部分 |
+|---|---|
+| [一生一芯](https://ysyx.oscc.cc/docs/) | 免费，不限身份，从提问的方法一直教到自己的处理器流片。讲义里标出的时间，五个阶段加起来约 300 小时，零基础要按 2 到 3 倍算。适合每周能稳定拿出时间、想和很多人一起学的人；先读 F 阶段 |
+| [清华 计算机组成原理实验](https://lab.cs.tsinghua.edu.cn/cod-lab-docs/) | 适合做处理器那两篇时对照着看。它的[交互页面](https://lab.cs.tsinghua.edu.cn/cod-lab-docs/interactive/intro/)可以一步步前进、后退地看单周期和流水线；[错误速查检查单](https://lab.cs.tsinghua.edu.cn/cod-lab-docs/labs/ex3/qrc/)值得打印出来贴在墙上 |
+| [中科大 数字电路实验](https://soc.ustc.edu.cn/Digital/) | 八个实验，从语言到乘法器。最值得看的是 [Verilog 常见问题分析](https://soc.ustc.edu.cn/Digital/2026/lab3/bugs/)：按工具给出的警告文字来排，和这本书的[[trouble]]互相补充 |
+| [南京大学 数字逻辑与计算机组成实验](https://nju-projectn.github.io/dlco-lecture-note/index.html) | 十二个实验，从选择器做到键盘、VGA 和单周期的 RV32I。适合手边有带 VGA 和键盘接口的板子的人 |
+| [《计算机体系结构基础》第 3 版](https://foxsen.github.io/archbase/) | 胡伟武等著，全文在线，例子里常用龙芯的处理器。适合做完第五篇、想用中文把流水线、总线、多核从头理一遍的人；第 9 章讲流水线，第 11 章讲多核 |
+| [CS 自学指南](https://csdiy.wiki/) | 公开课的导航，每门课写了预计的学时。适合想补操作系统、编译原理这些相邻课程的人 |
+
+# 书和论文 {#books}
+
+| 书 | 适合谁，读哪一部分 |
+|---|---|
+| [Digital Design and Computer Architecture, RISC-V Edition](https://pages.hmc.edu/harris/ddca/ddcarv.html) | Harris 与 Harris 著。和这本书路线最接近的教科书：从门电路讲到流水线处理器，代码有 SystemVerilog 版。只买一本纸书，就买它。官网上的幻灯片、代码和单数题的答案不要钱 |
+| [Computer Organization and Design, RISC-V Edition](https://shop.elsevier.com/books/computer-organization-and-design-risc-v-edition/patterson/978-0-12-820331-6) | Patterson 与 Hennessy 著，第 2 版，2020 年。用 32 位的 RISC-V。第 4 章讲处理器，第 5 章讲存储层次，正好配第五、六篇 |
+| [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5) | 第 7 版，2025 年。做完第六篇再读；读得太早，只会觉得满页都是数字 |
+| [RTL Modeling with SystemVerilog for Simulation and Synthesis](https://sutherland-hdl.com/books) | Sutherland 著，2017 年，488 页。可综合写法的参考书，不讲电路原理。适合已经写了几个月、想把每种写法弄清楚的人 |
+| [CMOS VLSI Design](https://pages.hmc.edu/harris/cmosvlsi/4e/index.html) | Weste 与 Harris 著，第 4 版。想从第九篇往晶体管的方向再走深一层时读：延迟、功耗、电路结构 |
+
+几篇值得全文读的论文：
+
+- [Synthesizing SystemVerilog](https://sutherland-hdl.com/papers/2013-SNUG-SV_Synthesizable-SystemVerilog_paper.pdf)（2013，45 页）：哪些新写法能综合，每一种换来什么好处。
+- [I'm Still In Love With My X!](https://sutherland-hdl.com/papers/2013-DVCon_In-love-with-my-X_paper.pdf)（2013，20 页）：x 什么时候掩盖错误，什么时候又冤枉好人。读完[[simulator]]再看。
+- [Standard Gotchas](https://sutherland-hdl.com/papers/2006-SNUG-Boston_standard_gotchas_paper.pdf)（2006，63 页）：看上去对、其实不对的写法，一条一条地讲。适合翻着看。
+- Clifford Cummings 的四篇：异步 FIFO（2002）、复位（2003）、跨时钟域（2008）、阻塞与非阻塞赋值（2000）。很多教程还在链接 sunburst-design.com，那个地址现在会转到 [Paradigm Works 的资料库](https://www.paradigm-works.com/technical-library)，要先注册才能下载。
+
+# 标准和规范 {#specs}
+
+| 文档 | 现在的版本 | 免费吗 | 从哪里读起 |
+|---|---|---|---|
+| [RISC-V 非特权与特权规范](https://docs.riscv.org/reference/home/index.html) | 20260120 版，2026 年 1 月 | 是 | 先读 [RV32I 那一章](https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html)，写译码器时它就是标准答案；特权规范读机器态的 CSR 和 Sv32 |
+| [SystemVerilog，IEEE 1800](https://standards.ieee.org/ieee/1800/7743/) | 1800-2023 | [经 Accellera 免费](https://www.accellera.org/downloads/ieee) | 当字典查，不要从头读。工具的报错常带章节号，拿着号去查最快 |
+| [UVM，IEEE 1800.2](https://www.accellera.org/downloads/standards/uvm) | 1800.2-2020；参考实现 2020-3.2，2026 年 8 月 | 是 | 先读[[uvm]]，再把参考实现的源代码当手册 |
+| [AMBA AXI，IHI 0022](https://documentation-service.arm.com/static/602a9df190ee6824a1e02b98) | 最新是 L 版，学 AXI4 要用 H.c 版 | 是 | 见下面的说明 |
+| [AXI-Stream，IHI 0051](https://documentation-service.arm.com/static/64819f1516f0f201aa6b963c) | B 版，56 页 | 是 | 2.2 节：谁先谁后的三种情形各讲一遍，valid / ready 就全在里面了 |
+| [APB，IHI 0024](https://documentation-service.arm.com/static/63fe2c1356ea36189d4e79f3)、[AHB，IHI 0033](https://documentation-service.arm.com/static/6141bf0d674a052ae36ca811) | E 版，48 页；C 版，104 页 | 是 | 都读第 3 章的时序图 |
+| [Wishbone](https://wishbone-interconnect.readthedocs.io/en/latest/) | B4；网上维护的是 B3 的文字 | 是 | 接老的开源外设时用 |
+| [RISC-V 调试规范](https://github.com/riscv/riscv-debug-spec/releases/tag/1.0) | 1.0，2025 年 2 月 | 是 | 读[[gdb]]时用。老教程引用的多是 0.13 |
+| [SBI](https://github.com/riscv-non-isa/riscv-sbi-doc)、[PLIC](https://github.com/riscv/riscv-plic-spec)、[psABI](https://github.com/riscv-non-isa/riscv-elf-psabi-doc) | 3.0；1.0.0；1.0 | 是 | 启动 Linux、写中断控制器、对齐函数调用约定时各查一份 |
+| [Liberty（.lib）](https://people.eecs.berkeley.edu/~alanmi/publications/other/liberty07_03.pdf) | 没有找到能直接下载的官方版本；链接是 2007 年用户手册的副本 | 副本可以看 | 读[[tapeout]]时查字段的意思就够 |
+| LEF 与 DEF、SDF、SPEF、SDC | 5.8；IEC 61523-3；IEEE 1481-2019；没有公开的标准 | 多数要买 | 不用买。看 [OpenSTA](https://github.com/parallaxsw/OpenSTA) 和 [OpenROAD](https://openroad.readthedocs.io/en/latest/) 的文档，它们支持的就是你会用到的 |
+
+::: rule AXI 该打开哪一份
+1. *先读入门，63 页。* Arm 自己写的 [An introduction to AMBA AXI](https://documentation-service.arm.com/static/6800e9e95b1a8c5a27aa1a59)，五个通道、握手、次序，读一个晚上。
+2. *规范打开 [H.c 版](https://documentation-service.arm.com/static/602a9df190ee6824a1e02b98)。* 2021 年 1 月，500 页，是还写着 AXI3、AXI4 和 AXI4-Lite 的最后一版。先读 A1 到 A3 三章，再读 B1（AXI4-Lite）；A3.3.1 那一节规定谁可以等谁。
+3. *不要打开搜到的第一份。* 那多半是最新的 L 版（2025 年 8 月）。从 2023 年的 J 版起，AXI4 和 AXI4-Lite 的内容已经整个删掉，你在里面找不到想找的东西，还会以为是自己看不懂。
+
+名字也换过：2021 年起，master / slave 改叫 Manager / Subordinate。老代码里的信号名还是原来的。
+:::
+
+::: tip 拿着章节号去查标准
+IEEE 1800 很厚，从目录找很慢。让工具替你找：把同一个变量放进两个 `always_ff`，Verilator 的警告里就写着 `IEEE 1800-2023 9.2.2.4`，这就是标准里规定它的那一节。
+:::
+
+# 工具的手册 {#manuals}
+
+| 工具 | 只看一页的话 |
+|---|---|
+| [Verilator](https://verilator.org/guide/latest/) | [Errors and Warnings](https://verilator.org/guide/latest/warnings.html)：每一种警告是什么意思，附着出错的代码和改法。看到 `%Warning-WIDTHTRUNC` 这样的字，就到这一页里搜 |
+| [Yosys](https://yosyshq.readthedocs.io/projects/yosys/en/latest/) | [Getting started](https://yosyshq.readthedocs.io/projects/yosys/en/latest/getting_started/index.html)；之后在命令行里用 `help 命令名`，比网页还全 |
+| [Icarus Verilog](https://steveicarus.github.io/iverilog/) | [命令行参数](https://steveicarus.github.io/iverilog/usage/command_line_flags.html) |
+| [SBY](https://yosyshq.readthedocs.io/projects/sby/en/latest/) | [Getting started](https://yosyshq.readthedocs.io/projects/sby/en/latest/quickstart.html)：BMC、归纳、cover 各一个完整的例子 |
+| [cocotb](https://docs.cocotb.org/en/stable/) | [First Steps](https://docs.cocotb.org/en/stable/first_steps.html)。2.0 改过接口，网上 1.x 的老例子先对照[升级说明](https://docs.cocotb.org/en/stable/upgrade-2.0.html)再用 |
+| [nextpnr](https://github.com/YosysHQ/nextpnr) | 说明里的器件列表：买板子之前，先看那颗芯片在不在里面 |
+| [LibreLane](https://librelane.readthedocs.io/en/latest/)、[KLayout](https://www.klayout.de/doc.html)、[ngspice](https://ngspice.sourceforge.io/docs.html) | 做到第九篇再看 |
+| [WaveDrom](https://wavedrom.com/tutorial.html)、[Surfer](https://surfer-project.org/) | 画波形的和看波形的，两样都能直接在浏览器里用 |
+
+# 值得读的开源处理器 {#cores}
+
+怎样读一颗陌生的处理器，在[[readcores]]。这里只说每一颗教你什么。
+
+| 处理器 | 读它学什么 | 什么时候读 |
+|---|---|---|
+| [Hazard3](https://github.com/Wren6991/Hazard3)（Verilog） | 三级流水，RP2350 芯片里用的就是它。一位作者从头写到尾，手册把流水线和 forwarding 讲得很清楚 | 读完[[pipe2]] |
+| [PicoRV32](https://github.com/YosysHQ/picorv32)（Verilog） | 一个文件就是一颗核，存储器接口只有一对握手信号。2026 年 9 月起仓库只读，不再更新 | 读完[[multi]] |
+| [SERV](https://github.com/olofk/serv)（Verilog） | 用时间换面积的极端：一个周期只算一位，不算寄存器堆只要 198 个查找表 | 读完[[muldiv]] |
+| [Ibex](https://github.com/lowRISC/ibex)（SystemVerilog） | 工业级的写法：package、断言、lint 豁免的理由、和模拟器逐条对照的验证环境 | 读完[[uvm]] |
+| [KianV](https://github.com/splinedrive/kianRiscV)（Verilog） | 终点和这本书一样：RV32IMA 加 Sv32，能启动 Linux，而且[真的流过片](https://wafer.space/news/kianv-riscv-soc) | 读完[[linux]] |
+| [Croc](https://github.com/pulp-platform/croc)（SystemVerilog） | 教学用的整颗 SoC，连同开源的版图流程一起给出来，可以拿它当自己流片的起点 | 读完[[gds]] |
+| [RSD](https://github.com/rsd-devel/rsd)（SystemVerilog） | 能读得下来的乱序处理器，重命名、ROB、调度队列都在 | 读完[[ooo]] |
+| [NEORV32](https://github.com/stnolting/neorv32)（VHDL） | 怎样写文档：每个寄存器、每个参数、每种配置的资源用量都有表 | 写自己的说明书之前 |
+| [香山](https://docs.xiangshan.cc/zh-cn/latest/)（Chisel） | 真实规模的高性能处理器，有成套的中文设计文档 | 读完第十篇 |
+| [tinyriscv](https://github.com/liangkangnan/tinyriscv)、[蜂鸟 E203](https://github.com/riscv-mcu/e203_hbirdv2)、[果壳](https://github.com/OSCPU/NutShell) | 三颗都有中文资料，从三级流水的小核到能启动 Linux 的大核 | 想看中文说明的时候 |
+
+看别人的流水线怎样流动，可以用 [Konata](https://github.com/shioyadan/Konata)：打开[网页版](https://shioyadan.github.io/Konata/)，把它认得的执行记录拖进去，就是一张能放大的时空图。
+
+# 去哪里问，怎样问 {#ask}
+
+怎样把一个问题写清楚，[[guide#stuck|学习指南]]里有步骤，有例子。发出去之前，再对一遍这张单子：
+
+1. 标题写现象，不写“求助”。
+2. 能重现的最小代码，用文字整段贴，不要截图。
+3. 你运行的命令，和它*完整*的输出。
+4. 工具的版本：`iverilog -V`、`verilator --version`、`yosys -V`。
+5. 你预计看到什么；已经试过什么，排除了什么。
+6. 换一个工具再跑一次，结果一样吗？两个仿真器给出两种答案，本身就是最好的线索。
+
+2026 年 8 月有人在 YosysHQ 论坛贴了四行代码，问 `a < b` 会不会被做成一个减法器。论坛里的人用 Yosys 画出两张电路图来回答（[原帖](https://yosyshq.discourse.group/t/is-this-a-forum-where-i-can-ask-questions-about-verilog/156)）。问题小，代码全，问的是一件具体的事，就有人愿意答。
+
+| 你的问题 | 去哪里 | 先做什么 |
+|---|---|---|
+| Yosys、nextpnr、SBY 怎么用，结果为什么是这样 | [YosysHQ 论坛](https://yosyshq.discourse.group/) | 把综合脚本一起贴上 |
+| 怀疑 Verilator 或 Icarus 算错了 | [Verilator 的 Issues](https://github.com/verilator/verilator/issues)、[Icarus 的 Issues](https://github.com/steveicarus/iverilog/issues) | 先读[怎样报告错误](https://verilator.org/guide/latest/contributing.html)。[sv-bugpoint](https://github.com/antmicro/sv-bugpoint) 能自动把代码缩到最小 |
+| 语言，或者一小段代码 | Stack Overflow 的 verilog 和 system-verilog 标签，Electronics Stack Exchange | 先搜索。两个标签下已经有 6417 和 3738 个问题，入门的几乎都有人问过 |
+| 版图流程 | [OpenROAD 的讨论区](https://github.com/The-OpenROAD-Project/OpenROAD/discussions)、[FOSSi 聊天室](https://fossi-chat.org)（LibreLane 的人也在）、[KLayout 论坛](https://www.klayout.de/forum/) | 附上配置文件，和第一条报错前后的几十行日志 |
+| cocotb | [cocotb 的讨论区](https://github.com/cocotb/cocotb/discussions) | 说明用的是哪个仿真器 |
+| 板子不亮，信号不对 | [EEVblog 的 FPGA 版](https://www.eevblog.com/forum/fpga/)，或者板子仓库的 Issues | 附上引脚约束，和量到的电压 |
+| 想自己流片 | [Tiny Tapeout](https://tinytapeout.com/contact/) 页面上写着的 Discord | 先读完它的常见问题 |
+| 想用中文问，想有人一起学 | [一生一芯](https://ysyx.oscc.cc/) | 报名之后有人答疑。它的[第一课](https://ysyx.oscc.cc/docs/2607/f/1.html)就是怎样提问 |
+
+问之前想再练一练，读一遍[《提问的智慧》](https://github.com/ryanhanwu/How-To-Ask-Questions-The-Smart-Way)。想知道这个圈子每个月发生了什么，看 FOSSi 基金会的月刊 [El Correo Libre](https://fossi-foundation.org/news)。
+
+# 开发板 {#boards}
+
+没有板子，这本书也能全部学完。想买一块，先想好要拿它做到哪一步：点灯、串口和没有 cache 的小处理器，用最便宜的就够；要跑有 cache 的处理器、显示器和 Linux，得有 32 MB 的外部内存。
+
+| 板子 | FPGA | 查找表 | 内存 | 当天的价格 | 适合 |
+|---|---|--:|---|---|---|
+| [iCESugar](https://github.com/wuxx/icesugar) | iCE40UP5K | 5280 | 片内 128 KB | [32 美元起](https://www.tindie.com/products/johnnywu/icesugar-fpga-development-board/)；单板当天缺货，带模块的套装有货 | 第一块板子。开源流程最成熟，说明是中文，插上 USB 就能下载 |
+| [iCESugar-Pro](https://github.com/wuxx/icesugar-pro) | ECP5 25F | 24000 | 32 MB SDRAM | [60 美元](https://www.tindie.com/products/johnnywu/icesugar-pro-fpga-development-board/)，含扩展板，有货 | 一步到位：HDMI 和 Linux 在它的仓库里都有现成的例子 |
+| [ULX3S](https://github.com/emard/ulx3s) | ECP5 85F | 84000 | 32 MB SDRAM | [约 233 美元](https://lectronz.com/products/ulx3s-85f-v3-1-8)，按欧元折算，每天差一点；当天缺货，而且这家店不寄中国 | 地方最宽敞，显示接口和 SD 卡座都在板上，很多项目直接支持它 |
+| [Icepi Zero](https://opencircuit.shop/product/icepi-zero) | ECP5 25F | 24000 | 32 MB SDRAM | 74 欧元，当天没有现货 | 和树莓派 Zero 一样大，带 mini-HDMI |
+| [iCEBreaker](https://1bitsquared.de/products/icebreaker) | iCE40UP5K | 5280 | 片内 128 KB | 79.95 欧元，有货 | 和 iCESugar 同一颗芯片，欧洲买方便 |
+| [Tang Nano 20K](https://wiki.sipeed.com/hardware/en/tang/tang-nano-20k/nano-20k.html) | GW2AR-18 | 20736 | 8 MB SDRAM | 2023 年首发 25.64 美元，现价没有核对 | 便宜，带 HDMI。先看下面的提醒 |
+
+::: warn 买 Tang Nano 之前
+开源工具对高云芯片的支持还差一角。[Project Apicula](https://github.com/YosysHQ/apicula) 自己的硬件测试单里，Tang Nano 9K 和 20K 上*带字节使能的块 RAM* 列在“坏的”那一栏，而数据存储器和 cache 用的恰好就是它。绕得过去：把 32 位拆成四块 8 位的存储器，再上板子测。
+:::
+
+淘宝的页面要登录，没有核对，所以不写人民币价格；iCESugar 和 Tang Nano 的制造商页面上都有自己的淘宝链接。这本书给哪几块板子配好了引脚文件，见[[board]]。
+
+# 把芯片做出来 {#tapeout}
+
+开源工艺和拼片服务，让个人也付得起。拼片就是很多设计分摊一套掩膜。从便宜的排到贵的：
+
+| 途径 | 工艺 | 你得到什么 | 公布的价格 |
+|---|---|---|---|
+| [一生一芯](https://ysyx.oscc.cc/project/faq.html) | 由项目安排 | 自己写的处理器做成芯片 | 国内在校生，通过考核后免费；其他人可以免费学 |
+| [ECOS Factory](https://factory.openecos.com/) 的共享格子 | ICS55，55 nm | 和别人共用一颗芯片里的一格 | 50 美元起；等下一次共享的班次，已经公布的 2027 年 4 月那一班只收整颗的 |
+| [Tiny Tapeout](https://tinytapeout.com/chips/) | SKY130、GF180、IHP 130 nm | 几百个设计分一颗芯片，每家一格；拿到芯片和演示板 | 一格 80 欧元；第一块带芯片的板子 100 欧元（补贴用完后 300）；运费 15 欧元 |
+| [wafer.space](https://wafer.space/) | GF180 | 1000 颗自己的裸片 | 四分之一格 2000 – 3000 美元；整格 20 mm² 是 7000 – 8000 美元 |
+| [IHP，经 Europractice](https://europractice-ic.com/schedules-prices-2027/) | SG13G2 | 自己的裸片，设计要开源 | 每 mm² 2800 欧元 |
+| [chipIgnite](https://chipfoundry.io/) | SKY130 | 15 mm²，100 颗封装好的芯片和评估板 | 14950 美元 |
+
+钱之外，还要会等：Tiny Tapeout 从截止到寄出要 6 到 9 个月，55 nm 的第一班从截止到拿到芯片用了 8 个月。正在开放的一班是 TTIHP27a，2027 年 3 月 8 日截止。寄送有出口管制的条款，下单之前先问清楚能不能寄到你的地址。
+
+::: note 不花钱也能走完
+用的是同一套流程：把[[gds]]里做出来的版图拿去过[[signoff]]里的检查，该学的就都学到了。真要投片，还得按那一班的要求把检查全部重做一遍，不要拿练习的版图直接去交。
+:::
+
+# 题集 {#banks}
+
+[[interview]]里“高频”的标记，是从 20 份公开资料里数出来的。下面是其中公开、当天还打得开的几份。答案的质量有高有低，先自己答，再拿它的答案来挑错。
+
+- [SiliconDrill](https://github.com/Victorica123/silicondrill)（中）：1289 道题，分 12 个模块，从 RTL 到后端都有。
+- [ic-interview-coach](https://github.com/Wendaoi/ic-interview-coach)（中）：100 道题，加一套模拟面试的流程，5 道基础题、7 道简历题，逐题追问，最后一起复盘。
+- [39 道手写题](https://github.com/mizhou020202-create/verilog-interview-39)、[58 段代码](https://developer.cloud.tencent.com/article/2146925)（中）：手写代码的话题清单，多数在[[interview#code|手写代码 15 题]]里都有。
+- [VLSI Web](https://vlsiweb.com/rtl-design-interview-questions/)、[asic-world](https://www.asic-world.com/digital/questions.html)、[Lynskey 的题集](https://github.com/BrendanJamesLynskey/Interview_Verilog)（英）：分别偏概念、偏电路、偏代码。
+- [Physical Design Interview Guide](https://physical-design-interview-guide.github.io/)（英）：专问布局布线和时序。
+
+# 没有收进来的 {#out}
+
+这一页只写打开看过的东西，所以缺了几样有名的：
+
+- Reddit 的 r/FPGA、知乎、牛客、EETOP 论坛和大部分 CSDN 文章，当天从这里打不开，或者要先登录、过验证。里面有好内容，只是没法替你核对。
+- 验证方向常被推荐的 *SystemVerilog for Verification*（Spear、Tumbush），时序方向的 *Static Timing Analysis for Nanometer Designs*（Bhasker、Chadha）：出版社的网站当天没有响应，版次没有核对。
+- 收费的培训班。没有上过，不评价。

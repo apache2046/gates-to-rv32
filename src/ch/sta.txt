@@ -1,0 +1,766 @@
+综合报告的最后一行说，处理器的时钟周期至少要 3.21 ns。这个数是哪条路给出来的？为什么偏偏是它？芯片送去工厂以后就改不了了，凭什么相信*每一条*路都来得及？
+
+这一章请出签核用的工具 OpenSTA。先用铅笔把一条路算到零点几皮秒，看和工具是不是同一个数；再让它查整颗处理器，把最慢的路找回 RTL 里，动手改快；最后学会和它说话：外面占了多少时间，哪条路不用查，哪条路可以走两个周期，时钟到得不一样齐怎么办。
+
+::: tip 第一遍可以怎么读
+先读[[#sta|时序分析在算什么]]、[[#four|四种路]]、[[#find|找到最慢的那条路]]和[[#corners|在哪个工艺角查]]，再看[[#tricks|改快的办法]]那张表。先做{ex:slack}。
+
+[[#faster|把它改快]]是连着讲的一个故事，等有一整块时间再读；里面用到的前缀加法器在[[adders#prefix]]。[[#balance|借时间]]、[[#exceptions|工具不知道的事]]和[[#clock|时钟也不理想]]，等到自己要写约束的时候再回来，那时候最有用。
+:::
+
+# 时序分析在算什么 {#sta}
+
+[[timing]]有一笔账：时钟到输出，加上最慢的逻辑，加上建立时间，不能超过一个周期。*静态时序分析*（static timing analysis，STA）就是替芯片里每一条路都算一遍这笔账。它不仿真，也不需要测试程序，只看电路怎样连、每个单元要多久。
+
+报告里反复出现三个词：
+
+- *到达时间*（arrival）：数据实际在什么时候走到终点。
+- *要求时间*（required）：最晚必须在什么时候到，也就是下一个时钟沿减去建立时间。
+- {t:slack}：要求时间减去到达时间。是负数就叫违例。
+
+## 亲手算一条路 {#hand}
+
+拿一个小电路开刀：两排触发器，中间三个门，时钟周期 2 ns。电路直接用 sky130 的单元搭成，手算和工具算的才是同一个东西。
+
+@gen sta_hand id=hand :: 红色是最慢的一条路，方向是每一级输出往哪边跳。每个单元要多久，都从延迟表里查。
+
+::: lab asic/sta 从时钟沿算到 slack {#hand}
+1. 先只算 `u2` 这一级。它的输入要 41.6 ps 才翻完，输出推着一个 4.54 fF 的脚。照[[tapeout#delay|查表和插值]]的办法，在 `nor2_1` 的表里找到围住这个点的四格：
+
+   @run cwd=asic cmd="make delay C=nor2_1 SLEW=0.0416 LOAD=0.00454 ARC=A:Y EDGE=rise" scope="asic/Makefile,tools/libview.py" must="延迟 116\.6 ps;;输出的转换时间.*107\.\d ps" drop="^make"
+
+   一次查两张表：一张给出延迟，另一张给出输出要多久才翻完，也就是*下一级*的输入转换时间。
+
+2. 四级都这样算，一级接一级往下传：
+
+   @run cmd="make hand" must="ff_b dfxtp_1 ↑ +0\.0 +6\.94 +310\.8;;u3 +xor2_1 +↑ .* 618\.2;;slack = 1931\.9 − 618\.2 = 1313\.6 ps" drop="^make"
+
+   `ff_b` 要 310.8 ps，比旁边的 `ff_a` 慢 30 ps 左右，因为它一个人推着两个门。
+
+3. 和 OpenSTA 对答案：
+
+   @run cmd="make hand H=--check" must="PASS +最慢的一条，查建立时间：4 级的到达时间全都对上，最多差 0\.00 ps;;手算 1313\.6，OpenSTA 1310\.2;;PASS +最快的一条，查保持时间" drop="^make"
+:::
+
+每一级的到达时间都一样。最后的 slack 差 3.4 ps，差在哪里也查清了：`u3` 的输出有好几条路可以让它升上去，工具在一根线上只记一个转换时间，取最缓的那个。这样算快得多，而且几乎总是偏在保守的一边。要消掉这点悲观，就专门为一条路重算一遍，这叫 path-based analysis；平时的算法叫 graph-based analysis。
+
+工具自己的报告长这样，从上往下就是刚才那张表：
+
+@run cwd=asic/sta cmd="make tcl-three" must="0\.3108 \^ ff_b/Q;;0\.6182 +data arrival time;;-0\.0716 +1\.9284 +library setup time;;1\.3102 +slack \(MET\)" drop="^make"
+
+| 报告里的行 | 意思 |
+|---|---|
+| `Startpoint` / `Endpoint` | 从哪只触发器出发，到哪只触发器为止 |
+| `Cap`、`Slew` | 这个输出推着多大的电容（pF），要多久才翻完（ns）：下一次查表的两个坐标 |
+| `Delay`、`Time` | 这一级要多久；从发射沿累加到这里是多少 |
+| `^`、`v` | 这一级的输出是升还是降。两种方向的延迟不一样，工具各算各的 |
+| `data arrival time` | 上半截的总和：到达时间 |
+| `library setup time` | 从下一个时钟沿往回扣掉建立时间，得到 `data required time` |
+| `slack (MET)` | 两者之差。不够时写 `VIOLATED` |
+
+保持时间是同一个报告的另一半：它看*最快*的路，和*同一个*时钟沿比。
+
+@run cwd=asic/sta cmd="make hand H=hold" must="u1 +nand2_1 +↑ .* 325\.7;;保持时间 -38\.2;;= 363\.9 ps" drop="^make"
+
+这种触发器的保持时间是负的：数据在时钟沿之前 38 ps 就可以走了。
+
+## 几千万条路，只走一遍 {#graph}
+
+处理器里有多少条路？
+
+@run cwd=asic/sta cmd="make sta TOP=core_trap COUNT=1 PATHS=1" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="一共有 7\.53e\+07 条不同的路;;组合单元 13,357 个，时序弧 31,685 条" keep="条不同的路" drop="^make"
+
+七千五百万条。工具没有一条一条地试。它从所有的起点出发，按信号的流向一级一级往前推，每个门只算一次：几路汇合的地方，只留最晚到的那个，因为别的路都不会比它更慢。
+
+@fig sta_graph :: 走到门 3 的时候，不必记得有哪些路来过，只要记住最晚的是 4。
+
+推到终点，每只触发器的数据脚上就有一个到达时间，每个终点一个 slack。汇总成两个数：
+
+- *WNS*（worst negative slack）：最差的那个 slack。它说最坏的有多坏。
+- *TNS*（total negative slack）：所有违例加起来。它说坏的有多少。
+
+“静态”的好处是一条都不会漏，连仿真里从来没有走到过的也算。代价是它不懂功能：连得通就算一条路，哪怕谁也走不通。[[#exceptions|后面]]会专门对付这种情形。
+
+# 约束：把外面的事告诉它 {#sdc}
+
+::: tool OpenSTA
+开源流程里做签核的就是它，[[gds]]里的 OpenROAD 也用它的引擎。[[toolbox#setup]]装的那个整包里没有它，要从源代码编译。先装几样编译用的东西，再让课程的脚本去下载、编译，结果放进 `.tools/opensta/`：
+
+```sh
+brew install cmake bison flex swig tcl-tk@8 eigen                  # macOS
+sudo apt install cmake bison flex swig tcl-dev libeigen3-dev       # Ubuntu / WSL
+python3 tools/setup.py --sta
+```
+
+macOS 自带的 `bison`、`flex` 太旧，不能用；脚本会自己去找刚装的那一份，缺了哪样它会说。
+:::
+
+网表和 `.lib` 里没有写时钟多快，也没有写外面的信号什么时候到。这些写在 *SDC* 文件里（Synopsys design constraints），它其实就是 Tcl 脚本。Tcl 是一种老资格的脚本语言，芯片工具差不多都用它：一行一条命令，方括号里的命令先执行，结果填回原处。处理器核用的这一份只有几行：
+
+@code file=asic/sta/core.sdc from="^create_clock" noln
+
+- `create_clock`：`clk` 端口上有一个时钟，周期是 `PERIOD`。没有这一句，工具不知道任何一条路该在多久之内走完。
+- `set_clock_uncertainty`：从每个周期里先扣掉这么多，留给说不准的部分。[[#clock|后面]]细说。
+- `set_input_delay`、`set_output_delay`：外面已经花掉多少、还要花多少。
+- `set_driving_cell`、`set_load`：输入由多大的门推着，输出推着多大的负载。门的延迟取决于这两样，端口上的也不例外。
+
+## 四种路 {#four}
+
+@fig sta_types :: 按起点和终点分，一共四种路。
+
+触发器的异步复位脚也有时间要求：松开的时刻不能离时钟沿太近。那两种检查叫 recovery 和 removal，放在[[cdc#reset]]里讲。
+
+*input delay* 是数据在时钟沿之后多久到你的门口：外面那只触发器的时钟到输出，加上外面的逻辑和走线。*output delay* 是出了你的门还要多久：外面的逻辑和走线，加上那边的建立时间。数从哪里来？查那颗芯片的数据手册；要是对面也在同一颗芯片里，就和写它的人谈好，一个周期怎么分。
+
+::: lab asic/sta 不说，就不查 {#four}
+1. 处理器核，周期 3.5 ns，说清外面两头各占 1 ns：
+
+   @run cmd='make tcl-four ON=core_trap V="T=3.5 IO=1"' deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="寄存器 → 寄存器 +slack +0\.291;;输入 → 寄存器 +slack -0\.0\d+;;寄存器 → 输出 +slack -0\.0\d+;;输入 → 输出 +slack -0\.1\d+" drop="^make"
+
+2. 只声明时钟，端口上什么都不说：
+
+   @run cmd='make tcl-four ON=core_trap V="T=3.5 IO=0"' deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="寄存器 → 寄存器 +slack +0\.291;;输入 → 寄存器 +没有查;;输入 → 输出 +没有查" drop="^make"
+:::
+
+少写两行，三个违例都不见了。**约束写漏了，报告不会报错，只会更好看。** 所以看报告的第一件事不是看 slack，而是看有没有漏查的地方。
+
+## 分频出来的时钟 {#genclk}
+
+同样的事还会发生在时钟上。下面的 `half` 是一只触发器的输出，拿来当另外八只触发器的时钟：
+
+@code file=asic/sta/div2.sv from="logic half" to="posedge half" noln
+
+::: lab asic/sta 八只没有时钟的触发器 {#genclk}
+1. 只声明 `clk`：
+
+   @run cmd="make tcl-div2 ON=div2 V=GEN=0" deps="tools/asic.py" must="No paths found;;There are 8 unclocked register" head=5 drop="^make"
+
+   工具不会自己猜 `half` 是时钟。后面那八只触发器等于没有时钟，到它们的路一条也没有查。`check_setup` 就是用来找这种漏洞的，每次都要跑。
+
+2. 用 `create_generated_clock` 说清它是 `clk` 除以 2：
+
+   @run cmd="make tcl-div2 ON=div2 V=GEN=1" deps="tools/asic.py" must="clocked by half;;20\.000 +20\.000 +clock half \(rise edge\);;19\.031 +slack \(MET\)" keep="Startpoint|Endpoint|clock half|arrival|slack" drop="^make"
+
+   现在它知道这里的周期是 20 ns 了。
+:::
+
+::: tip 能不分频就不分频
+生成的时钟要单独约束，还要单独布一棵时钟树。[[clocked]]里的使能信号能做到同样的事，而且所有的触发器都留在 `clk` 下面。
+:::
+
+# 找到最慢的那条路 {#find}
+
+目标定在 333 MHz，也就是周期 3 ns。`make sta` 先综合（用[[stdcell#ppa|图快的那份配方]]），把网表和约束交给 OpenSTA，再把报告整理成几行：
+
+::: lab asic/sta 处理器最慢的路 {#find}
+1. 差多少，差在哪里：
+
+   @run cmd="make sta TOP=core_trap PATHS=6" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="WNS）-0\.209 ns，违例;;TNS）-35\.38 ns;;最慢的路径：mem_wb\.rd\[2\] → pc\[13\]，28 级;;时钟到输出 0\.495 \+ 逻辑 2\.598" drop="^make"
+
+   差 0.21 ns。违例一共 35 ns，说明远不止一条，而且最差的几个终点都是 `pc` 的各位，都从同一个地方出发。
+
+2. 把这条路一级一级列出来：
+
+   @run cmd="make sta TOP=core_trap DETAIL=1 PATHS=1" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="1 +dfxtp_1 +495 ps .* mem_wb\.rd;;3 +nand2_1 .* id_ex\.rs1;;17 +nand2_1 .* × 8;;18 +nor2_2 .* × 16;;19 .* id_ex\.funct3 × 3;;29 +nand2_1 +41 ps +3092 ps" keep="^ +(级|\d+ )" drop="^make"
+:::
+
+## 顺着路找回 RTL {#to-rtl}
+
+综合之后，中间那些线都改名叫 `_1234_` 了，怎么知道走到了 RTL 的哪一行？换一个问法：*走到这一级为止，结果已经和哪些寄存器有关？* 表里最后一列写的是每一级新汇进来的寄存器。顺着它读：
+
+1. **第 1 – 7 级**：`mem_wb.rd` 和 `id_ex.rs1` 一位一位地汇进来，再加上 `valid` 和 `reg_we`。这是在比较寄存器号，决定要不要 forwarding。
+2. **第 8 – 11 级**：来了 `wb_data`、`result`、`rs1_data` 各一位。比较的结果选出了第一个操作数。第 8 级是缓冲器，因为这个结果要去推 32 个选择器。
+3. **第 12 – 18 级**：新汇进来的位数一路翻倍，1、2、4、8、16。这是在比较两个 32 位的数，用的是[[adders#prefix|前缀树]]：每过一两级，看过的位数就多一倍。
+4. **第 19 – 22 级**：来了 `funct3`、`jump`、`branch`。比较的结果变成了“跳不跳”。
+5. **第 23 – 29 级**：和 stall、复位的条件合在一起，再经过几级大号的缓冲器，去推 PC 的 32 位选择器。
+
+对应的 RTL 就在 EX 段。`fwd1_wb` 的末尾是 `mem_wb.rd != 5'd0 && mem_wb.rd == id_ex.rs1`，这就是开头那几级的比较；它的结果去选操作数：
+
+@code file=cpu/trap/core_trap.sv from="assign ex_rs1_data" to="assign alu_b" noln
+
+@gen sta_path n=1 id=path1 :: 同一条路，按时间的比例画，单位是 ps。光是定下“从哪里取操作数”，就用掉了四分之一个周期还多。
+
+这条路是两件事叠在一起的结果：[[pipe2]]的 forwarding 让操作数晚到，而“分支在 EX 段见分晓”又要求当场比完、当场改 PC。
+
+::: ask 为什么起点是寄存器号，不是要 forwarding 的数据
+数据和寄存器号在同一个时钟沿出来，可是数据只要等着被选，寄存器号却要先比较，再去选。一条路的起点总是*最早就得开始干活*的那个信号。
+:::
+
+## 换到 FPGA 上，还是它吗 {#sta-fpga}
+
+把同一份 RTL 放进一块 ECP5 FPGA，再问一次：
+
+@run cwd=asic/sta cmd="make fpga TOP=core_trap" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="65\.8 MHz，最慢的路 15\.2 ns;;mem_wb\.rd\[1\] → ex_mem\.result;;单元 3\.2 ns，连线 12\.0 ns" drop="^make"
+
+还是从 `mem_wb.rd` 出发，不过终点换成了 ALU 的结果。更要紧的是时间花在哪里：15.2 ns 里有 12 ns 在连线上。FPGA 的线早就铺好，信号要穿过一道道开关；而标准单元的网表这时候还没有布线，3.21 ns 里*一根线都没有算*。所以两个数不能直接比，做完版图以后，标准单元的这个数还会变大。[[gds]]会量给你看。
+
+::: note 为什么不等到布完线再分析
+布完线才有真实的连线和时钟树，那时的 STA 才算数。但是到那时才发现 `rd` 比较得太慢，就要改 RTL、重新综合、重新布局布线。综合完先看一遍，便宜得多：最慢的几条路是谁，这时候已经看得出来了。
+
+连线那一项也可以先猜一猜：`.lib` 里有几张表，按一根线接了几个输入来估它有多长、电容多大，叫*线负载模型*（wire load model）。sky130 的库里就有四张，从 `Small` 到 `Huge`。猜的数只能垫个底，真的那根线绕了多远，布局之后才知道。
+:::
+
+# 把它改快 {#faster}
+
+## 先不动 RTL {#ks}
+
+最省事的办法是让工具换一种搭法。综合的配方影响最大：[[stdcell#ppa]]里省面积的那一份，同一颗处理器要 8.6 ns。另一个旋钮是加法和比较用的进位树，`ADDER=ks` 把默认的换成 [[adders#trees|Kogge-Stone]]。
+
+电路换了，功能还一样吗？不用跑程序，让求解器证明。下面把 ALU 里的进位树换掉，逐点和原来的比：
+
+@run cwd=asic/sta cmd="make equiv-ks" deps="cpu/common/alu.sv,cpu/common/alu_pkg.sv" must="137 are proven and 0 are unproven;;Equivalence successfully proven" drop="^make"
+
+这个检查会不会什么都说对？`bugs/ks_wrong.v` 把合并两段进位的 `g | p & g_prev` 写成了 `g & p | g_prev`：
+
+@run cwd=asic/sta cmd="make equiv-ks KSMAP=bugs/ks_wrong.v" expect=fail deps="cpu/common/alu.sv,cpu/common/alu_pkg.sv" must="93 are unproven" drop="^make"
+
+换上以后能快多少？省面积的配方从 8.63 ns 变成 7.27 ns，图快的配方却只从 3.21 ns 变成 3.16 ns，面积多 4%。图快的配方自己会把逻辑重新组织一遍，一开始是哪种树就不那么要紧了。
+
+::: warn 改了 RTL，网表却可能没有变
+有个常见的窍门：最晚到的信号放到最后用。`sel_add` 先比较、再选、再加，`add_sel` 把两种情形都先加好，比较的结果只管最后一选。按道理后一种快得多：
+
+@code file=asic/sta/late.sv from="assign sum_a" to="sum_a : sum_b" noln
+
+@run cwd=asic/sta cmd="make sta TOP=sel_add PATHS=1" deps="tools/asic.py" must="面积 7,442;;slack 0\.680 ns" keep="slack" drop="^make"
+@run cwd=asic/sta cmd="make sta TOP=add_sel PATHS=1" deps="tools/asic.py" must="面积 7,442;;slack 0\.680 ns" keep="slack" drop="^make"
+
+一模一样。综合器发现两个加法共用一个加数，就把选择器挪到了前面，又并回一个加法器，省了面积。你的意图被它悄悄取消了。**改完一定要看新的报告，数字没有动，就是没有改成。**
+:::
+
+## 提前一个周期算好 {#early}
+
+工具再怎么换搭法，也不敢碰寄存器。真正的大头要自己动手。最慢的路一开头是在比较寄存器号，用掉了 0.8 ns。这些号码是什么时候知道的？
+
+::: predict 能不能早一点比
+指令在 EX 段时，要拿自己的 `rs1` 和 MEM 段、WB 段指令的 `rd` 比。在*上一个周期*，这三条指令各在哪里？那时候号码都知道了吗？
+---
+上一个周期，它自己在 ID 段，`rs1` 已经从指令里取出来了。现在在 MEM 段的那条，当时在 EX 段；现在在 WB 段的那条，当时在 MEM 段。号码全都有了。所以比较可以在 ID 段做完，把“选哪一路”存进寄存器，到了 EX 段直接用。
+:::
+
+@code file=asic/sta/rtl/early/core_trap.sv from="提前一个周期算：" to="assign \{fwd1_mem" noln
+
+比较的对象跟着换了：在 ID 段要和 `id_ex`、`ex_mem` 比，不再是 `ex_mem`、`mem_wb`。`id_ex` 变成 bubble 的那个周期，四个选择也要一起清零。
+
+这个改动没有增加流水线的段数，也不该改变任何一个周期的行为。凭什么相信？最直接的办法是把原来的写法照抄一份，证明*每个周期*两边都一样：
+
+@code file=asic/sta/rtl/early/core_trap.sv from="证明时多查一条" to="a_same" noln
+
+::: lab asic/sta 证明，再试两种写错的 {#early}
+1. 三个版本一起交给求解器。指令和存储器读出的数据都随便取：
+
+   @run cmd="make -s formal-early" deps="cpu/common/*.sv,cpu/trap/*.sv" must="fv_early_early\] summary: successful proof by k-induction;;fv_early_early_stall\] summary: +failed assertion core_trap\.a_same;;fv_early_early_shift\] summary: +failed assertion core_trap\.a_same" keep="successful proof|failed assertion"
+
+   `early` 对任意长的运行都成立。既然这四根线每个周期都和原来一样，别的地方又一个字没改，[[pipe2]]、[[trap]]验证过的一切就都还成立。
+
+2. `early_shift` 是最容易犯的错：忘了下个周期流水线会往前走一段，和 `rs1` 比的还是 `ex_mem`、`mem_wb`。官方测试立刻大片失败：
+
+   @run cmd="make cpu-early_shift" expect=fail deps="cpu/common/*.sv,cpu/trap/*.sv" must="FAIL +指令测试（RTL）：1 / 41 通过" keep="指令测试（RTL）" drop="^make"
+
+3. `early_stall` 隐蔽得多：stall 的那个周期忘了清零。
+
+   @run cmd="make cpu-early_stall" deps="cpu/common/*.sv,cpu/trap/*.sv" must="PASS +指令测试（RTL）：41 / 41 通过，共 13121 条指令（14491 个周期）" keep="指令测试" drop="^make"
+
+   41 个官方测试全部通过，连周期数都和原来一样。
+:::
+
+`early_stall` 真的错了吗？stall 时送进 EX 段的是一个 bubble，它的操作数取错了也没有关系，bubble 什么都不写。所以程序的*结果*永远不会错，只有“每个周期都一样”这条断言会失败。
+
+**“结果对”和“每个周期都和原来一样”，是强度不同的两个要求。** 为了时序改电路，守后面那个更省事：它成立，就什么都不用重新想；只守前面那个，就得论证每一种情形，这里要说清 bubble 为什么无害。
+
+省下多少？
+
+@run cwd=asic/sta cmd="make sta TOP=core_early PATHS=3" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="WNS）\+0\.244 ns，满足;;面积 96,055;;最慢的路径：fwd1_wb → ex_mem\.tval\[11\]" drop="^make"
+
+从差 0.209 变成多 0.244，一共省下 0.45 ns，面积还小了一点。
+
+## 下一条马上顶上来 {#flat}
+
+新的最慢路径从 `fwd1_wb` 出发，就是刚刚存下来的四个选择之一。看它的开头：
+
+@run cwd=asic/sta cmd="make sta TOP=core_early DETAIL=1 PATHS=1" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="1 +dfxtp_1 +374 ps;;2 +buf_2 +204 ps +578 ps;;5 +nand2_1 .* ex_mem\.result;;6 +o21ai_0 +339 ps .* id_ex\.ctrl\.a_sel × 2、id_ex\.pc" keep="^ +(级|[1-6] )" drop="^make"
+
+它只有一位，却要推 32 个选择器，触发器加一级缓冲就用掉 0.58 ns。第 3 – 5 级是第一道选择：要不要换成 forwarding 来的。第 6 级是第二道，要 0.34 ns：第一个操作数用寄存器，还是用 PC。
+
+第二道怎么选，译码的时候就知道了。照刚才的办法，在 ID 段先选好，EX 段只剩一道：
+
+@code file=asic/sta/rtl/flat/core_trap.sv from="logic \[31:0\] a_base" to="assign alu_b" noln
+
+证明的办法一样（`make formal-early TASK=flat`）。
+
+@run cwd=asic/sta cmd="make sta TOP=core_flat PATHS=3" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="WNS）\+0\.363 ns，满足;;1,850 个终点;;面积 100,630;;最慢的路径：b_fwd\[0\] → pc\[0\]" drop="^make"
+
+只又省下 0.12 ns，代价是 44 只触发器和将近 5% 的面积。先记着这个数，等一下再回头看它值不值。
+
+@gen sta_path id=path3 :: 每改掉一条，就有下一条顶上来。
+
+@gen sta_fixes
+
+## 一堵墙 {#wall}
+
+再往下改，该改哪一条？先看看最差的那一条后面排着多少：
+
+@run cwd=asic/sta cmd="make sta TOP=core_flat WALL=minstret PATHS=1" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="相差 0\.1 ns 以内的终点有 \d+ 个，相差 0\.2 ns 以内的终点有 \d+ 个;;minstret 里最慢的一位：slack 0\.372 ns，也就是要 2\.63 ns" keep="和最差的比|minstret" drop="^make"
+
+只差 0.2 ns 的地方就挤着将近六百个终点，占全部的三分之一。里面有 CSR 里数指令的 64 位计数器 `minstret`，它的加 1 要 2.63 ns。难道一个加 1 这么慢？把同样位数的计数器单独综合一次：
+
+@run cwd=asic/sta cmd="make sta TOP=cnt64 PATHS=1" deps="tools/asic.py" must="slack 1\.541 ns" keep="slack|最慢" drop="^make"
+
+单独做，1.46 ns 就够了。在处理器里它这么慢，是因为综合器看到别处反正要 2.6 ns，就把它往省面积的方向做，做到*刚好不拖后腿*为止。所以改到后来总会撞上一堵墙：几百个终点挤在一起，再省 0.1 ns，要动的地方成倍地多。
+
+**目标达到了，留出余量，就停手。**
+
+## 真的快了，还是碰巧 {#noise}
+
+综合器对写法和设置都很敏感。刚才的 0.45 ns 和 0.12 ns，是真的变快了，还是换了个写法碰巧？换几种设置再比：
+
+@gen sta_sweep
+
+看最后两列：
+
+- **第一处改动，六次都更快**，少的省 0.12 ns，多的省 0.6 ns。省多省少随设置变，方向不变，站得住。
+- **第二处改动，有时再省 0.16 ns，有时一点也没有，有时反而慢 0.1 ns。** 刚才那 0.12 ns 靠不住，却要多花将近 5% 的面积，不值得留下。
+
+所以最后只留第一处。**只量一次就下结论，量到的可能只是综合器的运气。** [[timing#seeds|FPGA 上换布局的种子]]，是同一个道理。
+
+# 挪寄存器，借时间 {#balance}
+
+前面的改动都是冲着某一段逻辑去的。还有两种办法和具体的逻辑无关，只关心*寄存器放在哪里、用什么存*。换一个小例子：先比较 `a`、`b` 挑出小的，加上 `c`，再把和的高低两半异或。最顺手的写法把中间那级寄存器放在加法之后：
+
+@code file=asic/sta/borrow.sv from="assign m = \(a_q < b_q\)" to="y <= t_q" noln
+
+前一段要比较、挑选、再加，后一段只有一排异或。时钟定在 2.2 ns，前一段要 2.44 ns，来不及；后一段大半个周期都空着。
+
+## 把寄存器往前挪：retiming {#retime}
+
+逻辑一点不动，把中间那一级挪到加法之前：
+
+@code file=asic/sta/borrow.sv from="always_ff @\(posedge clk\) \{m_q" to="y <= t \^" noln
+
+前一段的加法搬到了后一段，两段都绰绰有余。这就是 {t:retiming}。三件事要当心：
+
+- **寄存器的个数会变。** `c` 也要跟着多存一级。挪到线少的地方才划算：这里挑完只剩 32 根线，切在比较器中间就是几十根。
+- **从外面看不能变。** 还是第三个沿出结果，`valid` 这类陪跑的标志一级也不能少。
+- **工具可以自动挪，但名字会对不上。** 自动挪过的寄存器在 RTL 里找不到，调试和等价性检查都麻烦，所以要紧的地方常常手工挪好。
+
+## 换成锁存器：向下一段借 {#borrow}
+
+切不出这么匀的地方怎么办？[[latchff#dff|触发器是两只锁存器背靠背]]：前一只在时钟低的时候开着，后一只在时钟高的时候开着。现在把它们拆开，中间夹上逻辑：
+
+@code file=asic/sta/borrow.sv from="always_latch if \(!clk\)" to="always_latch if \(clk\)" noln
+
+触发器在时钟沿上把门一关，晚到一点就是违例。锁存器开着的那半个周期里，数据晚一点到照样过得去，只是留给下一段的时间少了。这叫*借时间*（time borrowing）：
+
+@gen sta_borrow id=borrow :: 同一段逻辑的三种摆法，周期 2.2 ns。绿底是锁存器开着的时候。
+
+::: lab asic/sta 借了多少，还得起吗 {#borrow}
+1. 三种摆法从外面看完全一样，先确认这一点：
+
+   @run cmd="make -s sim-borrow" must="PASS +borrow：1998 个周期，三种摆法的输出全都一样" keep="PASS"
+
+2. 看 OpenSTA 怎样记这笔账：
+
+   @run cmd="make tcl-latch ON=pipe_latch V=T=2.2" deps="tools/asic.py" must="time given to startpoint;;0\.549 +2\.749 +time borrowed from endpoint;;max time borrow +0\.896;;0\.000 +slack \(MET\)" keep="point:|clock clk \(|time given|arrival time$|borrow|pulse|setup|slack" drop="^make"
+
+   数据 2.749 ns 才到 `t_h`，门在 2.200 ns 就开了，所以借了 0.549 ns。它自己也是从别人那里借来的时间里出发的（`time given to startpoint`）。门 3.300 ns 关，再扣掉锁存器的建立时间，最多能借 0.896 ns。借得起的锁存器，slack 一律写成 0。
+:::
+
+把时钟一步步收紧：
+
+@gen sta_borrowcmp
+
+这个例子里 retiming 最好，因为正好有一个地方下刀。锁存器的好处是刀下得不准也没关系，长的一段自动用上短的一段剩下的时间。那为什么不到处用锁存器？
+
+| | 触发器 | 两排锁存器 |
+|---|---|---|
+| 每一段的时间 | 一个周期，多了浪费，少了违例 | 不够可以向后借，上限是半个周期减去建立时间 |
+| 保持时间 | 好满足 | 麻烦：两排的开门时间一旦因为 skew 重叠，太快的数据会一口气冲过两级 |
+| 时序分析 | 每条路各算各的 | 要跨着好几级一起算，看借的还得起还不起 |
+| 出厂测试 | 扫描触发器是现成的 | [[dft|扫描链]]按触发器设计，要另想办法 |
+| 时钟 | 只用上升沿 | 高低两半都在用，占空比要准 |
+
+所以标准单元的流程里，常规做法是触发器加 retiming，锁存器借时间主要留给手工精雕的高速电路。还有一个折中：故意让某几只触发器的时钟晚一点到，前面那一段就多出一点时间，这叫 *useful skew*，由后端工具在布时钟树的时候安排。
+
+::: ask 处理器那条最慢的路，能不能也借一点
+不能。借时间借的是*下一段*剩下的，而 forwarding 是一个环：
+
+@fig sta_loop :: 左：一路向前，两边可以商量。右：绕一圈正好一个周期，没有“下一段”。
+
+ALU 这个周期算出的结果，下个周期就可能要喂回 ALU。环里多放一级寄存器，每次都要多等一个周期，处理器的 CPI 就变了。这种环只能靠缩短里面的逻辑来加快，就是前面那两处改动做的事。
+:::
+
+# 工具不知道的事 {#exceptions}
+
+工具只看连线，不看功能。有的路它查得太严，要由你告诉它。这类约束统称*时序例外*。
+
+## 谁也走不通的路 {#false}
+
+回到{fig:hand}。你亲手算过那条 618.2 ps 的路，OpenSTA 也点了头。可是它真的走得通吗？
+
+::: predict 这条路上，信号怎么跳
+那条路说：`b` 升上去，`u1` 降，`u2` 升，最后让 `u3` 的输出*升*。`u3` 是异或门，它的另一个输入也接着 `b`。`b` 已经升上去了，`u2` 再升，异或的结果会往哪边跳？
+---
+`b` 是 1 的时候，异或门就是一个反相器：`u2` 升，输出只会*降*。报告里那条“降进去、升出来”的路，方向自相矛盾，谁也走不通。
+
+把 `a`、`b`、`c` 的全部 64 种变化走一遍：
+
+@run cwd=asic/sta cmd="make hand H=every" must="d 最晚在 560\.0 ps 定下来;;要 618\.2 ps。.*有 0 种" drop="^make"
+:::
+
+这样的路叫{t:falsepath|假路径}。告诉工具不要查它：
+
+@code file=asic/sta/false.tcl from="set_false_path" to="set_false_path" noln
+
+@run cwd=asic/sta cmd="make tcl-false" must="什么都不说 +到达 0\.6182;;加上 false path +到达 0\.5600 ns" drop="^make"
+
+0.5600，正好是把每种变化都走一遍得到的那个数。
+
+处理器里也有。前面 `core_flat` 最慢的那条路，终点是 `pc[0]`；用省面积的配方综合原样的处理器，最慢的也到那里：
+
+@run cwd=asic/sta cmd="make sta TOP=core_trap RECIPE=area PERIOD=10 PATHS=2" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="最慢的路径：mem_wb\.rd\[3\] → pc\[0\]，49 级" keep="最慢的路径|← " drop="^make"
+
+`pc[0]` 是 PC 的最低位，而指令总在 4 的倍数上，它永远是 0。这条路先比完两个 32 位的数，得到 `slt` 的结果，再从 ALU 的第 0 位走到 PC。可是只有跳转才改 PC，跳转时 ALU 做的一定是加法，不是比较。[[adders]]里跳过进位的加法器，[[single]]里那条“把移位的结果当成地址”的路，都是同一类。
+
+有两种处理办法：写一条 `set_false_path`，或者干脆改 RTL，把永远是 0 的那一位去掉。能改 RTL 就改 RTL，因为约束写错了没有人告诉你。
+
+::: warn 例外写宽了，真的违例也不见了
+假如有人嫌麻烦，写了 `set_false_path -to [get_cells imem_addr*]`，PC 的 32 位就全都没有人查了，报告一片大好。一条例外只该写给一条说得清理由的路，理由写在旁边，每次改 RTL 都重新看一遍。
+:::
+
+## 走两个周期的路 {#mcp}
+
+第二种例外：路是真的，但设计上本来就给了它不止一个周期。`mul2` 收下操作数以后，两个周期不收新的，第二个周期的末尾才存结果：
+
+@code file=asic/sta/mul2.sv from="assign in_ready" to="assign p_en" noln
+
+乘法要走 7.4 ns，时钟是 5 ns。[[timing]]里“两个乘法器轮流接活”，用的也是这个办法。
+
+::: lab asic/sta 只说一半 {#mcp}
+1. 什么都不说，工具按一个周期来查：
+
+   @run cmd='make tcl-mcp ON=mul2 V="MODE=none T=5" RECIPE=area' deps="tools/asic.py" must="7\.290 +data arrival time;;-2\.407 +slack \(VIOLATED\);;0\.706 +slack \(MET\)" keep="──|clock clk|arrival time|slack" drop="^make"
+
+2. 告诉它建立时间有两个周期，`set_multicycle_path 2 -setup`：
+
+   @run cmd='make tcl-mcp ON=mul2 V="MODE=setup T=5" RECIPE=area' deps="tools/asic.py" must="2\.593 +slack \(MET\);;5\.000 +5\.000 +clock clk;;-4\.294 +slack \(VIOLATED\)" keep="──|clock clk|arrival time|slack" drop="^make"
+
+   建立时间过了，保持时间却冒出一个大窟窿。
+
+3. 再加一句 `set_multicycle_path 1 -hold`：
+
+   @run cmd='make tcl-mcp ON=mul2 V="MODE=both T=5" RECIPE=area' deps="tools/asic.py" must="2\.593 +slack \(MET\);;0\.706 +slack \(MET\)" keep="──|clock clk|arrival time|slack" drop="^make"
+:::
+
+@fig sta_mcp :: 保持时间默认看“建立时间那个沿的前一个沿”。建立时间搬走一个周期，它也跟着搬走一个周期。
+
+第 2 步里工具在想什么？它以为 `p` 每个周期都在收数，所以 5 ns 那个沿收下的，不能被 0 ns 发出来的新数据破坏。可是 5 ns 那个沿 `p` 根本不收。`-hold 1` 就是把这个检查搬回去。
+
+忘了写第二句，后果不是报错，而是工具会老老实实地去“修”：每一位的数据线上拖慢 4.3 ns。sky130 里最慢的那种延迟单元，一只大约 0.55 ns，每个终点要串上七八只。
+
+::: warn 约束是一句承诺，承诺要有人守着
+`bugs/mul2_early.sv` 在第一个周期的末尾就把结果收了。约束没有改，还写着两个周期，时序报告一片满足；RTL 仿真里乘法不花时间，1000 组也全对。做成芯片，每一个结果都是错的。抓住它的是一条断言：收结果的时候，操作数必须已经稳了一个周期以上。
+
+@run cwd=asic/sta cmd="make -s sim-mul2 DUT=bugs/mul2_early.sv" expect=fail must="PASS +mul2：1000 组全对;;FAIL +mul2：有断言没有通过" keep="PASS|FAIL"
+
+**每写一条例外，就在 RTL 里写一条断言。** 反过来，断言能证明的，才配写成例外。
+:::
+
+## 门控的时钟也要查 {#gating}
+
+[[gates]]和[[stdcell]]里都说过，关时钟不能只用一只与门。时序工具看得懂这件事：时钟经过一只普通的门，它就要求使能在时钟为高的时候不许动。
+
+@run cwd=asic/sta cmd="make tcl-gate ON=gate.v" must="-4\.823 +slack \(VIOLATED\);;0\.350 +slack \(MET\)" keep="──|clock clk|arrival time|gating hold|slack" drop="^make"
+
+使能从上升沿触发器出来，0.277 ns 就变了，而时钟还要高到 5 ns。用与门，差 4.8 ns；换成库里的时钟门控单元，里面的锁存器会把新的使能挡到时钟变低，检查就过了。
+
+# 时钟也不理想 {#clock}
+
+到这里为止，时钟都是理想的：同一个沿，同一时刻到达每只触发器。[[timing#skew]]讲过 skew 和 jitter，时序工具要把它们都算进去。
+
+- **布时钟树之前**，skew 还不知道，就用一个*不确定度*（uncertainty）顶着：`set_clock_uncertainty 0.2` 从每个周期里先扣掉 0.2 ns，保持时间的检查也多要 0.2 ns。里面包着 skew、jitter 和一点余量。
+- **布完时钟树之后**，写上 `set_propagated_clock`，工具就沿着真实的缓冲器一级一级算时钟。从时钟源头走到一只触发器要多久，叫 *clock latency*；两只触发器的 latency 之差就是 skew，不再是猜的了。不确定度里只留 jitter 和余量。
+
+## 一颗芯片里也有快有慢 {#ocv}
+
+同一颗芯片上，两只一样的缓冲器也不会一样快：位置不同，电压、温度、掺杂都差一点。这叫*片内差异*（on-chip variation，OCV）。签核时的做法是按最坏的凑：查建立时间，就让数据走的路慢 5%，让收数据那边的时钟快 5%。`set_timing_derate` 就是给延迟乘上这个系数。
+
+可是这样会冤枉一段路：
+
+@fig sta_tree :: 两只触发器的时钟，开头的三只缓冲器是共用的。
+
+共用的那三只缓冲器，在发射的那一头按慢的算，在捕获的那一头又按快的算。同一只缓冲器不可能同时又快又慢。工具要把这一段的差还回来，这叫 *CRPR*（clock reconvergence pessimism removal），有的工具叫 CPPR。
+
+::: lab asic/sta 把冤枉的那一段还回来 {#ocv}
+1. 快慢各 5%，先不还：
+
+   @run cmd='make tcl-ocv ON=tree.v V="LATE=1.05 EARLY=0.95 CRPR=0"' must="0\.3248 \^ c3/X;;1\.2939 \^ c3/X;;0\.4202 +slack \(MET\)" keep="c3/X|clock clk \(|slack" head=6 drop="^make"
+
+   `c3` 是共用的最后一只。发射的那一头走到它，按慢的算是 0.3248 ns；捕获的那一头，减去 1 ns 的周期，按快的算是 0.2939 ns。差 0.0309 ns，全是冤枉的。
+
+2. 还回来：
+
+   @run cmd='make tcl-ocv ON=tree.v V="LATE=1.05 EARLY=0.95 CRPR=1"' must="0\.0309 +1\.5233 +clock reconvergence pessimism;;0\.4512 +slack \(MET\)" keep="c3/X|clock clk \(|pessimism|slack" head=7 drop="^make"
+
+   slack 从 0.4202 变成 0.4512，正好多了那一段。
+:::
+
+这里共用的一段只有三只缓冲器。真实芯片的时钟要走上十几级，共用的部分占了大半，不还回来，会平白多出一大片违例。
+
+把这一章所有的旋钮放在一张报告里。拖一个，看哪几行变：
+
+@widget slacklab :: 会动的时序报告：建立时间和保持时间一起看
+
+先点“B 的支路长 0.35 ns”：建立时间宽了，保持时间没了。这时把周期拉到最长，保持时间一点也不动。再点“两个周期的乘法，只写一半”，看保持时间的那支箭指到了哪里。
+
+# 在哪个工艺角查 {#corners}
+
+[[spice#pvt|同一个反相器]]，最慢和最快的条件差了将近三倍。同一份网表，三个工艺角各查一遍：
+
+@gen sta_corners
+
+- **建立时间怕慢**，在慢角查：低电压、最慢的管子。典型角 3.21 ns 的处理器，在慢角要 6.4 ns。[[tapeout#prd|需求 R5]] 要的 50 MHz 绰绰有余，但是这里还没有算连线。
+- **保持时间怕快**，在快角查：数据跑得快，旧值被冲掉的危险最大。快角只剩 0.25 ns，时钟树的偏斜一旦超过它，就要在太快的路上插延迟单元。
+
+签核时不是只查两个，而是全部的角都查，建立和保持都查。慢角也可能有保持违例，因为时钟树在那里一样变慢，偏斜也跟着变大。先进工艺还要查低温，因为电压很低的时候[[spice#pvt|越冷反而越慢]]。
+
+修保持违例要等时钟树定了再动手。常用的修法是往数据路上加延迟，既要在快角够用，又不能在慢角把建立时间撑破。[[#ex|练习]]里有一道。
+
+::: rule 为什么保持违例更要命
+建立违例，把时钟调慢就能用，只是没有那么快。保持违例的式子里没有周期，做成芯片以后，时钟调多慢都救不了。
+:::
+
+# 改快的办法，一张表 {#tricks}
+
+| 手段 | 怎么做 | 代价 | 在哪里做过 |
+|---|---|---|---|
+| 去掉没有用的逻辑 | 永远是 0 的位、走不通的路，从 RTL 里拿掉 | 没有 | [[#false|这一章]] |
+| 放宽判断 | 要不要 stall 这类判断少看几位，拿不准就多等一个周期，结果不会错 | CPI 大一点 | [[pipe2#ex|两份变慢的处理器]] |
+| 换算术结构 | 行波进位换成前缀树 | 面积 | [[adders]] |
+| 换综合的配方 | 让工具往快里做 | 面积 | [[stdcell#ppa]] |
+| 晚到的信号后用 | 两种情形都先算好，最后再选 | 面积；综合器可能并回去 | [[#ks|这一章]] |
+| 提前一个周期算 | 控制信号在上一段算好存起来 | 几只触发器；要证明每个周期都一样 | [[#early|这一章]] |
+| retiming | 寄存器挪到更匀的地方 | 个数可能变多，名字对不上 | [[#retime|这一章]] |
+| 插流水 | 长路切成几段 | latency 变长；有环就切不动 | [[timing#pipe]]、[[pipe1]] |
+| 存储器的输出再存一级 | 读出的数据先进触发器，再参加运算 | 读一次多一个周期 | [[mem#outreg]] |
+| 状态机换编码 | 独热码，判断一个状态只看一位 | 触发器多几只 | [[fsm#encoding]] |
+| 借时间 | 触发器换成两排锁存器 | 保持、测试、分析都更麻烦 | [[#borrow|这一章]] |
+| 减轻负载 | 复制触发器，换大号，插缓冲 | 面积；复制品要告诉综合器别合并 | [[stdcell#size]] |
+| 挪位置、调时钟树 | 单元靠近些，useful skew | 交给后端工具 | [[gds]] |
+| 换更快的单元、换工艺 | 要紧的路上用低阈值的单元；或者整个换一代工艺 | 漏电大；成本高 | [[power]]、[[stdcell#ics55-synth]] |
+
+动手之前，先看两样东西：
+
+- **转换时间和电容有没有超过库里的上限。** 延迟表只在一定范围里量过，超出去的数是外推出来的，不可信。在{fig:hand}的 `u2` 后面挂 200 fF，它的输出要 3.5 ns 才翻完，`.lib` 里的上限是 1.49 ns：
+
+  @run cwd=asic/sta cmd="make tcl-slew ON=three.v V=LOAD=0.2" must="3\.494 +2\.536;;u2/Y +1\.49 +3\.49 +-2\.00 \(VIOLATED\);;u2/Y +0\.09 +0\.20" keep="u2/Y|max |Limit" drop="^make"
+
+  先修这种违例，因为修完它，别的路的延迟也都变了。
+
+- **那条路是不是真的。** 假的写例外，走得慢没关系的写多周期，剩下的才值得动 RTL。
+
+::: rule 改时序的次序
+1. 用报告找到最慢的路，找回 RTL，再决定改哪里。凭感觉改，改的多半不是地方。
+2. 先换不花钱的：配方、结构、去掉多余的逻辑。再动微架构。加流水段放在最后，它要拿 CPI 去换。
+3. 改了就重新验证：换搭法做等价性检查，改 RTL 证明每个周期都一样，或者把测试全部重跑。
+4. 换几种综合设置，方向一致才算数。
+5. 达到目标、留出余量，就停手。
+:::
+
+::: key
+- 静态时序分析不仿真。每个终点算一个到达时间、一个要求时间，slack 是两者之差；WNS 是最差的，TNS 是违例的总和。
+- 延迟由输入的转换时间和输出的负载查表得来，一级一级往下传。几路汇合时只留最晚的，所以几千万条路走一遍就够。
+- 约束写漏了不会报错，只会少查。先看 `check_setup`，再看 slack。
+- `core_trap` 最慢的路是“比较寄存器号 → 取操作数 → 32 位比较 → 改 PC”。把比较提前一个周期，省下将近半个纳秒，并且能证明每个周期都和原来一样。
+- 每改掉一条，就有下一条顶上来。综合器会把不着急的路做慢来省面积，所以最后总是一堵墙。
+- retiming 把寄存器挪匀；锁存器可以向下一段借时间，最多半个周期减去建立时间；一个周期绕一圈的环两样都用不上。
+- 假路径不查，多周期路径多给几个周期。`-setup` 搬走以后，`-hold` 要搬回来；每条例外都要有断言守着。
+- 建立时间在慢角查，保持时间在快角查。片内差异按最坏的凑，再把时钟共用的那一段还回来。
+:::
+
+::: pits
+| 报告里 slack 全是正的，板子或者芯片却不稳 | 端口、生成的时钟没有约束，那些路根本没有查 | 跑 `check_setup`，把 unconstrained、unclocked 清到零 |
+| 加了 `set_multicycle_path 2` 之后，冒出将近一个周期的保持违例 | 只写了 `-setup`，保持时间的检查沿跟着搬走了 | 再写一句 `set_multicycle_path 1 -hold`，起点终点和前一句相同 |
+| 改了 RTL，slack 一位都没有变 | 综合器把你的写法化简回去了 | 看面积和单元数；要保留的结构用 `keep` 或者单独的模块隔开 |
+| 时钟放慢十倍，还是会读错 | 保持违例，和周期无关 | 在太快的路上插延迟单元，在快角重新查 |
+| 综合时说能跑 300 MHz，布线后只剩一半多 | 综合时没有算连线，时钟树也是理想的 | 综合时留出余量，或者用不确定度顶上；以布线后的结果为准 |
+| 一个改动省了 0.05 ns，换个设置又变慢了 | 那是综合的噪声 | 几种设置都更快才算数 |
+| 报告里有的单元延迟大得离谱，slew 是别的几十倍 | 负载超过了 `max_capacitance`，延迟是外推的 | 先修 max slew / max cap 违例，再看别的 |
+:::
+
+::: check
+- 给我一条三级的路和延迟表，我能算出到达时间和 slack
+- 看一份 `report_checks`，我能说出每一行是从哪里来的
+- 我能写出一份最小的 SDC，说出 `set_input_delay` 的数从哪里来
+- 看到最慢的路，我能找出它对应 RTL 的哪几行
+- 我能说出 false path 和 multicycle path 的区别，以及为什么 `-hold` 要另写一句
+- 我能解释 CRPR 还回来的是哪一段
+- 我能说出建立和保持各在哪个角查，为什么降频救不了保持违例
+- 我能举出三种不加流水段就能提速的办法，说出各自的代价
+:::
+
+::: quiz
+? 时钟周期 4 ns，数据 3.55 ns 到达，建立时间 0.12 ns，不确定度 0.15 ns，时钟树是理想的。slack 是多少 ns？（保留两位小数）
+= 0.18 | +0.18 | .18
+! 最晚必须到 4 − 0.15 − 0.12 = 3.73 ns，减去 3.55，剩 0.18 ns。
+? 两只触发器直接相连，时钟到输出最快 0.27 ns，保持时间 0.05 ns，终点的时钟晚到 0.30 ns。哪种说法对？
+- 满足，因为周期很长
++ 违例，差 0.08 ns，降低频率也没有用
+- 违例，把周期加长 0.08 ns 就好
+! 0.27 − (0.30 + 0.05) = −0.08。式子里没有周期。
+? 只写了 `set_multicycle_path 2 -setup`，保持时间会按哪个沿来查？
+- 还是发射数据的那个沿
++ 发射沿之后的第一个沿，也就是晚了一个周期
+- 第二个沿
+! 默认看“建立时间那个沿的前一个沿”。所以要再写 `set_multicycle_path 1 -hold` 把它搬回发射沿。
+? 端口上没有写 `set_input_delay`，时序报告会怎样？
+- 报错，停下来
+- 按 0 来算
++ 从这些端口出发的路不查，报告里也没有违例
+! 没有约束就没有要求时间，也就没有 slack。`check_setup` 会列出来。
+? CRPR 还回来的是哪一段时间？
+- 数据路径上快慢两种延迟的差
++ 两边时钟共用的那一段，按慢算和按快算的差
+- 时钟的抖动
+! 同一只缓冲器不会同时又快又慢。两条支路各走各的那部分，差异是可能的，不还。
+? stall 的那个周期忘了把提前算好的 forwarding 选择清零，官方测试全都通过，“每个周期都一样”的断言却失败了。为什么？
+- 断言写错了
+- 测试太少，再多跑一些就会失败
++ 受影响的只有 bubble，bubble 不写任何东西，所以结果不会错
+! 断言比“结果对”更严。守住它，就不用再去论证 bubble 为什么无害。
+? 高电平透明的锁存器，周期 2 ns，建立时间 0.2 ns，最多能借多少 ns？
+= 0.8 | 0.80 | .8
+! 它只开半个周期，1 ns，数据要在关门之前 0.2 ns 到，所以最多借 0.8 ns。
+? 处理器里 64 位计数器的加 1 单独综合只要 1.46 ns，在整颗核的报告里却要 2.63 ns。为什么？
+- 整颗核的连线更长
++ 综合器看到别处也要这么久，就把它往省面积的方向做
+- 计数器在核里多了一级寄存器
+! 综合时还没有连线。不着急的路会被做得刚好不拖后腿，这也是为什么很多终点会挤在同一个 slack 上。
+:::
+
+# 练习 {#ex}
+
+::: ex slack ★ 自己写一遍这笔账
+补全 `ex/slack.py`：给出一条路的各个时间，返回建立时间和保持时间的 slack。骨架只算了最简单的情形，还差 skew、不确定度和多周期。检查时先对手算过的例子，再和 OpenSTA 在 `mul2` 上的三份报告比，最后随机试 500 组。
++++ 提示
+先写出两个沿：建立时间看第 `cycles` 个沿，保持时间看第 `cycles − 1 − back` 个沿。
++++ 提示
+终点的时钟晚到 `skew`，两种检查的沿都往后移。不确定度在建立时间里是扣掉，在保持时间里是加上。
++++ 解答
+@code file=./sol/slack.py from="required = cycles" to="return required" noln
+:::
+
+::: ex - ★ 单周期处理器只慢一点点？
+用 `make sta TOP=core_single PERIOD=4` 量单周期处理器，和 `core_trap` 的 3.21 ns 比。流水线好像没有快多少，问题出在哪里？
++++ 提示
+指令存储器和数据存储器在哪里？约束里说它们要多久？
++++ 解答
+@run cwd=asic/sta cmd="make sta TOP=core_single PERIOD=4 PATHS=1" deps="tools/asic.py,cpu/common/*.sv,cpu/single/*.sv" must="最慢的路径：pc\[2\] → u_regs\.regs;;slack 0\.436 ns" drop="^make"
+
+单周期要 4 − 0.44 = 3.56 ns，只比流水线慢一成。因为存储器在核的外面，约束里写着 `IN_DELAY=0`：指令在时钟沿那一刻就到了，读数据也不花时间。
+
+真实的单周期处理器要在同一个周期里先取指、再读数据。假设一次读要 2.5 ns，它的周期就变成 8 ns 以上；流水线把两次访问各放一段，周期几乎不变。**比较两个设计，要看约束是不是一样公平。**
+:::
+
+::: ex constrain ★★ 给乘法器写约束
+`ex/constrain.sdc` 开头写着 `mul2` 的规格：250 MHz，不确定度，两头各占多少，乘法有两个周期。现在只有一句 `create_clock`。补全它。检查时把你的约束和标准的约束各交给 OpenSTA 一次，六种路的 slack 都要一样。
++++ 提示
+时钟端口自己不要写 input delay：`[all_inputs -no_clocks]`。
++++ 提示
+多周期只给 `a_q`、`b_q` 到 `p` 的路。写成 `-to` 所有的寄存器，就把别的路也放过了，检查会看出来。
++++ 提示
+多周期要写两句：`2 -setup` 和 `1 -hold`。
++++ 解答
+@file file=./sol/constrain.sdc
+:::
+
+::: ex holdfix ★★ 垫多少才合适
+`ex/holdfix.v` 里两只触发器直接相连，后一只的时钟多走了五只缓冲器，三个工艺角的保持时间全都不过。在数据线上插延迟单元，让三个角都满足，时钟周期 1 ns，建立时间也不能破。时钟树不许动。
++++ 提示
+先运行 `make ex-holdfix`，看三个角各差多少。延迟单元在快角也变快了，按典型角的数刚好够，在快角就不够。
++++ 提示
+插得太多，慢角的建立时间会先不够。差距最小的是快角的保持，最怕多的是慢角的建立。
++++ 解答
+@code file=./sol/holdfix.v from="dlygate4sd1_1 h1" to="dlygate4sd1_1 h2" noln
+
+@run cwd=asic/sta cmd="make -s ex-holdfix SOL=1" must="快角 ff：保持时间 \+0\.082;;慢角 ss：.*建立时间 \+0\.255;;PASS +holdfix"
+
+一只 `dlygate4sd3_1` 也行，不过慢角的建立时间只剩 0.04 ns。只插一只 `sd1` 不够，快角还差 0.03 ns；插两只 `sd3`，慢角的建立时间就破了。
+:::
+
+::: ex max8 ★★ 把活分匀
+`ex/max8.sv` 从八个数里挑最大的：三层比较全挤在中间一段，最后一段只有异或，周期要 3.17 ns。挪一挪寄存器，降到 2.50 ns 以下。功能不许变，结果出来的时刻也不许变。
++++ 提示
+三层比较，切在哪两层之间？数一数每个切口上有几个数要存。
++++ 提示
+`mask` 和 `valid` 要陪着数据走，走过的寄存器级数一样多。
++++ 解答
+@code file=./sol/max8.sv from="logic \[15:0\] l1 \[4\]" to="out_valid <= v_q2" noln
+
+@run cwd=asic/sta cmd="make -s ex-max8 SOL=1" deps="tools/asic.py" must="最短的周期 2\.3\d ns;;PASS +max8" keep="时序|PASS"
+
+切在第一层之后也过得了，要多存两个数。
+:::
+
+::: ex - ★★ 这颗核给外面留了多少时间
+把周期定在 4 ns。每一组输入端口，最晚可以在时钟沿之后多久到？哪一组最紧？如果指令存储器要 3 ns 才给出数据，来得及吗？先猜哪组最紧，再运行 `make tcl-ports ON=core_trap V=T=4`。
++++ 提示
+假设所有输入都在时钟沿那一刻到，剩下的 slack 就是还能晚多少。
++++ 解答
+@run cwd=asic/sta cmd="make tcl-ports ON=core_trap V=T=4" deps="tools/asic.py,cpu/common/*.sv,cpu/trap/*.sv" must="imem_rdata +3\.75;;dmem_rdata +2\.64;;irq_external +1\.44" drop="^make"
+
+最紧的不是存储器，是中断线，只有 1.44 ns：它要当场走完“要不要响应 → 作废后面三条 → 改 PC”。取来的指令直接存进 IF/ID，所以能等到 3.75 ns，3 ns 的存储器来得及。
+
+从引脚进来的中断和时钟没有关系，[[trap#irqsync|应当先过同步器]]。同步器的输出是触发器，在时钟沿之后零点几纳秒就到，这个问题也就没有了。
+:::
+
+::: ex cnt64 ★★★ 64 位计数器再快一点
+`ex/cnt64.sv` 是一行 `q + 1`，最短的周期 1.42 ns（检查程序不算输出引脚上的负载，所以比正文里的 1.46 ns 小一点）。降到 1.30 ns 以下，每个周期的 `q` 都要和原来一样，[[timing#ways|慢一个周期的进位]]不行。可以多用几只触发器。
++++ 提示
+高位要不要加 1，取决于低位是不是全是 1。这件事能不能提前一个周期知道？
++++ 提示
+低位*现在*全是 1，等于“上一次加之前，低位是 `…1110`”。把这个判断的结果存进一只触发器，和 `q` 一起更新。`en` 为 0 时两样都不动。
++++ 提示
+切成两段还不够快。切成四段，每一段都有自己的一只“低位全是 1”。复位时也要给它们正确的初值。
++++ 解答
+@code file=./sol/cnt64.sv from="up\[k\]：" to="^    end" noln
+
+@run cwd=asic/sta cmd="make -s ex-cnt64 SOL=1" deps="tools/asic.py" must="最短的周期 1\.2\d ns;;PASS +cnt64" keep="仿真|时序|PASS"
+
+和提前算 forwarding 是同一招：*下个周期才要用的判断，这个周期就做*。
+:::
+
+::: terms
+arrivaltime | arrival / required time | 到达时间、要求时间 | 数据实际什么时候到终点；最晚（或者最早）必须什么时候到
+wnstns | WNS / TNS | 最差 slack、违例总和 | 所有终点里最差的 slack；所有违例的 slack 之和
+sta_term | static timing analysis (STA) | 静态时序分析 | 不仿真，把每一条路上的延迟加起来，和时钟周期、建立时间、保持时间比
+sdc | SDC | 时序约束文件 | 用 Tcl 写的约束：时钟、端口延迟、例外
+iodelay | input / output delay | 端口延迟 | 信号到达输入端口之前、离开输出端口之后，在外面用掉的时间
+genclock | generated clock | 生成时钟 | 由另一个时钟分频或门控得来的时钟，要声明来源和倍数
+
+mcp | multicycle path | 多周期路径 | 设计上允许走几个周期的路，建立和保持要各写一句
+uncertainty | clock uncertainty | 时钟不确定度 | 从周期里先扣掉、留给 skew 和 jitter 的余量
+ocv | on-chip variation (OCV) | 片内差异 | 同一颗芯片里单元快慢不一，签核时给延迟乘上系数
+crpr | CRPR / CPPR | 公共路径悲观去除 | 时钟共用的一段不会同时又快又慢，把多扣的还回来
+timeborrow | time borrowing | 借时间 | 锁存器开着时数据可以晚到，用掉下一段的一部分时间
+usefulskew | useful skew | 有用偏斜 | 故意让某些触发器的时钟晚到，给前一段多留时间
+pba | path-based analysis | 按路径分析 | 为一条路单独重算转换时间，去掉按图推算时的悲观
+:::
+
+::: cards
+slack 怎么算？ :: 建立时间：要求时间 − 到达时间，要求时间 = 捕获沿 − 不确定度 − 建立时间。保持时间反过来：到达时间 − 最早可以到的时间。
+STA 为什么不用枚举每条路？ :: 按信号流向往前推，每个节点只留最晚（最早）的到达时间，每条时序弧只算一次。
+单元的延迟查表用哪两个量？ :: 输入的转换时间和输出的负载。
+四种路径是哪四种？ :: 寄存器到寄存器、输入到寄存器、寄存器到输出、输入到输出；后三种要写端口延迟才查。
+怎样发现约束写漏了？ :: `check_setup`：没有时钟的触发器、没有约束的终点、没有延迟的端口。
+综合以后线名没了，怎样把路找回 RTL？ :: 看每一级新汇进来哪些寄存器。
+为时序改 RTL，怎样证明没有改坏？ :: 照抄原来的写法，断言新旧信号每个周期都相同，用归纳法证明。
+`set_multicycle_path 2 -setup` 之后为什么还要 `1 -hold`？ :: 保持检查默认看建立沿的前一个沿，跟着搬走了一个周期，要搬回来。
+假路径和多周期路径的区别？ :: 假路径不查；多周期路径照查，只是多给几个周期。
+retiming 要当心什么？ :: 寄存器个数会变；陪跑的信号级数要一致；名字对不上 RTL。
+锁存器最多借多少时间？ :: 开着的半个周期减去它的建立时间。
+建立时间和保持时间各在哪个工艺角查？ :: 建立在慢角，保持在快角；签核时全部的角都查两样。
+CRPR 是什么？ :: 发射和捕获的时钟共用的一段，不能既按慢算又按快算，把差值还回来。
+为什么先修 max slew / max cap？ :: 超出延迟表的范围，延迟是外推的，不可信；修完别的路也会变。
+为什么最后总有几百个终点挤在同一个 slack？ :: 综合器把不着急的路做慢来省面积，做到刚好不拖后腿。
+:::
+
+这一章的每一份报告都有一个前提：起点和终点用的是*同一个*时钟，或者有固定倍数的时钟。两个时钟没有关系时，“下一个沿什么时候来”就没有答案，时序分析帮不上忙。那是[[cdc|下一章]]的题目。

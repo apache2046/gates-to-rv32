@@ -1,0 +1,17 @@
+完整的核，每个单元多大。sky130，tt 角，area 配方，综合时保留模块的边界；存储器不算在内，只列位数
+
+模块                               例化名   千门  自己的      占  触发器  RAM 位
+core_sys                         core_sys  60.81    7.51  100.0%   18.64
+  muldiv                g_muldiv.u_muldiv  14.30   14.30   23.5%    1.29
+  regfile                          u_regs  13.40   13.40   22.0%    5.46
+  fetch                           u_fetch   9.99    5.09   16.4%    3.97
+    bpred                         u_bpred   3.40    3.40    5.6%    1.55   16640
+    icache                       u_icache   1.21    1.20    2.0%    0.34   38528
+    rvc                       g_rvc.u_rvc   0.29    0.29    0.5%    0.00
+  lsu                               u_lsu   7.23    2.00   11.9%    2.51
+    dcache                       u_dcache   5.22    1.92    8.6%    2.17   38784
+      wbuf                         u_wbuf   3.30    3.30    5.4%    1.75
+  csr                               u_csr   4.55    4.55    7.5%    1.62
+  debug                   g_debug.u_debug   2.00    2.00    3.3%    0.81
+  alu                               u_alu   1.54    1.54    2.5%    0.00
+  decode                         u_decode   0.28    0.28    0.5%    0.00

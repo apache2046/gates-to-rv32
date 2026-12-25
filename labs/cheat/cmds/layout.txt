@@ -1,0 +1,15 @@
+# 从 RTL 到版图：LibreLane 依次调用 Yosys、OpenROAD、OpenSTA、Magic、Netgen；课程用 asic/gds 里的 Makefile 包了一层
+$ make -C ../../asic/gds versions
+| 每件工具的版本。
+= LibreLane \d
+> LibreLane|OpenROAD|OpenSTA|Magic|Netgen
+$ make -C ../../asic/gds report D=counter
+| 签核报告：九个 corner 的时序、面积、功耗、DRC、LVS。
+= LVS 0
+> 标准单元|^nom_tt|^max_ss|LVS 0
+$ make -C ../../asic/gds files D=counter
+| 版图文件里各有什么。
+$ make -n -C ../../asic/gds gds D=counter
+| 从头跑一遍的命令是 `make gds D=counter`；这里加了 `-n`，只看它敲了什么。
+= gds\.py
+> gds\.py

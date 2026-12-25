@@ -1,0 +1,15 @@
+$ slang --lint-only rtl/fifo.sv
+| 只检查。报错的话是几件工具里最像人话的，适合拿来判断“到底合不合标准”。
+= Build succeeded
+> Build
+$ slang --lint-only -Wextra -Wconversion rtl/fifo.sv
+| `-Wextra`、`-Weverything` 多开一些警告，`-Wno-名字` 关掉一种。
+= Build succeeded
+$ slang --top use_mux lang/use_mux.sv
+! 1
+| 不写 `--lint-only`，它把整个层次展开，缺了模块会直说。写了，它就不查这一条。
+= unknown module 'mux2'
+> error
+$ slang --version
+> slang version
+= slang version

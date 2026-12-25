@@ -1,0 +1,8 @@
+# 综合到 sky130 的标准单元
+read_verilog -sv rtl/counter.sv
+synth -top counter -flatten
+dfflibmap -liberty ../../.tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib
+abc -liberty ../../.tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib
+opt_clean -purge
+stat -liberty ../../.tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib
+write_verilog -noattr build/cmds/counter_sky.v

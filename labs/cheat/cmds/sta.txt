@@ -1,0 +1,8 @@
+$ yosys -s cmds/in/sky130.ys
+| 先综合成标准单元的网表。`dfflibmap` 换触发器，`abc -liberty` 换门，`stat -liberty` 报面积。
+= Chip area for module
+> Chip area
+$ sta -no_splash -exit cmds/in/timing.tcl
+| 静态时序分析：不用激励，把每条路径都算一遍。`-exit` 跑完就退出，不停在提示符上。
+= slack \(MET\)
+> data required time|data arrival time|slack|^wns|^tns

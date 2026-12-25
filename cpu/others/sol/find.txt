@@ -1,0 +1,3 @@
+commit     = u_core.writeBack_arbitration_isFiring
+pc_execute = u_core.execute_PC
+jump       = u_core.BranchPlugin_jumpInterface_valid

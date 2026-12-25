@@ -1,0 +1,35 @@
+# gcc、汇编器和链接器的典型的话
+$ riscv-none-elf-gcc -march=rv32i -mabi=ilp32 -c -o build/cmds/csr.o cmds/in/csr.S
+! 1
+= extension `zicsr' required
+> required
+| 用到的指令不在 `-march` 许可的范围里
+| 照它说的把扩展加上，写成 `-march=rv32i_zicsr`。前提是你的处理器真的有这些指令
+$ riscv-none-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -ffreestanding -nostdlib -nostartfiles -T cmds/in/link.ld -o build/cmds/mul.elf cmds/in/start.S cmds/in/mul.c
+! 1
+= undefined reference to `__mulsi3'
+> undefined reference
+| RV32I 没有乘法指令，编译器改成调用一个函数，链接时没有找到它
+| 命令的*最后*加 `-lgcc`；处理器有乘法器的话，改成 `-march=rv32im_zicsr`
+$ riscv-none-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -ffreestanding -nostdlib -nostartfiles -T cmds/in/link.ld -o build/cmds/copy.elf cmds/in/start.S cmds/in/copy.c -lgcc
+! 1
+= undefined reference to `memcpy'
+> undefined reference
+| C 代码里没有写 `memcpy`，复制大的结构体时编译器自己会用它。`-ffreestanding` 也拦不住
+| 自己写一个 `memcpy`、一个 `memset` 放进工程里。它们不在 `-lgcc` 里
+$ riscv-none-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -ffreestanding -nostdlib -nostartfiles -T cmds/in/ram.ld -o build/cmds/big.elf cmds/in/start.S cmds/in/big.c
+! 1
+= region `RAM' overflowed by \d+ bytes
+> overflowed
+| 程序比存储器大
+| 用 `size` 和 `nm --size-sort` 看是谁占的。链接脚本里没有写 `MEMORY`，它就不会提醒
+$ riscv-none-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -ffreestanding -nostdlib -nostartfiles -T cmds/in/link.ld -o build/cmds/nostart.elf cmds/in/prog.c -lgcc
+= cannot find entry symbol _start
+> cannot find entry symbol
+| 启动代码没有链接进来，它就从最前面开始执行，前面放的是哪个函数全凭运气
+| 把 `start.S` 加进命令里
+$ riscv-none-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -ffreestanding -nostdlib -nostartfiles -T cmds/in/link.ld -o build/cmds/rwx.elf cmds/in/start.S cmds/in/prog.c -lgcc
+= LOAD segment with RWX permissions
+> RWX
+| *无害*。代码和数据放在同一段，这一段既能写又能执行，裸机程序就是这样
+| 不用管，或者加 `-Wl,--no-warn-rwx-segments`

@@ -1,0 +1,8 @@
+* 练习 vm：把反相器的翻转点调到电源的一半（0.895 – 0.905 V）。N 管不动，只改 P 管的宽度。
+* 可以用的宽度是 0.42 – 5（微米）。
+.param wp=1.0
+
+.subckt myinv a y vdd
+xn y a 0   0   sky130_fd_pr__nfet_01v8     w=0.65 l=0.15 sa=0.2 sb=0.2 ad=0.169 as=0.169 pd=1.82 ps=1.82
+xp y a vdd vdd sky130_fd_pr__pfet_01v8_hvt w={wp} l=0.15 sa=0.2 sb=0.2 ad={0.26*wp} as={0.26*wp} pd={2*wp+0.52} ps={2*wp+0.52}
+.ends

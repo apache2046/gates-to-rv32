@@ -1,0 +1,261 @@
+
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+   0:	00000093          	addi	x1,x0,0
+   4:	00000113          	addi	x2,x0,0
+   8:	00000193          	addi	x3,x0,0
+   c:	00000213          	addi	x4,x0,0
+  10:	00000293          	addi	x5,x0,0
+  14:	00000313          	addi	x6,x0,0
+  18:	00000393          	addi	x7,x0,0
+  1c:	00000413          	addi	x8,x0,0
+  20:	00000493          	addi	x9,x0,0
+  24:	00000513          	addi	x10,x0,0
+  28:	00000593          	addi	x11,x0,0
+  2c:	00000613          	addi	x12,x0,0
+  30:	00000693          	addi	x13,x0,0
+  34:	00000713          	addi	x14,x0,0
+  38:	00000793          	addi	x15,x0,0
+  3c:	00000813          	addi	x16,x0,0
+  40:	00000893          	addi	x17,x0,0
+  44:	00000913          	addi	x18,x0,0
+  48:	00000993          	addi	x19,x0,0
+  4c:	00000a13          	addi	x20,x0,0
+  50:	00000a93          	addi	x21,x0,0
+  54:	00000b13          	addi	x22,x0,0
+  58:	00000b93          	addi	x23,x0,0
+  5c:	00000c13          	addi	x24,x0,0
+  60:	00000c93          	addi	x25,x0,0
+  64:	00000d13          	addi	x26,x0,0
+  68:	00000d93          	addi	x27,x0,0
+  6c:	00000e13          	addi	x28,x0,0
+  70:	00000e93          	addi	x29,x0,0
+  74:	00000f13          	addi	x30,x0,0
+  78:	00000f93          	addi	x31,x0,0
+
+0000007c <test_2>:
+  7c:	00200193          	addi	x3,x0,2
+  80:	00000093          	addi	x1,x0,0
+  84:	60509713          	sext.h	x14,x1
+  88:	00000393          	addi	x7,x0,0
+  8c:	24771c63          	bne	x14,x7,2e4 <fail>
+
+00000090 <test_3>:
+  90:	00300193          	addi	x3,x0,3
+  94:	00100093          	addi	x1,x0,1
+  98:	60509713          	sext.h	x14,x1
+  9c:	00100393          	addi	x7,x0,1
+  a0:	24771263          	bne	x14,x7,2e4 <fail>
+
+000000a4 <test_4>:
+  a4:	00400193          	addi	x3,x0,4
+  a8:	00300093          	addi	x1,x0,3
+  ac:	60509713          	sext.h	x14,x1
+  b0:	00300393          	addi	x7,x0,3
+  b4:	22771863          	bne	x14,x7,2e4 <fail>
+
+000000b8 <test_5>:
+  b8:	00500193          	addi	x3,x0,5
+  bc:	ffff80b7          	lui	x1,0xffff8
+  c0:	60509713          	sext.h	x14,x1
+  c4:	ffff83b7          	lui	x7,0xffff8
+  c8:	20771e63          	bne	x14,x7,2e4 <fail>
+
+000000cc <test_6>:
+  cc:	00600193          	addi	x3,x0,6
+  d0:	008000b7          	lui	x1,0x800
+  d4:	60509713          	sext.h	x14,x1
+  d8:	00000393          	addi	x7,x0,0
+  dc:	20771463          	bne	x14,x7,2e4 <fail>
+
+000000e0 <test_7>:
+  e0:	00700193          	addi	x3,x0,7
+  e4:	ffff80b7          	lui	x1,0xffff8
+  e8:	60509713          	sext.h	x14,x1
+  ec:	ffff83b7          	lui	x7,0xffff8
+  f0:	1e771a63          	bne	x14,x7,2e4 <fail>
+
+000000f4 <test_8>:
+  f4:	00800193          	addi	x3,x0,8
+  f8:	000080b7          	lui	x1,0x8
+  fc:	fff08093          	addi	x1,x1,-1 # 7fff <begin_signature+0x7ccf>
+ 100:	60509713          	sext.h	x14,x1
+ 104:	000083b7          	lui	x7,0x8
+ 108:	fff38393          	addi	x7,x7,-1 # 7fff <begin_signature+0x7ccf>
+ 10c:	1c771c63          	bne	x14,x7,2e4 <fail>
+
+00000110 <test_9>:
+ 110:	00900193          	addi	x3,x0,9
+ 114:	800000b7          	lui	x1,0x80000
+ 118:	fff08093          	addi	x1,x1,-1 # 7fffffff <begin_signature+0x7ffffccf>
+ 11c:	60509713          	sext.h	x14,x1
+ 120:	fff00393          	addi	x7,x0,-1
+ 124:	1c771063          	bne	x14,x7,2e4 <fail>
+
+00000128 <test_10>:
+ 128:	00a00193          	addi	x3,x0,10
+ 12c:	000800b7          	lui	x1,0x80
+ 130:	fff08093          	addi	x1,x1,-1 # 7ffff <begin_signature+0x7fccf>
+ 134:	60509713          	sext.h	x14,x1
+ 138:	fff00393          	addi	x7,x0,-1
+ 13c:	1a771463          	bne	x14,x7,2e4 <fail>
+
+00000140 <test_11>:
+ 140:	00b00193          	addi	x3,x0,11
+ 144:	800000b7          	lui	x1,0x80000
+ 148:	60509713          	sext.h	x14,x1
+ 14c:	00000393          	addi	x7,x0,0
+ 150:	18771a63          	bne	x14,x7,2e4 <fail>
+
+00000154 <test_12>:
+ 154:	00c00193          	addi	x3,x0,12
+ 158:	121f50b7          	lui	x1,0x121f5
+ 15c:	60509713          	sext.h	x14,x1
+ 160:	000053b7          	lui	x7,0x5
+ 164:	18771063          	bne	x14,x7,2e4 <fail>
+
+00000168 <test_13>:
+ 168:	00d00193          	addi	x3,x0,13
+ 16c:	00000093          	addi	x1,x0,0
+ 170:	60509713          	sext.h	x14,x1
+ 174:	00000393          	addi	x7,x0,0
+ 178:	16771663          	bne	x14,x7,2e4 <fail>
+
+0000017c <test_14>:
+ 17c:	00e00193          	addi	x3,x0,14
+ 180:	00e00093          	addi	x1,x0,14
+ 184:	60509713          	sext.h	x14,x1
+ 188:	00e00393          	addi	x7,x0,14
+ 18c:	14771c63          	bne	x14,x7,2e4 <fail>
+
+00000190 <test_15>:
+ 190:	00f00193          	addi	x3,x0,15
+ 194:	204010b7          	lui	x1,0x20401
+ 198:	34108093          	addi	x1,x1,833 # 20401341 <begin_signature+0x20401011>
+ 19c:	60509713          	sext.h	x14,x1
+ 1a0:	000013b7          	lui	x7,0x1
+ 1a4:	34138393          	addi	x7,x7,833 # 1341 <begin_signature+0x1011>
+ 1a8:	12771e63          	bne	x14,x7,2e4 <fail>
+
+000001ac <test_16>:
+ 1ac:	01000193          	addi	x3,x0,16
+ 1b0:	00d00093          	addi	x1,x0,13
+ 1b4:	60509093          	sext.h	x1,x1
+ 1b8:	00d00393          	addi	x7,x0,13
+ 1bc:	12709463          	bne	x1,x7,2e4 <fail>
+
+000001c0 <test_17>:
+ 1c0:	01100193          	addi	x3,x0,17
+ 1c4:	00b00093          	addi	x1,x0,11
+ 1c8:	60509093          	sext.h	x1,x1
+ 1cc:	00b00393          	addi	x7,x0,11
+ 1d0:	10709a63          	bne	x1,x7,2e4 <fail>
+
+000001d4 <test_18>:
+ 1d4:	01200193          	addi	x3,x0,18
+ 1d8:	00000213          	addi	x4,x0,0
+ 1dc:	00d00093          	addi	x1,x0,13
+ 1e0:	60509713          	sext.h	x14,x1
+ 1e4:	00070313          	addi	x6,x14,0
+ 1e8:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 1ec:	00200293          	addi	x5,x0,2
+ 1f0:	fe5216e3          	bne	x4,x5,1dc <test_18+0x8>
+ 1f4:	00d00393          	addi	x7,x0,13
+ 1f8:	0e731663          	bne	x6,x7,2e4 <fail>
+
+000001fc <test_29>:
+ 1fc:	01d00193          	addi	x3,x0,29
+ 200:	00000213          	addi	x4,x0,0
+ 204:	01300093          	addi	x1,x0,19
+ 208:	60509713          	sext.h	x14,x1
+ 20c:	00000013          	addi	x0,x0,0
+ 210:	00070313          	addi	x6,x14,0
+ 214:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 218:	00200293          	addi	x5,x0,2
+ 21c:	fe5214e3          	bne	x4,x5,204 <test_29+0x8>
+ 220:	01300393          	addi	x7,x0,19
+ 224:	0c731063          	bne	x6,x7,2e4 <fail>
+
+00000228 <test_20>:
+ 228:	01400193          	addi	x3,x0,20
+ 22c:	00000213          	addi	x4,x0,0
+ 230:	02200093          	addi	x1,x0,34
+ 234:	60509713          	sext.h	x14,x1
+ 238:	00000013          	addi	x0,x0,0
+ 23c:	00000013          	addi	x0,x0,0
+ 240:	00070313          	addi	x6,x14,0
+ 244:	00120213          	addi	x4,x4,1 # 1 <_start+0x1>
+ 248:	00200293          	addi	x5,x0,2
+ 24c:	fe5212e3          	bne	x4,x5,230 <test_20+0x8>
+ 250:	02200393          	addi	x7,x0,34
+ 254:	08731863          	bne	x6,x7,2e4 <fail>
+
+00000258 <test_21>:
+ 258:	01500193          	addi	x3,x0,21
+ 25c:	007f80b7          	lui	x1,0x7f8
+ 260:	60509713          	sext.h	x14,x1
+ 264:	ffff83b7          	lui	x7,0xffff8
+ 268:	06771e63          	bne	x14,x7,2e4 <fail>
+
+0000026c <test_22>:
+ 26c:	01600193          	addi	x3,x0,22
+ 270:	008080b7          	lui	x1,0x808
+ 274:	60509713          	sext.h	x14,x1
+ 278:	ffff83b7          	lui	x7,0xffff8
+ 27c:	06771463          	bne	x14,x7,2e4 <fail>
+
+00000280 <test_23>:
+ 280:	01700193          	addi	x3,x0,23
+ 284:	018080b7          	lui	x1,0x1808
+ 288:	60509713          	sext.h	x14,x1
+ 28c:	ffff83b7          	lui	x7,0xffff8
+ 290:	04771a63          	bne	x14,x7,2e4 <fail>
+
+00000294 <test_24>:
+ 294:	01800193          	addi	x3,x0,24
+ 298:	000080b7          	lui	x1,0x8
+ 29c:	fff08093          	addi	x1,x1,-1 # 7fff <begin_signature+0x7ccf>
+ 2a0:	60509713          	sext.h	x14,x1
+ 2a4:	000083b7          	lui	x7,0x8
+ 2a8:	fff38393          	addi	x7,x7,-1 # 7fff <begin_signature+0x7ccf>
+ 2ac:	02771c63          	bne	x14,x7,2e4 <fail>
+
+000002b0 <test_25>:
+ 2b0:	01900193          	addi	x3,x0,25
+ 2b4:	800000b7          	lui	x1,0x80000
+ 2b8:	fff08093          	addi	x1,x1,-1 # 7fffffff <begin_signature+0x7ffffccf>
+ 2bc:	60509713          	sext.h	x14,x1
+ 2c0:	fff00393          	addi	x7,x0,-1
+ 2c4:	02771063          	bne	x14,x7,2e4 <fail>
+
+000002c8 <test_26>:
+ 2c8:	01a00193          	addi	x3,x0,26
+ 2cc:	000800b7          	lui	x1,0x80
+ 2d0:	fff08093          	addi	x1,x1,-1 # 7ffff <begin_signature+0x7fccf>
+ 2d4:	60509713          	sext.h	x14,x1
+ 2d8:	fff00393          	addi	x7,x0,-1
+ 2dc:	00771463          	bne	x14,x7,2e4 <fail>
+ 2e0:	02301663          	bne	x0,x3,30c <pass>
+
+000002e4 <fail>:
+ 2e4:	00018c63          	beq	x3,x0,2fc <fail+0x18>
+ 2e8:	00119193          	slli	x3,x3,0x1
+ 2ec:	0011e193          	ori	x3,x3,1
+ 2f0:	00018513          	addi	x10,x3,0
+ 2f4:	00100073          	ebreak
+ 2f8:	0000006f          	jal	x0,2f8 <fail+0x14>
+ 2fc:	fff00193          	addi	x3,x0,-1
+ 300:	00018513          	addi	x10,x3,0
+ 304:	00100073          	ebreak
+ 308:	0000006f          	jal	x0,308 <fail+0x24>
+
+0000030c <pass>:
+ 30c:	00100193          	addi	x3,x0,1
+ 310:	00000513          	addi	x10,x0,0
+ 314:	00100073          	ebreak
+ 318:	0000006f          	jal	x0,318 <pass+0xc>
+ 31c:	00100073          	ebreak
+ 320:	0000006f          	jal	x0,320 <pass+0x14>

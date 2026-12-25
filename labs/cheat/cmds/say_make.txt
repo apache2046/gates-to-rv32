@@ -1,0 +1,18 @@
+# make 的典型的话
+$ make -f cmds/in/spaces.mk
+! 2
+= missing separator
+> missing separator
+| 命令前面用了空格，要用一个制表符
+| 把行首的空格换成 Tab。许多编辑器会自动把 Tab 换成空格，要对 Makefile 关掉
+$ make -f cmds/in/missing.mk
+! 2
+= nosuchtool.*(?:No such file|not found)
+> nosuchtool: |Error
+| 命令找不到
+| 工具没有装，或者不在 `PATH` 里。课程的工具用 `python3 tools/x.py` 来运行
+$ touch build/cmds/check && make -C build/cmds -f ../../cmds/in/nophony.mk check
+= up to date
+> up to date
+| 目录里正好有一个叫 `check` 的文件，`make` 以为它已经做好了，一条命令也没有执行
+| Makefile 里写 `.PHONY: check`，说明它不是文件

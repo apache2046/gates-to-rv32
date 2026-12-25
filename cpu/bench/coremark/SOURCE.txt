@@ -1,0 +1,6 @@
+CoreMark
+来源    https://github.com/eembc/coremark ，提交 96a71e474305e2ba177bcc5427a46f5429582bc8（2026-12-12）
+取得    2026-12-25，未改动；coremark.md5 是官方给的校验值，build.py 编译的就是这几个文件
+许可证  Apache License 2.0；“CoreMark” 是 EEMBC 的注册商标，使用条件见 LICENSE.md 前半部分
+我们写的  只有 port/core_portme.h 和 port/core_portme.c（官方允许并要求每个平台自己写）
+规则    改动 port/ 以外的文件之后，结果不许叫 CoreMark；公布分数要求至少运行 10 秒、两组种子的校验都通过（README.md 的 Run Rules、Reporting Rules）

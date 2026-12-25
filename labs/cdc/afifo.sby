@@ -1,0 +1,42 @@
+# 两个时钟什么时候走、每一枚硬币是正是反，都由求解器挑。
+# good ：证明四条断言永远成立
+# early：指针比数据早走一个周期的版本，必须抓住          bin  ：指针没有换成格雷码的版本，必须抓住
+# flags：同样是没有用格雷码的版本，去掉查个数的那一条，只看空、满和数据：居然是对的
+# seen ：断言查的那些情形真的走得到
+[tasks]
+good  proof gray
+flags proof binary
+early other wrong
+bin   other wrong binary
+seen  other gray
+
+[options]
+multiclock on
+proof: mode prove
+wrong: mode bmc
+wrong: expect fail
+wrong: depth 40
+seen:  mode cover
+seen:  depth 60
+
+[engines]
+proof: abc pdr
+other: smtbmc bitwuzla
+
+[script]
+read -formal sync2_fv.sv gray_cnt.sv
+gray:   read -formal afifo.sv
+early:  read -formal afifo_early.sv
+binary: read -formal afifo_bin.sv
+seen:   read -define SEEN
+flags:  read -define DATA_ONLY
+read -formal afifo_fv.sv
+prep -top afifo_fv
+
+[files]
+sync2_fv.sv
+gray_cnt.sv
+afifo.sv
+afifo_fv.sv
+bugs/afifo_bin.sv
+bugs/afifo_early.sv

@@ -1,0 +1,88 @@
+[    0.000000] Linux version 6.1.14 (cnlohr@cnlohr-1520) (riscv32-buildroot-linux-uclibc-gcc.br_real (Buildroot 2023.02-145-gf6c5488ad2) 12.2.0, GNU ld (GNU Binutils) 2.38) #4 Sat Mar 25 09:20:08 EDT 2023
+[    0.000000] Machine model: soc_top, SystemVerilog x RV32
+[    0.000000] earlycon: uart8250 at MMIO 0x10000000 (options '')
+[    0.000000] printk: bootconsole [uart8250] enabled
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] riscv: base ISA extensions acim
+[    0.000000] riscv: ELF capabilities acim
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 16256
+[    0.000000] Kernel command line: earlycon=uart8250,mmio,0x10000000 console=ttyS0,115200
+[    0.000000] Dentry cache hash table entries: 8192 (order: 3, 32768 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Sorting __ex_table...
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] Memory: 61328K/65536K available (1487K kernel code, 281K rwdata, 157K rodata, 1464K init, 145K bss, 4208K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] riscv-intc: 32 local interrupts mapped
+[    0.000000] plic: interrupt-controller@c000000: mapped 31 interrupts with 1 handlers for 1 contexts.
+[    0.000000] clint: clint@2000000: timer running at 10000000 Hz
+[    0.000000] clocksource: clint_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000150] sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
+[    0.024174] Console: colour dummy device 80x25
+[    0.031788] Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=100000)
+[    0.038068] pid_max: default: 4096 minimum: 301
+[    0.067743] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.075226] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.307701] devtmpfs: initialized
+[    0.477746] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.485389] futex hash table entries: 16 (order: -5, 192 bytes, linear)
+[    1.033659] clocksource: Switched to clocksource clint_clocksource
+[    2.670191] workingset: timestamp_bits=30 max_order=14 bucket_order=0
+[   10.498703] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[   10.608323] printk: console [ttyS0] disabled
+[   10.615471] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 1, base_baud = 625000) is a 16550A
+[   10.622600] printk: console [ttyS0] enabled
+[   10.622600] printk: console [ttyS0] enabled
+[   10.636661] printk: bootconsole [uart8250] disabled
+[   10.636661] printk: bootconsole [uart8250] disabled
+[   11.218340] Freeing unused kernel image (initmem) memory: 1464K
+[   11.227828] This architecture does not have kernel memory protection.
+[   11.237612] Run /init as init process
+
+Welcome to Buildroot
+buildroot login: root
+Jan  1 00:00:21 login[29]: root login on 'console'
+~ # uname -a
+Linux buildroot 6.1.14 #4 Sat Mar 25 09:20:08 EDT 2023 riscv32 GNU/Linux
+~ # cat /proc/cpuinfo
+processor	: 0
+hart		: 0
+isa		: rv32imac
+mmu		: none
+mvendorid	: 0x0
+marchid		: 0x0
+mimpid		: 0x0
+
+~ # cat /proc/interrupts
+           CPU0       
+  1:        102  SiFive PLIC  10 Edge      ttyS0
+  7:       2377  RISC-V INTC   7 Edge      clint-timer
+~ # echo $((6 * 7)) > /tmp/x; cat /tmp/x
+42
+~ # poweroff
+~ # ls: /etc/init.d/S??*: No such file or directory
+umount: devtmpfs busy - remounted read-only
+umount: can't unmount /: Invalid argument
+The system is going down NOW!
+Sent SIGTERM to all processes
+~ # Sent SIGKILL to all processes
+Requesting system poweroff
+[   30.343158] reboot: Power down
+── 统计 ──
+311119790 个周期，67960590 条指令，CPI 4.58；仿真用了 67.62 秒，每秒 4.6 百万个周期
+处理器往总线上发的请求：取指令 8579666 次，读写数据 8894677 次
+     5576506    1.8%  前端供不上指令
+    84271862   27.1%  等指令从内存来
+     9324667    3.0%  分支猜错
+    19057190    6.1%  trap、mret、fence.i、wfi
+     1834672    0.6%  等前一条的结果
+      111688    0.0%  等乘除法
+   122636972   39.4%  等 D-cache
+      347256    0.1%  等设备和总线
+PASS  逐条对照：67960590 条指令全部一致，其中异常 1614 次，中断 3204 次

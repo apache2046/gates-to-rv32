@@ -1,0 +1,326 @@
+[
+ {
+  "step": "rv32i",
+  "ecp5": {
+   "config": "off",
+   "mhz": 70.46,
+   "mhz_all": [
+    70.37,
+    70.46,
+    73.66
+   ],
+   "lut": 4725,
+   "ff": 1124,
+   "lutram": 67,
+   "bram": 0,
+   "dsp": 0
+  },
+  "sky130": {
+   "area": 125546.65920000001,
+   "seq_area": 46424.52480000001,
+   "kge": 33.447,
+   "n_cells": 19135,
+   "n_ff": 2319,
+   "mem_bits": 0,
+   "fmax_mhz": 324.845765157163,
+   "levels": 27
+  }
+ },
+ {
+  "step": "+M 迭代",
+  "ecp5": {
+   "config": "off_m",
+   "mhz": 66.58,
+   "mhz_all": [
+    65.06,
+    66.58,
+    67.11
+   ],
+   "lut": 5459,
+   "ff": 1235,
+   "lutram": 67,
+   "bram": 0,
+   "dsp": 0
+  },
+  "sky130": {
+   "area": 138416.5024,
+   "seq_area": 48646.656,
+   "kge": 36.87566666666667,
+   "n_cells": 21673,
+   "n_ff": 2430,
+   "mem_bits": 0,
+   "fmax_mhz": 312.3866386633,
+   "levels": 27
+  }
+ },
+ {
+  "step": "+M 快",
+  "ecp5": {
+   "config": "off_fastmul",
+   "mhz": 68.63,
+   "mhz_all": [
+    66.4,
+    68.63,
+    68.85
+   ],
+   "lut": 5266,
+   "ff": 1368,
+   "lutram": 67,
+   "bram": 0,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 198858.2208,
+   "seq_area": 51309.2096,
+   "kge": 52.978,
+   "n_cells": 34832,
+   "n_ff": 2563,
+   "mem_bits": 0,
+   "fmax_mhz": 239.44074027983297,
+   "levels": 37
+  }
+ },
+ {
+  "step": "+C",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1",
+   "mhz": 65.02,
+   "mhz_all": [
+    62.05,
+    65.02,
+    67.32
+   ],
+   "lut": 6427,
+   "ff": 1390,
+   "lutram": 80,
+   "bram": 0,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 205345.69280000002,
+   "seq_area": 51789.6704,
+   "kge": 54.70633333333333,
+   "n_cells": 36562,
+   "n_ff": 2587,
+   "mem_bits": 0,
+   "fmax_mhz": 239.34282628994563,
+   "levels": 35
+  }
+ },
+ {
+  "step": "+I-cache",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096",
+   "mhz": 58.09,
+   "mhz_all": [
+    55.76,
+    58.09,
+    60.2
+   ],
+   "lut": 6406,
+   "ff": 1420,
+   "lutram": 88,
+   "bram": 4,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 209440.8704,
+   "seq_area": 52350.208000000006,
+   "kge": 55.797333333333334,
+   "n_cells": 36934,
+   "n_ff": 2615,
+   "mem_bits": 38528,
+   "fmax_mhz": 242.45245918266716,
+   "levels": 34
+  }
+ },
+ {
+  "step": "+静态预测",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096,BPRED=1",
+   "mhz": 56.21,
+   "mhz_all": [
+    52.72,
+    56.21,
+    58.36
+   ],
+   "lut": 6339,
+   "ff": 1420,
+   "lutram": 88,
+   "bram": 4,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 208477.44640000002,
+   "seq_area": 52350.208000000006,
+   "kge": 55.540666666666674,
+   "n_cells": 37108,
+   "n_ff": 2615,
+   "mem_bits": 38528,
+   "fmax_mhz": 237.43833787365855,
+   "levels": 38
+  }
+ },
+ {
+  "step": "+BTB",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096,BPRED=2",
+   "mhz": 55.45,
+   "mhz_all": [
+    53.52,
+    55.45,
+    62.5
+   ],
+   "lut": 6694,
+   "ff": 1485,
+   "lutram": 94,
+   "bram": 7,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 217862.6976,
+   "seq_area": 55973.68320000001,
+   "kge": 58.041,
+   "n_cells": 38186,
+   "n_ff": 2796,
+   "mem_bits": 55168,
+   "fmax_mhz": 245.75724369374674,
+   "levels": 36
+  }
+ },
+ {
+  "step": "+gshare",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096,BPRED=3",
+   "mhz": 52.15,
+   "mhz_all": [
+    51.62,
+    52.15,
+    53.39
+   ],
+   "lut": 6379,
+   "ff": 1491,
+   "lutram": 102,
+   "bram": 7,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 231370.6528,
+   "seq_area": 62600.038400000005,
+   "kge": 61.63966666666667,
+   "n_cells": 40223,
+   "n_ff": 3127,
+   "mem_bits": 55168,
+   "fmax_mhz": 238.24729239254808,
+   "levels": 41
+  }
+ },
+ {
+  "step": "+D-cache",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096,BPRED=3,DC_BYTES=4096,DC_WRITEBACK=0",
+   "mhz": 52.48,
+   "mhz_all": [
+    50.84,
+    52.48,
+    54.09
+   ],
+   "lut": 7050,
+   "ff": 1533,
+   "lutram": 110,
+   "bram": 11,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 236898.45440000002,
+   "seq_area": 63220.6336,
+   "kge": 63.11233333333334,
+   "n_cells": 41036,
+   "n_ff": 3158,
+   "mem_bits": 93952,
+   "fmax_mhz": 239.7780208269222,
+   "levels": 36
+  }
+ },
+ {
+  "step": "+写缓冲",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096,BPRED=3,DC_BYTES=4096,DC_WRITEBACK=0,DC_WBUF=4",
+   "mhz": 49.15,
+   "mhz_all": [
+    47.28,
+    49.15,
+    50.86
+   ],
+   "lut": 7217,
+   "ff": 1536,
+   "lutram": 110,
+   "bram": 11,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 239948.88,
+   "seq_area": 66003.3024,
+   "kge": 63.925,
+   "n_cells": 41371,
+   "n_ff": 3297,
+   "mem_bits": 93952,
+   "fmax_mhz": 238.41207553685894,
+   "levels": 38
+  }
+ },
+ {
+  "step": "+写回",
+  "ecp5": {
+   "config": "off_fastmul,C_EXT=1,IC_BYTES=4096,BPRED=3,DC_BYTES=4096,DC_WRITEBACK=1,DC_WBUF=4",
+   "mhz": 49.23,
+   "mhz_all": [
+    45.83,
+    49.23,
+    50.68
+   ],
+   "lut": 7205,
+   "ff": 1576,
+   "lutram": 110,
+   "bram": 11,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 242481.3088,
+   "seq_area": 66824.0896,
+   "kge": 64.59966666666666,
+   "n_cells": 41990,
+   "n_ff": 3338,
+   "mem_bits": 93952,
+   "fmax_mhz": 231.3862125487923,
+   "levels": 36
+  }
+ },
+ {
+  "step": "完整",
+  "ecp5": {
+   "config": "full",
+   "mhz": 47.34,
+   "mhz_all": [
+    44.82,
+    47.34,
+    48.62
+   ],
+   "lut": 7367,
+   "ff": 1847,
+   "lutram": 110,
+   "bram": 11,
+   "dsp": 4
+  },
+  "sky130": {
+   "area": 252055.49120000002,
+   "seq_area": 69927.0656,
+   "kge": 67.15033333333335,
+   "n_cells": 43618,
+   "n_ff": 3493,
+   "mem_bits": 93952,
+   "fmax_mhz": 237.49418476623316,
+   "levels": 39
+  }
+ }
+]

@@ -1,0 +1,83 @@
+[    0.000000] Linux version 6.1.14 (cnlohr@cnlohr-1520) (riscv32-buildroot-linux-uclibc-gcc.br_real (Buildroot 2023.02-145-gf6c5488ad2) 12.2.0, GNU ld (GNU Binutils) 2.38) #4 Sat Mar 25 09:20:08 EDT 2023
+[    0.000000] Machine model: soc_top, SystemVerilog x RV32
+[    0.000000] earlycon: uart8250 at MMIO 0x10000000 (options '')
+[    0.000000] printk: bootconsole [uart8250] enabled
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] riscv: base ISA extensions acim
+[    0.000000] riscv: ELF capabilities acim
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 16256
+[    0.000000] Kernel command line: earlycon=uart8250,mmio,0x10000000 console=ttyS0,115200
+[    0.000000] Dentry cache hash table entries: 8192 (order: 3, 32768 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Sorting __ex_table...
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] Memory: 61328K/65536K available (1487K kernel code, 281K rwdata, 157K rodata, 1464K init, 145K bss, 4208K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] riscv-intc: 32 local interrupts mapped
+[    0.000000] plic: interrupt-controller@c000000: mapped 31 interrupts with 1 handlers for 1 contexts.
+[    0.000000] clint: clint@2000000: timer running at 10000000 Hz
+[    0.000000] clocksource: clint_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000150] sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
+[    0.024174] Console: colour dummy device 80x25
+[    0.031788] Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=100000)
+[    0.038068] pid_max: default: 4096 minimum: 301
+[    0.067743] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.075226] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.307701] devtmpfs: initialized
+[    0.477746] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.485389] futex hash table entries: 16 (order: -5, 192 bytes, linear)
+[    1.033659] clocksource: Switched to clocksource clint_clocksource
+[    2.670191] workingset: timestamp_bits=30 max_order=14 bucket_order=0
+[   10.498703] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[   10.608323] printk: console [ttyS0] disabled
+[   10.615471] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 1, base_baud = 625000) is a 16550A
+[   10.622600] printk: console [ttyS0] enabled
+[   10.622600] printk: console [ttyS0] enabled
+[   10.636661] printk: bootconsole [uart8250] disabled
+[   10.636661] printk: bootconsole [uart8250] disabled
+[   11.218340] Freeing unused kernel image (initmem) memory: 1464K
+[   11.227828] This architecture does not have kernel memory protection.
+[   11.237612] Run /init as init process
+
+FAIL  逐条对照：第 35430528 条指令，insn（机器码）不一致
+  之前的指令（两边一致）：
+    35430516  8071d9f4  00f52023  sw a5, 0(a0)                 mem[807ae0d0] = 00010000
+    35430517  8071d9f8  00008067  jalr zero, 0(ra)             跳到 8071d844
+    35430518  8071d844  00c12083  lw ra, 12(sp)                ra = 80752c58
+    35430519  8071d848  00000513  addi a0, zero, 0             a0 = 00000000
+    35430520  8071d84c  01010113  addi sp, sp, 16              sp = 807ad740
+    35430521  8071d850  00008067  jalr zero, 0(ra)             跳到 80752c58
+    35430522  80752c58  00c12083  lw ra, 12(sp)                ra = 807adb00
+    35430523  80752c5c  00056797  auipc a5, 0x56               a5 = 807a8c5c
+    35430524  80752c60  5087ae23  sw s0, 1308(a5)              mem[807a9178] = 00000011
+    35430525  80752c64  00812403  lw s0, 8(sp)                 s0 = 00000000
+    35430526  80752c68  01010113  addi sp, sp, 16              sp = 807ad750
+    35430527  80752c6c  00008067  jalr zero, 0(ra)             跳到 807adb00
+  出错的这一条：
+    模拟器  35430528  807adb00  08b00893  addi a7, zero, 139           a7 = 0000008b
+    处理器  35430528  807adb00      0001  c.nop
+    字段        模拟器     处理器
+    pc          807adb00   807adb00  指令的地址
+    insn        08b00893 ≠ 00000001  机器码
+    mem_addr    00000000 ≠ 807adb00  访存地址
+    rd          00000011 ≠ 00000000  目的寄存器的编号
+    rd_data     0000008b ≠ 00000000  写回的数据
+    next_pc     807adb04 ≠ 807adb02  下一条指令的地址
+  模拟器此刻在 U 态：mstatus=00000088 mie=00000888 mtvec=80001cbc mepc=80752c34 mcause=80000007 mtval=00000000
+── 统计 ──
+136309677 个周期，35430528 条指令，CPI 3.85；仿真用了 30.44 秒，每秒 4.5 百万个周期
+处理器往总线上发的请求：取指令 5574181 次，读写数据 2540227 次
+     3833048    2.8%  前端供不上指令
+    55339197   40.6%  等指令从内存来
+     5529484    4.1%  分支猜错
+       57438    0.0%  trap、mret、fence.i、wfi
+     1081614    0.8%  等前一条的结果
+       56841    0.0%  等乘除法
+    34774269   25.5%  等 D-cache
+      207309    0.2%  等设备和总线

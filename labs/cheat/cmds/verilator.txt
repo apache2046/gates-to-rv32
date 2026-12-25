@@ -1,0 +1,37 @@
+$ verilator --lint-only -Wall rtl/fifo.sv
+| 静态检查，不生成代码。写完一个模块先过这一道，零点几秒。
+$ verilator --lint-only -Wall cmds/in/quiet.sv
+| 关掉一条警告：只管一行，用一对 `lint_off`、`lint_on` 注释把它包起来，旁边写上理由；整个工程都不要，用 `-Wno-UNUSEDSIGNAL`。
+$ cat cmds/in/quiet.sv
+= lint_off UNUSEDSIGNAL
+> .
+$ verilator --binary -j 0 --top-module tb_counter -Wno-fatal -Mdir build/cmds/v1 -o sim rtl/counter.sv verif/tb_counter.sv 2> build/cmds/v1.log
+| 设计和测试台一起编译成一个程序。`-j 0` 用上全部核；`-Wno-fatal` 有警告也继续；`-Mdir` 产物放哪里；`-o` 程序叫什么。
+$ build/cmds/v1/sim +n=50
+| 直接运行。参数的写法和 `vvp` 一样。
+= 核对 100 次
+> PASS
+$ verilator --binary --trace-vcd --top-module tb_counter -Wno-fatal -Mdir build/cmds/v2 -o sim rtl/counter.sv verif/tb_counter.sv 2> build/cmds/v2.log
+| 要记波形，编译时就得加 `--trace-vcd`。
+$ build/cmds/v2/sim +vcd
+= PASS
+> PASS|ignored
+| 运行时照旧由测试台里的 `$dumpfile` 决定写到哪里。
+$ verilator --binary --coverage -GMAX=9 --top-module tb_counter -Wno-fatal -Mdir build/cmds/v3 -o sim rtl/counter.sv verif/tb_counter.sv 2> build/cmds/v3.log
+! 1
+| `-G名字=值` 改顶层的参数。这里故意试错：`tb_counter` 没有叫 `MAX` 的 `parameter`，它会报错，而不是悄悄忽略。
+$ verilator --binary --coverage --top-module tb_counter -Wno-fatal -Mdir build/cmds/v4 -o sim rtl/counter.sv verif/tb_counter.sv 2> build/cmds/v4.log
+| 统计代码覆盖率。
+$ build/cmds/v4/sim +verilator+coverage+file+build/cmds/cov.dat +verilator+seed+7
+| `+verilator+` 开头的是给仿真程序自己的：覆盖率写到哪个文件、随机数种子。
+= PASS
+$ verilator_coverage --annotate build/cmds/ann build/cmds/cov.dat
+| 读覆盖率，把每行跑了几次标在源码旁边。
+= line
+> line +:
+$ verilator --cc --exe --build -Mdir build/cmds/v5 -o sim rtl/counter.sv cmds/in/main.cpp
+| 只把电路翻译成 C++ 的类，由你自己写的 `main.cpp` 来开车。
+$ build/cmds/v5/sim
+= cnt = 5
+> cnt
+| 数了 25 个周期，停在 5。

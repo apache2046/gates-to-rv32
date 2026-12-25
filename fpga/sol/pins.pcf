@@ -1,0 +1,11 @@
+# iCESugar 的引脚约束，给 board/tops/icesugar.sv 用。改对了
+# 板子说明书上的表：
+#   晶振 12 MHz ........ 35        USB 芯片的 TX ... 4        USB 芯片的 RX ... 6
+#   灯：红 40，绿 41，蓝 39（低电平点亮）
+set_io clk     35
+set_io uart_rx 4
+set_io uart_tx 6
+set_io led_r   40
+set_io led_g   41
+set_io led_b   39
+set_frequency clk 12

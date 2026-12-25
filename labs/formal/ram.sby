@@ -1,0 +1,22 @@
+# 只盯一个地址的存储器证明。两种写法（保持不变的寄存器、anyconst 属性），各用两种前端读
+[tasks]
+native      own  good
+slang       ext  good
+attr_native own  attr
+attr_slang  ext  attr
+
+[options]
+mode prove
+depth 3
+
+[engines]
+smtbmc yices
+
+[script]
+own: read_verilog -formal -sv ram.sv
+ext: read_slang -D FORMAL --no-synthesis-define --top ram ram.sv
+prep -top ram
+
+[files]
+good: ram.sv
+attr: ram.sv bugs/ram_attr.sv

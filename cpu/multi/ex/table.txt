@@ -1,0 +1,32 @@
+# 练习：补全微操作表。每个 ? 换成这一步结束时更新的东西，可以有几样，用空格隔开；什么都不更新就写 -
+#
+# 能用的写法：
+#   ir=mem     取来的指令放进 ir             a=rs1      寄存器堆读出的 rs1 放进 a
+#   a=alu      ALU 的结果放进 a              pc=alu     ALU 的结果放进 pc
+#   rd=alu     ALU 的结果写进 rd             rd=mem     存储器读出的数写进 rd
+#   take=cmp   比较的结果放进 take           mem=rs2    rs2 的值写进存储器
+#
+# 指令   这一步    更新
+
+addi     FETCH     ir=mem
+addi     DECODE    a=rs1 pc=alu
+addi     EXEC      ?
+
+lw       FETCH     ir=mem
+lw       DECODE    ?
+lw       EXEC      ?
+lw       MEM       ?
+
+sw       FETCH     ir=mem
+sw       DECODE    ?
+sw       EXEC      ?
+sw       MEM       ?
+
+bltu     FETCH     ir=mem
+bltu     DECODE    ?
+bltu     EXEC      ?
+bltu     BRANCH    ?
+
+jal      FETCH     ir=mem
+jal      DECODE    ?
+jal      EXEC      ?

@@ -1,0 +1,644 @@
+[[kernel|自己写的小内核]]有六百多行，每一行你都看过。这一章换成别人写的：Linux 6.1.14，编译它的人从来没有见过你这颗芯片。把它装进仿真的内存，从复位开始走三亿个周期，屏幕上会出现登录提示符，能敲命令，能关机，六千八百万条指令条条和模拟器一致。中途还查出了一个错误，它不在处理器里，在 Linux 里。
+
+::: tip 第一遍可以怎么读
+前五节都在为[[#boot|在自己的芯片上启动]]做准备，顺着读就好，先做{ex:firmware}和{ex:fixtree}。[[#story|一条漏掉的 fence.i]] 不要跳：怎样一步一步判断是谁的错，讲得最完整的就是那里。
+
+[[#timeline|时间去了哪里]]、[[#cpi|周期花在哪里]]和[[#mmu|离发行版还有多远]]可以第二遍看。
+:::
+
+# 先在模拟器上启动一次 {#iss}
+
+第一次启动这么大的程序，最好用一台已经信得过的机器。[[iss|模拟器]]一秒能执行几千万条指令，先用它看看 Linux 正常的时候是什么样子，等会儿在芯片上不对劲，才知道哪里不对劲。
+
+::: note 内核从哪里来 {#source}
+`tools/setup_linux.py` 从 [mini-rv32ima](https://github.com/cnlohr/mini-rv32ima) 项目下载一份编译好的内核，1.4 MB，核对过指纹才用。编译它的是这个项目的作者 Charles Lohr。Linux 和里面的 BusyBox（把上百条常用命令做成一个程序）都用 GPL-2.0 许可证，所以课程里没有它的源代码和二进制，只有下载它的脚本。
+
+内核映像里还装着一个小小的根文件系统：几百个文件打成一包，启动时展开到内存里，这样的一包叫 {t:initramfs|initramfs}。有了它，没有硬盘也能进 shell。
+:::
+
+::: lab soc/linux 登录，敲几条命令，关机 {#isslab}
+1. 第一次运行会先下载内核，再编译模拟器这一边的程序。以后每次只要一两秒：
+
+   @run cmd="make -s iss" show="make iss" tail=44 must="buildroot login: root;;^42$;;reboot: Power down;;执行了 60451339 条指令" scope="soc/linux/lab.cpp,soc/linux/caches.h,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+
+2. 没有人坐在键盘前面，登录和命令是 `session.txt` 替你敲的：`<` 等一段文字出现，`>` 敲一行。
+3. 方括号里的数是内核自己的时钟，单位是秒。它不知道自己在仿真里，以为真的过了七秒多。
+4. `/proc/interrupts` 里有两种中断：串口 93 次，定时器 487 次。登录、敲命令，全靠这两根线。
+:::
+
+这份内核和你平常用的 Linux 有一处很大的不同：它是{t:nommu|没有 MMU} 的版本。处理器给出的地址直接送到内存，没有人翻译，也没有人把关。好处是对硬件的要求低，低到你现在这颗核就够。代价后面会一样一样看到。
+
+下面会常说到*进程*。Linux 这样叫一个运行着的程序，相当于[[kernel|小内核]]里的任务，再加上它自己的内存和打开的文件。第一个用户进程是 `init`，别的都由它启动。
+
+# Linux 向处理器要什么 {#needs}
+
+@fig linux_contract :: 上面是内核里用到它的地方，下面是硬件要给的东西。竖着的六条线，剪断任何一条会怎样？
+
+猜不如试。`whatif.py` 每次去掉一样，在模拟器上重新启动，记下它停在哪里。
+
+::: predict 没有原子指令，会看到什么
+处理器没有 A 扩展，`amoadd.w`、`lr.w` 这些全是非法指令。内核有完善的出错报告，寄存器、调用关系都会打印出来。屏幕上会看到什么？
+---
+什么也没有。看下面第二项：内核安静地执行了十一万条指令，碰到第一条 `amoor.w`，进了 trap。它要去报告这个错误，报告的头几步里就有一条 `amoswap.w`，又是一次非法指令，于是再去报告……一层套一层，一个字也来不及打印。
+
+**自己也要用到的东西坏了，就报告不了它坏了。** 遇到黑屏，先去看最早的那几次异常。
+:::
+
+::: lab soc/linux 一样一样拿掉 {#missinglab}
+@run cmd="make -s missing" show="make missing" must="PASS  11 种情形，11 种和预期的一样;;第 112179 条指令，0x80007804 处的 amoor.w.aqrl;;第 112456 条指令，0x800d68d0 处的 amoswap.w.aqrl;;第 112169 条指令，0x800077dc 处的 div;;第 29477984 条指令" timeout=1800 scope="soc/linux/lab.cpp,soc/linux/whatif.py,soc/linux/dts.py,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+:::
+
+`Oops` 是内核的说法，意思是内核自己的代码出了错；`panic` 是没法再走下去，停机。各项的原因：
+
+| 少了什么 | 走到哪里 | 为什么 |
+|---|---|---|
+| A 扩展 | 黑屏 | 第一条原子指令就出错，报告错误的代码自己也要用它 |
+| M 扩展 | 黑屏 | 同样的道理：报告里要打印数字，把数变成文字要用乘法和除法 |
+| U 模式 | 第一个用户程序 | 它本来该在 U 态执行 `ecall`，现在留在了 M 态，原因是 11，不是 8。内核认为自己出了错，停机 |
+| 定时器中断 | `Run /init` 之后 | 内核靠它知道时间在走。所有“过一会儿再做”的事永远轮不到，处理器停在 `wfi` |
+| 串口中断 | `Run /init` 之后 | 内核自己的消息是一个字一个字等着发的；用户程序的输出要排队，靠“可以再发了”这个中断往外送 |
+| C 扩展、软件中断 | 没有影响 | 这份内核没有用压缩指令；软件中断是几颗核互相叫醒用的，这里只有一颗 |
+
+每次启动都有的第 54 条不是错误，是在*提问*：内核先把 `mtvec` 指到后面几行，再去写 `pmpaddr0`。写得进去，就有 [[trap#privilege|PMP]]；跳到了后面，就没有。
+
+## 内存够用，可是没有整块的 {#ram}
+
+16 MiB 能走完全程，8 MiB 连第一个用户程序都装不进来。最有意思的是 12 MiB：登录成功，然后每条命令都是 `Segmentation fault`。
+
+@run cmd="python3 -B whatif.py missing ram12" keep="Allocation of length 712704 from process 34|Normal: .*5420kB|Normal free:5420kB" tail=4 cwd=soc/linux must="Allocation of length 712704 from process 34;;Normal free:5420kB;;0\*1024kB" scope="soc/linux/lab.cpp,soc/linux/whatif.py,soc/linux/dts.py,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+
+空闲的内存还有 5,420 KiB，要的只有 712,704 个字节，却说没有。最后一行是空闲内存的明细：512 KiB 的有 5 块，1024 KiB 的 0 块。没有 MMU，程序看到的地址就是内存的地址，一个程序*必须*放在一整块连着的内存里。内核按 2 的幂分配，712,704 个字节要 1024 KiB 的一块，零碎的拼不起来。
+
+有 MMU 的时候，每 4 KiB 一页，物理上散在各处也没有关系，程序看到的仍然是连着的。这是 MMU 最实在的好处之一。
+
+# 原子指令 {#atomic}
+
+两个任务改同一个数会丢掉几次，[[kernel#race|写小内核的时候]]已经量过，也有两种办法：关中断，或者用 `amoadd.w`。到了 Linux 里，这两样都不够：
+
+- 用户程序在 U 态，关不了中断；
+- 要做的事常常不是“加一个数”，而是“*还有的话*才拿一个”“没有人占着才占上”。没有哪一条指令正好做这件事。
+
+把“读、改、写”做成不可分割的一步，叫{t:atomic|原子操作}。RISC-V 的 A 扩展给了两种工具。
+
+一种是 {t:amo|AMO}：`amoadd.w rd, rs2, (rs1)` 读出旧值，加上 `rs2`，写回去，旧值放进 `rd`，一条指令全做完。加、与、或、异或、交换、取大取小，一共九条。
+
+另一种是一对指令，{t:lrsc|lr.w 和 sc.w}。`lr.w` 读一个字，同时*预约*它的地址。`sc.w` 只有在预约还在的时候才写，返回 0；预约没了就不写，返回一个不是 0 的数，这颗核给 1。中间放什么运算由你决定，只要短，也不去读写别的内存。失败了从头再来：
+
+@code file=./two/two.c from="^static __attribute__\(\(noinline\)\) void add_lrsc" to="^}" noln hl="lr.w|sc.w"
+
+@fig linux_resv :: 线程 A 预约以后被打断，中断让预约作废。B 顺利做完一次；A 回来以后 `sc.w` 发现预约没了，不写，重新读到 8，这才写进 9。
+
+@widget atomrace :: 两个线程各加 2 次，你来决定谁走下一步。换到 `lr.w` 那一种，看看还能不能让它出错
+
+`lw`、`addi`、`sw` 一共 924 种次序，只有 6 种得到 4，也就是一个线程的一次完整地排在另一个前后的那几种。真实的程序大多数时候是对的，因为换人很少，绝大多数的加法中间没有人来过。
+
+::: lab soc 同一个计数器，三种加法 {#twolab}
+`linux/two/` 里有一个最小的抢占式切换：定时器一响就换人，间隔取随机数。每次换人时顺便看一眼，被换下来的线程是不是正好停在 `lw` 和 `sw` 之间。
+
+@run cmd="make -s run-two LOCKSTEP=1" show="make run-two LOCKSTEP=1" drop="Verilator" must="lw addi sw +\d+ +[1-9]\d* +\d+ +\d+ +0;;amoadd.w +40000 +0 ;;lr.w sc.w +40000 +0 +\d+ +0 +\d+;;PASS  逐条对照" scope="soc/linux/two,soc/mk/linux.mk,soc/sw/lib,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+
+断在中间一次，丢掉的不是一次加法，是一大串：A 手里攥着旧值被换下去，B 加了几十次，A 回来一笔写下去，B 的几十次全没了。`lr.w` 那一行的 `sc` 失败次数，就是同样的情形，只是这一次被发现了，重做了。
+:::
+
+::: deep 在 core_sys 里它是怎样做的 {#amohw}
+AMO 分两步占着 D-cache：第一步读，第二步写，中间不让任何人插进来，中断也要等它做完。`lr.w` 多做一件事，记下地址；`sc.w` 先比地址，不对就把写使能压住：
+
+@code file=cpu/sys/rtl/lsu.sv from="── 预约：一个字的地址" upto="── amo 的运算" noln
+
+`drop_resv` 接的是“正在进 trap”。规范允许 `sc.w` 偶尔无缘无故地失败，所以软件永远要准备好重来。[规范](https://github.com/riscv/riscv-isa-manual/blob/main/src/unpriv/zalrsc.adoc)也给了底线：整个循环不超过 16 条指令，`lr.w` 和 `sc.w` 之间只有基本整数指令，没有存取、没有往回跳、没有 `fence`，只要别人不一直往那里写，最后总有人写成。写得更长，就可能永远失败。
+
+反过来，规范也*不保证*进 trap 一定会放弃预约。Linux 于是在每次从 trap 返回之前，自己执行一条 `sc.w x0`，把可能留下的预约冲掉。下面统计里 `sc.w` 比 `lr.w` 多出两千多次，就是它。
+:::
+
+内核用了多少？数一数从复位到关机：
+
+@run cmd="build/lab --quiet --script session.txt --count build/linux.elf" cwd=soc/linux keep="amo|lr\.w|sc\.w|原子" must="66319  amoadd.w;;14770  sc.w;;12370  lr.w;;0  其中 sc.w 失败" scope="soc/linux/lab.cpp,soc/linux/caches.h,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+
+十万多次。这是一颗单核的处理器，也没有别的程序在抢。Linux 到处都在用原子操作数引用、开关标志、排队，因为写内核的人不能假定只有一颗核。
+
+# 设备树 {#dt}
+
+编译这份内核的人不知道你的串口在 `0x1000_0000`，也不知道内存有多大。把这些写死在内核里，每种板子就要一份内核。RISC-V 和 Arm 的做法是：机器自己带一份清单，说清有什么、在哪里、中断接在哪根线上，启动时交给内核。这份清单叫{t:devicetree|设备树}。
+
+@fig linux_tree :: 左边是清单，右边是它说的那些硬件。红线是中断：串口接在 PLIC 的 10 号上，PLIC 接在处理器的 11 号上，CLINT 占 3 号和 7 号。
+
+一棵树，节点套着节点，每个节点里是“名字 = 值”。先看前半份：
+
+@code file=./soc.dts cwd=soc/linux from="^/memreserve/" upto="^    soc \{" noln hl="#address-cells = <2>|timebase-frequency|bootargs"
+
+- 尖括号里是 32 位的数，叫 cell。`#address-cells = <2>` 说*下一层*的地址用两个 cell，高位在前，所以内存写成 `<0 0x80000000  0 0x4000000>`：地址两个，大小两个。
+- `chosen` 不是硬件，是给内核的话。`earlycon` 让它一开始就往串口打印，不等正式的驱动；`console` 说以后用哪个终端。
+- `timebase-frequency` 说 `mtime` 一秒走多少下。硬件里 `mtime` 一个周期加 1，这里写一千万，等于宣布：我是一颗 10 MHz 的芯片。
+- `cpu_intc:` 是标号，别处用 `&cpu_intc` 引用这个节点。
+
+后半份是总线上的设备：
+
+@code file=./soc.dts cwd=soc/linux from="^    soc \{" upto="^    reboot \{" noln hl="compatible = \"ns16550a\"|interrupts = <10>|interrupts-extended"
+
+- `compatible` 是最要紧的一行。每个驱动都带着一张“我认得谁”的单子，内核拿这个字符串去对，对上了才把设备交给它。
+- `reg` 是地址和大小。
+- `interrupt-parent` 加 `interrupts`：接在谁身上、第几号。`interrupts-extended` 是一行写完的写法，一个设备有几根线接到不同的地方时用。
+
+内核读的是编译过的二进制，后缀 `.dtb`。标准的编译器叫 `dtc`，这里用 `dts.py`，两百多行 Python，只管用得到的写法。拿这份文件和 2,000 棵随机造的树同官方的 dtc 1.7.2 比过，结果一个字节也不差。
+
+::: predict 频率多写一个 0
+把 `timebase-frequency` 写成一亿，硬件没有变。能启动吗？会看到什么不对？
+---
+能启动，一条错误都没有。只是内核的一秒变成了真实的十秒：时间戳小了，`sleep 1` 要等十倍的时间，时钟走得慢。看下面第三项，关机时内核以为只过了 2.6 秒，原来是 7.7 秒。
+
+**设备树写错，最好的情形是当场死掉。** 这种不声不响的，要等有人发现钟不准才知道。
+:::
+
+::: lab soc/linux 写错一行 {#wronglab}
+每次改坏一处，重新启动：
+
+@run cmd="make -s wrong" show="make wrong" must="PASS  9 种情形，9 种和预期的一样;;2\.656222\] reboot: Power down;;with 0 handlers for 1 contexts;;unable to open an initial console;;reboot: System halted" timeout=1800 scope="soc/linux/lab.cpp,soc/linux/whatif.py,soc/linux/dts.py,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+
+自己改一处试试，例如：
+
+```sh
+make iss EDIT='--set "/chosen:bootargs=\"console=ttyS0,115200\""'
+make iss TREE=my.dts
+```
+:::
+
+把它们倒过来，就是一张查错的表：
+
+| 看到什么 | 先查哪一行 |
+|---|---|
+| 刚开始就 `Oops - store (or AMO) access fault` | `memory` 的 `reg`：大小写多了，或者 cell 的个数不对 |
+| `unable to open an initial console` | 串口的驱动没有认领它：`compatible`，或者外面那层 `simple-bus` |
+| 停在 `Run /init`，没有任何错误 | 串口的中断号；PLIC 接在处理器的哪一号上 |
+| `Oops`，出错的地址是 0，时间戳全是 0.000000 | 没有找到定时器：`clint` 这个节点 |
+| 一切正常，只是时间不对 | `timebase-frequency` |
+| 关机停在 `System halted` | 没有 `poweroff`，内核不知道怎样断电 |
+
+地址和中断号写在三个地方：硬件、C 头文件、设备树。`make -C .. map` 把三处读出来逐项比较，改了硬件忘了改清单，它会说。
+
+# 固件：内核之前的几条指令 {#firmware}
+
+Linux 对启动那一刻的要求[写得很清楚](https://docs.kernel.org/arch/riscv/boot.html)：`a0` 是 hart 的编号，`a1` 是设备树的地址；有 MMU 的话要先关着，内核放在 4 MiB 对齐的地方。别的寄存器里是什么，它不管。处理器复位以后寄存器里什么都没有，所以内核前面要有一小段代码，这样的代码叫{t:firmware|固件}。真实的板子上它要做很多事，初始化内存、从 flash 搬内核；这里只有十来条。
+
+有一处小麻烦。这颗芯片复位后从 `0x8000_0000` 取第一条指令，内核偏偏也规定要从 `0x8000_0000` 放起。办法是先借后还：
+
+@fig linux_image :: 内存里的样子，长度没有按比例画。内核开头的 8 个字节先让给两条跳转指令，固件再把它们放回去。
+
+@code file=./boot.S cwd=soc/linux from="^firmware:" to="jr      t0" noln lang=asm hl="fence.i"
+
+::: lab soc/linux 芯片上的第一行字 {#hellolab}
+1. 芯片和[[soc|前几章]]是同一颗，只改两个参数：内存 64 MiB，读第一个字要等 10 个周期。这么大的内存只能放在芯片外面，不会有片上 SRAM 那么快。
+
+   @run cmd="make -s hello" show="make hello" drop="Verilator" must="Machine model: soc_top;;第 \d+ 个周期，462309 条指令;;PASS  逐条对照" scope="soc/linux/boot.S,soc/linux/soc.dts,soc/linux/dts.py,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+
+   从复位到这一行不到 80 万个周期，仿真一秒钟。第一次要先编译半分钟。
+
+2. `bugs/boot_plain.S` 少了 `fence.i` 这一条。先在模拟器上试，一切照旧。再到芯片上：
+
+   @run cmd="make -s hello BOOT=bugs/boot_plain.S" show="make hello BOOT=bugs/boot_plain.S" expect=2 head=34 drop="Verilator|^make" must="第 14 条指令，insn（机器码）不一致;;05c0006f ≠ 803802b7" scope="soc/linux/bugs,soc/linux/soc.dts,soc/linux/dts.py,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+
+   两条 `sw` 都做了，值也对。可是跳回 `0x8000_0000` 的时候，模拟器执行的是新放回去的 `05c0006f`，处理器执行的还是原来那条 `lui`。新的 8 个字节在 D-cache 里，取指走的是 I-cache。处理器会在这两段代码之间转一辈子。
+:::
+
+记住这个样子。同样的错误，等会儿会在三千多万条指令以后再见一次，到那时就没有这么好认了。
+
+# 在自己的芯片上启动 {#boot}
+
+三种跑法，由短到长：
+
+| 命令 | 做什么 | 要仿真多少 | 大约多久 |
+|---|---|---|---|
+| `make hello` | 从复位到第一行字 | 不到 100 万个周期 | 一秒 |
+| `make shell` | 从 checkpoint 接着跑，直接给你提示符 | 到提示符约 650 万个周期 | 两三秒 |
+| `make boot` | 从复位到关机，全程逐条对照 | 3.1 亿个周期 | 一分半钟到几分钟，看电脑多快 |
+
+::: lab soc/linux 从复位到关机 {#bootlab}
+`make boot` 跑一次的全部输出存在 `rec/` 里，下面是它，没有改过一个字：
+
+@run cmd="python3 -B record.py --show boot" cwd=soc/linux head=26 scope="soc/linux/rec,soc/linux/record.py" must="Machine model: soc_top;;plic: interrupt-controller@c000000: mapped 31 interrupts"
+
+中间的十几行省去。后半段：
+
+@run cmd="python3 -B record.py --show boot" cwd=soc/linux tail=48 scope="soc/linux/rec,soc/linux/record.py" must="Welcome to Buildroot;;Linux buildroot 6.1.14 #4;;^42$;;reboot: Power down;;311119790 个周期，67960590 条指令，CPI 4.58;;PASS  逐条对照：67960590 条指令全部一致，其中异常 1614 次，中断 3204 次"
+
+最后一行是这一章的目标：**67,960,590 条指令，寄存器、内存、CSR、每一次中断，全部一致。**
+
+录音会过期。硬件改过以后，它还是不是真的？
+
+@run cmd="python3 -B record.py --check boot" cwd=soc/linux must="一致  boot" scope="soc/linux/rec,soc/linux/record.py,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,soc/rtl,soc/sim,cpu/sys/rtl"
+
+每个源文件都留了指纹。有文件变过，它就把前 400 万个周期重新仿真一遍，逐行比较每一行字是第几个周期打印的；差一个周期，就要求重录。
+:::
+
+模拟器上关机时执行了 60,451,339 条，芯片上是 67,960,590 条，多了七百多万。不是谁算错了：模拟器里一条指令算一个单位的时间，芯片上平均要 4.58 个周期。同一份活，芯片用的*时间*长，定时器中断就来得多，多出来的指令大半是在处理中断。逐条对照的时候，中断什么时候来由芯片说了算，模拟器[[trap#lockstep|跟着它走]]。
+
+## 从 checkpoint 接着跑 {#ckpt}
+
+敲键盘试试看，不该每次都等一分半。`make shell` 用的是一份 {t:checkpoint|checkpoint}：先在模拟器上跑到登录完成，把整台机器存成一个文件，芯片再从这里接着跑。
+
+整台机器有什么？64 MiB 内存，31 个寄存器和 `pc`，八个 CSR，再加上外设里的状态：PLIC 开了哪几路，串口的几个设置，`mtime` 和 `mtimecmp`。内存可以整块装进去，别的不行，芯片没有后门。所以 checkpoint 里带着一小段代码 `resume.S`，由它一样一样写回去，最后一条：
+
+@code file=./resume.S cwd=soc/linux from="# s0（x8）|\.irp    n, 1,2,3" to="mret" noln lang=asm
+
+`mret` 同时恢复三样东西：`pc`、特权级、中断开关。内核接着执行下一条，察觉不到自己换过地方。
+
+::: lab soc/linux 几秒钟就到提示符 {#shelllab}
+@run cmd="make -s shell KEYS=commands.txt PLUS=--lockstep" show="make shell KEYS=commands.txt PLUS=--lockstep" drop="Verilator|^停在要停|^checkpoint" must="^42$;;reboot: Power down;;PASS  逐条对照：\d+ 条指令全部一致" scope="soc/linux/lab.cpp,soc/linux/resume.S,soc/linux/login.txt,soc/linux/commands.txt,soc/linux/boot.S,soc/linux/soc.dts,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+
+去掉 `KEYS=`，键盘就是串口。敲 `ls /`、`ps`、`free`，或者 `cat /proc/interrupts` 两次，看定时器那一行长了多少。仿真一秒走三四百万个周期，一条命令要等两三秒。先按 <kbd>Ctrl</kbd>-<kbd>A</kbd> 再按 <kbd>x</kbd> 退出。
+:::
+
+## 带上自己写的程序 {#own}
+
+`/bin` 里都是别人的程序。放一个自己的进去，不用 C 标准库，直接向内核提要求：编号放 `a7`，参数从 `a0` 放起，`ecall`。
+
+@code file=./user/hello.c cwd=soc/linux from="^int main" to="^}" noln
+
+::: lab soc/linux 你的程序，你的处理器 {#ownlab}
+@run cmd="make -s iss PROG=user/hello.c SCRIPT=hello.txt" show="make iss PROG=user/hello.c SCRIPT=hello.txt" keep="hello|进程|写着|Unpacking" must="脚下是 Linux 6.1.14（riscv32）;;写着 RISCV" scope="soc/linux/lab.cpp,soc/linux/user,soc/linux/pack.py,soc/linux/dts.py,soc/linux/hello.txt,soc/linux/boot.S,soc/linux/soc.dts,iss/*.cpp,iss/*.h"
+
+程序编译成没有 MMU 的内核认得的 bFLT 格式，打成一包放在内存里，设备树的 `chosen` 告诉内核它在哪里。内核展开自带的那一包以后，接着展开这一包。
+:::
+
+第二行不是好消息。一个普通的用户程序，读到了内核自己的内存，没有人拦它。它要是去写，整台机器就完了。小内核那一章的 [[kernel#user|evil]] 在 Linux 里一样逍遥：没有 MMU，也没有 PMP，U 态就只是少几条能用的指令。
+
+# 从复位到提示符，时间去了哪里 {#timeline}
+
+录音里每一行字都记着是第几个周期、第几条指令写出来的。两行一减，就是这一段的账。这份内核没有带符号表，不能直接说出某一刻在哪个函数里，只能用它打印的消息分段。
+
+@gen linux_timeline cycles=311.1 insns=67.9 root=78.3 script=93.5 irqs=3204 :: 从复位到关机，按时间的比例画。编号和下表对应。
+
+三处值得停下来看：
+
+- *第 4 段*展开根文件系统，7,830 万个周期，屏幕上什么也没有。第一次启动的人多半会以为死了。
+- *第 6 段*启动脚本只做了几件小事，挂载几个目录，建几个链接，却是最长的一段，9,350 万个周期。
+- 第 1 段到第 5 段没有一次系统调用，因为还没有用户程序。
+
+第 6 段为什么这么慢？数一数花掉指令最多的几个函数：
+
+@run cmd="build/lab --quiet --script session.txt --hot 4 build/linux.elf" cwd=soc/linux keep="函数|0x80" drop="关机" must="22\.7%  0x8016d55c  memcpy;;13\.0%  0x8016d83c  memset;;9\.6%  0x800e70c4  blake2s" scope="soc/linux/lab.cpp,soc/linux/caches.h,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+
+名字是把反汇编和 6.1.14 的源代码逐条对照认出来的。复制和清零占了三分之一以上。BusyBox 有 684,648 个字节；每执行一条命令就是一次 `execve`（把当前进程换成另一个程序），没有 MMU，几个进程不能共用同一份代码，内核只好把它*整个复制一遍*。一次会话 `execve` 了 30 次，就是搬了两千万个字节。
+
+@gen linux_calls n=12 kinds=57 total=1613 read=188 execve=30 clone=24 :: 一次会话里的系统调用。`execve` 只有 30 次，可是每一次都要搬将近七十万个字节。
+
+::: ask 为什么没有 fork
+没有 MMU 就没有 `fork`。`fork` 要给孩子一份和父亲*地址相同*、内容独立的内存，没有地址翻译做不到。所以 `clone` 只能带着 `CLONE_VM` 用，孩子先借父亲的内存，马上 `execve` 换成自己的，父亲在这之前停着等。BusyBox 的 shell 在这种内核上要绕着走。内核文档 [nommu-mmap](https://docs.kernel.org/admin-guide/mm/nommu-mmap.html) 里写着这些限制。
+:::
+
+# 一条漏掉的 fence.i {#story}
+
+`make iss`、`make boot` 用的都是一份改过一处的内核。现在说说为什么要改。
+
+第一次把原样的内核放到带 cache 的芯片上，它顺利打印出 `Run /init as init process`，然后：
+
+@run cmd="make -s story LOCKSTEP=0" show="make story LOCKSTEP=0" cwd=soc/linux head=12 drop="Verilator|^停在要停|^checkpoint" must="unhandled signal 4 code 0x1 at 0x807adbd2;;epc : 807adbd2 ra : 807adbd0 sp : 807ad820" scope="soc/linux/lab.cpp,soc/linux/resume.S,soc/linux/boot.S,soc/linux/soc.dts,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+
+一号进程执行了非法指令，内核停机。同一个映像在模拟器上从头跑到尾，没有一点毛病。结论看上去很明显：**处理器有错。** 你会怎么查？
+
+::: predict 先看这三个数
+`epc` 是 `807adbd2`，`ra` 是 `807adbd0`，`sp` 是 `807ad820`。不看下文，这三个数放在一起，哪里奇怪？
+---
+程序正在执行的地址和栈顶只差不到一千个字节。它在*栈上*执行指令。正常的程序不会到那里去，除非有人把指令放在了那里。
+:::
+
+## 第一步：让两边一起走 {#s1}
+
+出错的地方往往离原因很远，靠读那几十个寄存器很难倒推回去。换一个问法：两边第一次不一样，是在哪一条？
+
+@run cmd="python3 -B record.py --show raw" cwd=soc/linux drop="个周期|处理器往总线|^ +\d+ +[\d.]+%|统计" tail=20 scope="soc/linux/rec,soc/linux/record.py" must="模拟器  35430528  807adb00  08b00893  addi a7, zero, 139;;处理器  35430528  807adb00      0001  c.nop;;08b00893 ≠ 00000001"
+
+前面的 35,430,527 条全部一致，然后这一条不同：同一个地址，模拟器取到 `li a7, 139`，处理器取到 `c.nop`。前面的 `ret` 是对的，跳去的地方是对的，*取回来的内容*不对。
+
+::: lab soc/linux 几秒钟重演一遍 {#storylab}
+不用等三千五百万条。`make story` 在出错前不远的地方存一份 checkpoint，再在芯片上接着跑：
+
+@run cmd="make -s story" show="make story" cwd=soc/linux expect=2 tail=16 drop="Verilator|^make|^停在要停|^checkpoint" must="处理器 +4\d+  807adbd0      0001  c.nop;;08b00893 ≠ 00000001" scope="soc/linux/lab.cpp,soc/linux/resume.S,soc/linux/boot.S,soc/linux/soc.dts,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+:::
+
+## 第二步：这两条指令是谁写的 {#s2}
+
+内存里同一个地址，一边看到新的，一边看到旧的。那就要问：谁、在什么时候写了它？让模拟器替每个字记住最后一次是第几条指令写的，再记住最近一次 `fence.i` 在哪里。每取一条指令就查一查：它是不是在上一次 `fence.i` *之后*才写进去的？
+
+@run cmd="make -s stale IMAGE=raw" show="make stale IMAGE=raw" cwd=soc/linux expect=2 keep="第 30495501|第 58041674|^stale" must="第 30495501 条指令执行 0x807adbd0 处的 addi a7, zero, 139。这个字是第 30495211 条指令（pc = 0x8016d658）写的，之后没有 fence.i;;有 10 条指令" scope="soc/linux/lab.cpp,soc/linux/caches.h,soc/linux/boot.S,soc/linux/soc.dts,soc/linux/session.txt,iss/*.cpp,iss/*.h"
+
+写它的是 `0x8016d658`，在 `memcpy` 里面，内核在用户的栈上复制了什么。写完 290 条指令以后执行到它，中间没有 `fence.i`。整个会话里这样的有 10 处，全都是 `li a7, 139`。条数和地址同芯片上那一次不一样，因为模拟器的 `mtime` 每条指令加 1，芯片上每个周期加 1，定时器中断落在了别的地方。事情是同一件。
+
+规范是这样[规定](https://docs.riscv.org/reference/isa/v20260120/unpriv/zifencei.html)的：“RISC-V does not guarantee that stores to instruction memory will be made visible to instruction fetches on a RISC-V hart until that hart executes a FENCE.I instruction.” 写了指令，要执行过 `fence.i`，才保证取指看得到。
+
+所以两边都没有错。模拟器没有 cache，写了马上看得到，规范允许。处理器看到旧的，规范也允许。**错的是那段没有执行 `fence.i` 就去跑新代码的程序。**
+
+## 第三步：它在做什么 {#s3}
+
+139 号系统调用是 `rt_sigreturn`。线索全齐了，这是{t:signal|信号}的回程。
+
+@fig linux_signal :: 内核给进程送信号。处理函数是普通的 C 函数，结尾是 `ret`，要有一个地方让它返回。
+
+内核打断进程，把寄存器存到用户栈上，让它去执行处理函数。处理函数做完要回来，回来得执行一次系统调用，而处理函数自己不知道这件事。于是内核准备好两条指令 `li a7, 139`、`ecall`，让 `ra` 指着它们。这种垫在中间、只管转一下手的小段代码叫 {t:trampoline|跳板}。
+
+有 MMU 的内核把跳板放在一页固定的只读内存里，每个进程都看得到。没有 MMU，做不到，就在用户栈上现写一份。写完，忘了 `fence.i`。
+
+@fig linux_stale :: 内核用 `sw` 写，新内容留在 D-cache 里，是脏的。返回时去那里取指，I-cache 没有这一行，向内存要，内存里还是栈上从前的东西。
+
+和固件里少了 `fence.i` 的那一次一模一样，只是藏在了三千五百万条指令后面。
+
+## 第四步：上游怎么说 {#s4}
+
+这份内核编译于 2023 年 3 月。去看后来的源代码，`arch/riscv/kernel/signal.c` 里多了一句：
+
+```c
+	/* Make sure the two instructions are pushed to icache. */
+	flush_icache_range(addr, addr + sizeof(frame->sigreturn_code));
+```
+
+这是 2023 年 4 月 11 日的提交 [8d736482749f](https://github.com/torvalds/linux/commit/8d736482749f6d350892ef83a7a11d43cd49981e)，“riscv: add icache flush for nommu sigreturn trampoline”，作者 Mathis Salmen。它标明修的是 2019 年加入无 MMU 支持的[那一个提交](https://github.com/torvalds/linux/commit/6bd33e1ece52)，也就是说，这个错误存在了三年多。核对过几个版本：6.1.14、6.1.20 没有这一句，6.1.25 有。
+
+课程没有重新编译内核，直接在机器码里补：复制函数返回以后的那条指令换成一条跳转，跳到映像头里规定保留的 12 个字节，在那里执行 `fence.i` 再跳回来。`cpu/sys/linux_fix.py` 做这件事，动手之前先核对周围的机器码，不是这一版就不动。补上以后，就是[[#boot|前面]]看到的全程一致。
+
+::: ask 三年多，怎么没有人发现
+它要几个条件凑在一起：没有 MMU 的内核，写回的 D-cache，取指又不去看 D-cache。用模拟器开发的人遇不到。同一份内核、同一份 checkpoint，把 D-cache 改成写穿试试：
+
+@run cmd="make -s story HW=-GDC_WRITEBACK=0" show="make story HW=-GDC_WRITEBACK=0" cwd=soc/linux drop="Verilator|^停在要停|^checkpoint" must="到了 --max 的周期数;;PASS  逐条对照：\d+ 条指令全部一致" scope="soc/linux/lab.cpp,soc/linux/resume.S,soc/linux/boot.S,soc/linux/soc.dts,soc/rtl,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
+
+刚才停在第 40,431 条，这一次两千万个周期里没有一处不同。`sw` 直接写进了内存，I-cache 里又恰好没有这一行，取到的就是新的。恰好没有，不等于不会有：那块内存要是从前执行过代码，I-cache 里就可能留着旧的一行。
+:::
+
+::: rule 查这种错的次序 {#method}
+1. 先找*第一处*不同，不要从死的地方往回猜。
+2. 分清是算错了，还是*拿到的东西*不同。拿到的不同，就问它是谁写的，什么时候写的。
+3. 两边不一致，不一定是处理器错。拿规范来判：它允许哪几种结果？
+4. 找到以后，做一个几秒钟就能重演的最小版本，再去改。
+5. 改完，把原来的全程重跑一遍。
+:::
+
+# 周期花在哪里 {#cpi}
+
+同一段录音，换一个角度算账。CPI 是 4.58，也就是平均每条指令要 4.58 个周期，其中真正在执行的只有 1 个：
+
+@gen linux_cpi cpi=4.58 fetch=1.24 data=1.81 rest=0.53 imiss=11.6 dmiss=15.7 :: 每一段平均一条指令花几个周期。展开文件系统时等的是取指，启动程序时等的是数据。
+
+- *内核很大，I-cache 很小。* 4 KiB 装得下[[cache2|前面]]那些测试程序，装不下 Linux。展开文件系统的时候要走过文件系统、内存管理、随机数好几层代码，每一层都把上一层挤出去，取指的 miss 率到了 17.8%。
+- *复制和清零，cache 帮不上忙。* 启动程序的那几段，数据的 miss 率是 20% 上下。搬两千万个字节，每个字节只用一次，再大的 cache 也留不住。
+- 关机那一段多出来的“其余”是 `wfi`：它在等进程收拾东西，处理器闲着。
+
+cache 加大有多少用？从 2 KiB 到 32 KiB 各录一遍，跑到登录提示为止：
+
+@gen linux_sweep c2=4.50 c4=4.19 c32=2.94 i4=101.1 i32=27.5 d4=80.9 d32=73.1 faster=1.49 :: 左：芯片上的 CPI，从 4.50 降到 2.94。右：模拟器数的 miss。取指那条线一路往下，数据那条几乎是平的。
+
+从 4 KiB 加到 32 KiB，到登录提示快了将近一半（1.49 倍）。功劳几乎全在取指：每千条指令的 miss 从 101 次降到 28 次，因为内核反复走那几条路，装得下就不用再取。数据的 miss 从 81 次只降到 73 次，剩下的多半是第一次见到的地址。要对付它得用别的办法：一次多取几个字、预先取下一行，或者让 [[periph#dma|DMA]] 去搬。
+
+# 离发行版还有多远 {#mmu}
+
+现在这个系统只有一个用户，几百 KB 的命令，内核对谁都不设防。要跑 Debian 那样的东西，差的主要是 {t:mmu|MMU}：每个进程有自己的地址空间，处理器给出的每个地址都要先翻译。
+
+翻译的办法写在内存里，叫{t:pagetable|页表}。RV32 用的是 Sv32：地址按 4 KiB 分成页，两级，每级 1,024 项。
+
+@fig linux_walk :: 一个 32 位的虚拟地址拆成三段。前两段各查一次表，最后一段原样照抄。
+
+页表的每一项里，除了物理页号，还有八个标志位：`V` 这一项有没有效；`R`、`W`、`X` 许不许读、写、执行；`U` 用户态能不能碰；`G` 是不是每个进程都有的一页；`A` 用过没有，`D` 写过没有。
+
+@widget sv32walk :: 自己挑一个地址走一遍。换成“写”，或者换成 S 模式，看哪些页会拒绝
+
+前面遇到的几件事，有了它就都有了着落：
+
+| 没有 MMU 的时候 | 有了以后 |
+|---|---|
+| 5 MB 空闲，装不下 700 KB 的程序 | 每 4 KiB 一页，物理上散着放 |
+| 每次 `execve` 复制整个 BusyBox | 几个进程的页表指向同一份代码，用到哪一页才装哪一页 |
+| 没有 `fork` | 先共用，谁要写再复制那一页 |
+| 用户程序能读写内核 | 页表项的 `U` 位不许 |
+| 跳板只能写在栈上 | 放在每个进程都映射着的一页里 |
+
+代价是每次取指、每次访存都要先多读两次内存，大页是一次。所以要有 {t:tlb|TLB}，记住最近查过的几十页。查不到，或者不允许，就引发{t:pagefault|缺页异常}，由内核决定怎么办。
+
+## 一条走得通的路 {#route}
+
+@fig linux_route :: 从现在这颗核到带 MMU 的 Linux。每一步都要能单独检验。
+
+1. *S 模式。* 内核搬到 S 态，M 态留给固件。多一套 CSR：`sstatus`、`stvec`、`sepc`……[[trap#privilege|委托]]寄存器决定哪些 trap 直接交给它。
+2. *Sv32 和 TLB。* 先在模拟器里实现，练习 `sv32` 就是核心的那三十行。再在取指和访存两边各放一个小 TLB，miss 的时候由硬件走一趟页表。最容易错的是和流水线的配合：异常要精确，`sfence.vma` 之后不能再用旧的翻译。
+3. *固件 [OpenSBI](https://github.com/riscv-software-src/opensbi)。* 内核在 S 态碰不到 CLINT，设定时器、关机都通过 `ecall` 请 M 态代办，这套约定叫 SBI。它对核的要求是 `rv32ima_zicsr` 加上 S 模式。
+4. *带 MMU 的内核。* [Buildroot](https://buildroot.org) 自带 `qemu_riscv32_virt` 这个配置，工具链、内核、根文件系统一起编译出来。改一改设备树，就能放到自己的芯片上，逐条对照照用。
+5. *更多内存和一块盘。* 文件系统大了，不能再塞进内核映像。要一个块设备：仿真里最省事的是 virtio，板子上是 SD 卡。
+
+有人走通过。[KianV](https://github.com/splinedrive/kianRiscV) 是一颗开源的 RV32IMA 核，带 Sv32，在 FPGA 上启动了 Linux。
+
+## 32 位和无 MMU 的现状 {#state}
+
+这两样在 Linux 里都不是主流，动手之前应当知道它们的处境。以下查证于 2026 年 12 月 25 日：
+
+| 时间 | 事情 | 出处 |
+|---|---|---|
+| 2024‑02 | 有人提交补丁，要把 RISC-V 的无 MMU 支持标为“将要去掉”。Charles Lohr 等人回信反对，说许多 FPGA 软核靠它跑 Linux | [邮件列表](https://lkml.iu.edu/hypermail/linux/kernel/2402.3/02708.html) |
+| 2025‑09 | LWN 报道 32 位的前景：rv32 仍受支持；去掉无 MMU 支持的时间暂定在 2028 年前后，还要讨论 | [LWN](https://lwn.net/Articles/1035727/) |
+| 2025‑12 | 另一篇估计：最后几种 32 位架构的支持会在 2040 年代去掉 | [LWN](https://lwn.net/Articles/1051010/) |
+| 2026‑12 | 当前的主线是 7.4。`arch/riscv/Kconfig` 里仍然能关掉 `MMU`，仍然有 `ARCH_RV32I`，要先打开 `NONPORTABLE`；没有弃用的标记 | [Kconfig](https://github.com/torvalds/linux/blob/master/arch/riscv/Kconfig) |
+
+所以：这一章的东西今天能用，长期支持的 6.1、6.6、6.12、6.18 也都还在更新。要做一个打算用很多年的产品，就不该选无 MMU；想把 MMU 做出来的人，rv32 是足够小、足够完整的第一个目标。
+
+::: key
+- 无 MMU 的 Linux 要的不多：RV32IMA、M 态和 U 态、`fence.i`、定时器中断、串口和它的中断、16 MiB 以上的内存。
+- 报告错误的代码自己也要用到的东西，坏了就是黑屏。先看最早的几次异常。
+- `amo` 一条指令做完读、改、写；`lr` / `sc` 让你自己决定中间做什么，`sc` 失败就从 `lr` 重来。
+- 内核不认识你的机器，它只认设备树。`compatible` 决定用哪个驱动，`reg` 和 `interrupts` 决定去哪里找它。
+- 往内存里写了指令，要执行 `fence.i` 才能去跑它。没有 cache 的模拟器永远发现不了少了这一条。
+- 逐条对照给出的是第一处不同。两边不同不一定是处理器错，要拿规范来判。
+- 没有 MMU，程序要一整块连着的内存，每次启动都要复制，用户程序能碰内核。
+- 跑一次要几分钟的仿真，就录下来，并且记住它是用什么录的。
+:::
+
+::: pits
+| 屏幕上一个字也没有 | 设备树没有交到内核手里（`a1`），或者缺 A、M 扩展 | `build/lab --first 5` 看最早的几次异常 |
+| 停在 `Run /init as init process` | 串口的中断没有来，或者定时器没有来 | 核对设备树的 `interrupts`；`make missing` 里有一样的画面 |
+| 模拟器上好好的，芯片上跑飞，`epc` 在栈附近 | 刚写进内存的指令没有 `fence.i` | `make stale` |
+| `Unable to allocate RAM for process` | 没有一整块够大的空闲内存 | 加内存；没有 MMU，`free` 说够也未必够 |
+| 展开文件系统时好几千万个周期没有输出，以为死了 | 正常，这一段就是这么长 | `PLUS="--timeline build/x.tsv"` 看时间线，或者先 `make shell` |
+| 改了 `soc.dts`，启动时还是老样子 | 看的是旧的录音或者旧的 checkpoint | `make current`，或者删掉 `build/shell.bin` |
+| 自己写的程序一运行就 `Oops`，地址是很小的数 | 链接时把相对寻址改成了绝对地址 | 链接用 `--no-relax`，`Makefile` 里已经有 |
+:::
+
+::: check
+- 我能列出 Linux 无 MMU 版本对处理器的六项要求，并说出缺了定时器中断会停在哪里。
+- 我能用 `lr.w` / `sc.w` 写出“没有到上限才加 1”，并解释 `sc.w` 为什么会失败。
+- 我能读懂 `soc.dts` 里的每一行，看到一种启动失败，知道先查哪几行。
+- 我能说出内核启动时 `a0`、`a1` 里应当是什么。
+- 我能在自己的芯片上登录进 shell，敲命令，关机。
+- 我能不看书讲一遍 `fence.i` 的故事：怎么看到的、怎么定位的、凭什么说不是处理器的错。
+- 我能从时间线里指出最慢的两段，并说出原因。
+- 我能说出加上 MMU 要做哪几件事，先做哪一件。
+:::
+
+::: quiz
+? 处理器没有 A 扩展，启动 Linux 会看到什么？
+- 内核打印一份错误报告，然后停机
+- 停在 `Run /init as init process`
++ 一个字也没有
+- 启动成功，只是慢一些
+! 第一条原子指令出错以后，内核去报告错误，报告的头几步里也有原子指令，于是一层套一层，永远轮不到打印。
+? `sc.w` 返回 1，说明什么？
+- 地址没有对齐
+- 写成功了
++ 预约已经没有了，这一次没有写，要从 `lr.w` 重来
+- 内存里的值和 `lr.w` 读到的不一样
+! 它只看预约还在不在，不比较内存里的值。规范允许实现随时放弃预约，所以失败不代表真的有人改过。
+? 时间戳是 `[   11.218340]`，`timebase-frequency` 是 10,000,000，`mtime` 每个周期加 1。从内核的时钟开始走算起，这是第几个周期？
+= 112183400 | 112,183,400
+! 11.218340 × 10,000,000。
+? 启动停在 `Run /init as init process`，没有任何报错，键盘也没有反应。先查设备树的哪一处？
+- `memory` 的大小
++ 串口的 `interrupts`
+- `timebase-frequency`
+- `poweroff`
+! 内核自己的消息不靠中断也能发，用户程序的输出要靠。内核的消息都在，用户的一行也没有，说明串口的中断没有来。
+? 逐条对照报告：同一个地址，模拟器取到的指令和处理器取到的不同。能断定处理器错了吗？
+- 能，模拟器是标准答案
++ 不能，如果那个地方刚刚被写过而没有 `fence.i`，两种结果规范都允许
+- 能，取指不应当受存数指令影响
+- 不能，模拟器常常出错
+! 先问这个字是谁、什么时候写的，再拿规范来判。
+? 空闲内存 5.4 MB，却装不下一个 712,704 字节的程序，因为：
+- 内核要留一半给自己
+- 每个程序最多 512 KiB
++ 没有 MMU，要一整块连着的内存，最大的空闲块只有 512 KiB
+- 内存里有坏的地方
+! 有 MMU 时按 4 KiB 一页分散着放，就没有这个问题。
+? Sv32 里，虚拟地址 `0x4012_3454` 的 VPN[1]（最高 10 位）是多少？写十进制。
+= 256 | 0x100
+! 0x40123454 ÷ 2²² = 256。
+? 从 checkpoint 恢复，为什么最后一条指令用 `mret`？
+- 它比 `jr` 快
++ 它同时恢复 `pc`、特权级和中断开关，而且不占用任何寄存器
+- 它会清空 cache
+- 只有它能跳到内核里
+! 31 个寄存器都已经是内核的值了，用 `jr` 就得牺牲一个放目标地址。
+:::
+
+# 练习 {#ex}
+
+都在 `soc/linux/ex/` 里，检查用 `make grade-名字`。除了 `firmware` 要在芯片上跑一两秒，别的只用模拟器或 Python。
+
+::: ex firmware ★ 写固件
+`ex/firmware.S` 只有一条跳转，跳回 `0x8000_0000`，永远出不去。把[[#firmware|三件事]]补上：还回 8 个字节，让取指那一边看到，准备好 `a0` 和 `a1`。先在模拟器上检查，再在芯片上检查。
++++ 提示
+8 个字节是两个字：两次 `lw`、两次 `sw`。原来的内容在标号 `borrowed` 那里。
++++ 提示
+模拟器过了，芯片没过，说明你写进去的指令处理器没有看到。
++++ 提示
+`a0` 从哪个 CSR 读？`a1` 用 `la`。
++++ 解答
+@code file=./sol/firmware.S cwd=soc/linux from="^firmware:" to="jr      t0" noln lang=asm
+:::
+
+::: ex fixtree ★ 修好一份设备树
+`ex/fixtree.dts` 抄错了四处。启动，看停在哪里，改一处，再启动。硬件的样子在 `soc/rtl/soc_top.sv` 开头的地址表和 `irq_src` 那几行。
++++ 提示
+先对照[[#dt|正文里那张查错的表]]。`make iss TREE=ex/fixtree.dts` 看完整的输出。
++++ 提示
+第一处：`#address-cells` 是 2，`reg` 里要几个数？第二处，内核说得很明白，往上翻，找 `clint` 开头的那一行。
++++ 提示
+第三处没有报错，只是没有下文。第四处要看时间：关机的时候内核说过了多少秒？
++++ 解答
+1. `memory` 的 `reg` 少了两个高位的 0：`<0 0x80000000  0 0x4000000>`。
+2. CLINT 的定时器接在 7 号上，写成了 5 号。
+3. 串口是 PLIC 的 10 号，写成了 1 号，那是 GPIO。
+4. `timebase-frequency` 少写一个 0，内核的钟快了十倍。
+:::
+
+::: ex addunless ★★ 还有就拿一个
+实现 `add_unless(p, limit)`：`*p` 没有到 `limit` 就加 1，返回 1；到了就不动，返回 0。骨架用的是普通的 `lw` 和 `sw`，1,000 个座位会卖出去一千两百多个。
++++ 提示
+结构不变，`lw` 换成 `lr.w`，`sw` 换成 `sc.w`，再处理失败。
++++ 提示
+`sc.w` 失败以后，`t0` 里的值已经不可信了，要从 `lr.w` 重来，不能只重做 `sc.w`。
++++ 解答
+@code file=./sol/addunless.S lines=4-14 noln lang=asm
+满了就直接返回，留下一个没有用掉的预约，没有关系：下一次 `lr.w` 会换掉它。
+:::
+
+::: ex stalecheck ★★ 自己查出内核的那个错
+写 `find_stale(steps)`：给你一串执行过的指令，每条有地址、机器码、写了哪里，找出那些改写以后没有 `fence.i` 就被执行的。前面是手写的十一小段，最后一关是真的：没有修过的内核，20 万条指令，要你指出是哪两条。
++++ 提示
+记住“上一次 `fence.i` 之后写过的字节”，用一个集合。遇到 `fence.i` 就清空。
++++ 提示
+指令可能是 2 个字节，也可能是 4 个；4 个字节的指令可能跨在两个字上。按字节记最省心。
++++ 提示
+一条指令改写自己：它这一次执行的是旧的，下一次才是新的。所以先查，后记。
++++ 解答
+@code file=./sol/stalecheck.py cwd=soc/linux from="^def find_stale" to="return found" noln
+`make stale` 用的是同一个办法，只是按字记，写在 C++ 里。
+:::
+
+::: ex lines ★★ 不用标准库数行数
+写一个在 Linux 里运行的程序 `/root/lines 文件名`，打印文件里有几个换行符。只有 `ecall` 可以用。检查时和 BusyBox 自己的 `wc -l` 比四个文件，其中一个有 700 KB；再从管道里读一次，那里一次 `read` 给的常常比要的少。
++++ 提示
+打开、循环读、关掉。`read` 返回 0 才是到头，返回负数是出错。
++++ 提示
+栈一共 8 KiB。缓冲区放成 `static`，就不占栈。没有 MMU，栈溢出不会有人告诉你，只会写坏旁边的东西。
++++ 解答
+@code file=./sol/lines.c cwd=soc/linux from="^int main" to="^}" noln
+:::
+
+::: ex sv32 ★★★ 走一遍 Sv32 页表
+在 Python 里实现 `translate`：两级查表，4 MiB 的大页，权限位，`A` 和 `D`。先是 23 种情形，再随机查几千次。做完它，MMU 最核心的一段你就写过了，剩下的是把它搬进硬件。
++++ 提示
+写成一个走两次的循环，每次：算下标，读一项，判断是无效、叶子，还是指向下一级。
++++ 提示
+次序有讲究：先看 `V` 和保留的组合，再看是不是叶子，然后才看 `U`、权限、对齐、`A`、`D`。
++++ 提示
+大页的低 22 位都是偏移。它的 PPN 低 10 位要是不为 0，就是没有对齐，要报错，不能悄悄加上去。
++++ 解答
+@code file=./sol/sv32.py cwd=soc/linux from="^def translate" to="return ppn" noln
+:::
+
+::: ex - ★★★ 换一份自己编译的内核
+[Buildroot](https://buildroot.org) 有 `qemu_riscv32_nommu_virt_defconfig`。在一台 Linux 机器上编译出自己的内核和根文件系统，换掉课程用的这一份：`make iss IMAGE=raw KERNEL=/路径/Image`。先这样在模拟器上启动，再用 `make boot` 到芯片上逐条对照。较新的内核已经有了那条 `fence.i`，用 `make stale` 证实它。后两条命令也要带上这两个变量。没有自动检查：能登录、逐条对照通过、`stale` 报告 0 条，就算完成。
++++ 提示
+先在 QEMU 上跑通。`qemu -machine virt` 的串口、CLINT、PLIC、关机口都和这颗芯片在同样的地址，设备树改动很小。
++++ 解答
+三个地方容易卡住。
+
+1. *加载地址。* 无 MMU 的内核按配置里的 `PAGE_OFFSET` 链接，要和你放它的地方一致。
+2. *没有对齐的读写。* 这颗核和模拟器碰到没有对齐的 `lw` 都会引发异常。同一个项目还有一份编译好的 6.8-rc1，在模拟器上刚启动就停在这里：`Oops - load address misaligned`。反汇编看，那是一个复制函数，一上来就用 `lw` 每次搬 8 个字，不看地址有没有对齐。[内核配置](https://github.com/torvalds/linux/blob/master/arch/riscv/Kconfig)里有一项 `RISCV_EMULATED_UNALIGNED_ACCESS`，说明写的正是这种处理器：引发异常以后，由内核代为读写。
+3. *大小。* 映像连同 `.bss` 要在 `0x8038_0000` 之前结束，超过了就改 `boot.ld` 和设备树里的地址。换过 `KERNEL=` 以后，先删掉 `build/raw.*`。
+:::
+
+::: terms
+initramfs | initramfs | 内存里的根文件系统 | 打成一包、跟内核放在一起的一批文件，启动时展开到内存里当根目录
+nommu | no-MMU | 无 MMU | 程序用的地址就是内存的地址，没有翻译，也没有保护
+atomic | atomic operation | 原子操作 | 读、改、写一气做完，别人看不到中间的样子
+amo | AMO, atomic memory operation | 原子存储器操作 | 一条指令完成读旧值、运算、写新值
+lrsc | load-reserved / store-conditional | 预约读和条件写 | 读的时候预约地址，写的时候预约还在才真的写
+devicetree | device tree | 设备树 | 描述一台机器有什么硬件、在什么地址的一份清单，启动时交给内核
+firmware | firmware | 固件 | 操作系统之前运行的代码，把机器准备好，再把控制权交出去
+checkpoint | checkpoint | 检查点 | 某一刻整台机器的全部状态，可以从那里接着运行
+signal | signal | 信号 | 内核打断一个进程，让它先去执行指定的函数，例如孩子进程结束的通知
+trampoline | trampoline | 跳板 | 夹在两段代码之间、只管转手的几条指令
+mmu | MMU, memory management unit | 内存管理单元 | 把程序用的地址翻译成内存的地址，并且检查权限的硬件
+pagetable | page table | 页表 | 放在内存里的翻译表，一项管一页，说明它在哪里、许做什么
+tlb | TLB, translation lookaside buffer | 页表项的 cache | 记住最近查过的页表项，省得每次都去读内存
+pagefault | page fault | 缺页异常 | 页表里没有这一页，或者不允许这样用，由内核决定怎么办
+:::
+
+::: cards
+无 MMU 的 Linux 要处理器有什么？ :: RV32IMA、M 态和 U 态、`fence.i`、定时器中断、一个带中断的串口、16 MiB 以上内存。
+为什么没有 A 扩展时一个字也打不出来？ :: 报告错误的代码自己也要用原子指令，一层套一层。
+`lr.w` 和 `sc.w` 各做什么？ :: `lr.w` 读，并预约地址；`sc.w` 在预约还在时才写，返回 0，否则不写，返回 1。
+`sc.w` 失败以后从哪里重来？ :: 从 `lr.w`。手里的旧值可能已经过时。
+设备树里 `compatible` 有什么用？ :: 内核拿它去对驱动的名单，对上了才把设备交给那个驱动。
+`#address-cells = <2>` 是什么意思？ :: 下一层节点的地址用两个 32 位的数写，高位在前。
+RISC-V 内核启动时 `a0`、`a1` 是什么？ :: `a0` 是 hart 的编号，`a1` 是设备树的地址。
+什么时候必须执行 `fence.i`？ :: 往内存里写了指令以后，跳过去执行之前。
+为什么模拟器发现不了少了一条 `fence.i`？ :: 它没有 cache，写进去的马上就能取到，规范也允许这样。
+没有 MMU 时，为什么空闲内存够也可能装不下程序？ :: 程序要一整块连着的物理内存，零碎的拼不起来。
+没有 MMU 为什么没有 `fork`？ :: 父子要在同一个地址上有各自的内容，没有地址翻译做不到。
+checkpoint 要存哪些东西？ :: 内存、寄存器和 `pc`、CSR、外设的状态，包括定时器。
+Sv32 的一次翻译最多读几次内存？ :: 两次，每级页表一次。TLB 命中就一次也不用。
+:::
+
+接下来有两条路。喜欢软件的，[[game|下一个项目]]在同一颗芯片上做一台游戏机。喜欢硬件的，从[[fpga]]起，把它放进一块真的板子；再往后，[[gds|第九篇]]把它变成可以送去制造的版图。
+
+::: deep 想读原文
+- RISC-V [特权架构规范](https://docs.riscv.org/reference/isa/v20260120/priv/supervisor.html)里的 Sv32 一节，[非特权规范](https://docs.riscv.org/reference/isa/v20260120/unpriv/a-st-ext.html)里的 A 扩展和 Zifencei。
+- [Devicetree Specification](https://github.com/devicetree-org/devicetree-specification)：第 2 章讲标准属性，第 5 章讲二进制格式。
+- 内核文档 [RISC-V Kernel Boot Requirements](https://docs.kernel.org/arch/riscv/boot.html) 和 [No-MMU memory mapping support](https://docs.kernel.org/admin-guide/mm/nommu-mmap.html)。
+- [mini-rv32ima](https://github.com/cnlohr/mini-rv32ima)：四百行 C 写成的模拟器，能启动这份内核，值得和 `iss/` 对照着读。
+:::

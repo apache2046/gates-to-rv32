@@ -1,0 +1,14 @@
+# 这些 32 位的指令，哪些能写成 16 位？能的把 ? 换成 y，不能的换成 n
+addi a0, a0, 31      : ?
+addi a0, a0, 32      : ?
+addi a0, a1, 4       : ?
+addi a0, sp, 16      : ?
+addi t0, sp, 16      : ?
+lw a0, 124(s0)       : ?
+lw a0, 128(s0)       : ?
+lw t0, 252(sp)       : ?
+lbu a0, 0(a1)        : ?
+add t1, t1, s2       : ?
+sub t1, t1, s2       : ?
+bne a0, a1, .+8      : ?
+bne a0, zero, .+8    : ?

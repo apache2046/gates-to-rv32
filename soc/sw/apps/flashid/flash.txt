@@ -1,0 +1,5 @@
+sixteen megabytes, and still readable.
+The rest of this file only fills the next few hundred bytes, so that the program has something to compare.
+Flash is slow to write and quick enough to read. It keeps its contents without power, and that is the whole point of it.
+A processor wakes up with random numbers in its RAM; the flash is where it finds its first program.
+Erase before you write: writing can only turn a one into a zero. Erasing turns a whole sector back into ones.

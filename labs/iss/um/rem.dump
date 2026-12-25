@@ -1,0 +1,130 @@
+
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+   0:	00000093          	addi	x1,x0,0
+   4:	00000113          	addi	x2,x0,0
+   8:	00000193          	addi	x3,x0,0
+   c:	00000213          	addi	x4,x0,0
+  10:	00000293          	addi	x5,x0,0
+  14:	00000313          	addi	x6,x0,0
+  18:	00000393          	addi	x7,x0,0
+  1c:	00000413          	addi	x8,x0,0
+  20:	00000493          	addi	x9,x0,0
+  24:	00000513          	addi	x10,x0,0
+  28:	00000593          	addi	x11,x0,0
+  2c:	00000613          	addi	x12,x0,0
+  30:	00000693          	addi	x13,x0,0
+  34:	00000713          	addi	x14,x0,0
+  38:	00000793          	addi	x15,x0,0
+  3c:	00000813          	addi	x16,x0,0
+  40:	00000893          	addi	x17,x0,0
+  44:	00000913          	addi	x18,x0,0
+  48:	00000993          	addi	x19,x0,0
+  4c:	00000a13          	addi	x20,x0,0
+  50:	00000a93          	addi	x21,x0,0
+  54:	00000b13          	addi	x22,x0,0
+  58:	00000b93          	addi	x23,x0,0
+  5c:	00000c13          	addi	x24,x0,0
+  60:	00000c93          	addi	x25,x0,0
+  64:	00000d13          	addi	x26,x0,0
+  68:	00000d93          	addi	x27,x0,0
+  6c:	00000e13          	addi	x28,x0,0
+  70:	00000e93          	addi	x29,x0,0
+  74:	00000f13          	addi	x30,x0,0
+  78:	00000f93          	addi	x31,x0,0
+
+0000007c <test_2>:
+  7c:	00200193          	addi	x3,x0,2
+  80:	01400593          	addi	x11,x0,20
+  84:	00600613          	addi	x12,x0,6
+  88:	02c5e733          	rem	x14,x11,x12
+  8c:	00200393          	addi	x7,x0,2
+  90:	0c771463          	bne	x14,x7,158 <fail>
+
+00000094 <test_3>:
+  94:	00300193          	addi	x3,x0,3
+  98:	fec00593          	addi	x11,x0,-20
+  9c:	00600613          	addi	x12,x0,6
+  a0:	02c5e733          	rem	x14,x11,x12
+  a4:	ffe00393          	addi	x7,x0,-2
+  a8:	0a771863          	bne	x14,x7,158 <fail>
+
+000000ac <test_4>:
+  ac:	00400193          	addi	x3,x0,4
+  b0:	01400593          	addi	x11,x0,20
+  b4:	ffa00613          	addi	x12,x0,-6
+  b8:	02c5e733          	rem	x14,x11,x12
+  bc:	00200393          	addi	x7,x0,2
+  c0:	08771c63          	bne	x14,x7,158 <fail>
+
+000000c4 <test_5>:
+  c4:	00500193          	addi	x3,x0,5
+  c8:	fec00593          	addi	x11,x0,-20
+  cc:	ffa00613          	addi	x12,x0,-6
+  d0:	02c5e733          	rem	x14,x11,x12
+  d4:	ffe00393          	addi	x7,x0,-2
+  d8:	08771063          	bne	x14,x7,158 <fail>
+
+000000dc <test_6>:
+  dc:	00600193          	addi	x3,x0,6
+  e0:	800005b7          	lui	x11,0x80000
+  e4:	00100613          	addi	x12,x0,1
+  e8:	02c5e733          	rem	x14,x11,x12
+  ec:	00000393          	addi	x7,x0,0
+  f0:	06771463          	bne	x14,x7,158 <fail>
+
+000000f4 <test_7>:
+  f4:	00700193          	addi	x3,x0,7
+  f8:	800005b7          	lui	x11,0x80000
+  fc:	fff00613          	addi	x12,x0,-1
+ 100:	02c5e733          	rem	x14,x11,x12
+ 104:	00000393          	addi	x7,x0,0
+ 108:	04771863          	bne	x14,x7,158 <fail>
+
+0000010c <test_8>:
+ 10c:	00800193          	addi	x3,x0,8
+ 110:	800005b7          	lui	x11,0x80000
+ 114:	00000613          	addi	x12,x0,0
+ 118:	02c5e733          	rem	x14,x11,x12
+ 11c:	800003b7          	lui	x7,0x80000
+ 120:	02771c63          	bne	x14,x7,158 <fail>
+
+00000124 <test_9>:
+ 124:	00900193          	addi	x3,x0,9
+ 128:	00100593          	addi	x11,x0,1
+ 12c:	00000613          	addi	x12,x0,0
+ 130:	02c5e733          	rem	x14,x11,x12
+ 134:	00100393          	addi	x7,x0,1
+ 138:	02771063          	bne	x14,x7,158 <fail>
+
+0000013c <test_10>:
+ 13c:	00a00193          	addi	x3,x0,10
+ 140:	00000593          	addi	x11,x0,0
+ 144:	00000613          	addi	x12,x0,0
+ 148:	02c5e733          	rem	x14,x11,x12
+ 14c:	00000393          	addi	x7,x0,0
+ 150:	00771463          	bne	x14,x7,158 <fail>
+ 154:	02301663          	bne	x0,x3,180 <pass>
+
+00000158 <fail>:
+ 158:	00018c63          	beq	x3,x0,170 <fail+0x18>
+ 15c:	00119193          	slli	x3,x3,0x1
+ 160:	0011e193          	ori	x3,x3,1
+ 164:	00018513          	addi	x10,x3,0
+ 168:	00100073          	ebreak
+ 16c:	0000006f          	jal	x0,16c <fail+0x14>
+ 170:	fff00193          	addi	x3,x0,-1
+ 174:	00018513          	addi	x10,x3,0
+ 178:	00100073          	ebreak
+ 17c:	0000006f          	jal	x0,17c <fail+0x24>
+
+00000180 <pass>:
+ 180:	00100193          	addi	x3,x0,1
+ 184:	00000513          	addi	x10,x0,0
+ 188:	00100073          	ebreak
+ 18c:	0000006f          	jal	x0,18c <pass+0xc>
+ 190:	00100073          	ebreak
+ 194:	0000006f          	jal	x0,194 <pass+0x14>

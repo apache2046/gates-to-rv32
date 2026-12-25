@@ -1,0 +1,16 @@
+# 给 uart_rx 的两个测试台打分用的改动清单，格式见 ../fsm/mutate.py
+起始位不再确认 :: if (decide && vote) state <= IDLE; => if (1'b0) state <= IDLE;
+每一位只采一次，不表决 :: assign vote    = (smp[1] && smp[0]) || (smp[1] && rx_s) || (smp[0] && rx_s); => assign vote    = rx_s;
+在四分之一处采样，不在中点 :: localparam int MID = CLKS_PER_BIT / 2; => localparam int MID = CLKS_PER_BIT / 4;
+每一位少数一个周期 :: assign bit_end = (cnt == CW'(CLKS_PER_BIT - 1)); => assign bit_end = (cnt == CW'(CLKS_PER_BIT - 2));
+从起始位的第二个周期才开始数 :: cnt   <= CW'(1); => cnt   <= '0;
+数据位左右移反了 :: shreg <= {vote, shreg[7:1]}; => shreg <= {shreg[6:0], vote};
+只收 7 个数据位 :: if (bit_idx == 3'd7) state <= STOP; => if (bit_idx == 3'd6) state <= STOP;
+不检查停止位 :: if (!vote) begin => if (1'b0) begin
+等停止位整个走完，才去找下一帧 :: STOP: if (decide) begin => STOP: if (bit_end) begin
+帧错误之后，不等线恢复成高电平 :: QUIET: if (rx_s) state <= IDLE; => QUIET: state <= IDLE;
+没人取走时，新字节盖掉旧字节 :: if (valid && !ready) begin => if (1'b0) begin
+valid 只高一个周期，不等 ready :: if (valid && ready) valid <= 1'b0; => valid <= 1'b0;
+丢了字节却不报 overrun :: overrun <= 1'b1; => overrun <= 1'b0;
+复位时不清 valid :: valid     <= 1'b0; => valid     <= valid;
+同步器少了一级 :: {rx_s, rx_meta} <= {rx_meta, rx}; => {rx_s, rx_meta} <= {rx, rx};

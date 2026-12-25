@@ -1,0 +1,7 @@
+* 练习 driver：输入是一个 inv_1，输出要推 200 fF（几百微米长的线加上一串门）。
+* 规矩：第一级必须是 inv_1（别人只肯给你这么小的输入电容）；y 和 a 同相；只用 inv_1、inv_2、inv_4、inv_8，个数不限。
+* 引脚次序：VNB VPB A VPWR Y VGND，也就是  0 vdd 输入 vdd 输出 0
+.subckt driver a y vdd
+x1 0 vdd a  vdd n1 0 sky130_fd_sc_hd__inv_1
+x2 0 vdd n1 vdd y  0 sky130_fd_sc_hd__inv_1
+.ends

@@ -1,0 +1,672 @@
+到上一章为止，处理器只会做一件事：取下一条指令，执行，再取下一条。遇到不认识的机器码，它停机；访存地址没对齐，它悄悄做错；外面有急事找它，它听不见。真实的处理器必须*能被打断*：放下手头的程序，去处理一件更要紧的事，再回到原处，被打断的程序毫不知情。
+
+这一章给流水线加上这套机制，得到 `core_trap`。它是 `core_pipe` 的全部内容，加上一个 `csr` 模块和不到两百行改动。难的不是“跳过去”，而是跳过去的那一刻，流水线里还有五条指令各做了一半。
+
+::: tip 第一遍可以怎么读
+前半章是主线，一节接着一节，不要跳：[[#mechanism|硬件做什么]]、[[#handler|第一个 handler]]、[[#precise|精确]]、[[#interrupt|中断]]。先做{ex:syscall}和{ex:clobber}。
+
+[[#latency|要等多久]]、[[#nest|再被打断]]、[[#verify|怎样验证]]和[[#cost|多出来的硬件]]，第一遍看看图和表，知道有这么一回事就行。[[#privilege|特权级]]到[[kernel]]才用得上，那时再细读也来得及。
+:::
+
+# 三个词：异常、中断、trap {#why}
+
+该放下手头程序的情形有两类：
+
+| 名字 | 起因 | 什么时候来 | 例子 |
+|---|---|---|---|
+| *异常*（exception） | 正在执行的这条指令自己 | 原因不去掉，每次执行到它都会来 | 不认识的机器码、地址没对齐、`ecall` |
+| *中断*（interrupt） | 处理器外面的事 | 和正在执行哪条指令无关 | 定时器到点、串口收到一个字节 |
+
+两类引起的动作是同一个：记住从哪里来、为什么来，然后跳到一段事先约定好的代码。这个动作叫 *trap*（陷入），那段代码叫 *handler*（处理程序）。这样分工照的是 RISC-V 手册：异常和中断是原因，trap 是结果。
+
+`ecall` 是特别的一种异常：程序*故意*引发它。应用程序想打印一行字，要请操作系统代劳，又不许自己跳进操作系统的代码里去（为什么不许，[[#privilege|特权级那一节]]再说）。`ecall` 就是敲门。
+
+@fig trap_flow :: 两类 trap 走的是同一条路，只有一处不同：异常处理完，通常从下一条接着走；中断处理完，要从被顶掉的那一条重新开始。
+
+打个比方：你在看书，电话响了，夹上书签去接，挂掉以后从书签处接着看。书签就是图里的 `mepc`。比方在两处不成立：书签只有一张，接电话时又来一个电话，前一张就被抽走了；而且接电话的人和你共用同一套草稿纸（32 个寄存器），用过的地方必须还原。这两处，后面会变成两类真实的错误。
+
+# 进 trap 时，硬件做什么 {#mechanism}
+
+硬件做的事出奇地少，全是往寄存器里写值，在同一个时钟沿完成：
+
+| 写谁 | 写进什么 | 留给谁用 |
+|---|---|---|
+| `mepc` | 出事的（或者被顶掉的）那条指令的地址 | `mret` 靠它回去 |
+| `mcause` | 原因的编号 | handler 据此决定做什么 |
+| `mtval` | 附带的信息：出错的地址，或者那条非法指令的机器码 | handler |
+| `mstatus` | 关掉中断的总开关 `MIE`，把它原来的值存进 `MPIE` | `mret` 靠它恢复 |
+| `pc` | `mtvec` 里的地址 | 下一个周期就从 handler 取指 |
+
+handler 的最后一条是 `mret`，它反过来做：`pc` 换成 `mepc`，`MIE` 换成 `MPIE`，`MPIE` 自己变回 1。
+
+保存通用寄存器、看清是哪种原因、决定重试还是跳过，硬件一概不管，全交给 handler。分工的道理是：每种 trap 要做的事都不一样，写成软件随时能改；留给硬件的，只是软件*来不及*自己做的。比如 handler 的第一条指令一开始执行，原来的 `pc` 就没了，所以 `mepc` 只能由硬件来记。
+
+`core_trap` 会报告这些原因：
+
+| `mcause` | 含义 | `mtval` |
+|---|---|---|
+| 0 | 跳转的目标不是 4 的倍数 | 那个目标 |
+| 2 | 非法指令，也包括访问不存在的 CSR、写只读的 CSR | 那条指令的机器码 |
+| 3 | `ebreak`（小地图上照旧用它停机，大地图上才算异常） | 0 |
+| 4、6 | 取数、存数的地址没对齐 | 那个地址 |
+| 11 | `ecall` | 0 |
+| `0x80000003` | 软件中断 | 0 |
+| `0x80000007` | 定时器中断 | 0 |
+| `0x8000000B` | 外部中断 | 0 |
+
+最高位是 1，表示这是中断。编号不连续，因为空着的号也有主：比如 12、13、15 是缺页，要有虚拟内存才会出现。
+
+@gen trap_steps
+@widget trapstep start=ecall step=2 :: 一步一步走过一次 trap：黄色的行是这一步刚改过的寄存器
+
+四种情形都走一遍，留意三件事：红色的那一步里，指令本身什么也没有做成；中断那一种，`mepc` 不需要改；`mret` 之后，`MIE` 恢复成了原来的样子。
+
+::: ask 为什么不像函数调用那样，把返回地址放进 ra
+函数调用是程序自己安排的，它知道 `ra` 会被改，会提前存好。中断却可能插在任意两条指令之间，那一刻 `ra` 里也许正放着主程序还要用的返回地址，覆盖掉它，主程序就回不了家。所以要给 trap 单独准备一套寄存器，平时谁也不用。
+:::
+
+## CSR：另一组寄存器 {#csr}
+
+`mepc`、`mcause` 不在 32 个通用寄存器里。它们属于另一个编号空间，叫*控制与状态寄存器*（Control and Status Register，CSR），编号有 12 位。读写它们用六条专门的指令，合称 Zicsr 扩展。每一条都是“读出旧值到 `rd`，同时写入新值”：
+
+| 指令 | 写进 CSR 的新值 |
+|---|---|
+| `csrrw rd, csr, rs1` | `rs1` |
+| `csrrs rd, csr, rs1` | 旧值 \| `rs1`：把 `rs1` 里为 1 的那些位置 1 |
+| `csrrc rd, csr, rs1` | 旧值 & ~`rs1`：把 `rs1` 里为 1 的那些位清零 |
+| `csrrwi`、`csrrsi`、`csrrci` | 同上，源操作数换成指令里的 5 位立即数 |
+
+一读一写放在一条指令里，中间就插不进中断，“只改其中一位”也不用先读、再改、再写回。平时写的多是它们的伪指令：`csrr rd, csr` 只读，`csrw csr, rs` 只写，`csrsi csr, 8` 把第 3 位置 1。
+
+和 trap 有关的位都在这几个 CSR 里：
+
+@fig trap_csrbits :: 五个 CSR 的位。`mie` 和 `mip` 同一位管同一种中断，位的编号就是 `mcause` 里的编号。写着 0 的位没有实现：读出来是 0，写了不起作用。MPP 是什么，[[#privilege|特权级那一节]]再说。
+
+手册允许只实现其中几位，所以 `mstatus` 在这颗核里只有两个触发器，`mie` 有三个。写系统软件的人因此有一个习惯：写完 CSR 再读回来，看硬件究竟接受了多少。
+
+::: lab cpu/trap 六条 CSR 指令 {#csrlab}
+1. `csr.s` 把六条指令各用一次，拿 `mscratch` 做试验。它是专门留给程序随便读写的一个 CSR：
+
+   @code file=./prog/csr.s noln
+
+2. 先自己推一遍 `a0` – `a7` 各是多少，再让模拟器告诉你：
+
+   @run cmd="make iss-csr" must="a0 = 00000000;;a1 = 12345678;;a3 = 12345600;;a4 = 12345605;;a5 = 12345604;;a6 = 0000001f"
+
+3. 再在处理器上跑，逐条核对：
+
+   @run cmd="make cosim-csr" must="PASS  csr：12 条指令"
+:::
+
+硬件在 `csr.sv` 里。读是一个 `case`，没有列出来的编号报 `bad`，处理器会把它当成非法指令：
+
+@code file=./csr.sv from="^    always_comb begin" to="assign bad" noln hl="default:"
+
+写的优先级是：进 trap 最高，其次 `mret`，最后才是 CSR 指令。这三件事不会同时发生（它们都是 MEM 段那条指令的事，而 MEM 段只有一条），写成 `if … else if` 是为了把意图说清楚：
+
+@code file=./csr.sv from="if \(trap\) begin" upto="12'h342: mcause" noln
+
+`mie`、`mip` 和计数器的部分也在这个文件里，有注释，可以自己读：
+
+@file file=./csr.sv :: 整个 CSR 单元
+
+# 第一个 handler {#handler}
+
+::: lab cpu/trap ecall 一去一回 {#ecall}
+1. 主程序两次 `ecall`，handler 每次给 `a0` 加 10：
+
+   @code file=./prog/ecall.s noln
+
+2. 模拟器把每条指令做了什么都打印出来，`ecall` 那一行写着它跳去了哪里：
+
+   @run cmd="make iss-ecall" head=13 must="^ +5  00000010  00000073  ecall  +异常：M 态的 ecall  跳到 00000024;;s0 = 0000000b;;s1 = 00000010;;30200073  mret  +跳到 00000014"
+
+   第 5 条是 `ecall`，它没有得出任何结果，直接去了 `0x24`。handler 读出 `mcause`（`0xb` 就是 11）和 `mepc`（`0x10`，正是那条 `ecall`），把 `mepc` 改成 `0x14`，`mret` 就回到了 `ecall` 的下一条。
+
+3. 处理器上：
+
+   @run cmd="make cosim-ecall" must="37 个周期;;PASS  ecall：21 条指令"
+:::
+
+::: predict handler 不改 mepc 就 mret，会怎样
+把 handler 里 `addi t1, s1, 4` 和 `csrw mepc, t1` 两行删掉。程序会停在哪里？如果引起 trap 的不是 `ecall`，而是定时器中断，答案还一样吗？
+---
+`mepc` 记的是*引发异常的那条指令*，不是它的下一条。`mret` 回到 `ecall` 本身，再执行一次，又进 trap，又回去，永远出不来，`a0` 每一圈多 10。
+
+中断正好相反：被顶掉的指令还没有执行过，回来就该从它开始，`mepc` 不能动。如果中断的 handler 也给它加 4，主程序就平白少执行一条指令，而且只在中断恰好到来时才少。这种错误最难找，[[#ex|练习 clobber]] 里有一个等着你。
+:::
+
+::: note handler 用过的寄存器怎么还原 {#save}
+中断可能插在主程序的任意两条指令之间，所以 handler 用到的每一个寄存器，回去之前都必须恢复原样。办法是一进来就把它们存到栈上，走之前取回来。
+
+有一种情形连栈都用不了：要把 `t0` 存进存储器，得先有一个寄存器放地址，可此刻 32 个里没有一个是空的。`mscratch` 就是为这一刻准备的：`csrw mscratch, t0` 先把 `t0` 寄存在里面，腾出它来用，走之前再 `csrr` 取回。操作系统通常平时就在 `mscratch` 里放好一块存储区的地址，进来第一条指令用 `csrrw` 把它和一个寄存器*对换*。
+:::
+
+# 在流水线里做到精确 {#precise}
+
+单周期处理器加 trap 很容易。流水线里有一个新问题：出事的那一刻，路上有五条指令。它们各自算不算执行过？
+
+handler 和被打断的程序都需要一个干净的答案：`mepc` 指着某一条指令，**它之前的全部做完，它自己和它之后的一点痕迹都没留下。** 这叫*精确异常*（precise exception）。做不到这一点，handler 看到的现场就不知道是哪一刻的，`mret` 回去之后，有的指令会做两遍，有的一遍也没做。
+
+`core_trap` 的做法只有一条规矩：*不管异常是在哪一段发现的，都等指令走到 MEM 段再处理。*
+
+@fig trap_precise :: 为什么在 MEM 段处理正合适。能留下痕迹的动作只有写存储器（MEM 段）和写寄存器堆（WB 段）。在 MEM 段拦下一条指令，它自己还什么都没写，后面的三条更没有；前面那一条已经过了会出事的地方。
+
+## 早一点处理行不行 {#early}
+
+非法指令在 ID 段就看得出来，为什么要多等两个周期？`bugs/core_trap__early.sv` 就是这样改的：ID 段一发现异常，当场进 trap。看它会怎样。
+
+::: lab cpu/trap 抢跑的代价 {#earlylab}
+1. 第一个程序在一条无条件跳转后面放了一个常数。`0xFFFFFFFF` 不是指令，也永远不该被执行：
+
+   @code file=./prog/wrongpath.s to="ebreak" noln
+
+2. 正确的处理器得到 `a0` = 8。抢跑的那颗：
+
+   @run cmd="make cosim-wrongpath BUG=core_trap__early" expect=fail must="模拟器  00000018 .* a0 = 00000008;;处理器  00000020 .* a0 = ffffffff" drop="^make|停机"
+
+   跳转要到 EX 段才改 PC，这时常数已经被取进来，走到了 ID 段。它本来会被作废，抢跑的处理器却先为它进了 trap。**ID 段里的指令，还不知道该不该执行。**
+
+3. 第二个程序里两条指令都有错，前一条要到 MEM 段才看得出来：
+
+   @code file=./prog/twice.s from="csrsi" to="mcause" noln
+
+   @run cmd="make cosim-twice BUG=core_trap__early" expect=fail must="模拟器  00000024 .* a0 = 00001880;;处理器  00000024 .* a0 = 00001800" drop="^make|停机|一致    0000000"
+
+   后一条抢先进了一次 trap；下一个周期前一条走到 MEM，又进了一次。`mepc` 和 `mcause` 被第二次改对了，`MPIE` 却没有：第一次把它从 `MIE` 存成 1，第二次存进去的是已经关掉的 0。handler 一返回，中断就再也打不开。
+:::
+
+两个实验是同一个道理：指令走到 MEM 段之前，谁也不敢说它一定会执行，也不敢说前面的都没事。多等的两个周期换来的是确定。
+
+## 一路带过去 {#carry}
+
+@fig trap_carry :: 异常在三个地方被发现，都送到 MEM 段一起处理。数字是 `mcause` 的编号。
+
+发现了先不处理，只记一笔，和控制信号一样由级间寄存器带着走：
+
+@code file=./core_trap.sv from="【trap】SYSTEM 指令和异常的信息" to="\} sys_t;" noln
+
+ID 段认出 CSR 指令、`mret`、`wfi` 和 `ecall`，把它们从译码器眼里的“非法”变成各自的样子。有异常的指令，控制信号全部清零，于是它往后走的时候什么也做不成：
+
+@code file=./core_trap.sv from="^    always_comb begin" to="^    end" noln hl="有异常的指令什么也不许做"
+
+`wfi`（等待中断）在这里是空操作。手册明说可以这样实现，所以软件不能指望它真的等到了什么，醒来以后要自己再看一眼。
+
+## 在 MEM 段做决定 {#decide}
+
+地址没对齐、没有这个 CSR，到了 MEM 段才知道。把它们和前面带过来的合在一起，再看有没有中断：
+
+@code file=./core_trap.sv from="exc       = ex_mem.sys.exc" to="assign trap_cause" noln hl="take_irq   =|take_exc   =|flush_all  ="
+
+决定之后要做的事分散在四处，每处一两行：
+
+1. **改 PC。** 去 `mtvec` 或者 `mepc`，都排在分支改向的前面。EX 段的分支比 MEM 段的指令年轻，它说的不算：
+
+   @code file=./core_trap.sv from="if \(rst\) +pc <= RESET_PC" to="pc \+ 32'd4" noln
+
+2. **作废更年轻的三条。** `flush_all` 并进上一章的 `kill`，再多清一组 EX/MEM 寄存器。
+3. **这个周期不许碰存储器。** `mem_load` 和 `mem_store` 各多一个条件 `!take_trap`。
+4. **不许写寄存器。** 指令进 MEM/WB 时，把它的 `reg_we` 清掉。
+
+CSR 的读写也放在 MEM 段，和 trap 在同一个地方。于是“先写 `mtvec`，紧接着 `ecall`”这样的次序自然就是对的。代价是 CSR 的值到 MEM 段才读出来，和取数指令一样，紧跟着用它的指令要 stall 一个周期。
+
+@gen trap_diff kept=84 :: 从 core_pipe 到 core_trap，每一行改动都在这里
+
+::: lab cpu/trap 看三条指令被作废 {#killed}
+1. `ecall.s` 的开头：
+
+   @gen trap_pipe prog=ecall t0=4 t1=19 marks="8:ecall 在 MEM，进 trap;17:mret 在 MEM" id=trap_ecall :: `ecall.s` 的时空图。第 8 个周期 `ecall` 在 MEM 段，EX、ID、IF 里的三条同时作废，第 9 个周期从 `0x24` 取指。`mret` 也一样，它后面三个字根本不是指令，取进来又扔掉了。
+
+   一进一出各浪费 3 个周期：硬件自己不花时间，花时间的是把流水线重新填满。
+
+2. 没对齐的存数最能说明“不留痕迹”。第一条 `sh` 要是漏了一点进存储器，后面的 `lw a2` 就会读到；第二条 `sh` 是对齐的，拿来作对照：
+
+   @code file=./prog/misalign.s to="ebreak" noln
+
+   @run cmd="make run-misalign" must="PASS  a0=0x46,a2=0x11223344,a4=0xffff3344"
+
+   `a0` 里拼着两次的原因 4 和 6。`a2` 还是原来的 `0x11223344`，对齐的那条写过之后，`a4` 才变成 `0xffff3344`。
+
+3. 波形上看第一条 `sh`。它在 MEM 段时地址已经送上了总线，写使能 `dmem_wstrb` 却是 0：
+
+   @wave vcd=./build/misalign.vcd run="make wave-misalign" rows="sys.clk=clk sys.dut.pc=pc:hex sys.dut.dmem_addr=dmem_addr:hex sys.dut.dmem_wstrb=dmem_wstrb:bin sys.dut.take_exc=take_exc sys.dut.u_csr.mepc=mepc:hex sys.dut.u_csr.mcause=mcause:dec sys.dut.u_csr.mtval=mtval:hex" t0=245 t1=305 tick=10 edges=sys.clk bands="275-285:sh 在 MEM" id=trap_mis :: `sh a3, 3(t2)` 引发异常。`take_exc` 为 1 的那个周期里没有写存储器；下一个时钟沿，`mepc`、`mcause`、`mtval` 和 `pc` 一起换成新值：`pc` 从 `0x2c` 跳到 handler 的入口 `0x34`。
+:::
+
+## 当初的一条假设可以拿掉了 {#assume}
+
+[[cpuverif]]用形式验证发现过一个问题：处理器在没对齐的访存上行为不对。当时的处置是写一条 `assume`，声明“程序不许这样做”。现在硬件自己会报告异常，这条假设拿掉，换成一条断言：
+
+@code file=../tb/fv_core.sv from="logic        mis_pc;" to="a_trap_cause" noln hl="a_trap:"
+
+@run cmd="make fv" scope="cpu/trap/csr.sv,cpu/trap/core_trap.sv,cpu/common,cpu/tb/fv.py,cpu/tb/fv_core.sv,cpu/tb/rv_spec.sv" must="PASS"
+
+对任意的指令，包括没对齐的访存和非法的机器码：只要它退休，该进 trap 的就进了，而且什么也没有写；不该进的，行为和规范一致。**假设是欠下的债，能变成断言的时候要还。**
+
+“只要它退休”这几个字省不得。碰到非法指令就停住不动、永远不进 trap 的处理器，[[cpuverif#limits|这里照样通过]]。要靠跑程序来抓，例如[[#lab-random|后面]]的官方测试 `rv32mi`；或者像上一章那样，给它[[pipe2#alive|定一个期限]]：`make fv ALIVE=1`。
+
+不过这个环境里多了一条新的假设，欠了新债：它不取 CSR、`ecall`、`mret` 这些指令，因为规范模型里没有写它们。[[#fv2|后面]]再还。
+
+# 中断 {#interrupt}
+
+异常是指令自己惹出来的，中断来自外面。处理器有三根中断线，前两根接着一个叫 *CLINT* 的小外设：
+
+@fig trap_clint :: 从外设到处理器。`mtime` 每个周期加 1，追上 `mtimecmp` 就把 `irq_timer` 举起来，一直举到程序把 `mtimecmp` 改大。`msip` 是程序自己给自己发中断用的。
+
+要响应，三个条件缺一不可：有人在请求（`mip`），这一种被允许（`mie`），总开关开着（`mstatus.MIE`）。几种一起来时，次序是外部、软件、定时器。复位之后总开关是关的，程序准备好了才打开它。
+
+响应中断和处理异常用的是同一套电路，只有一处不同。异常是 MEM 段那条指令*自己*的事，算在它头上；中断和那条指令无关，只是借它的位置：它这一次不执行，`mepc` 记下它的地址，回来以后从它重新开始。正因为要借一个位置，MEM 段是 bubble 的周期不能响应。
+
+::: warn 从芯片外面来的中断，先过两级同步器 {#irqsync}
+`core_trap` 没有给这三根线准备触发器：`irq_timer` 一进来就参加 MEM 段的判断，同一个周期里一路算到 `dmem_re`。只要请求出自*同一个时钟*的触发器，像这里的 CLINT，就没有问题。
+
+直接接到引脚上就有两个麻烦。引脚什么时候变和时钟无关，触发器可能正好在它变的那一刻去采；这条路又很长，外面已经用掉多少时间没有人保证。所以外面来的中断先过两级触发器，晚一两个周期，换来一个干净的、从时钟沿出发的信号。做法和[[clocked#button|按键]]一样，道理在[[cdc]]里；少了它，时序报告会怎么说，[[gds]]里看得到。
+:::
+
+## 为什么一进去就关中断 {#mie}
+
+中断请求是电平：handler 把 `mtimecmp` 改大之前，`irq_timer` 一直是 1。如果进了 handler 总开关还开着，handler 的第一条指令就会再次被打断，`mepc` 被新的地址覆盖，回家的路就断了。所以硬件一进 trap 就关掉 `MIE`，把它原来的值存进 `MPIE`，`mret` 再拿回来。
+
+@fig trap_mstatus :: `mstatus` 里的两位怎样一去一回。
+
+::: lab cpu/trap 每 50 个周期一次 {#timer}
+1. 主程序数数，handler 每次往串口打一个点。注意准备工作的次序：handler 要用的东西全部备好，最后一条才打开总开关。
+
+   @code file=./prog/timer.s from="la    t0, handler" noln
+
+   @run cmd="make cosim-timer" must="\.\.\.\.\.停机;;PASS  timer：150 条指令"
+
+   五个点，然后停机。
+
+2. 第一次中断前后：
+
+   @wave vcd=./build/timer.vcd run="make wave-timer" rows="sys.clk=clk sys.dut.irq_timer=irq_timer sys.dut.take_irq=take_irq sys.dut.u_csr.st_mie=MIE sys.dut.pc=pc:hex sys.dut.u_csr.mepc=mepc:hex sys.dut.do_mret=do_mret" t0=615 t1=775 tick=10 edges=sys.clk marks="635:进 trap;765:返回" id=trap_timer :: 一次定时器中断的全过程：请求、响应、撤掉请求、返回。
+
+   - `irq_timer` 变高的那个周期，MEM 段正好有一条指令，当场响应（`take_irq`）。下一个时钟沿 `MIE` 变 0，`mepc` 记下 `0x44`，`pc` 变成 handler 的入口 `0x4c`。
+   - handler 把 `mtimecmp` 加上 50，`irq_timer` 随之落下。这时离返回还早，全靠 `MIE` = 0 挡着。
+   - `do_mret` 之后，`MIE` 回到 1，`pc` 回到 `0x44`。
+
+3. 被打断的 `blt` 在时空图上出现了两次，第一次走到 MEM 段被顶掉，返回以后重新来过：
+
+   @gen trap_pipe prog=timer t0=59 t1=80 marks="62:响应中断，进 trap;75:mret 在 MEM" hl=44 show="44:62;44:79" id=trap_timerpipe :: 第 62 个周期响应：MEM 段的 `blt` 和刚取进来的 `addi` 一起作废（中间两条在上一个周期已经被 `blt` 自己的改向作废了）。第 79 个周期，同一条 `blt` 又走到 MEM，这一次真的执行。
+:::
+
+## 一次中断的完整时间线 {#timeline}
+
+`timer.s` 取了巧：handler 只用主程序不碰的寄存器，也不问来的是谁。`tick.s` 是一个像样的 handler，四步走全：保存现场，看清是谁，干正事，恢复现场。
+
+::: lab cpu/trap 每个周期花在哪里 {#tick}
+1. handler 的全文，四个标号就是四步：
+
+   @code file=./prog/tick.s from="^handler:" to="mret" noln hl="^(save|which|work|restore):"
+
+2. 主程序把 1 到 100 加起来。不管被打断多少次，结果都得是 5050：
+
+   @run cmd="make result-tick" must="PASS  tick：360 条指令;;tick 停机时 a0 = 5050"
+
+3. `make irq-tick` 站在 MEM 段旁边看，把第一次中断的每一个周期都记在一个人的名下：
+
+   @run cmd="make irq-tick" must="212 – 215 +4 +硬件;;216 – 218 +3;;219 – 224 +6;;225 – 235 +11;;236 – 238 +3;;239 – 242 +4 +硬件;;一共停了 31 个周期：硬件 8 个，handler 23 个"
+
+@gen trap_timeline total=31 hw=8 :: 同一次中断画成时间线。`irq_timer` 在“干正事”的中途就落下了，因为第一件正事就是把 `mtimecmp` 改大；`MIE` 则一直关到 `mret`。
+:::
+
+| | 硬件做的 | 软件做的 |
+|---|---|---|
+| 平时 | 每个周期比较 `mtime` 和 `mtimecmp` | 早先设好 `mtvec`、`mtimecmp`、`mie`、`MIE` |
+| 请求来了 | 等 MEM 段有一条指令 | 毫不知情 |
+| 进 | 写 `mepc`、`mcause`、`mtval`、`mstatus`，改 `pc`，作废四条 | |
+| handler | 照常执行指令 | 存现场，认人，约下一次，计数，取现场 |
+| 回 | `mret` 恢复 `MIE` 和 `pc`，作废三条 | |
+| 之后 | 从被顶掉的那条重新开始 | 毫不知情 |
+
+正事只占 31 个周期里的 11 个，其余都是进出的开销。每 200 个周期来一次，主程序就要让出 31 ÷ 200，也就是 15.5% 的时间。所以操作系统的时钟中断不会定得太密：Linux 内核的编译选项里，每秒 100、250、300、1000 次四选一，默认 250（见 [Kconfig.hz](https://github.com/torvalds/linux/blob/master/kernel/Kconfig.hz)）。
+
+## 从请求到响应要等多久 {#latency}
+
+上面那次等了 1 个周期，换个时刻呢？让 20 个随机程序各跑一遍，每 61 个周期硬塞一次请求，统计每一次等了多久：
+
+@gen trap_wait most=3 :: 四百多次中断，从请求到响应等了几个周期。左边：中断开着的时候，最多等 3 个周期，等的是 MEM 段来一条指令。右边：中断关着的时候，等多久全看软件什么时候打开。
+
+响应之后还要 4 个周期，handler 的第一条才走到 MEM 段，这个数在每一次里都一样。所以硬件给出的承诺很短也很确定；真正决定最坏情形的，是程序里*关着中断的最长一段*。写系统软件时，这一段越短越好。
+
+::: note 向量模式：省掉“看清是谁” {#vector}
+@fig trap_vector :: `mtvec` 的最低两位选模式：`00` 直接，`01` 向量，另外两种保留。向量模式下，每种中断直接从自己的入口进来。
+
+把 `tick.s` 换成向量模式就是 `tickv.s`：不用再读 `mcause`、比较、跳转，换来的是表里的一条 `j`。
+
+@run cmd="make irq-tickv" keep="向量表|一共停了" must="217 – 219 +3;;一共停了 28 个周期"
+
+31 个周期变成 28 个，省得不多，因为跳转自己也要 3 个周期。中断的种类越多，直接模式里“认人”的一串比较越长，向量模式才越划算。
+:::
+
+## handler 里能不能再被打断 {#nest}
+
+默认不能：`MIE` 关着。可要是 handler 本身很长，来了更急的事，就得让人插队。办法是 handler 自己把 `MIE` 重新打开，但打开之前要先做两件事：撤掉或者屏蔽自己正在处理的那个请求，不然一打开又被它打断；把 `mepc` 和 `mstatus` 存到栈上，因为硬件只有一张书签。返回之前反过来，先关上 `MIE`，再把这两个写回去，免得写到一半书签又被抽走。
+
+::: lab cpu/trap 让急事插队 {#nestlab}
+1. `nest.s` 的定时器 handler 要忙一阵子，中途来了一个软件中断。开头这几行是关键：
+
+   @code file=./prog/nest.s from="^handler:" to="12\(sp\)" noln
+
+   串口上 `(` 和 `)` 是定时器 handler 的头尾，`!` 是软件中断的 handler：
+
+   @run cmd="make cosim-nest" must="^\(!\)停机"
+
+   `EQU=` 换掉程序里的一个常数，让 handler 一直关着中断：
+
+   @run cmd="make cosim-nest EQU=NEST=0" must="^\(\)!停机"
+
+2. 画出来：
+
+   @gen trap_nest waits=0,99 :: 同一个程序，两种写法。允许插队时，软件中断当场得到响应；不允许时，它等了 99 个周期，直到定时器 handler 返回。总共花的周期数一样，变的只是谁先谁后。
+:::
+
+代价是栈要够深，每一层都要占一格；两个 handler 碰同一个变量时也要小心。所以多数系统的原则是反过来的：handler 尽量短，把慢活推到后面去做，[[#ex|练习 wake]] 就是这个做法。
+
+# 特权级 {#privilege}
+
+到现在为止，谁都可以改 `mtvec`、关中断。只跑一个程序的单片机可以这样，跑许多互不相识的程序就不行：任何一个写错了，整台机器跟着遭殃。于是要把软件分成两等：内核什么都能做，应用程序不能。这个等级就叫*特权级*（privilege mode）。
+
+@fig trap_priv :: M 态和 U 态。从低到高只有一条路，就是 trap；而 trap 之后执行哪段代码，由只有 M 态才能写的 `mtvec` 决定。
+
+现在可以回答前面的问题了：应用程序为什么不能自己跳进内核？跳得过去，但跳转不改变特权级，它还是 U 态，内核里的代码一碰 CSR 就是非法指令。要提升等级只能通过 trap，而 trap 的入口不由它选。这就是 `ecall` 存在的理由。
+
+中断也有一条配套的规矩：`mstatus.MIE` 只管 M 态自己。处理器在 U 态的时候，`mie` 里开着的中断照样进来，不看 `MIE`。不然应用程序占着处理器不放，内核就再也拿不回来了。
+
+`core_trap` 只有 M 态。加上 U 态，硬件只多一点：一个记着现在是哪一级的触发器；`mstatus` 里的 `MPP` 从常数变成真的寄存器，它记着进 trap 之前是哪一级，`11` 是 M 态，`00` 是 U 态，`mret` 就回到它记的那一级；再加几处“U 态不许”的检查。模拟器两种都会，先在它上面看：
+
+::: lab cpu/trap 降到 U 态，再敲门回来 {#umode}
+1. 从 M 态到 U 态用的也是 `mret`：把 `MPP` 写成 00，把 `mepc` 写成应用程序的地址，然后“返回”到一个从来没去过的地方。
+
+   @code file=./prog/umode.s from="la    t0, handler" upto="^handler:" noln
+
+2. 运行。只看几个关键的地方：
+
+   @run cmd="make iss-umode MAP=platform ISA=rv32iu_zicsr" keep="mret|ecall|csrrs a1|sb |串口|停机" must="300025f3  csrrs a1, mstatus, zero +异常：非法指令;;异常：U 态的 ecall;;串口输出：A!"
+
+   - 第一个 `ecall` 的原因是 8，不是 11：handler 由此知道门外站的是应用程序。它代为把 `A` 写进串口。
+   - 应用程序想读 `mstatus`，被当成非法指令。
+   - 应用程序直接写串口，*居然写进去了*。
+:::
+
+最后一条不是模拟器的疏忽。特权级管的是指令和 CSR，不管地址。要让应用程序碰不到设备和别人的存储器，还得有 *PMP*（Physical Memory Protection，物理内存保护）：最多 64 条规则，每条说明一段物理地址能不能读、写、执行，对 U 态的每次访问生效，违反了就进 trap。
+
+再往上就是带虚拟内存的操作系统：
+
+@fig trap_panorama :: 三种规模的机器。每往右一步，硬件多一点，能放心让它们待在一起的软件就多很多。
+
+中间多出来的 *S 态*（Supervisor mode）是给操作系统内核的。它有自己的一套 CSR（`stvec`、`sepc`、`scause`……），M 态用 `medeleg` 和 `mideleg` 两个寄存器把指定的 trap *委托*给它，不必事事经过 M 态。S 态还管着页表：每个进程看到的地址先查表再变成物理地址，没有的页会引发原因 12、13、15 的异常，内核把页补上，再让那条指令重来一次。重来一次能行，靠的正是[[#precise|精确异常]]。[[kernel]]里会写一个 M 态和 U 态的小内核。
+
+# 怎样验证会被打断的处理器 {#verify}
+
+## 中断怎么对照 {#lockstep}
+
+逐条对照有一个前提：同一个程序，两边走同一条路。有了中断，前提不成立了：中断在第几条指令之前进来，取决于过了多少个*周期*，而模拟器没有周期的概念。
+
+@fig trap_lockstep :: 让模拟器在这一件事上听处理器的，别的照旧独立算。定时器读到的时间也照此办理。
+
+这样做放过了一类错误：处理器*该*响应而没有响应，模拟器也就跟着不进。所以还需要别的防线。
+
+::: lab cpu/trap 用随机的中断轰炸流水线 {#random}
+1. 官方测试 rv32mi 专查 M 态，可是中断几乎没有查：只有 `illegal` 里有一小段，还要有 S 态才走得到。随课的 `irq_clint` 补上：两种中断各自的开关、谁先谁后、向量入口、`mret` 之后立刻再进来，一项一项查：
+
+   @run cmd='make rvtests MAP=platform TESTS="--suite rv32mi,course --skip irq_plic"' must="15 / 15 通过"
+
+2. 随机程序，每 37 个周期硬塞一次中断。随机指令里掺了读写 CSR 的，好让两边的 `mstatus`、`mepc` 有机会被比较：
+
+   @run cmd='make random GENFLAGS="--inject 37"' must="1223 次中断，逐条与 rvsim 一致"
+
+   每一次，中断都落在流水线的一个随机状态上：可能正在 stall，可能正在作废，可能 EX 段的分支刚好要改向。
+
+3. 换成 Verilator，100 个程序：
+
+   @run cmd='make vsim-random N=100 GENFLAGS="--inject 37" PLUS="+irq=37" VSFLAGS="--max 100000"' must="100 个程序全部通过：.*中断 6602 次" scope="cpu/trap/csr.sv,cpu/trap/core_trap.sv,cpu/common,cpu/tb,tools/rvgen.py,tools/rvasm.py,iss/iss.cpp"
+:::
+
+::: real 一个只有四值仿真看得见的错误
+第一次跑第 2 步时，Icarus 报错，Verilator 却全部通过。错在随机程序生成器：它先打开中断，再给寄存器赋初值。中断要是正好落在这中间，handler 存进存储器的就是还没有值的寄存器。Icarus 里它们是 `x`，一写出去就露馅；Verilator 只有 0 和 1，寄存器碰巧都从 0 开始，两边一致，什么也没看出来。教训有两条：先准备好 handler 要用的一切，最后才开中断；四值仿真不能省。
+:::
+
+## 还债：第二个形式验证环境 {#fv2}
+
+[[#assume|第一个环境]]不取 CSR 指令，中断于是始终关着，trap 的电路有一大半走不到。**验证环境只能验证它描述了的东西。** `fv_trap.sv` 补上这一半：SYSTEM 指令随便取，三根中断线随时升起落下；旁边照手册另记一份 `mstatus`、`mepc`、`mtvec`……，每退休一条指令，先算出“应当怎样”再比较。
+
+最要紧的一条断言，管的正是对照放过的那一类错误：
+
+@code file=./fv_trap.sv from="if \(held && !b_halt\)" to="t_must" noln :: `held`：从上一条指令退休起，请求一直在，开关也一直开着。那么下一条退休的，必须是 handler 的第一条
+
+@run cmd="make fv-irq" scope="cpu/trap/fv_trap.sv,cpu/trap/csr.sv,cpu/trap/core_trap.sv,cpu/common,cpu/tb/fv.py,cpu/tb/rv_spec.sv" must="PASS"
+
+14 个周期正好够走完一次进和出。这条界限要记在心里：更长的故事，比如返回时又有一个中断在等，它没有看过。加上 `IRQDEPTH=18` 就看得到，只是慢得多：写这一章时跑过一次（下面说的 `t_prio` 那时还没有），通过，用了 38 分钟。
+
+## 十一个错误，七道防线 {#bugs}
+
+每一道都放进同样的十一颗改坏的处理器，看谁抓得到谁：
+
+@gen trap_matrix must="T4=traps,irq,mi,fvirq;T8=mi,fvirq;T9=traps,irq;T10=fv,fvirq" total="ui=0;random=1;fvirq=10" :: ✓ 下面写着在哪里露的馅，点表示漏掉了。没有改坏的处理器，七道全部通过
+
+- **rv32ui 一列全空。** 它根本不走 trap 这条路。旧的测试全过，只说明旧的功能没坏；每加一个功能，都要加针对它的测试。
+- **T4 是被 `mstatus` 出卖的。** `mret` 之后中断开关没有恢复，处理器从此不再响应中断，对照本身看不出来。揭穿它的是随机程序的 handler：它顺手读了一次 `mstatus`，模拟器说是 `0x1880`，处理器给的是 `0x1800`。
+- **T8 随机程序抓不到。** 测试台只会硬塞定时器中断这一种，“两种一起来”的情形它根本造不出来。这种要靠人想到，专门写一项测试。
+- **T8 起初连形式验证也漏掉了。** 不是看得不够远，是规范漏了一条：环境里只写了“响应的那一种必须是开着的”，没有写谁先谁后。填这张表时发现那一格空着，才补上了断言 `t_prio`。
+- **T9 只有随机程序抓得到。** 它们不时读一次 `minstret`。形式验证的环境声明了不管计数器，所以在这里帮不上忙。
+- **T10 所有的仿真都抓不到。** 没有生效的取数照样读了总线：读内存没有任何后果，逐条对照也只比写、不比读。可要是读的是串口的接收寄存器，就会凭空丢一个字节。两个形式验证环境里都有“引发异常的指令不留痕迹”这条断言，它们才看得见。
+
+# 多出来的硬件 {#cost}
+
+@gen trap_cost more=29 depth=44,47 :: 能被打断的代价：晶体管多了三成。CSR 单元占其中的大头，光两个 64 位的计数器 `mcycle` 和 `minstret` 就有 128 个触发器；其余是每一级多带的信息和 MEM 段的判断。
+
+最长的路径还是上一章那一条：forwarding、比较两个操作数、决定要不要改向、作废后面的指令，从 44 级门变成 47 级。放进 FPGA 量，两颗核各用三个随机种子布线，最高频率互有高下（见数据表），看不出变慢。
+
+::: key
+- 异常由指令引起，中断由外面的事引起，两者的结果都是 trap：跳到 `mtvec` 指的 handler。
+- 硬件只做软件来不及做的几件：把地址、原因、附带信息写进 `mepc`、`mcause`、`mtval`，关中断，改 `pc`。`mret` 恢复后两样。
+- 精确：`mepc` 之前的指令全部做完，它和它之后的不留痕迹。流水线里的做法是把异常一路带到 MEM 段再处理，作废更年轻的三条。
+- 异常返回前通常要把 `mepc` 加 4，中断绝不能加：被顶掉的指令还没有执行。
+- 响应中断要三个条件：有请求，这一种被允许，总开关开着。进 trap 时硬件自动关总开关，`mret` 时恢复。
+- 从低特权级到高特权级，只有 trap 一条路，入口由高的一级决定。
+- 带中断的对照：时刻听处理器的，其余的各算各的。它看不见“该响应而没响应”，要靠定向测试和形式验证。
+:::
+
+::: pits
+| 程序停在同一条 `ecall` 上出不来 | handler 没有把 `mepc` 加 4 | 异常返回前跳过那条指令 |
+| 装上中断以后，主程序偶尔算错，每次错得不一样 | handler 弄脏了寄存器，或者给 `mepc` 加了 4 | 用到的寄存器全部保存恢复；中断不动 `mepc` |
+| handler 一返回立刻又进来，主程序一步也不走 | 请求没有撤掉，或者中断来得比 handler 还快 | 在 handler 里改大 `mtimecmp`、清 `msip`；算一算间隔够不够 |
+| 中断一次也不来 | `mie`、`mstatus.MIE`、`mtimecmp` 的高 32 位，三样漏了一样 | 看波形里 `irq_timer` 升起没有，再看两道开关 |
+| 只有第一次中断来了，后来再也没有 | `MIE` 没有恢复：没用 `mret` 返回，或者 `MPIE` 被第二次 trap 覆盖 | 返回一律用 `mret`；嵌套之前先保存 `mstatus` |
+| handler 里的寄存器是 `xxxxxxxx` | 开中断早于准备好 handler 要用的寄存器和栈 | 把 `csrsi mstatus, 8` 放到准备工作的最后 |
+| `syntax error, unexpected vectored` | `vectored` 是 SystemVerilog 的关键字，不能拿来当信号名 | 换个名字，本章用的是 `by_number` |
+:::
+
+::: check
+- 我能不看书说出进 trap 时硬件写哪几个寄存器，各写什么
+- 给我一条 `mcause`，我能说出是异常还是中断
+- 我能解释异常为什么要等到 MEM 段才处理，并举出早处理会错的一个例子
+- 我能写一个保存现场、认清原因、撤掉请求、恢复现场的定时器 handler
+- 看着波形，我能指出中断在哪个周期被响应，哪条指令被顶掉了
+- 我能说出应用程序怎样请内核做事，以及它为什么不能自己跳进去
+- 我能说出带中断的逐条对照会漏掉哪一类错误，又该由谁来补
+:::
+
+::: quiz
+? handler 处理完一次 `ecall`，没有修改 `mepc` 就执行 `mret`。会发生什么？
+- 回到 `ecall` 的下一条指令，一切正常
++ 回到 `ecall` 本身，再次进 trap，如此往复
+- 处理器停机
+! `mepc` 指着引发异常的那条指令自己。对 `ecall` 要加 4；对中断不能加，被顶掉的指令还没执行。
+? 进 trap 的那个周期，EX 段正好有一条成立的分支要改向。下一个周期从哪里取指？
++ handler 的入口：trap 来自更老的指令，那条分支属于被作废的三条之一
+- 分支的目标：它先发出请求
+- 两个地址按位或
+! PC 的优先级里，trap 和 `mret` 都排在分支改向的前面。
+? 某个 handler 返回前执行 `csrr t0, mstatus`，读到 `0x00001880`。中断的总开关在进 trap 之前是什么状态？
++ 开着：第 7 位 `MPIE` 是 1
+- 关着：第 3 位 `MIE` 是 0
+- 看不出来
+! `0x1880` 是第 12、11、7 位为 1：MPP = 11（来自 M 态），MPIE = 1，MIE = 0。现在关着，是因为进 trap 时硬件关的；原来的状态在 `MPIE` 里。
+? 一个 handler 从响应到主程序重新开始，总共要 40 个周期。定时器每 160 个周期中断一次。主程序能得到百分之几的时间？（只填数字）
+= 75
+! 每 160 个周期让出 40 个，剩 120 ÷ 160 = 75%。
+? 为什么不能在 ID 段一发现非法指令就进 trap？
+- 因为 ID 段不知道指令的地址
++ 因为它可能在一条跳转的后面，根本不该被执行；前面的指令也可能自己先引发异常
+- 因为译码器太慢
+! 走到 MEM 段，前面的指令都已经过了会改向、会出事的地方，才能确定轮到它了。
+? 带中断对照时，“中断在哪条指令之前进来”由处理器告诉模拟器。这样会漏掉哪一类错误？
+- `mepc` 记错了地址
+- handler 里算错了数
++ 该响应中断的时候没有响应
+! 处理器不报，模拟器就不进。`mepc` 和 handler 的每一步仍由模拟器独立算，记错、算错都会露馅。
+? `mtvec` 是 `0x80000101`，来了一个定时器中断（编号 7）。handler 从哪个地址开始？（十六进制，例如 0x80000000）
+= 0x8000011c | 8000011c | 0x8000011C | 8000011C
+! 最低两位是 `01`，向量模式：基址 `0x80000100`，加上 4 × 7 = 28 = `0x1c`。
+? U 态的程序直接跳到内核的地址，会怎样？
+- 特权级自动升到 M 态
++ 照样是 U 态，一碰 M 态的 CSR 就是非法指令
+- 硬件不许跳，当场停机
+! 普通的跳转不改变特权级。能提升特权级的只有 trap，入口由 `mtvec` 决定。
+:::
+
+# 练习 {#ex}
+
+骨架在 `cpu/trap/ex/`。除了 `fencei` 改的是处理器，其余都是写汇编。
+
+::: ex syscall ★ 最小的系统调用
+主程序用 `a7` 指定要哪种服务，`a0`、`a1` 传参数，然后 `ecall`。补全 handler：`a7` 为 1 返回 `a0 + a1`，为 2 返回 `a0 - a1`，别的编号返回 -1，结果放在 `a0` 里。除了 `a0`，所有寄存器回去时都要和进来时一样。检查时会换上许多别的主程序，每次调用都查全部 31 个寄存器。
++++ 提示
+要比较 `a7`，总得有一个寄存器放 1 或 2。用谁都会弄脏谁，除非先把它寄存在别处。
++++ 提示
+`mscratch` 正好能放一个。进来第一条 `csrw mscratch, t0`，走之前 `csrr t0, mscratch`。别忘了 `mepc` 也要改。
++++ 解答
+@code file=./sol/syscall.s from="^handler:" noln
+
+@run cmd="make ex-syscall SOL=1" must="PASS  syscall"
+
+`t0` 前后用了三次，最后一次才把主程序的值取回来。真正的操作系统也是这样约定的：编号放 `a7`，参数放 `a0` 起，结果放回 `a0`。
+:::
+
+::: ex storm ★ 中断来得太快
+`prog/timer.s` 的 `PERIOD` 从 50 往下调。先猜：小到多少，主程序就再也停不下来了？再用 `make cosim-timer EQU=PERIOD=某个数 PLUS=+max=5000` 去试，把能停下来的最小值写进 `ex/storm.txt`。
++++ 提示
+看[[#lab-timer|那张时空图]]：从响应中断，到主程序的指令重新走到 MEM，一共几个周期？
++++ 提示
+如果主程序的指令刚走到 MEM，下一次请求也正好到了，它会怎样？
++++ 解答
+@run cmd="make ex-storm SOL=1" must="PERIOD = 18 停得下来，17 就停不下来了"
+
+第 62 个周期响应，第 79 个周期 `blt` 重新走到 MEM，相隔 17 个周期。间隔是 17 时，每次主程序的指令刚到 MEM，下一个请求也到了，它又被顶掉，一条也执行不了。间隔是 18，每一轮能走一条，慢，但走得动。更小的间隔更不行：`mtimecmp` 每次只加那么一点，永远追不上 `mtime`，请求一直举着。
+
+这叫*中断风暴*。它不是硬件的错：处理器完全照规矩办事，只是没有时间留给主程序了。
+:::
+
+::: ex clobber ★★ 偶尔算错的程序
+主程序算一个校验和，结果本该总是 `0xC51D8ADD`。装上这个定时器 handler 之后就不对了。handler 里有两处错，一处每次都出事，另一处有时出事、有时不出事，要看中断正好落在哪里。找出来，改掉。检查时 `PERIOD` 从 60 一直试到 160，每一次都要算对。
++++ 提示
+先列两张单子：handler 改写了哪些寄存器？保存和恢复了哪些？
++++ 提示
+主程序在 `lw t1` 和 `add a0, a0, t1` 之间被打断，会怎样？在别的地方被打断呢？
++++ 提示
+另一处错在 `mret` 之前的那三行。这是中断，不是 `ecall`。
++++ 解答
+@code file=./sol/clobber.s from="^handler:" to="mret" noln hl="①|②"
+
+@run cmd="make ex-clobber SOL=1" must="101 种间隔、178 次中断，每一次都算对"
+
+第一处：`mepc` 加了 4，每次中断主程序都少执行一条指令。第二处：`t1` 用了却没有保存；只有中断落在 `t1` 正有用的那几条指令之间，才会算错。
+
+只改对第一处，再查一次：
+
+@run cmd="make ex-clobber TRY=bugs/ex_clobber_half.s" expect=fail must="49 种算对了，52 种算错" drop="^make"
+
+有一半的时候是对的。要是只试一次、碰巧对了就收工，这个错误就会跟着产品出厂。
+:::
+
+::: ex wake ★★ 把慢活往后推
+定时器的 handler 只做最急的一点事，就给自己发一个*软件中断*；慢活由软件中断的 handler 去做，做完叫醒正在 `wfi` 的主程序。骨架里有三处 TODO：允许软件中断；`ticks` 是 3 的倍数时写 `msip`；软件中断的 handler 撤掉请求、打一个 `*`、把 `flag` 写成 1。正确时串口上正好是 `****`。
++++ 提示
+在定时器的 handler 里写 `msip` 时，总开关是关着的。请求会丢吗？它什么时候进来？
++++ 提示
+没有除法指令，“3 的倍数”可以倒着数：另放一个变量从 3 减到 0，减到 0 就发一次，再装回 3。
++++ 解答
+@code file=./sol/wake.s from="^timer:" to="^leave:" noln
+
+@run cmd="make ex-wake SOL=1" must="PASS  wake"
+
+中断请求是电平，不会丢：它一直举着，等定时器的 handler `mret` 打开总开关，立刻进来。好处是慢活做的时候，下一次定时器中断仍然排在它后面，而急的那一段很短。Linux 里把一次中断的工作分成前后两段，也是这个思路。
+
+再想深一步：主程序看了 `flag` 是 0、正要执行 `wfi` 的那一瞬间，中断恰好来过又走了，会怎样？这颗核的 `wfi` 是空操作，不碍事。要是 `wfi` 真的会睡，它就错过了这一次，得等下一次才醒。稳妥的写法是关着中断看 `flag`、执行 `wfi`：手册规定，总开关关着时 `wfi` 照样会被请求唤醒，醒来再打开。
+:::
+
+::: ex fencei ★★ 给处理器加一条 fence.i
+程序往代码区写了几条新指令，再跳过去执行。流水线里可能已经取进了*旧的*那几条。`fence.i` 的规矩是：它之后的指令，必须看得见它之前的存数指令写进去的内容。`ex/fencei/core_trap.sv` 里标着五处要动的地方。通过的标准：官方测试 `fence_i`、一边运行一边改自己代码的随机程序，再加上原来的 41 个测试。
++++ 提示
+哪一刻起，它前面的存数指令一定都写完了？那一刻，它后面的三条指令在哪几段？
++++ 提示
+要做的事你已经有了：`mret` 走到 MEM 段，作废后面三条，从别处重新取。这回从哪里取？
++++ 解答
+`fence.i` 走到 MEM 段时，前面的存数已经写完；作废后面的三条，从它的下一条重新取，取到的就一定是新的。和 `mret` 只差一个地址：
+
+@code file=./sol/fencei/core_trap.sv from="assign do_fencei" to="assign flush_all" noln
+
+@code file=./sol/fencei/core_trap.sv from="else if \(do_fencei\)" to="do_fencei" noln
+
+@run cmd="make ex-fencei SOL=1" must="PASS  fencei"
+
+有了 cache 以后，`fence.i` 还得让指令 cache 忘掉旧内容，事情会多一些。
+:::
+
+::: ex mulemu ★★★ 用软件补一条指令
+处理器没有乘法器，却要让用到 `mul` 的程序照样跑对。`mul` 在这里是非法指令，会引发异常；handler 从 `mtval` 里取出机器码，拆出 `rs1`、`rs2`、`rd`，用移位和加法算出乘积，写进目的寄存器，跳过这条指令，返回。主程序完全察觉不到。别的非法指令一律跳到 `give_up`。检查时会试 68 种寄存器组合，包括 `sp`、`x0` 和 handler 自己正在用的寄存器。
++++ 提示
+`rs1` 是一个编号，可汇编里没有“第 n 号寄存器”这种写法。如果 32 个寄存器都已经存进一个数组，第 n 号就是数组的第 n 个字。
++++ 提示
+取 `rs1` 的字节偏移：`(insn >> 15) & 31` 再乘 4，合成一步就是 `(insn >> 13) & 0x7C`。
++++ 提示
+结果不要写进寄存器，写进数组里 `rd` 的那一格；最后统一从数组恢复，它自然就到了该去的地方。`x0` 的那一格要当心。
++++ 解答
+@code file=./sol/mulemu.s from="csrr  t1, mcause" to="csrw  mepc, t1" noln
+
+@run cmd="make ex-mulemu SOL=1" must="68 种寄存器组合全部正确"
+
+把寄存器全部存成数组，“编号”就变成了“下标”，这是整道题的钥匙。操作系统切换任务时存的也是这样一个数组。用几百条指令换一次乘法当然慢，但程序能跑，而且不必重新编译。等[[mext]]把乘法器装上，同一个程序不改一个字就会快起来。
+:::
+
+::: terms
+trap | trap | 陷入 | 由异常或中断引起的跳转：放下当前的程序，去执行 handler
+exception | exception | 异常 | 正在执行的指令自己引起的意外情况，例如非法指令
+interrupt | interrupt | 中断 | 处理器外面的事件引起的打断，和正在执行哪条指令无关
+handler | handler | 处理程序 | trap 之后执行的那段代码，地址放在 `mtvec` 里
+csr | CSR | 控制与状态寄存器 | 通用寄存器之外的另一组寄存器，用专门的指令读写
+mepc | mepc | 异常程序计数器 | 进 trap 时记下的地址，`mret` 从这里继续
+preciseexc | precise exception | 精确异常 | `mepc` 之前的指令全部做完，它和它之后的不留任何痕迹
+clint | CLINT | 核内中断源 | 提供定时器中断和软件中断的小外设
+vectored | vectored mode | 向量模式 | 每种中断有自己的入口，不用先问是谁
+privmode | privilege mode | 特权级 | 软件的等级，决定能执行哪些指令、能碰哪些 CSR
+pmp | PMP | 物理内存保护 | 规定低特权级能访问哪些物理地址的一组规则
+delegation | delegation | 委托 | M 态把指定的 trap 交给 S 态直接处理
+irqstorm | interrupt storm | 中断风暴 | 中断来得比处理得快，主程序得不到时间
+:::
+
+::: cards
+异常和中断的区别？ :: 异常由正在执行的指令引起，原因不去掉，每次执行到它都会来；中断由外面的事引起，和指令无关。
+进 trap 时硬件写哪几个寄存器？ :: `mepc`、`mcause`、`mtval`、`mstatus`（MPIE ← MIE，MIE ← 0），还有 `pc` ← `mtvec`。
+`mret` 做哪几件事？ :: `pc` ← `mepc`；MIE ← MPIE，MPIE ← 1；有特权级时，还回到 MPP 记的那一级。
+处理完 `ecall` 为什么要把 `mepc` 加 4，处理完中断却不能加？ :: `ecall` 已经“做完”了，要跳过它；被中断顶掉的指令还没有执行。
+精确异常的定义？ :: `mepc` 之前的指令全部做完，它自己和它之后的不留任何痕迹。
+流水线里为什么等到 MEM 段才处理异常？ :: 这时更老的指令都过了会出事、会改向的地方，更年轻的还没碰过寄存器堆和存储器。
+响应中断的三个条件？ :: `mip` 里有请求，`mie` 里这一种开着，`mstatus.MIE` 开着。
+进 handler 时为什么自动关中断？ :: 请求还举着，不关就会立刻再进一次，`mepc` 被覆盖。
+`mscratch` 是干什么用的？ :: 进 handler 时腾出第一个寄存器：先把它的值寄存在这里。
+怎样允许嵌套中断？ :: 先撤掉自己的请求，把 `mepc` 和 `mstatus` 存到栈上，再打开 MIE；返回之前先关 MIE，再把它们写回去。
+怎样从 M 态降到 U 态？ :: 把 MPP 写成 00，`mepc` 写成目标地址，执行 `mret`。
+U 态的程序怎样请内核做事？ :: `ecall`：编号放 `a7`，参数放 `a0` 起。只有 trap 能提升特权级。
+带中断的逐条对照，模拟器听处理器的哪一件事？ :: 中断在哪条指令之前进来。其余的都由模拟器自己算。
+:::
+
+::: deep 想读原文
+- 异常、中断、trap 三个词的定义：[《RISC-V 指令集手册》第一卷，引言](https://docs.riscv.org/reference/isa/v20260120/unpriv/intro.html)，Exceptions, Traps, and Interrupts 一小节，一页纸。
+- 这一章的全部 CSR、`mret`、`wfi`、PMP：[第二卷，机器模式一章](https://docs.riscv.org/reference/isa/v20260120/priv/machine.html)。读法是先挑 `mstatus`、`mtvec`、`mip` 和 `mie`、`mepc`、`mcause`、`mtval` 这几节，对照 `csr.sv` 看，别的先跳过。
+- 手册里常见的 *WARL* 是 Write Any, Read Legal 的缩写：写什么都行，读出来的一定是合法的值。本章“没有实现的位”就是这么来的。
+:::
+
+处理器现在能被打断，也能自己敲门请人帮忙，操作系统需要的地基就有了。下一篇是[[newinsn|项目 4]]：从手册里挑几条指令，亲手把它们加进这颗处理器。

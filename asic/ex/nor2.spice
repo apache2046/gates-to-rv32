@@ -1,0 +1,9 @@
+* 练习 nor2：把它改成两输入或非门，Y = !(A | B)。
+* 每行一个晶体管：名字  漏  栅  源  体  种类  宽 长（µm）。漏和源可以对调。
+* 现在写的是与非门：两个 P 管并联在上，两个 N 管经过中间节点 mid 串联在下。
+.subckt nor2 A B Y VPWR VGND VPB VNB
+X0  Y     A  VPWR  VPB  pfet  w=1.00 l=0.15
+X1  Y     B  VPWR  VPB  pfet  w=1.00 l=0.15
+X2  Y     A  mid   VNB  nfet  w=0.65 l=0.15
+X3  mid   B  VGND  VNB  nfet  w=0.65 l=0.15
+.ends

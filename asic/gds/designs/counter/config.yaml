@@ -1,0 +1,23 @@
+# 计数器的流程配置。只写和默认值不同的几项；全部变量的含义见 LibreLane 文档的 “Classic” 一页。
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: counter
+VERILOG_FILES:
+  - dir::counter.sv
+CLOCK_PORT: clk
+CLOCK_PERIOD: 10            # ns，100 MHz
+
+# ── 布图规划 ──
+# 设计太小，让工具按利用率自己算会算出一块放不下电源条的地方，所以直接指定：50 µm × 50 µm
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 50, 50]
+IO_PIN_ORDER_CFG: dir::pins.cfg       # 输入放左边，输出放右边；不写就由工具自己挑位置
+
+# ── 电源网格 ──
+# 默认的电源条每隔一百五十多微米才有一组，这块芯片一共才 50 µm，要改密
+PDN_VPITCH: 25
+PDN_HPITCH: 25
+PDN_VOFFSET: 5
+PDN_HOFFSET: 5

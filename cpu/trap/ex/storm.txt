@@ -1,0 +1,3 @@
+# 练习 storm：prog/timer.s 的 PERIOD 最小能取到多少，程序还停得下来？
+# 用 make cosim-timer EQU=PERIOD=某个数 PLUS=+max=5000 去试，把找到的数写在等号右边。
+PERIOD = 5

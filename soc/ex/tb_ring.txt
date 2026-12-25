@@ -1,0 +1,5 @@
+ready
+pack my box with five dozen liquor jugs. how vexingly quick daft zebras jump! sphinx of black quartz, judge my vow. pack my box with five dozen liquor jugs. how vexingly quick daft zebras jump! sphinx of black quartz, judge my vow. pack my box with five dozen liquor jugs. how vexingly quick daft ze
+300 characters, lost 0
+put,  interrupted at 300 moments: 0 times the other side took a character that was not there yet
+take, interrupted at 300 moments: 0 times the character was overwritten before it was read

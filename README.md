@@ -1,91 +1,135 @@
-# gates-to-rv32
+# SystemVerilog × RV32 自学教程
 
-从逻辑门讲到一颗能跑 C 程序的 RV32I 处理器，再把它放进 FPGA、综合到真实的开源工艺库：一套 SystemVerilog 实战教程，全程只用开源 EDA 工具。
+从一个逻辑门，到自己的处理器启动 Linux、变成一张版图。
 
-教程是中文的，一共 22 章加 3 个附录。书里的每一段终端输出、每一张波形、原理图和图表，都不是手写的示意，而是生成网页时把随课代码实际运行一遍得到的：你在自己的电脑上敲同一条命令，会看到同样的结果。
+一套写给自学者的硬件设计教程，中文，61 章、6 个项目、9 个附录，一共 478 个实验、979 张图、370 道练习。全程只用开源工具，在一台普通电脑上就能做完，不需要开发板。
 
-## 怎么读
+书里的每一段终端输出、每一张波形、原理图、图表和版图，都是生成网页时把随课代码实际运行一遍得到的：在自己的电脑上敲同一条命令，会看到同样的结果。
 
-把仓库克隆下来，用浏览器打开根目录的 `index.html` 即可。页面是自包含的静态 HTML，不需要联网，也不需要装任何东西。
+## 怎么开始
+
+在线阅读：<https://apache2046.github.io/gates-to-rv32/>
+
+也可以把仓库克隆下来，用浏览器打开 `index.html`。网页是静态的，不需要联网，也不需要装任何东西：
 
 ```sh
 git clone https://github.com/apache2046/gates-to-rv32.git
 cd gates-to-rv32
-open index.html          # Linux 上用 xdg-open index.html
+open index.html             # Linux 上用 xdg-open index.html
 ```
 
-只读不动手也可以；想跟着做实验，见下面的“动手”。
-
-## 目录
-
-| 篇 | 章 | 做出来的东西 |
-|---|---|---|
-| 一　起步 | 0 数字逻辑基础 · 1 工具与第一个电路 · 2 位、向量与数 | 门、锁存器、触发器；二选一 |
-| 二　组合逻辑 | 3 选择与译码 · 4 加减、比较与移位 | 七段译码器、32 位 ALU、乘法器 |
-| 三　时序逻辑 | 5 时钟与触发器 · 6 状态机 · 7 存储器与握手 · 8 验证四式 | 计数器、串口、寄存器堆、FIFO；自检、随机、断言、形式验证；串口回显小系统 |
-| 四　RV32I 处理器 | 9 指令集 · 10 单周期 CPU · 11 CPU 验证 · 12 – 13 五级流水 | 汇编器、指令集模拟器、单周期和五级流水处理器 |
-| 五　从核到系统 | 14 例外与中断 · 15 SoC 与 C 程序 · 16 FPGA | 能响应中断、运行 C 程序的片上系统，布局布线与时序收敛 |
-| 六　走向芯片 | 17 流片与工艺库 · 18 标准单元 · 19 静态时序分析 · 20 跨时钟域 · 21 签核 | 综合到 sky130 / ICsprout55，找出并改快关键路径，异步 FIFO |
-| 附录 | A1 可综合子集速查 · A2 工具命令与支持矩阵 · A3 芯片设计术语 | |
-
-每一章的结构相同：先讲概念，接着是一步一条命令的实验，章末有要点、自测题和带参考答案的练习。重要的设计都配有几份“只改错一行”的版本，用来看每种验证方法抓得住什么、漏掉什么。
-
-## 动手
-
-需要一台 macOS 或 Linux 电脑（Windows 请用 WSL）、Python 3、`make`，以及大约 2 GB 磁盘空间。不需要开发板。
+跟着做实验，先装工具。工具装在课程目录的 `.tools/` 里，不改动系统；删掉这个文件夹就等于全部卸载：
 
 ```sh
-python3 tools/setup.py      # 把 OSS CAD Suite 下载到 .tools/，不改动系统
-make doctor                 # 逐个启动工具，打印版本
-make labs                   # 把前面几章的实验全部跑一遍
+python3 tools/setup.py      # macOS 约 500 MB，Linux 约 700 MB
+python3 tools/doctor.py     # 逐个启动，确认能用
 ```
 
-后面的章节还要用到几样东西，各章里有说明：
+需要一台 macOS 或 Linux 电脑（Windows 请用 WSL）、Python 3.9 以上、`make` 和一个 C++ 编译器，大约 3 GB 磁盘。文件夹的完整路径里不要有空格。
 
-| 从哪一章起 | 需要 | 怎么装 |
+然后打开第 1 章，或者先看[学习指南](book/guide.html)：里面有一份自测，告诉你该从哪里读起，还能按每周的时间排出计划。
+
+## 内容
+
+| 篇 | 章 |
+|---|---|
+| 一　起步 | 1 装好工具，第一个电路 · 2 从晶体管到逻辑门 · 3 锁存器与触发器 · 4 位、向量与数 |
+| 二　组合逻辑 | 5 选择与译码 · 6 加法器一家 · 7 比较、移位与 ALU · 8 乘、除与小数 · **项目：七段显示计算器** |
+| 三　时序逻辑 | 9 时钟、寄存器与 <= · 10 时钟能跑多快 · 11 状态机 · 12 状态机加数据通路 · 13 出了错怎么追 · 14 存储器与寄存器堆 · 15 四条指令的处理器 · 16 握手、FIFO 与仲裁 · 17 把设计写大 · **项目：串口计算器** |
+| 四　验证 | 18 仿真器是怎么工作的 · 19 自检、随机与覆盖率 · 20 断言 · 21 形式验证 · 22 面向对象的测试台 · 23 UVM · 24 用 Python 写测试台 · **项目：抓虫大赛** |
+| 五　RV32I 处理器 | 25 RV32I 指令集 · 26 指令集模拟器与工具链 · 27 单周期处理器 · 28 多周期处理器 · 29 把处理器测到放心 · 30 五级流水（上） · 31 五级流水（下） · 32 异常、中断与特权级 · **项目：给处理器加指令** |
+| 六　让处理器更快 | 33 乘除法与多周期部件 · 34 压缩指令 · 35 分支预测 · 36 cache（上） · 37 cache（下） · 38 双发射 · 39 乱序执行 · 40 性能分析 |
+| 七　从核到系统 | 41 总线与互连 · 42 SoC 与 C 程序 · 43 外设、DMA 与中断控制器 · 44 写一个小内核 · 45 用 GDB 调试处理器 · 46 自定义指令与矩阵加速器 · 47 启动 Linux · **项目：做一台游戏机** |
+| 八　FPGA | 48 FPGA 里有什么 · 49 布局布线与时序收敛 · 50 上板与板上调试 |
+| 九　走向芯片 | 51 芯片的一生与工艺库 · 52 晶体管级仿真 · 53 综合到标准单元 · 54 静态时序分析 · 55 跨时钟域与复位 · 56 功耗 · 57 可测性设计 · 58 从网表到版图 · 59 签核与开源流片 · **项目：一颗自己的小芯片** |
+| 十　再往前 | 60 读懂开源处理器 · 61 毕业设计 |
+| 附录与速查 | 可综合写法速查 · 验证写法速查 · 工具命令与支持矩阵 · RV32 指令卡 · 排错手册 · 术语表 · 公式与数量级 · 自测 128 题 · 资料与标准 |
+| 学习工具 | 学习指南 · 复习卡片 · RV32 实验台 |
+
+每一章的结构都一样：先讲概念，接着是一步一条命令的实验；关键的地方请你先猜，再看答案；重要的设计都配有几份故意写错的版本，用来看每种检查抓得住什么、漏掉什么；章末有要点、常见错误、自测题、带分层提示的练习和复习卡片。
+
+2026 年 11 月的第一版（22 章加 3 个附录）在 [`v1` 分支](https://github.com/apache2046/gates-to-rv32/tree/v1)。
+
+## 学到后面再装的
+
+| 从哪里起 | 命令 | 大小 |
 |---|---|---|
-| 第 15 章 | RISC-V 的 GCC（`riscv64-elf-gcc`） | 系统的包管理器，见第 15 章 |
-| 第 17 章 | sky130 标准单元库的一部分（约 40 MB） | `python3 tools/setup.py --pdk` |
-| 第 18 章 | ICsprout55 工艺库的一部分（约 190 MB） | `python3 tools/setup.py --ics55` |
-| 第 19 章 | OpenSTA（从源码编译） | `python3 tools/build_sta.py` |
+| UVM | `python3 tools/setup.py --uvm` | 约 5 MB |
+| 用 Python 写测试台 | `python3 tools/setup.py --cocotb` | 约 0.1 MB |
+| 指令集模拟器与工具链 | `python3 tools/setup.py --riscv` | 约 400 MB |
+| 写一个小内核 | `python3 tools/setup.py --freertos` | 约 1.2 MB |
+| 启动 Linux | `python3 tools/setup.py --linux` | 约 1.4 MB |
+| 芯片的一生与工艺库 | `python3 tools/setup.py --pdk` | 约 40 MB |
+| 用 SPICE 看标准单元 | `python3 tools/setup.py --spice` | 约 13 MB |
+| 综合到标准单元 | `python3 tools/setup.py --ics55 --ihp` | 约 200 MB |
+| 静态时序分析 | `python3 tools/setup.py --sta` | 从源码编译 |
+| 从网表到版图 | `python3 tools/setup.py --gds` | 约 310 MB |
+| 读懂开源处理器 | `python3 tools/setup.py --cores` | 约 16 MB |
 
-全部内容是在 macOS（Apple Silicon）上构建和验证的。
+`python3 tools/setup.py --all` 一次装齐。
 
-## 仓库里有什么
+## 做练习
+
+```sh
+cd labs/toolbox
+make grade-and3             # 批改练习 and3，通过后网页上会打勾
+make reset-and3             # 恢复最初的骨架，你写的内容另存一份
+python3 tools/grade.py      # 在课程的根目录里运行：看全书的进度
+```
+
+## 文件夹
 
 | 目录 | 内容 |
 |---|---|
-| `index.html`、`book/` | 生成好的教程网页 |
-| `labs/` | 第 0 – 9 章和第 20 章的实验：设计、测试台、故意写错的版本、练习和参考答案 |
-| `cpu/` | 三颗处理器（单周期、五级流水、带陷入的流水）和整套验证环境 |
-| `soc/` | 片上系统、启动代码、C 程序 |
-| `fpga/` | 顶层、引脚约束，综合、布局布线和门级仿真的流程 |
-| `asic/` | 看工艺库、综合到标准单元、静态时序分析的流程 |
-| `tools/` | 随课工具：汇编器、指令集模拟器、随机指令生成器、对拍器等；`tools/book/` 是生成网页的脚本 |
-| `src/` | 书稿（`src/*.txt`）、手绘图和网页里的小部件 |
+| `index.html`、`book/` | 生成好的网页 |
+| `labs/` | 第一到第四篇的实验，一章一个目录：设计、测试台、写错的版本、练习、参考答案 |
+| `cpu/` | 从单周期到乱序的每一颗处理器，公用的验证环境和官方测试 |
+| `iss/` | 快速的指令集模拟器，也是逐条对照用的标准答案 |
+| `soc/` | 总线、外设、C 程序、小内核、调试模块、加速器、Linux |
+| `fpga/` | FPGA 的综合、布局布线、时序收敛和下载文件 |
+| `asic/` | 工艺库、SPICE、综合、时序、功耗、可测性、版图 |
+| `tools/` | 随课工具：安装、自检、批改练习、汇编器、模拟器……；`tools/book/` 是生成网页的脚本 |
+| `src/` | 书稿、图、交互部件；`src/book.py` 是全书的登记表，`src/WRITING.txt` 讲书稿的写法和标记 |
 
-每个目录的 `Makefile` 开头列出了全部目标。
+每个目录的 `Makefile` 开头列出了全部目标；`make` 会把真正执行的命令打印出来。
 
-## 重新生成网页
+## 全部重跑一遍
 
 ```sh
-make book                               # 重建全书
-python3 tools/book/build.py c05 a1      # 只重建指定的章
-make check                              # 全课程回归：实验、练习、处理器、SoC、FPGA 和标准单元流程
+make check                              # 全书回归；QUICK=1 跳过耗时的几项
+make book                               # 重新生成全部网页
+python3 tools/book/build.py fsm mem     # 只重新生成指定的章
 ```
 
-书稿里只写“在这里运行哪条命令、输出里必须出现什么”，输出由构建脚本填进去；命令失败或者输出对不上，构建就报错。所以重建全书需要把上面那些工具都装齐，第一次要十几分钟，之后有缓存。
+书稿里只写“在这里运行哪条命令、输出里必须出现什么”，输出由构建脚本填进去。命令失败，或者输出对不上，构建就报错。重新生成全书需要把上面的工具都装齐，第一次要几个小时，之后有缓存。
+
+## 验证过什么，没有验证过什么
+
+- 全部实验、练习的参考答案和网页里引用的命令，都在一台 Apple 芯片的 Mac 上，用 `tools/setup.py` 装的那些版本实际运行过；`make check` 只用系统自带的 `PATH` 也跑过一遍。
+- Linux（x86-64、ARM64）和 WSL 上没有跑过。每个安装脚本都给它们准备了对应的下载地址，地址都确认过存在。碰到问题先看附录[排错手册](book/a5-trouble.html)。
+- FPGA：时序由工具查过；iCESugar 的位流读回成电路再仿真过，ULX3S 的整个系统用综合出来的网表仿真过，从启动 ROM 一直到串口打印。都没有下载到真的板子上。
+- 芯片的版图过了 Magic 的设计规则检查和 Netgen 的 LVS，没有用 KLayout 的规则文件再查一遍，也没有真的流片。
+- 书里的运行时间是在同一台机器上量的，换一台会不同；周期数、单元数、频率这些数，用同样的版本会得到同样的结果。
 
 ## 许可
 
-- 代码（SystemVerilog 设计和测试台、程序、Makefile、Python / JavaScript 工具）：[MIT](LICENSE)。
-- 教程的文字、图和生成的网页（`src/*.txt`、`index.html`、`book/`）：[CC BY 4.0](LICENSE-CC-BY-4.0)，转载和改编请署名并附上本仓库的地址。
-- 第三方内容保留各自的许可证：
-  - `cpu/riscv-tests/`：官方 [riscv-tests](https://github.com/riscv-software-src/riscv-tests) 的 RV32UI 子集，BSD 3-Clause，来源和改动见该目录的 `README.md`。
-  - `asic/ks_wrong.v`：改自 [Yosys](https://github.com/YosysHQ/yosys) 的 Kogge-Stone 加法器映射文件，ISC，声明在文件开头。
+- 代码（SystemVerilog 设计和测试台、程序、Makefile、Python 和 JavaScript 工具）：[MIT](LICENSE)。
+- 文字、图和生成的网页（`src/ch/`、`src/figs/`、`index.html`、`book/`）：[CC BY 4.0](LICENSE-CC-BY-4.0)。
+- 下面这些第三方内容保留各自的许可证，原文和来源在各目录的 `LICENSE` 和 `SOURCE.txt` 里。
 
-工艺库不在仓库里，由 `tools/setup.py` 从各自的上游下载。其中 ICsprout55 目前是预览版，上游明确禁止用于量产流片。
+| 位置 | 内容 | 许可证 |
+|---|---|---|
+| `cpu/tests/`、`cpu/zbb/tests/` | RISC-V 官方测试 riscv-tests 和它的环境 | BSD 三条款 |
+| `cpu/bench/dhrystone/` | Dhrystone，来自 riscv-tests | BSD 三条款 |
+| `cpu/bench/coremark/` | CoreMark；“CoreMark” 是 EEMBC 的注册商标 | Apache-2.0，外加商标使用条件 |
+| `asic/gds/designs/tt/`、`asic/tiny/*/` | 按 Tiny Tapeout 的项目模板搭的骨架 | Apache-2.0 |
+| `asic/gds/designs/soc/` | 一块 SRAM 宏的外形，来自 OpenRAM 生成的 sky130_sram_macros | Apache-2.0 |
+| `asic/sta/bugs/ks_wrong.v` | 由 Yosys 自带的 Kogge-Stone 加法器改来 | ISC |
+| `src/gens/rv32ref_opcodes/` | 指令编码表，来自 riscv-opcodes | BSD 三条款 |
+| `soc/accel/data/` | 手写数字，来自 UCI 的 Optical Recognition of Handwritten Digits | CC BY 4.0 |
+
+工艺库、编译器和其他工具不在这个文件夹里，由 `tools/setup.py` 从各自的上游下载。其中 ICsprout55 是预览版，上游明确禁止用于量产流片。
 
 ## 致谢
 
-这套教程建立在这些开源项目之上：Yosys、SymbiYosys、nextpnr、Icarus Verilog、Verilator、GTKWave（经由 YosysHQ 的 OSS CAD Suite）、netlistsvg、OpenSTA、RISC-V GNU 工具链、riscv-tests，以及 SkyWater sky130 和 ICsprout55 两个开源 PDK。
+这套教程建立在许多开源项目之上：Yosys、SymbiYosys、nextpnr、Project IceStorm、Project Trellis、Icarus Verilog、Verilator、GTKWave、Surfer、cocotb、OpenOCD（大多经由 YosysHQ 的 OSS CAD Suite），netlistsvg、UVM、RISC-V GNU 工具链、riscv-tests、Sail 的 RISC-V 模型、riscv-formal、CoreMark、FreeRTOS、Linux、BusyBox、OpenSTA、OpenROAD、LibreLane、Magic、Netgen、KLayout、ngspice、Tiny Tapeout，SkyWater sky130、ICsprout55、IHP SG13G2 三个开源工艺库，以及书里读过、比过的 PicoRV32、SERV、Hazard3、Ibex、VexRiscv 等处理器。

@@ -1,0 +1,5 @@
+# make clocks 报出来的、已经说明过理由的地方，一处一行。多出一处没写在这里的，检查就失败
+使能采样 | last_addr[*] → dmi_addr[*] | 等 req 过了两级同步器才来取，那时地址至少已经摆好一个 clk 周期
+使能采样 | u_cdc.hold_wdata[*] → dmi_wdata[*] | 同上
+使能采样 | u_cdc.hold_write → dmi_write | 同上
+未同步 | rdata[*] → wdata[*] | rdata 和 ack 同一个沿放好，tck 这边等 ack 过了两级同步器才看它；没做完的时候送的是 0

@@ -1,0 +1,30 @@
+# hs_checker 在形式验证里抓不抓得住每一种违反：
+#   bad0 守规矩，应当证明成立；bad1 – bad4 各破一条，应当各给出一个反例；cover 问三种情形到得了吗
+[tasks]
+bad0
+bad1  bug
+bad2  bug
+bad3  bug
+bad4  bug
+cover
+
+[options]
+bad0:  mode prove
+bug:   mode bmc
+cover: mode cover
+depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -sv hs_checker.sv hs_src.sv
+bad1: chparam -set BAD 1 hs_src
+bad2: chparam -set BAD 2 hs_src
+bad3: chparam -set BAD 3 hs_src
+bad4: chparam -set BAD 4 hs_src
+prep -top hs_src
+
+[files]
+hs_checker.sv
+hs_src.sv

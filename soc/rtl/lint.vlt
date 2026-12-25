@@ -1,0 +1,4 @@
+// 静态检查整个系统时用：处理器里关掉的功能（没有调试口、没有 cache……）会留下用不到的信号，那不是错误
+`verilator_config
+lint_off -rule UNUSEDSIGNAL -file "*cpu/sys/rtl/*"
+lint_off -rule UNUSEDPARAM  -file "*cpu/sys/rtl/*"

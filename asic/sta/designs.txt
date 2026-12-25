@@ -1,0 +1,17 @@
+# 这一章综合的设计。写法和 asic/designs.txt 相同：名字 | 顶层模块 | 源文件 | 宏和参数 | 说明
+@core = cpu/common/alu_pkg.sv cpu/common/rv_pkg.sv cpu/common/alu.sv cpu/common/regfile.sv cpu/common/decoder.sv cpu/common/lsu.sv
+
+core_trap   | synth_top | @core cpu/trap/csr.sv cpu/trap/core_trap.sv cpu/tb/synth_top.sv | -DCORE=core_trap -DTRAPS hide=ret | 五级流水线 + 异常和中断
+core_early  | synth_top | @core cpu/trap/csr.sv asic/sta/rtl/early/core_trap.sv cpu/tb/synth_top.sv | -DCORE=core_trap -DTRAPS hide=ret | forwarding 的选择提前算好
+core_flat   | synth_top | @core cpu/trap/csr.sv asic/sta/rtl/flat/core_trap.sv cpu/tb/synth_top.sv | -DCORE=core_trap -DTRAPS hide=ret | 再把 ALU 的操作数先选一半
+core_single | synth_top | @core cpu/single/core_single.sv cpu/tb/synth_top.sv | -DCORE=core_single hide=ret | 单周期处理器
+
+mul2        | mul2       | asic/sta/mul2.sv   | | 16 × 16 位乘法，两个周期算完
+div2        | div2       | asic/sta/div2.sv   | | 用分频出来的时钟计数
+sel_add     | sel_add    | asic/sta/late.sv   | | 先选再加
+add_sel     | add_sel    | asic/sta/late.sv   | | 先加再选
+add_sel_keep | add_sel_keep | asic/sta/late.sv | | 先加再选，两个和都留着
+pipe_ff     | pipe_ff    | asic/sta/borrow.sv | | 触发器放在加法之后
+pipe_rt     | pipe_rt    | asic/sta/borrow.sv | | 触发器挪到加法之前
+pipe_latch  | pipe_latch | asic/sta/borrow.sv | | 换成两排锁存器
+cnt64       | cnt64      | asic/sta/ex/cnt64.sv | | 64 位计数器

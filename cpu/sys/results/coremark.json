@@ -1,0 +1,55 @@
+{
+ "coremark_per_mhz": 3.009290854491248,
+ "iterations": 1800,
+ "latency": 10,
+ "performance": {
+  "cycles": 598147566,
+  "instructions": 518767778,
+  "why": {
+   "front": 412298,
+   "fetch": 2461676,
+   "branch": 21942932,
+   "serial": 0,
+   "use": 54187639,
+   "muldiv": 0,
+   "data": 375243,
+   "bus": 0
+  },
+  "branch": 95774287,
+  "branch_wrong": 6823146,
+  "jump": 10594435,
+  "jump_wrong": 128687,
+  "ret": 3272861,
+  "ret_wrong": 32411,
+  "ic_access": 439678896,
+  "ic_miss": 323600,
+  "dc_access": 123959248,
+  "dc_miss": 48,
+  "dc_writeback": 0
+ },
+ "validation": {
+  "cycles": 599718341,
+  "instructions": 519199791,
+  "why": {
+   "front": 451779,
+   "fetch": 2720712,
+   "branch": 21856634,
+   "serial": 0,
+   "use": 55113754,
+   "muldiv": 0,
+   "data": 375671,
+   "bus": 0
+  },
+  "branch": 96111351,
+  "branch_wrong": 6778811,
+  "jump": 10460136,
+  "jump_wrong": 138540,
+  "ret": 3258978,
+  "ret_wrong": 58983,
+  "ic_access": 439831692,
+  "ic_miss": 361732,
+  "dc_access": 124605624,
+  "dc_miss": 48,
+  "dc_writeback": 0
+ }
+}

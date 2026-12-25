@@ -1,0 +1,516 @@
+上一页是电路，这一页是查电路的代码：测试台、断言、形式验证。每一段都是能运行的文件，拿走改个名字就能用；每个测试台都换上过有错的电路，确认它真的会说 FAIL。
+
+# 怎么用这一页 {#use}
+
+代码在 `labs/cheat/verif/` 和 `labs/cheat/formal/` 里。它们过的是这样一道检查：
+
+@run cwd=labs/cheat cmd="make check-verif" scope="labs/cheat/verif,labs/cheat/formal,labs/cheat/rtl,labs/cheat/bugs,labs/cheat/fixed,labs/cheat/sim.py,labs/cheat/verif.py,labs/cheat/recipes.py,labs/cheat/prove.py" must="13 个例子：Icarus 能跑 10 个，Verilator 能跑 13 个;;11 次换上有错的电路，全部被抓住;;28 条规矩;;三种握手零件;;仲裁器;;CHECK PASS"
+
+两个仿真器各有长处。Icarus 编译快，认得 `x`，但只会 SystemVerilog 的一部分；Verilator 跑得快，`class`、约束、覆盖组、并发断言都认，但只算 0 和 1，编译一次要几秒到几十秒。下面这张表的右边写着每一样在哪个仿真器上能跑，是实测的，不是抄来的。
+
+## 想做什么 {#want}
+
+@gen cheat_verif_index
+
+# 测试台 {#bench}
+
+@fig cheat_verif_bench :: 一个自检测试台里的东西。同一份激励送给被测电路和参考模型，两边的答案一比，得出结论；超时那一格保证它一定会结束。
+
+## 整个骨架 {#skeleton}
+
+被测的是上一页那个 0 到 9 循环的[[cheat_rtl#c-counter|计数器]]。换成你自己的电路时，改例化、参考模型和激励三处，别的可以不动。
+
+@code file=labs/cheat/verif/tb_counter.sv from="^module tb_counter" to="^endmodule" noln marks="dut \(=>①;;always #5=>②;;int steps=>③;;task automatic check=>④;;en = .urandom=>⑤;;checks == 0=>⑥;;repeat \(1_000_000\)=>⑦;;test.plusargs=>⑧"
+
+- ① 按名字接线。里外同名的可以省掉括号。
+- ② 时钟。`clk` 要有初值，否则 `~x` 还是 `x`，时钟不会动。
+- ③ 参考模型要*换一种思路*写。这里不数 0 到 9，只数一共使能了几次，再取余数。照着设计再抄一遍，设计错在哪，它就错在哪。
+- ④ 所有核对都走一个任务：数清楚查了几次、错了几处，只打印前几条。比较用 `!==`，`x` 也算错。
+- ⑤ 下降沿改输入，上升沿过后 1 ns 看输出，见[[#drive|几时改输入]]。
+- ⑥ 一次也没查过，也算失败。出错用 `$fatal`，让退出码不是 0，见[[#stop|停下来]]。
+- ⑦ 电路卡死、测试台自己写错，都会在这里得到一个结论，而不是一直跑下去。
+- ⑧ 波形平时不记，命令行加 `+vcd` 才记。
+
+@run cwd=labs/cheat cmd="make bench" scope="labs/cheat/verif/tb_counter.sv,labs/cheat/rtl/counter.sv" must="PASS  tb_counter：核对 2000 次" drop="finish called"
+
+@run cwd=labs/cheat cmd="make vbench" scope="labs/cheat/verif/tb_counter.sv,labs/cheat/rtl/counter.sv" must="PASS  tb_counter：核对 2000 次" drop="^- "
+
+第一次是 Icarus，第二次是 Verilator，同一个文件，一个字也没改。换上一份写错的计数器，它在 `en` 为 0 时也会从 9 跳回 0：
+
+@run cwd=labs/cheat cmd="make bench DUT=bugs/counter_wrap_ignores_en.sv" scope="labs/cheat/verif/tb_counter.sv,labs/cheat/bugs/counter_wrap_ignores_en.sv" expect=2 must="1436 ns：cnt 得到 0，应当是 9;;FAIL"
+
+骨架里用到的写法，一样一样列出来：
+
+| 写法 | 做什么 |
+|---|---|
+| `initial begin … end` | 仿真一开始执行一次，从上往下走。可以写好几个，它们同时开始 |
+| `always #5 clk = ~clk;` | 每 5 个时间单位翻转一次。时间单位由 `timescale` 定，`1ns/1ps` 就是 1 ns |
+| `#1`、`@(posedge clk)`、`repeat (n) …` | 等一段时间、等一个沿、重复 n 次，见[[#wait|等]] |
+| `task automatic check(…);` | 任务：可以等时间，可以改外面的变量。函数不能等时间 |
+| `int`、`string` | 32 位有符号整数、字符串。测试台里随便用 |
+| `===`、`!==` | 连 `x` 和 `z` 一起比 |
+| `$urandom_range(3)` | 0 到 3 的随机数，见[[#random|随机数]] |
+| `$display`、`$fatal`、`$finish` | 打印、报错并结束、正常结束 |
+| `$dumpfile`、`$dumpvars` | 写波形文件，见[[#waves|波形]] |
+
+## 几时改输入，几时看输出 {#drive}
+
+@wave vcd=labs/cheat/build/tb_counter.vcd cwd=labs/cheat run="make bench PLUS=+vcd" rows="clk --测试台改的 rst en --电路给的 cnt:dec wrap" t0=15 t1=55 tick=5 edges=clk marks="20:①;25:②;26:③" id=drive :: 骨架里的次序。① 下降沿改输入，到上升沿已经稳定了半个周期；② 上升沿，电路更新；③ 过 1 ns 看输出，看到的就是新值。
+
+一个触发器 `q <= d`，`d` 从 0 变成 1，四种写法各改一次，看 25 ns 那个上升沿它收到什么：
+
+@gen cheat_verif_drive
+
+最后一种在两个仿真器里答案不同，而且谁也没有错：同一时刻里先执行谁，标准没有规定。这叫{t:race|竞争}，[[simulator]]讲它是怎么来的。测试台里只用前三种，整个测试台固定用一种：
+
+- 顺着写的激励：下降沿改（骨架就是这样）。
+- `always @(posedge clk)` 里的激励：用 `<=`，和设计里的触发器一样（下面的 [[#fifo-score|scoreboard]] 就是这样）。
+
+## 等时间、等沿、等条件 {#wait}
+
+时钟沿在 5、15、25 …… ns；`done` 在 32 ns 变成 1，以后一直是 1。
+
+@gen cheat_verif_show wait heads="写法|几时往下走|说明"
+
+分清两个：`wait (done)` 问的是“是不是 1”，`@(posedge done)` 问的是“有没有从 0 变成 1”。事情已经发生过了，后一种会永远等下去。
+
+## 几件事同时做 {#fork}
+
+@fig cheat_verif_fork :: `fork` 里两件事：A 要 10 ns，B 要 30 ns。红线是后面那一句执行的时刻。五种收法，差别只在几时往下走、剩下的那件还做不做。
+
+@gen cheat_verif_show fork heads="写法|后面那句在|A 做完|B 做完|说明"
+
+## 等，但不要等太久 {#timeout}
+
+@code file=labs/cheat/verif/timeout.sv from="一：一拍一拍" upto="三：少包一层" noln
+
+`done` 永远不来，三种写法各试一次。第三种是把第二种外面那层 `fork begin … end join` 去掉。后台另有一个进程，每个周期数一下：
+
+@run cwd=labs/cheat cmd="make timeout" scope="labs/cheat/verif/timeout.sv" must="一  循环计数    200 ns 脱身，后台还在数：10;;三  fork 一层   800 ns 脱身，后台还在数：10"
+
+@run cwd=labs/cheat cmd="make timeout SIM=verilator" scope="labs/cheat/verif/timeout.sv" must="二  fork 两层   500 ns 脱身，后台还在数：10;;三  fork 一层   800 ns 脱身，后台还在数：0"
+
+- `disable fork` 停掉的是“我放出去的全部进程”。少包一层，后台的 monitor 也会被停掉，之后什么都查不到，却没有任何提示。Verilator 照标准做，Icarus 没有停，所以在 Icarus 上看不出来。
+- 第二种写成 `task automatic`，这一版的 Icarus 会在运行时崩溃（`Assertion failed: … of_JOIN_DETACH`）。能用循环计数就用第一种。
+
+# 打印、结束与文件 {#io}
+
+## 打印 {#print}
+
+左边是写在 `$display( … )` 括号里的。灰色的 ␣ 是空格。
+
+@gen cheat_verif_show print heads="写在括号里|打印出来|说明"
+
+和 C 的 `printf` 比，差别是这几处：
+
+- `$display` 自己换行，`$write` 不换。`printf` 要写 `\n`。
+- `%d` 会补空格，补到这个位宽的最大值那么长；要紧凑就写 `%0d`。`%h`、`%b` 会补 0。
+- 不用写 `%ld`、`%u`：位宽和有没有符号，参数自己带着。`%u` 在这里是另一个意思，输出的是原始字节。
+- 多出来几个：`%b` 二进制，`%t` 时间，`%m` 现在在哪个模块里。`%p` 把数组、结构体整个打出来，只有 Verilator 认。
+- 拼成字符串用 `$sformatf`，写到文件用 `$fdisplay`。
+
+`x` 的大小写有意思：`%h` 印出小写 `x`，这一个数字的四位都不知道；印出大写 `X`，是四位里有几位不知道。
+
+## 在时钟沿上打印 {#when}
+
+同一个上升沿，`q <= q + 1` 正要把 0 变成 1：
+
+@gen cheat_verif_show when heads="写法|打印的内容|说明"
+
+`$display` 看到旧值，不是电路错了，是问早了。
+
+## 停下来 {#stop}
+
+@gen cheat_verif_stops
+
+- `$finish` 是正常结束，`$stop` 是“停在这里让人看”。直接用 `vvp`，`$stop` 会停在一个 `>` 提示符上等你打命令：`cont` 接着跑，`finish` 退出。放进脚本时一定加 `-n`，它把 `$stop` 当成 `$finish`；不加，脚本就停在那里不动。
+- *报错的地方写 `$fatal(1, "…")`*。`$error` 和失败的 `assert` 在 Icarus 里只打印一行，仿真接着跑，退出码还是 0：`make` 和回归脚本会当成通过。
+- 这本书的 `labs/common.mk` 补上了这一条：输出里出现过 `ERROR:` 就算失败。你自己的脚本也要补，或者一律用 `$fatal`。
+- Verilator 反过来，碰到第一个 `$error` 就停。想让它接着跑，加 `+verilator+error+limit+100`。
+
+## 读写文件 {#files}
+
+@code file=labs/cheat/verif/files.sv from="^module files" to="^endmodule" noln
+
+@run cwd=labs/cheat cmd="make files" scope="labs/cheat/verif/files.sv" must="循环读到 3 行;;循环转了 4 圈;;PASS  files"
+
+文件只有 3 行，`$feof` 的循环转了 4 圈：读完第 3 行时它还不知道后面没有了。用 `$fgets` 或 `$fscanf` 的返回值当条件。
+
+`$readmemh` 读的是这样的文本，每个数是存储器的一个字：
+
+@code file=labs/cheat/verif/hex/ok.hex noln
+
+`@` 后面的下标数的是*第几个字*，不是第几个字节。文件有毛病时，三件工具的反应差很多。存储器是 8 个 32 位的字：
+
+@gen cheat_verif_readmem
+
+标红的格子最危险：东西不对，却一声不响。两条规矩：路径相对*你运行工具的目录*；读完以后，在测试台里看一眼第一个字和最后一个字是不是 `x`。
+
+`$writememh("out.hex", mem)` 把整块写出去，格式相同，读得回来。二进制的一对是 `$readmemb` 和 `$writememb`。
+
+## 从命令行传东西进去 {#args}
+
+@code file=labs/cheat/verif/args.sv from="^module args" to="^endmodule" noln
+
+@run cwd=labs/cheat cmd="make args" scope="labs/cheat/verif/args.sv" must="n    = 20;;addr = 80000010;;prog = b.hex;;quick 打开了;;WIDTH = 16"
+
+| 传什么 | Icarus | Verilator | 改了要不要重新编译 |
+|---|---|---|---|
+| 数、文件名 | `vvp x.vvp +n=20` | `./sim +n=20` | 不用 |
+| 开关 | `vvp x.vvp +quick` | `./sim +quick` | 不用 |
+| 顶层的参数 | `iverilog -Pargs.WIDTH=16` | `verilator -GWIDTH=16` | 要 |
+| 宏 | `iverilog -DDEBUG` | `verilator -DDEBUG` | 要 |
+
+- `$value$plusargs` 找到了才返回 1，没找到就不碰那个变量，所以默认值写在声明里就行。
+- 两种都按开头匹配：命令行写 `+quickly`，`$test$plusargs("quick")` 也会成立。名字别互为前缀。
+
+# 数据结构与随机 {#data}
+
+## 队列、动态数组、字符串、枚举 {#queue}
+
+@gen cheat_verif_show queue heads="写法|得到|说明"
+
+## 关联数组和数组方法 {#assoc}
+
+这些只有 Verilator 认，Icarus 编译就过不去。
+
+@gen cheat_verif_show assoc heads="写法|得到|说明"
+
+## 随机数 {#random}
+
+@gen cheat_verif_random
+
+- 不给种子，每次运行都是同一串。这是好事：昨天出的错，今天还能重现。
+- 想换一串，Verilator 加 `+verilator+seed+5`；Icarus 要在测试台里写 `$urandom(s)`，`s` 从 `+seed=` 读进来。`s` 必须是一个专用的变量：Icarus 每抽一次就改写它，把循环变量传进去，循环就乱了（[[toolref#traps|工具的坑]]里有实例）。
+- 两个仿真器的 `$urandom` 不是同一串，升级一次工具也可能变。要在哪里都能重现，就自己写，一共这么几行：
+
+@code file=labs/cheat/verif/rnd.svh noln
+
+`corner()` 值得多看一眼。均匀地抽 32 位数，抽到 `32'h8000_0000` 的机会是四十亿分之一，而错误偏偏爱藏在这种地方。让一半的机会落在边角上，它们才会真的被试到。更讲究的分布用[[#class|约束]]。
+
+# scoreboard 与覆盖率 {#score}
+
+## 先进先出的 scoreboard {#fifo-score}
+
+{t:scoreboard}（记分板）：进去的记下来，出来一个就对一个。电路不改变次序时，一个队列就够。下面整个测试台能测上一页的 `hs_reg`、`skid`、`fifo` 三种零件，因为它们端口一样：
+
+@code file=labs/cheat/verif/tb_score.sv from="^module tb_score" to="^endmodule" noln hl="want.push_back|want.pop_front|want.size"
+
+@run cwd=labs/cheat cmd="make score M=skid" scope="labs/cheat/verif/tb_score.sv,labs/cheat/rtl/skid.sv" must="PASS  tb_score" drop="finish called"
+
+@run cwd=labs/cheat cmd="make score M=skid DUT=bugs/skid_forgets_spare.sv" scope="labs/cheat/verif/tb_score.sv,labs/cheat/bugs/skid_forgets_spare.sv" expect=2 must="105 ns：第 1 个：得到 c5，应当是 12;;FAIL"
+
+四处容易漏：
+
+- 上游举着 `valid` 时不许换数据，所以激励里有 `if (!in_valid || in_ready)`。
+- 快慢搭配要换着来。两头都快，测不到“满”；两头都慢，测不到“同时进出”。
+- 收尾时停掉上游，把里面的都收出来，再看队列空了没有。
+- 最后问一句：要紧的情形出现过没有。没出现过，前面的“全对”不算数。
+
+## 乱序返回的 scoreboard {#ooo}
+
+存储器、总线、乘除法部件常常谁先做完谁先回来，靠编号认领。这时不能排队，按编号存：
+
+@code file=labs/cheat/verif/tb_ooo.sv from="── scoreboard" to="oldest\[req_id\]" noln
+
+三样都要查：没问过的不许答，答的内容要对，同一个编号没回来之前不许再用。`late` 数的是插队的次数，它是 0 就说明乱序根本没发生，这次测试等于按顺序测了一遍。
+
+## 功能覆盖：要紧的情形出现过没有 {#cover}
+
+最朴素的办法就是计数器，两个仿真器都能用。上面 `tb_score` 里的 `c_stall`、`c_empty`、`c_both` 就是，结束时有一个是 0 就判失败。`cover property` 也数数，写起来像断言。只有 Verilator 认，而且编译时要加 `--coverage-user`，不加它就一次也不数（[[#covergroup|实测]]）：
+
+@code file=labs/cheat/verif/fifo_rules.sv from="c_full" to="c_full" noln
+
+情形多了，尤其要看两两组合时，用[[#covergroup|覆盖组]]。
+
+## 代码覆盖：哪一行没跑到 {#codecov}
+
+代码覆盖率不用写任何东西，Verilator 编译时加 `--coverage` 就有：
+
+@run cwd=labs/cheat cmd="make codecov" scope="labs/cheat/verif/tb_score.sv,labs/cheat/rtl/fifo.sv" must="line      :;;toggle    :" drop="fsm_"
+
+第二条命令把每一行执行了几次写在源文件左边，放进 `build/annotated/`，行首是 `%` 的是跑得太少的。它回答“哪里没跑到”，不回答“跑到的地方对不对”：复位漏了一个寄存器、位宽错了一位，代码覆盖率照样是满的。
+
+# 测试台自己的错 {#weak}
+
+测试台也是人写的，也会错，而且错了没有工具提醒：它只会一直说 PASS。下面七种毛病，每一种都换上一份有错的电路试过。
+
+## 七种毛病，一张表 {#weakmap}
+
+@gen cheat_verif_weakmap eqx="用 `!=` 比较，`x` 溜过去了" nocheck="一次也没有核对过" samealgo="参考模型照着设计抄" leftover="结束时没看队列空没空" alwaysready="下游永远在收" twostate="输出先存进 `int`" exitcode="打印了 FAIL，退出码却是 0"
+
+标红的是说错了的。改好的那两栏，一格也没有。“参考模型照着设计抄”那一行最糟：它把有错的放过去，反而说正确的电路错了。
+
+## 用 `!=` 比较，`x` 溜过去了 {#weak-eqx}
+
+@gen cheat_verif_weak eqx from="@\(negedge clk\);\s*$" to="errors\+\+"
+
+有错的计数器忘了写复位，`cnt` 一直是 `x`。`x != 1` 的结果还是 `x`，`if (x)` 当作不成立，`errors` 于是一直是 0。
+
+## 一次也没有核对过 {#weak-nocheck}
+
+@gen cheat_verif_weak nocheck from="if \(errors == 0" to="PASS"
+
+有错的电路 `out_valid` 永远是 0，核对写在 `if (out_valid)` 里面，一次也没走到。没有错误，是因为没有检查。
+
+## 参考模型照着设计抄 {#weak-samealgo}
+
+@gen cheat_verif_weak samealgo from="want = " to="errors\+\+"
+
+求平均，两边都用 8 位算，进位都丢了，错得一模一样。参考模型用 32 位的 `int`，写成最笨、最像定义的样子。
+
+## 结束时没看队列空没空 {#weak-leftover}
+
+@gen cheat_verif_weak leftover from="if \(errors == 0" to="PASS"
+
+有错的电路要等后面再来一个，才肯把手上这个交出来，所以最后一个永远出不来。出来的个个都对，少的那一个没人发现。
+
+## 下游永远在收 {#weak-alwaysready}
+
+@gen cheat_verif_weak alwaysready from="always @\(posedge clk\) begin" to="out_ready"
+
+`skid` 的备用格只在下游停下来时才用得上。下游从来不停，那一格写错了也看不见。凡是对方可以说“等一等”的地方，都要真的让它等一等。
+
+## 输出先存进 `int` {#weak-twostate}
+
+@gen cheat_verif_weak twostate from="got;" to="PASS"
+
+`int` 只装得下 0 和 1，`x` 装进去就变成 0，正好等于复位后应有的值。接电路输出的变量用 `logic`。
+
+## 打印了 FAIL，退出码却是 0 {#weak-exitcode}
+
+@gen cheat_verif_weak exitcode from="if \(cnt" to="else"
+
+人看得见 FAIL，`make`、回归脚本、持续集成只看退出码。`$display` 之后 `$finish`，对它们来说就是通过。
+
+检验一个测试台，只有一个办法：*给它一份有错的电路，看它说什么*。[[testbench]]讲怎样把这件事做成打分。
+
+# 波形 {#wave}
+
+## 记多少、记什么 {#waves}
+
+同样跑 2000 个周期，记法不同，文件差很多：
+
+@gen cheat_verif_waves
+
+- FST 是压缩过的格式，Surfer 和 GTKWave 都能打开。Icarus 在运行时加 `-fst`，写在文件名后面：`vvp -n x.vvp -fst`。它只换格式，不换文件名，后缀要自己写成 `.fst`。
+- Verilator 编译时加了 `--trace-vcd` 才能记波形，不加就只提示一句 `$dumpvar ignored`。它的 `--trace-fst` 在这套工具里编译不过（`'lz4.h' file not found`）；要 FST，就先写成 VCD，再用 `vcd2fst a.vcd a.fst` 转。
+- 数组不会自己进去。要看存储器的第 3 格，得点名：`$dumpvars(0, dut.mem[3]);`。Verilator 默认把 32 个元素以内的数组都记下来，更大的用 `--trace-max-array`。
+- `$dumpoff`、`$dumpon` 在运行中暂停和恢复。先不记波形跑一遍，看它在哪个时刻出错，再从那之前一点开始记。
+
+# 断言 {#assert}
+
+## 两种断言 {#kinds}
+
+| | 立即断言 | 并发断言（SVA） |
+|---|---|---|
+| 样子 | `assert (valid);` | `assert property (valid \|=> ready);` |
+| 几时查 | 走到这一句就查一次 | 每个时钟沿都查，可以说跨几个周期的关系 |
+| 看到的值 | 现在的值 | 时钟沿到来之前的值 |
+| 写在哪 | `always`、`initial` 里面 | 模块里面，`always` 外面 |
+| 谁认 | Icarus、Verilator、Yosys | 三件里只有 Verilator，还有商业仿真器 |
+
+- 想要跨周期、又想三件工具都认：自己存一拍再用立即断言，[[#recipes|菜谱]]里每条都给了这种写法。
+- 带 `|->`、`|=>`、`##` 的文件交给 Icarus，是语法错误，没有选项能跳过。把并发断言放进单独的文件，只交给 Verilator；或者用 `` `ifndef __ICARUS__ `` 和 `` `endif `` 包起来，这个宏 Icarus 自己会定义。
+- 加一句失败时说什么：`assert (…) else $error("存了 %0d 个", n);`。
+
+## 不改设计，把断言挂上去：bind {#bind}
+
+@code file=labs/cheat/verif/fifo_rules.sv from="^module fifo_rules" to="^bind" noln hl="^bind"
+
+`bind` 那一行的意思是：每一个 `fifo` 里面，都多放一个 `fifo_rules`，端口按同名接上。连 `level` 这样的内部信号也够得着，而 `fifo.sv` 一个字也没有动。给满了还照收的那份 FIFO 挂上：
+
+@run cwd=labs/cheat cmd="make rules DUT=bugs/fifo_ignores_full.sv" scope="labs/cheat/verif/tb_score.sv,labs/cheat/verif/fifo_rules.sv,labs/cheat/bugs/fifo_ignores_full.sv" expect=2 must="a_depth: 存了 17 个，超过深度"
+
+scoreboard 只会说“数据不对”，断言说的是*哪里不对*：实例 `dut.u_rules`，规矩 `a_depth`，存了 17 个。
+
+## SVA 速查 {#sva}
+
+放在模块里，先写这两行，后面每条断言就不用重复时钟和复位：
+
+```sv
+default clocking @(posedge clk); endclocking
+default disable iff (rst);
+```
+
+| 写法 | 意思 |
+|---|---|
+| `a \|-> b` | `a` 成立的那个周期，`b` 也要成立 |
+| `a \|=> b` | `a` 成立的下一个周期，`b` 要成立 |
+| `##2 b` | 过 2 个周期，`b` 成立 |
+| `a \|-> ##[1:3] b` | 1 到 3 个周期之内，`b` 至少成立一次 |
+| `b[*3]` | `b` 连续成立 3 个周期 |
+| `b throughout (##4 c)` | 4 个周期之后 `c` 成立，这一路上 `b` 一直成立 |
+| `b until c` | `b` 一直成立，直到 `c` 出现；`until_with`：`c` 出现的那个周期 `b` 也要成立 |
+| `not (b[*5])` | 不许出现这样一串 |
+| `$rose(a)`、`$fell(a)`、`$stable(a)` | 刚从 0 变 1、刚从 1 变 0、和上一个周期一样 |
+| `$past(a)`、`$past(a, 2)` | 上一个周期的值、上上个周期的值 |
+| `$onehot(v)`、`$onehot0(v)`、`$countones(v)` | 恰好一个 1、最多一个 1、有几个 1 |
+
+::: warn 有些写法收下了，却算错
+这一版 Verilator 有 14 种断言写法编译得过、结论却不对，而且没有任何警告，比如后件里用 `or` 连接两串、`b[->1]`、前件里写 `##[1:3]`。清单和改写办法在[[toolref#sva-wrong|工具命令]]。上面这张表和下面的菜谱只用核对过的写法。
+:::
+
+## 断言菜谱 {#recipes}
+
+一条规矩一张卡片：一句话、SVA 写法、两小段波形，点开还有寄存器写法。波形里红色的那个周期是断言报告的时刻。
+
+这些卡片都核对过：两种写法在同样的 400 段随机波形上逐个周期比，报告的时刻完全相同。
+
+### 握手与应答
+
+@gen cheat_verif_recipes group="握手与应答"
+
+### 仲裁
+
+@gen cheat_verif_recipes group="仲裁"
+
+### 脉冲与时长
+
+@gen cheat_verif_recipes group="脉冲与时长"
+
+### 先后次序
+
+@gen cheat_verif_recipes group="先后次序"
+
+### 数值
+
+@gen cheat_verif_recipes group="数值"
+
+### 状态机
+
+@gen cheat_verif_recipes group="状态机"
+
+前件从来不成立的断言，永远不会失败，这叫*空洞地成立*。所以每写一条 `a |-> b`，就配一条 `cover property (a)`，看看 `a` 出现过没有。[[sva]]讲怎样把一句话翻译成断言。
+
+# 形式验证 {#formal}
+
+仿真是一条一条地试，形式验证是让求解器在全部输入里找反例。道理在[[formal]]，这里是能直接改的模板。
+
+## 外壳和 .sby {#wrapper}
+
+外壳是一个模块，里面放被测电路，再写上假设和断言。它的输入没有人驱动，求解器想给什么就给什么。
+
+@code file=labs/cheat/formal/fv_stream.sv from="^module fv_stream" to="^endmodule" noln hl="anyconst|n_in == pick|n_out == pick"
+
+“不丢、不重、不乱”只靠一个办法：任选一个编号 `pick`，盯住第 `pick` 个进去的数据，要求第 `pick` 个出来的和它相同。`pick` 由求解器随便挑，所以每一个都查到了。
+
+@code file=labs/cheat/formal/stream.sby noln
+
+三个任务各回答一个问题：`bmc` 前 12 步里有没有反例，`prove` 是不是永远成立，`cover` 那些情形走不走得到。运行 `sby -f --prefix build/stream formal/stream.sby`，最后加上 `prove` 就只跑那一个。
+
+- 声明选定的常数，`(* anyconst *)` 只有 Yosys 自带的 `read_verilog` 认。用 `read_slang` 读进来时，它会变成每个周期都能换的值，没有任何提示。两种都认的写法是一个没有初值、永远不变的寄存器：`logic [3:0] pick; always_ff @(posedge clk) pick <= pick;`。
+- 数据宽度取 2 位就够：这几个电路只搬数据，不看内容。深度取 4：代码和 16 格的是同一份。
+
+## 证明出来了什么 {#proofs}
+
+同一个外壳接三种零件，另一个外壳（`formal/fv_arb.sv`）接仲裁器；再各换上写错的：
+
+@gen cheat_verif_proofs
+
+`prove` 那一栏说的是任意长的输入都不出错，仿真给不了这句话。仲裁器那几条里有公平：一直在请求的，最多看着别家拿走 3 次。
+
+## 证不出来的时候 {#tricks}
+
+`mode prove` 默认用归纳：假设前面几步都符合断言，证明下一步也符合。它常常说 `UNKNOWN`，不是电路错了，是它从一个*走不到的状态*出发了。
+
+@fig cheat_verif_induct :: 数 0 到 9 的计数器，要证明 `cnt != 12`。求解器假设“现在在 11”，这个状态满足断言，下一步却到了 12。它不知道 11 根本走不到。
+
+@gen cheat_verif_tricks
+
+# class、UVM 和 cocotb {#frameworks}
+
+测试台长到几百行、要给很多人用时，用得上这三样。一个小模块用不着。
+
+## class 测试台 {#class}
+
+一笔 transaction 是一个对象，driver 把它变成信号，scoreboard 把信号变回来核对。四个零件写在一个文件里，只有 Verilator 能跑：
+
+@code file=labs/cheat/verif/tb_class.sv from="^interface stream_if" to="^endmodule" noln
+
+@run cwd=labs/cheat cmd="make class" scope="labs/cheat/verif/tb_class.sv,labs/cheat/rtl/fifo.sv" must="核对 200 笔，覆盖率 100%;;PASS  tb_class" drop="^- "
+
+@run cwd=labs/cheat cmd="make class DUT=bugs/fifo_ignores_full.sv" scope="labs/cheat/verif/tb_class.sv,labs/cheat/bugs/fifo_ignores_full.sv" expect=2 must="FAIL  tb_class" strip="^\[\d+\] "
+
+- 约束的写法：`x inside {[1:4], 8}` 在这些里面；`x dist {0 := 6, [1:3] :/ 2}` 按权重，`:=` 每个值各得这么多，`:/` 整段平分；`a -> b < 4` 有条件；`t.randomize() with { gap == 0; }` 临时加一条。
+- `randomize()` 返回 0 表示约束互相矛盾，变量保持原样。返回值一定要看。
+- 每一笔都要 `new`。只造一个对象反复放进信箱，信箱里全是同一个。
+- 每求解一次，都要和外面的求解器 z3 打一个来回。笔数一多就慢，[[oop]]讲怎样省。
+
+## 覆盖组 {#covergroup}
+
+上面那个 scoreboard 里的 `covergroup cg` 就是。它有三样东西：
+
+| 写法 | 意思 |
+|---|---|
+| `coverpoint level { bins full = {16}; … }` | 看这个量，把取值分成几个仓。不写 `bins`，每个值自己一个仓 |
+| `cross cp_level, cp_move` | 两个量的全部组合，每种组合一个仓 |
+| `ignore_bins no_pop = …` | 不可能出现的组合，不算进分母。没有这几行，覆盖率永远到不了 100% |
+
+*Verilator 编译时要加 `--coverage-user`*。同一个文件，一个覆盖组、一条 `cover property`，不加和加上各跑一遍：
+
+@run cwd=labs/cheat cmd="make covflag" scope="labs/cheat/verif/covflag.sv,labs/cheat/verif.py,labs/cheat/sim.py" must="不加：覆盖组 100%，cover property 数到 0 次，没有写出 .dat;;加上：覆盖组 100%，cover property 数到 1 次，写出了 .dat"
+
+不加，覆盖组的百分比照样对，但不会写出 `.dat`，看不到每个仓命中了几次；`cover property` 则整条被丢掉，后面的动作一次也不执行，没有任何提示。
+
+## 最小的 UVM {#uvm}
+
+一个文件，标 ★ 的地方换成自己的电路，别的不用动。它在 `labs/uvm/template.sv` 里。要改的主要是两处，driver 怎样把一笔变成信号：
+
+@code file=labs/uvm/template.sv from="get_next_item\(req\)" to="item_done" noln hl="★"
+
+还有 scoreboard 里的参考模型：
+
+@code file=labs/uvm/template.sv from="class my_scoreboard" to="^    endclass" noln hl="★"
+
+@file file=labs/uvm/template.sv :: 整份模板
+
+@run cwd=labs/uvm cmd="make -s template" scope="labs/uvm/template.sv" keep="TEST|PASS" must="PASS  template"
+
+@run cwd=labs/uvm cmd="make -s template PLUS=+bug" scope="labs/uvm/template.sv" expect=2 keep="UVM_ERROR template|FAIL" head=3 must="UVM_ERROR"
+
+第一次要先下载 UVM 的源码：`python3 tools/setup.py --uvm`。两件最容易上当的事：
+
+- 忘了 `raise_objection`，仿真在 0 时刻就结束，报告里 0 个错误。所以 scoreboard 的 `check_phase` 要查“到底比对过几笔”。
+- `` `uvm_error `` 和 `` `uvm_fatal `` 不会让退出码变成非 0，模板最后的 `final` 块就是补这一条的。
+
+## 最小的 cocotb {#cocotb}
+
+用 Python 写测试台，两个仿真器都能跑：
+
+@code file=labs/cheat/verif/py/test_stream.py from="^import random" noln
+
+@run cwd=labs/cheat cmd="make py" scope="labs/cheat/verif/py,labs/cheat/rtl/fifo.sv" must="通过  stream;;PASS  fifo：跑了 1 个测试"
+
+@run cwd=labs/cheat cmd="make py DUT=bugs/skid_forgets_spare.sv" scope="labs/cheat/verif/py,labs/cheat/bugs/skid_forgets_spare.sv" expect=2 must="没通过  stream;;FAIL"
+
+`await RisingEdge(dut.clk)` 之后读到的是沿之前的值，写进去的在沿之后才生效，所以没有竞争。启动它的脚本要绕开几个坑，连注释在内五十来行，可以直接拿走：
+
+@file file=labs/cheat/verif/py/run.py :: 编译并运行一个 cocotb 测试
+
+## 选哪一种 {#which}
+
+| 手上的事 | 先试 |
+|---|---|
+| 一个小模块，一个人用 | 普通的测试台，照[[#skeleton|骨架]]改 |
+| 接口上的规矩（不许撤、最多等几拍） | 断言，写一次，挂在每一处 |
+| 控制多、数据少：FIFO、仲裁、状态机 | 形式验证，不用想激励 |
+| 参考模型用 Python 写最顺手，或者要读文件、画图 | cocotb |
+| 激励的种类多，要几个人分工、换着用 | class；公司里已经在用 UVM，就用 UVM |
+
+它们不互相排斥：断言写好以后，仿真和形式验证都能用。[[cocotb]]把同一个 FIFO 交给几种办法，比了行数、时间和各抓住哪些错误。
+
+# 规矩 {#rules}
+
+1. 测试台自己判断对错，最后一行是 PASS 或 FAIL。
+2. 失败时退出码不是 0：用 `$fatal`。
+3. 比较用 `===` 和 `!==`。
+4. 数清楚核对了几次；一次也没有，算失败。
+5. 参考模型换一种思路写。
+6. 输入只在下降沿改，或者只用 `<=` 改。
+7. 每一处等待都有上限。
+8. 能说“等一等”的地方，都真的让它等一等。
+9. 结束前看一眼：还有没有该出来却没出来的。
+10. 随机要有种子，失败时把种子打印出来。
+11. 每条断言配一条 `cover`。
+12. 写好以后，换一份有错的电路试试。

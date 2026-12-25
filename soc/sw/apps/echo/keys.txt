@@ -1,0 +1,7 @@
+< >
+> hello, risc-v
+< HELLO, RISC-V
+> 42
+< 42
+< 42
+> bye

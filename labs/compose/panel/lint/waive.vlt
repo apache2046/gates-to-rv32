@@ -1,0 +1,6 @@
+`verilator_config
+// 每一条放行都要写清楚：哪个文件、哪条规则、哪个信号，为什么不要紧。
+// 查过的人以后不用再查一遍；代码改了、理由不成立了，也知道该删哪一行。
+
+// 整条命令一起送进 lamp，它只看其中两个字段；选中哪盏灯，panel 里已经判断过了
+lint_off -rule UNUSEDSIGNAL -file "*/lamp.sv" -match "Bits of signal are not used: 'cmd'*"

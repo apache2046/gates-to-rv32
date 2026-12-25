@@ -1,0 +1,7 @@
+$ openFPGALoader --list-boards
+| 它认得哪些板子。找到自己那块的名字，下面几条都要用。
+= icebreaker
+> icebreaker|ulx3s |tangnano9k
+$ openFPGALoader --detect
+! 1
+| 看看板子接上了没有。这台电脑上没有接板子，所以它报错；接上以后会打印器件的型号。

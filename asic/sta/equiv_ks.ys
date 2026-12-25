@@ -1,0 +1,5 @@
+# ALU 里的进位树换成 Kogge-Stone，换之前和换之后是不是同一个电路？KSMAP 由 Makefile 给出
+read_verilog -sv ../../cpu/common/alu_pkg.sv ../../cpu/common/alu.sv
+synth -top alu -flatten -run :fine
+opt -fast
+equiv_opt -assert techmap -map +/techmap.v -map KSMAP

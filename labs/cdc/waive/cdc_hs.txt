@@ -1,0 +1,2 @@
+# 类别 | 从 → 到 | 理由
+使能采样 | hold[*] → b_data[*] | hold 和 req_a 在同一个沿上写好，req 过来还要两个 clk_b 沿；确认回来之前 hold 不会再变（发送端 a_ready 为 0）

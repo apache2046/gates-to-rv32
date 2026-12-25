@@ -1,0 +1,245 @@
+{
+ "sets": {
+  "uart": {
+   "title": "串口发送器，有界检查，看完一整帧",
+   "param": "CPB",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 2,
+     "steps": 24,
+     "cpu": 0.1,
+     "ok": true
+    },
+    {
+     "n": 4,
+     "steps": 44,
+     "cpu": 0.37,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 84,
+     "cpu": 1.62,
+     "ok": true
+    },
+    {
+     "n": 16,
+     "steps": 164,
+     "cpu": 8.47,
+     "ok": true
+    },
+    {
+     "n": 32,
+     "steps": 324,
+     "cpu": 51.87,
+     "ok": true
+    }
+   ]
+  },
+  "width": {
+   "title": "4 深的 FIFO，有界检查 12 步，数据越来越宽",
+   "param": "WIDTH",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 1,
+     "steps": 12,
+     "cpu": 0.73,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 12,
+     "cpu": 0.72,
+     "ok": true
+    },
+    {
+     "n": 32,
+     "steps": 12,
+     "cpu": 1.21,
+     "ok": true
+    },
+    {
+     "n": 128,
+     "steps": 12,
+     "cpu": 6.97,
+     "ok": true
+    }
+   ]
+  },
+  "depth": {
+   "title": "8 位的 FIFO，有界检查，深到能写满再多几步",
+   "param": "DEPTH",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 2,
+     "steps": 8,
+     "cpu": 0.09,
+     "ok": true
+    },
+    {
+     "n": 4,
+     "steps": 12,
+     "cpu": 0.72,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 20,
+     "cpu": 120.09,
+     "ok": false
+    }
+   ]
+  },
+  "ram": {
+   "title": "8 位的存储器，归纳证明，只盯任意一个地址",
+   "param": "AW",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 4,
+     "steps": 3,
+     "cpu": 0.12,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 3,
+     "cpu": 0.12,
+     "ok": true
+    },
+    {
+     "n": 12,
+     "steps": 3,
+     "cpu": 0.12,
+     "ok": true
+    },
+    {
+     "n": 16,
+     "steps": 3,
+     "cpu": 0.1,
+     "ok": true
+    }
+   ]
+  },
+  "mul": {
+   "title": "进位保存阵列和一个乘号，等价吗",
+   "param": "N",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 4,
+     "steps": 1,
+     "cpu": 0.09,
+     "ok": true
+    },
+    {
+     "n": 6,
+     "steps": 1,
+     "cpu": 0.19,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 1,
+     "cpu": 1.54,
+     "ok": true
+    },
+    {
+     "n": 9,
+     "steps": 1,
+     "cpu": 8.62,
+     "ok": true
+    },
+    {
+     "n": 10,
+     "steps": 1,
+     "cpu": 42.97,
+     "ok": true
+    },
+    {
+     "n": 11,
+     "steps": 1,
+     "cpu": 120.01,
+     "ok": false
+    }
+   ]
+  },
+  "shift": {
+   "title": "移位相加和一个乘号，bitwuzla",
+   "param": "N",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 6,
+     "steps": 1,
+     "cpu": 0.09,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 1,
+     "cpu": 0.08,
+     "ok": true
+    },
+    {
+     "n": 9,
+     "steps": 1,
+     "cpu": 0.1,
+     "ok": true
+    },
+    {
+     "n": 10,
+     "steps": 1,
+     "cpu": 0.09,
+     "ok": true
+    },
+    {
+     "n": 32,
+     "steps": 1,
+     "cpu": 0.1,
+     "ok": true
+    }
+   ]
+  },
+  "shifty": {
+   "title": "移位相加和一个乘号，yices",
+   "param": "N",
+   "limit": 120,
+   "rows": [
+    {
+     "n": 6,
+     "steps": 1,
+     "cpu": 0.09,
+     "ok": true
+    },
+    {
+     "n": 8,
+     "steps": 1,
+     "cpu": 1.44,
+     "ok": true
+    },
+    {
+     "n": 9,
+     "steps": 1,
+     "cpu": 8.69,
+     "ok": true
+    },
+    {
+     "n": 10,
+     "steps": 1,
+     "cpu": 30.85,
+     "ok": true
+    },
+    {
+     "n": 32,
+     "steps": 1,
+     "cpu": 120.01,
+     "ok": false
+    }
+   ]
+  }
+ }
+}

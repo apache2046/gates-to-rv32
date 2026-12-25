@@ -1,0 +1,6 @@
+# 三种配置的 core_sys，交给 tools/asic.py 综合成 sky130 的标准单元。格式见 asic/designs.txt 开头
+#   python3 tools/asic.py compare mext_none mext_slow mext_fast --table labs/mext/designs.txt
+@sys  = cpu/sys/rtl/sys_pkg.sv cpu/sys/rtl/*.sv
+mext_none | core_sys | @sys | A_EXT=0 C_EXT=0 U_MODE=0 BPRED=0 IC_BYTES=0 DC_BYTES=0 DC_WBUF=0 DEBUG=0 M_EXT=0 FAST_MUL=0 drop=ret*,perf* | 没有 M 扩展
+mext_slow | core_sys | @sys | A_EXT=0 C_EXT=0 U_MODE=0 BPRED=0 IC_BYTES=0 DC_BYTES=0 DC_WBUF=0 DEBUG=0 M_EXT=1 FAST_MUL=0 drop=ret*,perf* | 乘除都逐位算
+mext_fast | core_sys | @sys | A_EXT=0 C_EXT=0 U_MODE=0 BPRED=0 IC_BYTES=0 DC_BYTES=0 DC_WBUF=0 DEBUG=0 M_EXT=1 FAST_MUL=1 drop=ret*,perf* | 流水线乘法器 + 逐位除法

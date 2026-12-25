@@ -1,0 +1,6 @@
+# C 扩展关掉和打开的 core_sys，还有展开器自己，交给 tools/asic.py 综合成 sky130 的标准单元。格式见 asic/designs.txt 开头
+#   python3 tools/asic.py compare cext_off cext_on cext_rvc --table labs/cext/designs.txt
+@sys = cpu/sys/rtl/sys_pkg.sv cpu/sys/rtl/*.sv
+cext_off | core_sys | @sys | A_EXT=0 C_EXT=0 U_MODE=0 BPRED=0 IC_BYTES=0 DC_BYTES=0 DC_WBUF=0 DEBUG=0 M_EXT=1 FAST_MUL=1 drop=ret*,perf* | 只认 32 位的指令
+cext_on  | core_sys | @sys | A_EXT=0 C_EXT=1 U_MODE=0 BPRED=0 IC_BYTES=0 DC_BYTES=0 DC_WBUF=0 DEBUG=0 M_EXT=1 FAST_MUL=1 drop=ret*,perf* | 加上 C 扩展
+cext_rvc | rvc      | cpu/sys/rtl/sys_pkg.sv cpu/sys/rtl/rvc.sv | | 展开器自己

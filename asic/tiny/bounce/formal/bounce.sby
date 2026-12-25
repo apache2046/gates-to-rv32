@@ -1,0 +1,17 @@
+# 证明：不管走多少步，招牌都整个在画面里。仿真走不完，几百幅画才撞一次边
+#   sby -f bounce.sby
+[options]
+mode prove
+depth 4
+
+[engines]
+smtbmc
+
+[script]
+read -formal bounce_fv.sv
+read -sv bounce.sv
+prep -top bounce_fv
+
+[files]
+bounce_fv.sv
+../src/bounce.sv

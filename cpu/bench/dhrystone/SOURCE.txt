@@ -1,0 +1,5 @@
+Dhrystone 2.2（Reinhold P. Weicker，1988；Steven Pemberton 整理，1993 / 1995）
+来源    https://github.com/riscv-software-src/riscv-tests 的 benchmarks/dhrystone/ ，提交 a83e3b9243e57a50de283fc07d5b6c81c0443b3d（2017-03-22，该目录最近一次改动）
+取得    2026-12-25，未改动
+许可证  仓库的 LICENSE（BSD 三条款，加州大学）；源文件开头保留着原作者的说明
+我们写的  port/util.h

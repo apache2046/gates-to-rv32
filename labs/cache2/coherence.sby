@@ -1,0 +1,33 @@
+# msi、mesi：归纳证明两个核读到的永远是最后写进去的，而且谁都等不了太久
+# seen：确认要查的情形真的走得到
+# steal：别人拿走一行的同一个周期，自己还往里写。必须给出反例
+[tasks]
+msi proof
+mesi proof
+seen
+steal
+
+[options]
+proof:  mode prove
+proof:  depth 6
+seen:   mode cover
+seen:   depth 8
+steal:  mode bmc
+steal:  expect fail
+steal:  depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+msi:     read_slang --top coherence_fv -DMESI=0 snoop_cache.sv two_cores.sv coherence_fv.sv
+mesi:    read_slang --top coherence_fv -DMESI=1 snoop_cache.sv two_cores.sv coherence_fv.sv
+seen:    read_slang --top coherence_fv -DMESI=0 snoop_cache.sv two_cores.sv coherence_fv.sv
+steal:   read_slang --top coherence_fv -DMESI=0 co_stolen.sv two_cores.sv coherence_fv.sv
+prep -top coherence_fv
+
+[files]
+snoop_cache.sv
+two_cores.sv
+coherence_fv.sv
+bugs/co_stolen.sv

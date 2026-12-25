@@ -1,0 +1,396 @@
+SystemVerilog 特性 × 开源工具：每一格都来自一次真实的运行（run_matrix.py 生成，不要手改）
+
+  iverilog   Icarus Verilog version 14.0 (devel) (s20260301-1285-g231fb9245-dirty)
+  verilator  Verilator 5.055 devel rev v5.054-374-gb3a6da96b (mod)
+  yosys      Yosys 0.71+101 (git sha1 c20ecc62a)
+  slang      slang version 12.1.0+42710c788
+  z3         Z3 version 4.15.5 - 64 bit
+  host       Darwin arm64
+  日期       2026-12-25
+
+  ok = 运行后自检通过    WRONG = 收下了代码，结果不对    - = 明确报错，不支持
+  CRASH = 工具自己崩溃或生成的 C++ 编译不过    HANG = 不结束    读入 = 只说明读得进来，没有运行
+
+── 设计子集（39 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+d_always            ok         ok         读入       ok         ok         读入       always_comb、always_ff、always_latch 三种过程块
+d_array_port        ok         ok         读入       -          ok         读入       非打包数组当端口：input logic [7:0] a [4]
+d_array_query       ok         ok         读入       -          ok         读入       问类型的大小：$bits、$size、$left、$dimensions
+d_assign_pattern    ok         ok         读入       -          ok         读入       赋值模式 '{…}：按名字、按次序、default
+d_break_continue    ok         ok         读入       -          ok         读入       组合逻辑循环里的 break 与 continue
+d_case_inside       -          ok         读入       -          ok         读入       case (…) inside：分支里写范围和通配
+d_cast              ok         ok         读入       ok         ok         读入       类型转换：8'(x)、signed'(x)、type_t'(x)
+d_comb_func_sens    ok         ok         读入       ok         ok         读入       always_comb 对函数体里读到的信号也敏感
+d_const_func        ok         ok         读入       ok         ok         读入       编译时求值的函数：用函数算参数
+d_enum_fsm          ok         ok         读入       ok         ok         读入       typedef enum：用名字写状态机
+d_enum_ternary      -          ok         读入       ok         ok         读入       枚举和 ? : 连用：state <= rst ? S0 : next
+d_foreach           ok         ok         读入       -          ok         读入       foreach 遍历数组
+d_func_return       ok         ok         读入       -          ok         读入       函数里的 return 和局部变量
+d_generate          ok         ok         读入       ok         ok         读入       generate：for / if / case 生成结构
+d_hier_ref          ok         ok         读入       WRONG      ok         读入       直接引用子模块里面的信号：u.half
+d_iface_array       ok         ok         读入       -          ok         读入       interface 数组与 interface 里的函数
+d_import            ok         ok         读入       -          ok         读入       import pkg::*：把包里的名字搬进模块
+d_inside            -          ok         读入       -          ok         读入       inside 运算符：值在不在一组范围里
+d_interface         ok         ok         读入       ok         ok         读入       interface 与 modport：一束信号当一个端口
+d_interface_logic   ok         ok         读入       -          ok         读入       interface 里面写逻辑（assign、函数）
+d_let               -          ok         读入       -          ok         读入       let：带名字的表达式
+d_macro             ok         ok         读入       ok         ok         读入       带参数的宏：默认参数、拼接名字、变成字符串
+d_package           ok         ok         读入       ok         ok         读入       package：用 pkg::名字 引用
+d_packed_2d         ok         ok         读入       ok         ok         读入       多维打包数组 logic [3:0][7:0]，用变量选一个字节
+d_packed_2d_bit     -          ok         读入       ok         ok         读入       多维打包数组：变量下标后面再选一位 lane[i][3]
+d_param_type        ok         ok         读入       -          ok         读入       类型参数 parameter type T
+d_port_default      ok         ok         读入       ok         ok         读入       输入端口的默认值 input … k = 3
+d_port_shorthand    ok         ok         读入       ok         ok         读入       端口简写：.clk 和 .*
+d_signed_mix        ok         ok         读入       ok         ok         读入       有符号与无符号混算：>>> 和 < 的规则
+d_stream_op         -          ok         读入       -          ok         读入       流操作符 {<<{x}} 与 {<<8{x}}：按位、按字节倒序
+d_struct_array      ok         ok         读入       -          ok         读入       结构体的数组 pair_t m [4]：m[i].lo，先选一项、再取字段
+d_struct_local      ok         ok         读入       WRONG      ok         读入       过程块里的局部结构体变量
+d_struct_packed     ok         ok         读入       ok         ok         读入       打包结构体 struct packed：给指令的各个字段起名字
+d_struct_unpacked   -          ok         读入       -          ok         读入       非打包结构体 struct：成员各放各的
+d_struct_vec        ok         ok         读入       -          ok         读入       打包的结构体数组 pair_t [3:0] m：m[i].lo
+d_type_op           -          ok         读入       -          ok         读入       type(…) 运算符：声明“和它一样类型”的变量
+d_union_packed      ok         ok         读入       ok         ok         读入       打包联合体 union packed：同一串位的两种看法
+d_union_tagged      -          -          -          -          -          读入       带标签的联合体 union tagged 与 case matches
+d_wildcard_eq       ok         ok         读入       -          ok         读入       通配相等 ==? 与 !=?
+
+── 测试台：数据与过程（26 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+t_args              ok         ok         读入       -          -          读入       任务的参数：ref、默认值、按名字传
+t_array_methods     -          ok         读入       -          -          读入       数组方法：sum、find with、sort、unique、min、max
+t_assoc             -          ok         读入       -          -          读入       关联数组：用整数或字符串当下标
+t_dynarray          ok         ok         读入       -          -          读入       动态数组 []：new[n]、扩容、delete
+t_enum_methods      ok         ok         读入       -          -          读入       枚举的方法：name、next、prev、first、last、num
+t_file_io           ok         ok         读入       -          -          读入       读写文件：$fopen、$fwrite、$fscanf、$readmemh
+t_final             ok         ok         读入       -          -          读入       final 块：仿真结束时做最后的检查
+t_force             ok         ok         读入       -          -          读入       force / release：从外面按住一个信号
+t_four_state        ok         -          -          -          -          读入       四态值 x 和 z：没初始化的寄存器、=== 与 ==
+t_hier_ref          ok         ok         读入       -          -          读入       层次引用：直接看、直接改里面的信号
+t_plusargs          ok         ok         读入       -          -          读入       命令行参数：$value$plusargs、$test$plusargs
+t_port_default_init ok         WRONG      读入       -          -          读入       端口有默认值，外面的变量又在声明处给了初值
+t_queue             ok         ok         读入       -          -          读入       队列 [$]：push、pop、insert、delete、size
+t_queue_bounded     ok         ok         读入       -          -          读入       有上限的队列 [$:3]：超过上限的元素被丢掉
+t_queue_slice       -          ok         读入       -          -          读入       队列的切片 q[1:$] 与拼接 {q, x}
+t_real              ok         ok         读入       -          -          读入       实数 real：取整、数学函数
+t_recursion         ok         ok         读入       -          -          读入       automatic 函数可以递归
+t_ref_array         -          ok         读入       -          -          读入       用 ref 传整个数组
+t_static_auto       -          ok         读入       -          -          读入       automatic 函数里的 static 变量：只初始化一次
+t_stream_dyn        -          ok         读入       -          -          读入       流操作符打包、拆开动态数组
+t_string            ok         ok         读入       -          -          读入       字符串：len、substr、拼接、比较、$sformatf
+t_string_methods    -          ok         读入       -          -          读入       字符串的其他方法：toupper、atoi、atohex、itoa、getc、putc
+t_struct_queue      -          ok         读入       -          -          读入       结构体的队列：一个元素里装着几样东西
+t_timeformat        ok         ok         读入       -          -          读入       时间单位与 %t：timeunit、$timeformat、$realtime
+t_tristate          ok         ok         读入       -          -          读入       三态总线：两个驱动、松手、上拉
+t_unique_case       ok         ok         读入       -          -          读入       unique case：没有匹配、匹配多个时要报告
+
+── 进程、同步与时序（17 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+p_clocking          -          ok         读入       -          -          读入       clocking 块：在时钟沿之前采样，沿之后一点驱动
+p_cycle_delay       -          WRONG      读入       -          -          读入       ##n：等 n 个时钟（默认 clocking），等到时采样值已经更新
+p_disable_block     ok         ok         读入       -          -          读入       disable 名字：从外面停掉另一个有名字的块
+p_event             ok         ok         读入       -          -          读入       event：-> 触发，@ 等待
+p_event_more        -          ok         读入       -          -          读入       事件的 .triggered 与非阻塞触发 ->>
+p_fork_any          ok         ok         读入       -          -          读入       fork … join_any 与 disable fork：谁先完就往下走，其余的停掉
+p_fork_join         ok         ok         读入       -          -          读入       fork … join：几件事同时做，全做完才往下走
+p_fork_loop         -          ok         读入       -          -          读入       循环里放出几个进程：每一支要有自己的 automatic 变量
+p_fork_none         ok         ok         读入       -          -          读入       fork … join_none 与 wait fork：放出去，过后再等齐
+p_iff               -          ok         读入       -          -          读入       @(posedge clk iff en)：只认条件成立时的那个沿
+p_intra_delay       ok         ok         读入       -          -          读入       赋值中间的延迟：y = #5 x 与 y <= #5 x
+p_mailbox           -          ok         读入       -          -          读入       mailbox：两个进程之间传东西
+p_process           -          ok         读入       -          -          读入       process 类：拿到一个进程的 handle，查状态、停掉它
+p_program           WRONG      WRONG      读入       -          -          读入       program 块：测试代码排在设计更新之后运行
+p_semaphore         -          ok         读入       -          -          读入       semaphore：一把钥匙，同一时刻只让一个进程进去
+p_wait_cond         ok         ok         读入       -          -          读入       wait (条件)：条件已经成立就不停
+p_wait_order        -          -          -          -          -          读入       wait_order：几个事件必须按次序发生
+
+── 类（13 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+c_abstract          -          ok         读入       -          -          读入       抽象类 virtual class 与 pure virtual
+c_basic             ok         ok         读入       -          -          读入       class：成员、方法、构造函数 new、handle
+c_cast              ok         ok         读入       -          -          读入       $cast：从父类的 handle 转回子类的 handle
+c_copy              -          ok         读入       -          -          读入       浅拷贝 new 对象：里面的 handle 照抄，对象不复制
+c_extern            ok         ok         读入       -          -          读入       extern 方法写在类外面；local / protected 成员
+c_forward           -          ok         读入       -          -          读入       typedef class：两个类互相提到对方；链表
+c_inherit           ok         ok         读入       -          -          读入       继承 extends、super
+c_interface_class   -          ok         读入       -          -          读入       interface class 与 implements
+c_param             ok         ok         读入       -          -          读入       参数化的类 class #(type T, int N)
+c_static            ok         ok         读入       -          -          读入       静态成员 static 与 类名::名字
+c_vif               -          ok         读入       -          -          读入       虚接口 virtual interface：类里的代码够得着电路的信号
+c_vif_clocking      -          ok         读入       -          -          读入       类里通过虚接口用 clocking 块：vif.cb.信号
+c_virtual           -          ok         读入       -          -          读入       虚方法 virtual：按对象的真实类型决定调用谁
+
+── 随机与约束（21 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+r_array             -          ok         读入       -          -          读入       动态数组的约束：size 与 foreach
+r_constraint        -          ok         读入       -          -          读入       constraint：inside、蕴含 ->、if / else、变量之间的关系
+r_dist              -          ok         读入       -          -          读入       dist：给取值分配权重（:= 每个值，:/ 整段平分）
+r_modes             -          ok         读入       -          -          读入       constraint_mode 与 rand_mode：开关一条约束、一个变量
+r_object            -          ok         读入       -          -          读入       对象里的 rand 对象：一起求解，约束可以跨对象
+r_prepost           -          ok         读入       -          -          读入       pre_randomize 与 post_randomize
+r_rand              -          ok         读入       -          -          读入       rand 与 randomize()：没有约束时均匀地取遍所有值
+r_randc             -          ok         读入       -          -          读入       randc：一轮之内不重复
+r_randcase          -          ok         读入       -          -          读入       randcase：按权重挑一个分支
+r_randsequence      -          ok         读入       -          -          读入       randsequence：按文法产生一串动作
+r_seed              -          ok         读入       -          -          读入       对象的 srandom(种子)：同一个种子，同一串随机数
+r_soft              -          ok         读入       -          -          读入       soft：可以被推翻的约束
+r_solve_before      -          ok         读入       -          -          读入       solve … before：先定谁，改变的是概率
+r_std               -          ok         读入       -          -          读入       std::randomize：不写类，直接随机几个变量
+r_sum               -          ok         读入       -          -          读入       约束里用 sum()：几段长度加起来正好是 64
+r_uniform           -          ok         读入       -          -          读入       所有合法的组合机会均等（不加 solve … before 时）
+r_unique            -          ok         读入       -          -          读入       unique { … }：互不相同
+r_unsat             -          ok         读入       -          -          读入       约束互相矛盾：randomize() 返回 0，变量保持原值
+r_urandom           ok         ok         读入       -          -          读入       $urandom_range：两头都取得到
+r_urandom_seed      ok         ok         读入       -          -          读入       $urandom(种子)：同一个种子，后面的一串也相同
+r_with              -          ok         读入       -          -          读入       randomize() with { … }：临时加约束；local::
+
+── 功能覆盖率（14 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+v_array_bins        -          ok         读入       -          -          读入       bins b[4]：把一段取值分成固定个数的仓
+v_at_least          -          ok         读入       -          -          读入       option.at_least：至少碰到几次才算
+v_auto              -          ok         读入       -          -          读入       自动分仓：每个值一个，太多就按 auto_bin_max 合并
+v_bins              -          ok         读入       -          -          读入       covergroup：手写的 bins，sample()，get_inst_coverage()
+v_class             -          ok         读入       -          -          读入       类里的 covergroup：在 new 里建，方法里采样
+v_cross             -          ok         读入       -          -          读入       cross：两个覆盖点的组合
+v_cross_select      -          ok         读入       -          -          读入       交叉覆盖里挑组合：binsof … intersect、ignore_bins
+v_event             -          ok         读入       -          -          读入       covergroup cg @(posedge clk)：每个时钟沿自动采样
+v_iff               -          ok         读入       -          -          读入       coverpoint x iff (en)：条件不成立时不计数；wildcard bins
+v_ignore            -          ok         读入       -          -          读入       ignore_bins：不计入分母的取值
+v_illegal           -          ok         读入       -          -          读入       illegal_bins：碰到就报错
+v_sample_args       -          ok         读入       -          -          读入       with function sample(…)：采样时把值当参数传进来
+v_transition        -          ok         读入       -          -          读入       跳变覆盖 (0 => 1 => 2)
+v_type_cov          -          ok         读入       -          -          读入       类型覆盖率 get_coverage()：几个实例怎么合起来
+
+── 断言（40 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+a_and               -          WRONG      读入       -          -          读入       两个序列 and：都要匹配，长短可以不同
+a_and_or_one        -          ok         读入       -          -          读入       and、or 的两边都只有一拍：b or c、b and c
+a_assume            -          ok         读入       -          -          读入       assume property：仿真时和 assert 一样检查
+a_control           -          ok         读入       -          -          读入       $assertoff 与 $asserton：运行中关掉、打开断言
+a_cover_seq         -          ok         读入       -          -          读入       cover property 与 cover sequence：算几次
+a_default_clk       -          ok         读入       -          -          读入       default clocking 与 default disable iff：断言里不再重复写时钟和复位
+a_deferred          -          ok         读入       -          -          读入       推迟的立即断言 assert #0：不理会同一时刻里的毛刺
+a_deferred_comb     -          ok         读入       -          -          读入       always_comb 里的 assert #0，失败时调用的函数改了别的变量
+a_delay             -          ok         读入       -          -          读入       ##n：隔 n 拍
+a_delay_range       -          ok         读入       -          -          读入       ##[m:n] 与 ##[1:$]：隔几拍都行
+a_disable_iff       -          ok         读入       -          -          读入       disable iff：复位期间不查，两个时钟沿之间来的复位也算
+a_eventually        -          -          -          -          -          读入       s_eventually [m:n]：限期之内一定要发生
+a_expect            -          -          -          -          -          读入       expect：过程里停下来等一个性质
+a_final             -          ok         读入       -          -          读入       assert final：到这一时刻的最末尾才下结论
+a_first_match       -          WRONG      读入       -          -          读入       first_match：前件只认第一个匹配
+a_goto              -          WRONG      读入       -          -          读入       [->n] 在前件里：s ##1 b[->2] |=> d
+a_goto_cons         -          WRONG      读入       -          -          读入       [->n] 在后件里：s |=> b[->2] ##1 d
+a_immediate         ok         ok         读入       -          -          读入       立即断言 assert (…)：走到这一句就检查
+a_intersect         -          -          -          -          -          读入       intersect：两段同时开始、同时结束
+a_local_var         -          ok         读入       -          -          读入       断言里的局部变量：记住进来的数据，几拍之后对账
+a_multi_match       -          WRONG      读入       -          -          读入       前件有几个匹配，就要查几次后件
+a_multiclock        -          -          -          -          -          读入       跨两个时钟的断言
+a_named             -          ok         读入       -          -          读入       有名字、带参数的 sequence 与 property（参数不写类型）
+a_named_typed       -          ok         读入       -          -          读入       sequence 与 property 的参数写上类型：logic x、int n
+a_nonconsec         -          -          -          -          -          读入       [=n]：出现 n 次，之后允许再空几拍
+a_nonoverlap        -          ok         读入       -          -          读入       并发断言 |=>：下一拍要成立
+a_not               -          ok         读入       -          -          读入       not (…)：不许出现这样一串
+a_not3              -          WRONG      读入       -          -          读入       not (…)：三拍或更长的一串
+a_onehot            ok         ok         读入       -          -          读入       $onehot、$onehot0、$countones
+a_or                -          WRONG      读入       -          -          读入       两个序列 or：有一个匹配就行，长短可以不同
+a_overlap           -          ok         读入       -          -          读入       并发断言 |->：同一拍就要成立
+a_past              -          ok         读入       -          -          读入       $past(x) 与 $past(x, 2)：前几拍的值
+a_repeat            -          ok         读入       -          -          读入       [*n]：连续 n 拍
+a_repeat_range      -          WRONG      读入       -          -          读入       [*m:n]：连续 m 到 n 拍，后面还接着别的
+a_sampled           -          ok         读入       -          -          读入       $rose、$fell、$stable、$changed
+a_seq_event         -          ok         读入       -          -          读入       把序列当事件等：@(序列)
+a_throughout        -          WRONG      读入       -          -          读入       throughout … [->1]：等到应答之前一直成立
+a_throughout_delay  -          ok         读入       -          -          读入       throughout (##n …)：后面几拍一直成立，次数写死
+a_until             -          ok         读入       -          -          读入       until 与 until_with
+a_within            -          -          -          -          -          读入       within：一段包在另一段里面
+  断言的细账（同一个运算符，哪些写法对、哪些写法错）见 sva_forms.txt
+
+── 系统接口与结构（8 项）────────────────────────────────────────────────────────────
+                    Icarus     Verilator  V.lint     Yosys      Y+slang    slang      特性
+s_bind              -          ok         读入       -          -          读入       bind：不改设计，把检查器挂进去
+s_checker           -          ok         读入       -          -          读入       checker … endchecker：打包好的一组断言
+s_dpi_export        -          ok         读入       -          -          读入       DPI-C 反过来：C 代码调用 SystemVerilog 的函数
+s_dpi_import        -          ok         读入       -          -          读入       DPI-C：在 SystemVerilog 里调用 C 函数
+s_gate_delay        ok         ok         读入       -          -          读入       带延迟的连续赋值 assign #3：比延迟还窄的脉冲过不去
+s_path_delay        ok         WRONG      读入       -          -          读入       specify 里的路径延迟 (a => y) = 3
+s_setup_check       ok         WRONG      读入       -          -          读入       时序检查 $setup：数据离时钟沿太近要报告
+s_udp               ok         ok         读入       -          -          读入       用真值表定义的原语 primitive … table
+
+── 合计 ──────────────────────────────────────────────────────────────
+  设计类    39 项  Icarus    ok 30  - 9
+  设计类    39 项  Verilator ok 38  - 1
+  设计类    39 项  V.lint    - 1  读入 38
+  设计类    39 项  Yosys     ok 17  WRONG 2  - 20
+  设计类    39 项  Y+slang   ok 38  - 1
+  设计类    39 项  slang     读入 39
+
+  测试台类 139 项  Icarus    ok 39  WRONG 1  - 99
+  测试台类 139 项  Verilator ok 117  WRONG 14  - 8
+  测试台类 139 项  V.lint    - 8  读入 131
+  测试台类 139 项  Yosys     - 139
+  测试台类 139 项  Y+slang   - 139
+  测试台类 139 项  slang     读入 139
+
+── 不是 ok / 读入 的格子，各说一句原因（Yosys 读测试台的不列）────────────────
+  d_array_port        Yosys     -      d_array_port.sv:4: ERROR: syntax error, unexpected '[', expecting ')' or ',' or '='
+  d_array_query       Yosys     -      d_array_query.sv:8: ERROR: syntax error, unexpected ')', expecting OP_CAST
+  d_assign_pattern    Yosys     -      d_assign_pattern.sv:6: ERROR: syntax error, unexpected ':'
+  d_break_continue    Yosys     -      features/d_break_continue.sv:10: ERROR:Can't resolve task name `\break'.
+  d_case_inside       Icarus    -      d_case_inside.sv:7: error: Incomprehensible case expression.
+  d_case_inside       Yosys     -      d_case_inside.sv:8: ERROR: syntax error, unexpected '['
+  d_enum_ternary      Icarus    -      d_enum_ternary.sv:7: error: This assignment requires an explicit cast.
+  d_foreach           Yosys     -      d_foreach.sv:7: ERROR: syntax error, unexpected TOK_ID, expecting ';'
+  d_func_return       Yosys     -      d_func_return.sv:7: ERROR: syntax error, unexpected TOK_CONSTVAL
+  d_hier_ref          Yosys     WRONG  FAIL  第 22 行：得到 X，应为 50
+  d_iface_array       Yosys     -      d_iface_array.sv:6: ERROR: syntax error, unexpected TOK_FUNCTION
+  d_import            Yosys     -      d_import.sv:10: ERROR: syntax error, unexpected TOK_IMPORT
+  d_inside            Icarus    -      d_inside.sv:5: sorry: "inside" expressions not supported yet.
+  d_inside            Yosys     -      d_inside.sv:5: ERROR: syntax error, unexpected TOK_ID
+  d_interface_logic   Yosys     -      ERROR: Module `counter$interfaces$hs_if' referenced in module `dut' in cell `c' does not have a port named 'h.ready'.
+  d_let               Icarus    -      d_let.sv:5: sorry: let declarations (max2) are not currently supported.
+  d_let               Yosys     -      d_let.sv:5: ERROR: syntax error, unexpected '=', expecting ',' or ';'
+  d_packed_2d_bit     Icarus    -      d_packed_2d_bit.sv:7: error: A reference to a net or variable (`i') is not allowed in a constant expression.
+  d_param_type        Yosys     -      d_param_type.sv:4: ERROR: syntax error, unexpected TOK_ID, expecting ')' or ',' or '='
+  d_stream_op         Icarus    -      d_stream_op.sv:6: error: Syntax error in continuous assignment
+  d_stream_op         Yosys     -      d_stream_op.sv:5: ERROR: syntax error, unexpected OP_SHL
+  d_struct_array      Yosys     -      features/d_struct_array.sv:10: ERROR:Index in generate block prefix syntax is not constant!
+  d_struct_local      Yosys     WRONG  FAIL  第 21 行：得到 1，应为 4608
+  d_struct_unpacked   Icarus    -      d_struct_unpacked.sv:5: sorry: Unpacked structs not supported.
+  d_struct_unpacked   Yosys     -      d_struct_unpacked.sv:5: ERROR: Only PACKED supported at this time
+  d_struct_vec        Yosys     -      features/d_struct_vec.sv:8: ERROR:Index in generate block prefix syntax is not constant!
+  d_type_op           Icarus    -      d_type_op.sv:6: error: Invalid module item.
+  d_type_op           Yosys     -      d_type_op.sv:6: ERROR: syntax error, unexpected '(', expecting ',' or ';' or '=' or '['
+  d_union_tagged      Icarus    -      d_union_tagged.sv:5: error: Syntax error in typedef clause.
+  d_union_tagged      Verilator -      d_union_tagged.sv:11:25: Unsupported: tagged union
+  d_union_tagged      V.lint    -      d_union_tagged.sv:11:25: Unsupported: tagged union
+  d_union_tagged      Yosys     -      d_union_tagged.sv:5: ERROR: syntax error, unexpected TOK_ID, expecting TOK_PACKED or '{'
+  d_union_tagged      Y+slang   -      d_union_tagged.sv:11: ERROR: unsupported language feature
+  d_wildcard_eq       Yosys     -      d_wildcard_eq.sv:5: ERROR: syntax error, unexpected '?'
+  t_array_methods     Icarus    -      t_array_methods.sv:8: error: Object tb.a has no method "sum(...)".
+  t_assoc             Icarus    -      t_assoc.sv:4: error: Type names are not valid expressions here.
+  t_four_state        Verilator -      t_four_state.sv:9:13: Unsupported tristate construct: EQ
+  t_four_state        V.lint    -      t_four_state.sv:9:13: Unsupported tristate construct: EQ
+  t_port_default_init Verilator WRONG  FAIL  第 13 行：得到 3，应为 100（没有任何警告）
+  t_queue_slice       Icarus    -      t_queue_slice.sv:9: error: the type of the variable 'q' doesn't match the context type.
+  t_ref_array         Icarus    -      t_ref_array.sv:6: sorry: Reference argument `a` that is an unpacked array is not supported.
+  t_static_auto       Icarus    -      t_static_auto.sv:11: sorry: Overriding the default variable lifetime is not yet supported.
+  t_stream_dyn        Icarus    -      t_stream_dyn.sv:12: error: Malformed statement
+  t_string_methods    Icarus    -      t_string_methods.sv:12: error: Enable of unknown task ``s.putc''.
+  t_struct_queue      Icarus    -      t_struct_queue.sv:4: sorry: Unpacked structs not supported.
+  p_clocking          Icarus    -      p_clocking.sv:8: error: Invalid module item.
+  p_cycle_delay       Icarus    -      p_cycle_delay.sv:8: error: Invalid module item.
+  p_cycle_delay       Verilator WRONG  FAIL  第 16 行：得到 1，应为 2（没有任何警告）
+  p_event_more        Icarus    -      p_event_more.sv:6: error: Event name e can't have member names (triggered)
+  p_fork_loop         Icarus    -      p_fork_loop.sv:8: sorry: Nested automatic lifetimes and detached forks in static blocks are not yet supported.
+  p_iff               Icarus    -      p_iff.sv:7: error: Malformed event control expression.
+  p_mailbox           Icarus    -      p_mailbox.sv:4: error: `mailbox` is not a type.
+  p_process           Icarus    -      p_process.sv:4: error: `process` is not a type.
+  p_program           Icarus    WRONG  FAIL  第 27 行：得到 0，应为 1（没有任何警告）
+  p_program           Verilator WRONG  FAIL  第 27 行：得到 0，应为 1（没有任何警告）
+  p_semaphore         Icarus    -      p_semaphore.sv:4: error: `semaphore` is not a type.
+  p_wait_order        Icarus    -      p_wait_order.sv:6: error: Invalid module item.
+  p_wait_order        Verilator -      p_wait_order.sv:6:32: Unsupported: wait_order
+  p_wait_order        V.lint    -      p_wait_order.sv:6:32: Unsupported: wait_order
+  c_abstract          Icarus    -      c_abstract.sv:5: sorry: Pure virtual methods are not yet supported.
+  c_copy              Icarus    -      c_copy.sv:9: error: Malformed statement
+  c_forward           Icarus    -      c_forward.sv:35: error: Unable to elaborate condition expression.
+  c_interface_class   Icarus    -      c_interface_class.sv:4: error: Invalid module item.
+  c_vif               Icarus    -      c_vif.sv:15: error: Invalid class item.
+  c_vif_clocking      Icarus    -      c_vif_clocking.sv:4: error: Invalid module item.
+  c_virtual           Icarus    -      c_virtual.sv:24: error: Object tb.list[i] has no method "area(...)".
+  r_array             Icarus    -      r_array.sv:6: sorry: "inside" expressions not supported yet.
+  r_constraint        Icarus    -      r_constraint.sv:8: sorry: "inside" expressions not supported yet.
+  r_dist              Icarus    -      r_dist.sv:6: error: Errors in the constraint block item list.
+  r_modes             Icarus    -      r_modes.sv:6: sorry: Constraint declarations not supported.
+  r_object            Icarus    -      r_object.sv:6: sorry: Constraint declarations not supported.
+  r_prepost           Icarus    -      r_prepost.sv:19: error: Can't find task randomize in class pkt
+  r_rand              Icarus    -      r_rand.sv:14: error: Object tb.it has no method "randomize(...)".
+  r_randc             Icarus    -      r_randc.sv:15: error: Can't find task randomize in class item
+  r_randcase          Icarus    -      r_randcase.sv:8: error: Malformed statement
+  r_randsequence      Icarus    -      r_randsequence.sv:9: error: Malformed statement
+  r_seed              Icarus    -      r_seed.sv:6: sorry: Constraint declarations not supported.
+  r_soft              Icarus    -      r_soft.sv:6: error: Errors in the constraint block item list.
+  r_solve_before      Icarus    -      r_solve_before.sv:7: error: Errors in the constraint block item list.
+  r_std               Icarus    -      r_std.sv:8: error: Malformed conditional expression.
+  r_sum               Icarus    -      r_sum.sv:17: error: Malformed statement
+  r_uniform           Icarus    -      r_uniform.sv:7: sorry: Constraint declarations not supported.
+  r_unique            Icarus    -      r_unique.sv:6: error: Errors in the constraint block item list.
+  r_unsat             Icarus    -      r_unsat.sv:13: error: Malformed conditional expression.
+  r_with              Icarus    -      r_with.sv:15: error: Operand of unary ! is not a primary expression.
+  v_array_bins        Icarus    -      v_array_bins.sv:5: error: Invalid module item.
+  v_at_least          Icarus    -      v_at_least.sv:5: error: Invalid module item.
+  v_auto              Icarus    -      v_auto.sv:7: error: Invalid module item.
+  v_bins              Icarus    -      v_bins.sv:5: error: Invalid module item.
+  v_class             Icarus    -      v_class.sv:6: error: Invalid class item.
+  v_cross             Icarus    -      v_cross.sv:5: error: Invalid module item.
+  v_cross_select      Icarus    -      v_cross_select.sv:5: error: Invalid module item.
+  v_event             Icarus    -      v_event.sv:7: error: Invalid module item.
+  v_iff               Icarus    -      v_iff.sv:6: error: Invalid module item.
+  v_ignore            Icarus    -      v_ignore.sv:5: error: Invalid module item.
+  v_illegal           Icarus    -      v_illegal.sv:5: error: Invalid module item.
+  v_sample_args       Icarus    -      v_sample_args.sv:4: error: Invalid module item.
+  v_transition        Icarus    -      v_transition.sv:5: error: Invalid module item.
+  v_type_cov          Icarus    -      v_type_cov.sv:4: error: Invalid module item.
+  a_and               Icarus    -      a_and.sv:13: error: Malformed statement
+  a_and               Verilator WRONG  FAIL  第 15 行：得到 3，应为 2（没有任何警告）
+  a_and_or_one        Icarus    -      a_and_or_one.sv:13: error: Error in property_spec of concurrent assertion item.
+  a_assume            Icarus    -      a_assume.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_control           Icarus    -      a_control.sv:6: sorry: concurrent_assertion_item not supported. Try -gno-assertions or -gsupported-assertions to turn this message off.
+  a_cover_seq         Icarus    -      a_cover_seq.sv:11: error: Syntax error in parameter value assignment list.
+  a_default_clk       Icarus    -      a_default_clk.sv:9: error: Invalid module item.
+  a_deferred          Icarus    -      a_deferred.sv:8: sorry: Deferred assertions are not supported. Try -gno-assertions or -gsupported-assertions to turn this message off.
+  a_deferred_comb     Icarus    -      a_deferred_comb.sv:7: sorry: Deferred assertions are not supported. Try -gno-assertions or -gsupported-assertions to turn this message off.
+  a_delay             Icarus    -      a_delay.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_delay_range       Icarus    -      a_delay_range.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_disable_iff       Icarus    -      a_disable_iff.sv:9: error: Error in property_spec of concurrent assertion item.
+  a_eventually        Icarus    -      a_eventually.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_eventually        Verilator -      a_eventually.sv:11:46: Unsupported: s_eventually[] (in property expression)
+  a_eventually        V.lint    -      a_eventually.sv:11:46: Unsupported: s_eventually[] (in property expression)
+  a_expect            Icarus    -      a_expect.sv:13: error: Malformed statement
+  a_expect            Verilator -      a_expect.sv:13:9: Unsupported: expect
+  a_expect            V.lint    -      a_expect.sv:13:9: Unsupported: expect
+  a_final             Icarus    -      a_final.sv:6: sorry: Deferred assertions are not supported. Try -gno-assertions or -gsupported-assertions to turn this message off.
+  a_first_match       Icarus    -      a_first_match.sv:13: error: Malformed statement
+  a_first_match       Verilator WRONG  FAIL  第 15 行：得到 0，应为 1（没有任何警告）
+  a_goto              Icarus    -      a_goto.sv:13: error: Syntax error in parameter value assignment list.
+  a_goto              Verilator WRONG  FAIL  第 15 行：得到 0，应为 1（没有任何警告）
+  a_goto_cons         Icarus    -      a_goto_cons.sv:13: error: Error in property_spec of concurrent assertion item.
+  a_goto_cons         Verilator WRONG  FAIL  第 15 行：得到 0，应为 1（没有任何警告）
+  a_intersect         Icarus    -      a_intersect.sv:13: error: Malformed statement
+  a_intersect         Verilator -      a_intersect.sv:13:62: Unsupported: intersect with this variable-length operand
+  a_intersect         V.lint    -      a_intersect.sv:13:62: Unsupported: intersect with this variable-length operand
+  a_local_var         Icarus    -      a_local_var.sv:15: error: Invalid module item.
+  a_multi_match       Icarus    -      a_multi_match.sv:13: error: Syntax error in parameter value assignment list.
+  a_multi_match       Verilator WRONG  FAIL  第 15 行：得到 0，应为 1（没有任何警告）
+  a_multiclock        Icarus    -      a_multiclock.sv:10: error: Malformed statement
+  a_multiclock        Verilator -      a_multiclock.sv:10:46: syntax error, unexpected '@', expecting IDENTIFIER-for-type
+  a_multiclock        V.lint    -      a_multiclock.sv:10:46: syntax error, unexpected '@', expecting IDENTIFIER-for-type
+  a_named             Icarus    -      a_named.sv:11: error: Invalid module item.
+  a_named_typed       Icarus    -      a_named_typed.sv:11: error: Invalid module item.
+  a_nonconsec         Icarus    -      a_nonconsec.sv:13: error: Error in property_spec of concurrent assertion item.
+  a_nonconsec         Verilator -      a_nonconsec.sv:13:53: Usage of cycle delays requires default clocking (IEEE 1800-2023 14.11)
+  a_nonconsec         V.lint    -      a_nonconsec.sv:13:53: Usage of cycle delays requires default clocking (IEEE 1800-2023 14.11)
+  a_nonoverlap        Icarus    -      a_nonoverlap.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_not               Icarus    -      a_not.sv:11: error: Malformed statement
+  a_not3              Icarus    -      a_not3.sv:13: error: Malformed statement
+  a_not3              Verilator WRONG  FAIL  第 15 行：得到 2，应为 1（没有任何警告）
+  a_or                Icarus    -      a_or.sv:13: error: Malformed statement
+  a_or                Verilator WRONG  FAIL  第 15 行：得到 0，应为 1（没有任何警告）
+  a_overlap           Icarus    -      a_overlap.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_past              Icarus    -      a_past.sv:7: error: Malformed statement
+  a_repeat            Icarus    -      a_repeat.sv:9: error: Error in property_spec of concurrent assertion item.
+  a_repeat_range      Icarus    -      a_repeat_range.sv:9: error: Error in property_spec of concurrent assertion item.
+  a_repeat_range      Verilator WRONG  FAIL  第 11 行：得到 3，应为 1（没有任何警告）
+  a_sampled           Icarus    -      a_sampled.sv:9: sorry: concurrent_assertion_item not supported. Try -gno-assertions or -gsupported-assertions to turn this message off.
+  a_seq_event         Icarus    -      a_seq_event.sv:10: error: Invalid module item.
+  a_throughout        Icarus    -      a_throughout.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_throughout        Verilator WRONG  FAIL  第 13 行：得到 2，应为 1（没有任何警告）
+  a_throughout_delay  Icarus    -      a_throughout_delay.sv:13: error: Malformed statement
+  a_until             Icarus    -      a_until.sv:11: error: Error in property_spec of concurrent assertion item.
+  a_within            Icarus    -      a_within.sv:13: error: Malformed statement
+  a_within            Verilator -      a_within.sv:13:56: Unsupported: within with ranged cycle-delay operand
+  a_within            V.lint    -      a_within.sv:13:56: Unsupported: within with ranged cycle-delay operand
+  s_bind              Icarus    -      s_bind.sv:14: syntax error
+  s_checker           Icarus    -      s_checker.sv:2: syntax error
+  s_dpi_export        Icarus    -      s_dpi_export.sv:5: error: Invalid module item.
+  s_dpi_import        Icarus    -      s_dpi_import.sv:5: error: Invalid module item.
+  s_path_delay        Verilator WRONG  FAIL  第 16 行：得到 1，应为 0（编译时有警告 SPECIFYIGN）
+  s_setup_check       Verilator WRONG  FAIL  第 22 行：得到 0，应为 1（编译时有警告 SPECIFYIGN）

@@ -1,0 +1,29 @@
+# 参考答案之三：形式验证。电路和参考模型吃同样的输入，
+# 让求解器找一串输入，使它们的输出不同。
+#   reset     从复位出发，12 个时钟沿以内的全部输入
+#   anywhere  从任意状态出发：要跑很久才到得了的状态，一开始就站在那里
+#   reach     和 anywhere 同样的假设，反过来问：回零、丢失这些情形到得了吗？
+#             到不了，就是假设写得太强，断言是空的
+# 任务名后面的 hunt、free 是分组：hunt 组找反例，free 组不要求从复位开始
+[tasks]
+reset    hunt
+anywhere hunt free
+reach    free
+
+[options]
+hunt:  mode bmc
+reach: mode cover
+depth 13
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+reset: read_verilog -formal -sv ptimer.sv ref_model.sv fv_hunt.sv
+free:  read_verilog -formal -sv -DANYWHERE ptimer.sv ref_model.sv fv_hunt.sv
+prep -top fv_hunt
+
+[files]
+ptimer.sv
+ref_model.sv
+fv_hunt.sv

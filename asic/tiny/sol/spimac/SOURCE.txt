@@ -1,0 +1,3 @@
+题目的参考设计。LICENSE、src/config.json、test/requirements.txt 原样拷贝自 Tiny Tapeout 的项目模板，
+test/Makefile 从它改来（只换了源文件清单），出处和提交号见 ../../bounce/SOURCE.txt，许可证 Apache-2.0。
+test/tb.v、test/test.py 和 ../../topics/ 里的一样。其余是自己写的。

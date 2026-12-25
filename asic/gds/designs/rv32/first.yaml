@@ -1,0 +1,19 @@
+# 第一次跑的样子：只告诉流程有哪些源文件、时钟多快，其余全用默认值。中断脚也还没有同步器。
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: rv32_top
+VERILOG_FILES:
+  - dir::../../../../cpu/common/alu_pkg.sv
+  - dir::../../../../cpu/common/rv_pkg.sv
+  - dir::../../../../cpu/common/alu.sv
+  - dir::../../../../cpu/common/regfile.sv
+  - dir::../../../../cpu/common/decoder.sv
+  - dir::../../../../cpu/common/lsu.sv
+  - dir::../../../../cpu/trap/csr.sv
+  - dir::../../../../cpu/trap/core_trap.sv
+  - dir::rv32_top.sv
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20            # ns，50 MHz
+SYNTH_PARAMETERS: ["SYNC_IRQ=0"]

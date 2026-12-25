@@ -1,0 +1,6 @@
+< ~ #
+> uname -a
+< ~ #
+> echo $((6 * 7)) > /tmp/x; cat /tmp/x
+< ~ #
+> poweroff -f

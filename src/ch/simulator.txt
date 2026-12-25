@@ -1,0 +1,748 @@
+[[clocked#tb|讲时钟的那一章]]留下过一件怪事：同一个计数器、同一份测试台，Icarus 数到 8，Verilator 数到 4，而两个仿真器都没有坏。从第一章起，你一直拿仿真器的话当作判断对错的依据，现在该看看它自己是怎样得出那些话的。办法是动手写一个：140 行 Python，能跑时钟、寄存器和测试台，波形和 Icarus 逐点一致。写完它，你就知道仿真结果哪些能信，哪些要打折扣。
+
+# 仿真器是一个程序，不是电路 {#puzzle}
+
+电路里所有元件同时在工作。仿真器却是一个普通程序，一次只能执行一条语句。用“一条一条”去模仿“同时”，中间一定有取舍，怪事都从这里来。下面三件，你可能已经碰到过：
+
+| 怪事 | 容易怎么想 |
+|---|---|
+| 同一份代码，两个仿真器结果不同 | 有一个仿真器坏了 |
+| `q <= q + 1;` 的下一行打印 `q`，看到的还是旧值 | 赋值没有执行 |
+| 仿真全部通过，换成综合出来的门再仿真，输出是一片 `x` | 综合器弄错了 |
+
+三种想法都不对。这一章结束时，你能用自己写的仿真器把三件事都重演一遍，并说清原因。
+
+@fig simulator_steps :: 仿真器分三步长出来。每一步只加一个想法，每一步都能跑一个电路，并且和 Icarus 对过波形。
+
+实验都在 `labs/simulator`。不熟悉 Python 也能读：用到的主要是类、函数和列表，`yield` 和 `@` 两种少见的写法，用到时会解释。
+
+::: tip 第一遍可以怎么读
+收获最大的读法：每一步都先看图和文字，合上页面自己写一遍，再和随课的文件对照。写不出来也没有关系，卡住的地方正是该细看的地方。三个文件加起来不到四百行。
+
+想先往下走，可以不读 Python 代码，三步都只看图、文字和运行结果。[[#delta|一轮一轮地跑]]、[[#regions|几个区]]、[[#race|竞争]]和 [[#x|x]] 这四节不要跳，后面每一章都用得到；[[#delay|窄脉冲]]、[[#compiled|Verilator 怎样工作]]和[[#dump|波形文件有多大]]可以等用得着的时候再回来。
+:::
+
+# 第一步：只算有变化的地方 {#events}
+
+最笨的仿真器每过 1 ns 就把所有的门重新算一遍。一万个门，仿真一秒钟，要算 10<sup>13</sup> 次，而绝大多数门在绝大多数时候根本没有变化。
+
+聪明的办法只有一句话：**输入没有变的门，不用算。** 于是仿真器的核心是一张*日程表*，每一条写着“几点钟，哪个信号，变成几”。每次取出最早的一条来做，做的时候往往又会记下新的几条。这样工作的仿真器叫*事件驱动*（event-driven）仿真器，一条日程就是一个事件。
+
+@fig simulator_loop :: 日程表上的一条怎样引出下一条。取出最早的一条，改信号的值，叫醒读它的门，门算出结果，又往日程表上记一条。
+
+写成 Python 是下面这样。`heapq` 是 Python 自带的工具，东西随便什么次序放进去，取出来的总是最小的那一个，正好拿来当日程表。
+
+@code file=labs/simulator/step1.py from="^class Signal" upto="^def NOT" :: `step1.py` 的骨架：一个信号类，一个仿真器类，合起来三十多行。① – ④ 就是图上的四步。
+
+- **`at`** 往日程表上记一条。
+- **`gate`** 描述一个门：输入有哪些，输出是谁，怎样算，延迟多少。它把“重新算一次”登记到每个输入信号的 `fanout` 里。
+- **`run`** 就是图里转圈的四步。最要紧的是 ②：值没有变就到此为止，谁也不叫醒。仿真快不快，全靠这一行省下多少活。
+
+信号的值除了 0 和 1，还有 `x`，意思是“不知道”。遇到 `x` 怎么算，由每个门自己规定：
+
+@code file=labs/simulator/step1.py from="^def NOT" to="return .x. if .x. in" noln
+
+`NAND(0, x)` 得 1：有一个输入是 0，结果就定了，另一个是什么都无所谓。[[bits]]里见过的那些 `x` 规则，在仿真器里就是这样几行 `if`。
+
+拿什么电路来试？最合适的是一个自己会动的：
+
+@fig simulator_ring :: 环形振荡器：一个与非门、两个反相器首尾相接。每个门的延迟都是 1 ns。
+
+::: predict 它多久重复一次
+`en` 在 10 ns 变成 1，环开始振荡。`a` 上的波形几纳秒重复一次？把其中一个反相器的延迟改成 2 ns，又是几纳秒？
+---
+6 ns。绕一圈 3 ns，值正好取反一次；要绕两圈才回到原来的值。改成 2 ns 以后一圈是 4 ns，重复一次要 8 ns。规律是：周期等于一圈总延迟的两倍。芯片上也会特意放这种环，数一数它的频率，就知道这片硅上的门有多快。
+:::
+
+::: lab labs/simulator 让环转起来 {#ring}
+1. 运行第一步的仿真器。每一行是一根信号，每个字符是 1 ns：
+
+   @run cmd="make step1" must="a   x11111111110001110001110001110;;c   xxx111111111100011100011100011"
+
+   前 10 ns `en` 是 0，与非门固定输出 1，环停着。10 ns 以后，`a` 每 3 ns 翻一次，周期 6 ns，和刚才算的一样。开头的 `x` 也有道理：`a` 只等 1 ns 就定下来了，因为 `en` 已经是 0；`b` 要等 `a`，`c` 要等 `b`，各再晚 1 ns。
+
+   想验证刚才猜的第二问，把 `step1.py` 末尾 `ring()` 里反相器的一个 `delay=1` 改成 `delay=2`，再跑一遍：`a` 变成每 4 ns 翻一次。看完记得改回来。
+
+2. 同一个环写成 SystemVerilog。`#1` 表示这条连续赋值有 1 ns 的延迟：
+
+   @code file=./ring.sv from="assign #1 a" to="assign #1 c" noln
+
+   @wave vcd=./build/ring.vcd run="make run-ring" rows="en a b c" t0=0 t1=30 tick=2 marks="10:en 变成 1" id=ring :: Icarus 仿真 `ring.sv` 的波形，和上面那几行 0、1 说的是同一件事。红色块是 `x`。
+
+3. 眼睛看着像不算数。`compare.py` 读出 Icarus 写的波形文件，和自己的逐个时刻对：
+
+   @run cmd="python3 -B compare.py ring" must="PASS  ring：4 个信号，25 个有变化的时刻，全部一致"
+:::
+
+留意 3 ns 到 10 ns 这一段：什么都没有发生，日程表上的下一条就是 10 ns，仿真器直接跳了过去。**仿真要花多少时间，不看走了多少纳秒，看发生了多少次变化。** 后面量速度的时候，会看到这句话有多重要。
+
+## 窄脉冲过得去吗 {#delay}
+
+把一个 2 ns 宽的脉冲送进延迟 3 ns 的门，输出上看得见脉冲吗？`step1.py` 会原样送过去：两次变化各记一条，各推迟 3 ns。真实的门不会，因为输入刚把输出往上推，就又撤了回去，输出来不及动。SystemVerilog 里两种延迟都有：
+
+@code file=labs/simulator/pulse.sv from="assign #3 y1" to="always @\(a\) y2" noln
+
+@wave vcd=./build/pulse.vcd run="make run-pulse" rows="a y1=y1（惯性） y2=y2（传输）" t0=0 t1=35 tick=5 bands="10-12:2 ns;20-25:5 ns" id=pulse :: 同一个输入，两种 3 ns 的延迟。2 ns 宽的脉冲到不了 `y1`，5 ns 宽的能到；`y2` 上两个脉冲都在，只是晚了 3 ns。
+
+- *惯性延迟*（inertial delay）：新的变化一来，还没做的那条旧日程就作废。`assign` 和门上写的延迟都是这一种，它像真实的门。
+- *传输延迟*（transport delay）：来什么，就推迟一会儿送什么。它像一段很长的线。
+
+设计代码里不写延迟，写了综合器也不理会。真正用得上延迟的是版图做完以后：每个门、每段线的延迟写在一个 SDF 文件里，仿真门级网表时读进来，[[signoff]]会做一次。毛刺在那种仿真里看不看得见，就由惯性延迟决定。
+
+# 第二步：时间不动，事情也分先后 {#delta}
+
+你平时写的 RTL 没有延迟。`s` 一变，跟着它变的信号都在同一时刻变完。可是仿真器还得先算这个、再算那个，按什么次序？
+
+还是那句话：谁变了，就叫醒读它的人。不同的是，现在叫醒的不是一个门，而是*一段代码*。一个 `always_comb` 块可能有十行，读好几个信号，写好几个信号，要跑就从头跑一遍。所以日程表上记的东西也跟着变了：第一步记“某个信号变成几”，第二步记“哪段代码该跑了”。
+
+@code file=labs/simulator/step2.py from="def set" to="active.append" noln :: 赋值 `=`：当场改值，再把读它的代码排进 `active`。已经在排队的不再排第二次。
+
+@code file=labs/simulator/step2.py from="def run" to="heappop" hl="while self.active|batch, self.active|for block in batch|    block\(\)" noln :: 推进时间的主循环。标黄的是新东西：时间停在原地，一轮一轮地跑，直到没有代码可跑。
+
+一轮跑完，它叫醒的那些代码组成下一轮。这样的一轮叫一个 *delta 周期*（delta cycle）：它有先后，但不占时间。整个时刻要等到再也没有人被叫醒，才算结束。
+
+::: lab labs/simulator 把一个时刻放大看 {#mux}
+1. 电路是拆成四段的二选一。`a` 和 `b` 都是 1，`s` 在 10 ns 从 1 变成 0。不管选谁，输出 `y` 都该是 1：
+
+   @code file=./mux.sv from="always_comb q" to="always_comb p" noln
+
+2. `step2.py` 把每一轮跑了哪几段、跑完以后各信号是几都打印出来：
+
+   @run cmd="make step2" must="10   3    1 1 0 0    calc_y calc_p;;10   4    1 1 0 1    calc_y"
+
+   从 10 ns 看起。第 1 轮，测试台把 `s` 改成 0。第 2 轮，读 `s` 的两段被叫醒：`q` 变成 0，`ns` 变成 1。第 3 轮先算 `y`，这时 `p` 还没有来得及变，0 和 0 相或得 0；接着 `p` 才变成 1。第 4 轮，`y` 又被 `p` 叫醒，重新算出 1。
+
+   @fig simulator_delta :: 把 10 ns 放大。四轮都发生在同一个时刻里，`y` 在中途掉到过 0。
+
+3. Icarus 也是这样。`mux.sv` 的最后一行让 `y` 每变一次就打印一次：
+
+   @run cmd="make run-mux" must="10 ns  y 变成 0\n10 ns  y 变成 1"
+
+4. 可是波形上什么也看不见：
+
+   @wave vcd=./build/mux.vcd run="make run-mux" rows="s ns p q y:hi" t0=0 t1=20 tick=2 id=mux :: 同一次仿真的波形，`y` 是一条直线。波形文件按时刻记账，每个时刻只留下最后的值。
+:::
+
+::: ask always_comb 里的 $display 为什么打印了好几次
+因为那段代码真的跑了好几遍，每一轮输入都可能还在变。这很正常，只有最后一次的值算数。
+
+组合逻辑*最后*的结果和先后次序无关，*中途*的过程和次序有关。把上面四行换个次序写，`y` 掉到 0 的那一下可能就没有了，但最后一定是 1。所以不要在组合逻辑里做“每跑一次就加 1”这种事。
+:::
+
+## 停不下来的环 {#loop}
+
+如果叫来叫去，最后又叫到自己头上呢？[[comb#loop|讲组合逻辑的那一章]]见过{t:combloop|组合环}的后果，现在能看见原因。
+
+@code file=labs/simulator/loop.sv from="always_comb a" to="always_comb b" noln
+
+`en` 是 0 的时候，`a` 固定是 1，没有问题。`en` 变成 1，第一句说 `a` 等于 `b` 取反，第二句说 `b` 等于 `a`，没有哪一组 0 和 1 能让两句话同时成立。于是每一轮都有人的值变了，每一轮都有人被叫醒，这个时刻永远结束不了。
+
+::: lab labs/simulator 三个仿真器，同一个环 {#hang}
+1. 自己的仿真器。看得见 `a` 和 `b` 轮流翻；转了 1000 轮还没有安定，它就认输：
+
+   @run cmd="make loop" expect=2 must="停不下来：时刻 10：转了 1000 轮"
+
+2. Icarus 没有这道保险，会一直转下去。`limit.py` 等 3 秒，然后把它停掉：
+
+   @run cmd="make hang" expect=2 must="停不下来：3 秒还没有结束"
+
+   *终端没有反应，一个处理器核心占满，仿真时间却停着不动*：以后见到这种样子，先怀疑组合环。
+
+3. Verilator 也在数圈数，和 `step2.py` 里的 `LIMIT` 是同一个办法，上限是一万：
+
+   @run cmd="make vrun-loop" expect=2 keep="ns|DIDNOT" must="DIDNOTCONVERGE.*10000"
+:::
+
+静态检查用不着转圈。它在编译时顺着“谁读谁写”走一遍，走回了原处，就报 `UNOPTFLAT`。
+
+第一步里的环形振荡器也是一个环，它为什么没有卡住？因为那里每个门有 1 ns 的延迟，绕一圈，时间就往前走 3 ns。没有延迟的环，绕多少圈都还在同一个时刻。
+
+# 第三步：进程、时钟沿和 <= {#processes}
+
+还缺两样东西。一样是测试台那种代码：等 5 ns，做一件事，再等一个时钟沿，再做一件事。另一样是 `<=`。
+
+**跑到一半停下来等。** Python 里正好有这样的函数：函数体里写了 `yield`，它跑到那里就停住，把 `yield` 后面的东西交出来；下次再叫它，它从停下的地方接着跑。于是 `yield 5` 就是 `#5;`，`yield negedge(clk)` 就是 `@(negedge clk);`。能这样停下来等的一段代码叫*进程*（process），`initial`、`always`、`always_comb`、`always_ff` 都是进程。
+
+同一个计数器和它的测试台，两种写法并排放：
+
+::: cols 1:1
+@code file=labs/simulator/count.sv from="logic       clk" to="always_comb sum" noln
+
++++
+@code file=labs/simulator/count.py from="clk = sim" to="sum_.set" noln
+:::
+
+| `minisim.py` 里的写法 | SystemVerilog | 什么时候生效 |
+|---|---|---|
+| `q.set(v)` | `q = v;` | 当场 |
+| `q.nba(v)` | `q <= v;` | 先记下来，等这一刻能跑的都跑完 |
+| `yield 5` | `#5;` | 时间往前走 5 以后接着跑 |
+| `yield posedge(clk)` | `@(posedge clk);` | 上升沿到来时接着跑 |
+| `yield 0` | `#0;` | 时间不动，排到别人后面 |
+
+函数前面的 `@sim.initial` 是 Python 的写法，意思是把下面这个函数交给 `sim.initial` 登记，和先写函数、再写一行 `sim.initial(clock)` 一样。
+
+登记好的进程怎样停、怎样接着跑？全在 `resume` 里。它让进程跑一段，再看它交出来的是什么，决定把它放到哪里去等：
+
+@code file=labs/simulator/minisim.py from="def resume" to="waiters.append" noln
+
+最后一种要多说一句。`@(a or b)` 同时在等两个信号，哪个先变就算哪个。所以进程先装进一个只放一样东西的列表 `ticket`，每个信号那里登记的都是同一个列表；谁先变，谁把里面的进程取走，别处再来的时候，它已经空了。
+
+`always_ff` 和 `always_comb` 在仿真器眼里没有什么特别，都是“永远重复：等，然后跑一遍”。差别只在等什么：
+
+@code file=labs/simulator/minisim.py from="def always" to="self.initial\(loop\)" noln
+@code file=labs/simulator/minisim.py from="def comb" to="self.initial\(loop\)" noln
+
+`comb` 不用你列出该盯着谁。跑的时候读过哪些信号，`val` 都会记进 `reads`；跑完就等其中任何一个再变。
+
+现在看主循环。它就是第二步的 `run`，只是一个时刻里的活分成了四种，排好了先后：
+
+@code file=labs/simulator/minisim.py from="def run" to="heappop" noln :: `minisim.py` 的 `run`。整个仿真器最重要的二十几行。
+
+- **①** `active` 里有进程可跑，就跑。
+- **②** 都跑完了，看有没有在等 `#0` 的，有就搬进 `active`，回到 ①。
+- **③** 还是没有，才轮到 `<=` 记下的那些写入，一次全部做完。写进去又会叫醒别人，于是又回到 ①。
+- **④** 彻底没有事了，做这一刻最后的打印，然后时间才往前走。
+
+`<=` 的秘密全在 ③：**所有人先读完，再一起写。** 几个 `always_ff` 在同一个沿被叫醒，先跑谁都一样，因为它们跑的时候，没有一只寄存器已经改了。
+
+整个仿真器就这么多。上面没有讲到的，只剩信号类、几行登记用的代码，和后面要讲的 `x`：
+
+@file file=labs/simulator/minisim.py :: 整份代码
+
+::: lab labs/simulator 和 Icarus 对一遍 {#compare}
+1. 三个电路，三次对比。最后故意把 minisim 弄坏，让 `<=` 也当场写入，看对比能不能发现：
+
+   @run cmd="make compare" keep="PASS|FAIL|弄坏|不一致" must="PASS  ring.*;;PASS  mux.*;;PASS  count：5 个信号，41 个有变化的时刻，全部一致;;prev +19 个点  5 ns 起不一致;;FAIL  count：2 个信号对不上"
+
+   弄坏以后，`prev` 在 5 ns 就提前变成了 0：它读到了 `q` 刚写进去的新值，少晚了一个周期。这正是时序逻辑里误用 `=` 的后果。
+
+2. Icarus 的波形：
+
+   @wave vcd=./build/count.vcd run="make run-count" rows="clk rst q:dec prev:dec sum:dec" t0=0 t1=100 tick=10 edges=clk id=count :: `count.sv` 的前 100 ns。`prev` 总比 `q` 晚一个周期，`sum` 是组合逻辑，跟着两者一起变。
+:::
+
+::: real 真的 Icarus 也是这样写的
+Icarus Verilog 是开源的，它的调度程序在 `vvp/schedule.cc` 里。每个时刻有几条队列：`active`、`inactive`、`nbassign`，还有更晚的 `rwsync` 和 `rosync`，最后这条相当于 postponed。主循环里有这样一段（变量 `ctim` 是当前时刻）：
+
+```cpp vvp/schedule.cc（节选）
+if (ctim->active == 0) {
+    ctim->active = ctim->inactive;
+    ctim->inactive = 0;
+
+    if (ctim->active == 0) {
+        ctim->active = ctim->nbassign;
+        ctim->nbassign = 0;
+```
+
+`active` 空了取 `inactive`，再空了取 `nbassign`：就是 ① ② ③。完整的文件在 [GitHub 上](https://github.com/steveicarus/iverilog/blob/master/vvp/schedule.cc)，写过 minisim 再去读，大部分都看得懂。
+:::
+
+# 一个时刻里的几个区 {#regions}
+
+语言标准（IEEE 1800-2023 第 4 章）把一个时刻分成许多个*区*（region），规定了先后。平时用得到的是下面这几个：
+
+@fig simulator_regions :: 一个时刻从左走到右。minisim 做了 active、inactive、NBA、postponed 四个；另外三个是断言和 `program` 块用的，[[sva]]会讲。
+
+第二件怪事现在一目了然：`$display` 在 active 区执行，那时 `<=` 的写入还躺在本子上。想看新值，用 `$strobe`，它排在这一刻的最后。
+
+::: predict 六处打印，各看到几
+5 ns 有一个上升沿，`q` 从 7 变成 8。下面这些打印都发生在 5 ns 或者 6 ns，哪些看到 7，哪些看到 8？
+
+@code file=labs/simulator/regions.sv from="always_ff" upto="^endmodule" noln
+---
+看到 7 的：`$display`、`clk = 1` 的下一行、`#0` 之后。它们都在 NBA 区之前执行，`#0` 只能排到 active 的后面，仍然赶在 `<=` 写入之前。
+
+看到 8 的：`$strobe`、`$monitor`、被 `q` 的变化叫醒的 `always @(q)`，以及 `#1` 之后。
+:::
+
+@run cwd=labs/simulator cmd="make run-regions" must="5 ns  q = 7   \$display;;5 ns  q = 7   #0 之后;;5 ns  q = 8   \$strobe;;5 ns  q = 8   always @\(q\);;6 ns  q = 8   #1 之后"
+
+换成 Verilator（`make vrun-regions`），打印出来的一模一样。谁看到 7、谁看到 8，是标准规定好的，可以依赖。同一个区里谁先印，比如 `$display` 和 `clk = 1` 的下一行，标准没有规定，两个仿真器只是碰巧一样。
+
+| 想看什么 | 用什么 |
+|---|---|
+| 时钟沿采到的旧值 | `$display`，写在 `always @(posedge clk)` 里 |
+| 沿之后的新值 | `$strobe`，或者等 `#1` 再 `$display` |
+| 一变就打印 | `$monitor`。整个仿真同时只有一个有效，后写的顶掉先写的 |
+
+::: warn #0 不是用来躲竞争的
+看到结果不对，有人会加一个 `#0`，让这段代码“晚一点点”。它只是从 active 区排到 inactive 区；要是另一段代码也写了 `#0`，两个又挤到了一起。需要晚一点生效的是写入，那就用 `<=`；需要晚一点去看，那就等 `#1`。
+:::
+
+标准没有规定的那一处也标在图上：active 区里有好几个进程时，先跑哪一个。下面这个小工具把决定权交给你。先看“用 `<=`”，换着次序走两遍；再换成“用 `=`”，看看差在哪里。
+
+@widget simqueue :: 你来当调度员：同一个时刻，先跑谁
+
+# 竞争：结果取决于先跑谁 {#race}
+
+现在可以解释第一件怪事了。测试台和计数器等的是同一个上升沿，沿一到，两个进程一起躺进 active 区。
+
+@fig simulator_race :: 测试台在上升沿用 `=` 改 `en`。同一段代码，两种合法的次序，两种结果。
+
+这就是[[clocked#order|见过一次]]的{t:race|竞争}。准确地说：**同一个时刻、同一个区里，一个进程写一个信号，另一个进程读它，先后又没有规定，就是竞争。** 两个进程写同一个信号也算。要消除它，让写和读错开就行，错开到不同的区，或者不同的时刻：
+
+@code file=labs/simulator/tb_drive.sv from="case \(how\)" to="endcase" noln
+
+::: lab labs/simulator 四种写法，两个仿真器，两百种次序 {#race}
+1. 每种写法让 `en` 高 4 次、每次一个周期，应当数到 4：
+
+   @run cmd="make drive" must="0  上升沿，en = … +8 +4;;1  上升沿，en <= … +4 +4;;2 .* +4 +4;;3  下降沿，en = … +4 +4"
+
+   只有第 0 种，两个仿真器说法不同。而且 8 和 4 都不算仿真器的错。
+
+2. 看看 Icarus 是怎样数出 8 的：
+
+   @wave vcd=./build/drive.vcd run="make sim-drive PLUS=+how=0" must="数到 8" rows="clk rst en q:dec" t0=0 t1=90 tick=10 edges=clk bands="25-35:" marks="25:先测试台;35:先计数器" id=drive :: 第 0 种写法在 Icarus 里的波形。`en` 从 25 ns 高到 35 ns，只有一个周期，`q` 却在两头各加了一次：25 ns 那个沿先跑的是测试台，35 ns 那个沿先跑的是计数器。
+
+3. minisim 有一个真仿真器没有的开关：`Sim(seed)` 会在 active 区里随机挑一个来跑。标准允许任何次序，那就随机换两百种次序都试一遍：
+
+   @run cmd="make race" must="0  上升沿，en = …\n +数到几（几次）：1（8） .*4（60） .*8（1）;;1  上升沿，en <= …\n +数到几（几次）：4（200）;;3  下降沿，en = …\n +数到几（几次）：4（200）"
+
+   第 0 种写法，从 1 到 8 每个数都出现过，正确的 4 只占两百次里的六十次。另外三种，怎样换次序都是 4。
+:::
+
+| 写法 | 为什么没有竞争 |
+|---|---|
+| 上升沿，`en <= …` | 写入推迟到 NBA 区，那时计数器已经看过 `en` 了 |
+| 上升沿后 1 ns，`en = …` | 时刻错开了 |
+| 下降沿，`en = …` | 时刻错开半个周期，波形也最好读，这本书的测试台都这样写 |
+
+::: tip 怎样知道自己的测试台有没有竞争
+换一个仿真器再跑一遍。结果不同，多半是竞争，也可能是有寄存器没复位（两个仿真器对 `x` 的处理不同，下一节讲）；结果相同，只能说*这一次*没有撞上。所以平时就按规矩写：设计里寄存器只用 `<=`，测试台在下降沿改输入，或者在沿上用 `<=`。
+:::
+
+::: deep 分出来的时钟，在仿真里晚一步
+[[clocked#enable]]说过，不要把触发器的输出当时钟用。仿真里它还有一个毛病。`half` 是 `clk` 二分频得到的时钟，`d` 是 `clk` 驱动的寄存器：
+
+@code file=labs/simulator/divclk.sv from="always_ff @\(posedge clk\) begin" to="posedge half" noln
+
+最后两行想在同一个沿采样同一个 `d`，只是一个用使能，一个用分频时钟：
+
+@run cwd=labs/simulator cmd="make run-divclk" must="10 ns  使能采到 0，分频时钟采到 1;;30 ns  使能采到 2，分频时钟采到 3"
+
+用 `half` 当时钟的那只，每次都采到了新值。按区来想就明白了：`half` 自己是用 `<=` 写的，到 NBA 区才变成 1。同一个块里的几个 `<=` 按书写的先后写入，`d` 在前，`half` 在后；等 `half` 的上升沿叫醒 `by_half`，它读到的 `d` 已经是新的。这一次没有竞争，两个仿真器给出同样的结果，只是和你想的不一样。（`d` 和 `half` 要是分在两个块里写，谁先写入，标准就不管了。）真实的电路里，`half` 和 `d` 也几乎同时变化，采到新值还是旧值要看哪条线短，那就是[[timing]]讲过的 hold 问题。
+:::
+
+# x：仿真器的“我不知道” {#x}
+
+第三件怪事和次序无关，毛病出在 `x` 上。[[bits]]讲过 `x` 从哪里来，这里看它到哪里去。minisim 里，`x` 是一个特殊的值，全部规则写在一个小小的类里：
+
+@code file=labs/simulator/minisim.py from="^class Unknown" to="__repr__" noln
+
+前几行说：拿 `x` 去加、去异或，结果都是 `x`；`0 & x` 是 0，`1 | x` 是 1。最要命的是 `__bool__` 那一行：把 `x` 放进 `if`，算作*不成立*。这不是偷懒，语言就是这样规定的，`if` 只有两条路，总得走一条。（minisim 图省事，一个信号要么全知道，要么整个是 `x`；真正的仿真器每一位各记各的。）
+
+::: lab labs/simulator 选择端是 x {#pick}
+同一个二选一，四种写法，选择端 `s` 一直是 `x`：
+
+@code file=./pick.sv from="^    always_comb$" to="assign y_gate" noln
+
+@run cmd="make run-pick" must="x 0 1   1   1     x   x;;x 1 0   0   0     x   x;;x 1 1   1   1     1   x"
+:::
+
+真实的电路里没有 `x`，`s` 不是 0 就是 1。把两种情况都算一遍，就知道哪种写法说得对：
+
+| a b | 真实电路 | `if` 和 `case` | `?:` | 与或门 |
+|:--:|:--:|:--:|:--:|:--:|
+| 0 0 | 0 | 0 | 0 | 0 |
+| 0 1 | 0 或 1，说不准 | *1* | x | x |
+| 1 0 | 0 或 1，说不准 | *0* | x | x |
+| 1 1 | 1 | 1 | 1 | *x* |
+
+- *x 乐观*（x-optimism）：明明说不准，却给出一个确定的值。`if` 和 `case` 在中间两行就是这样。
+- *x 悲观*（x-pessimism）：明明能确定，却说不知道。门在最后一行就是这样，它看不出 `s` 和 `~s` 总有一个是 1。
+- `?:` 每一行都恰好说对。
+
+乐观比悲观危险。悲观最多让你白查一次，乐观会把错误藏起来。
+
+## 被藏起来的错误 {#xopt}
+
+这个计数器有两档速度，`mode` 决定每个周期加 1 还是加 2。写它的人忘了给 `mode` 复位：
+
+@code file=labs/simulator/xopt.sv from="logic mode" to="^    end" noln
+
+::: lab labs/simulator 同一个测试台，先测 RTL，再测门 {#xopt}
+1. 测试台复位以后数 5 个周期，期望 `q` 等于 5。先测 RTL：
+
+   @run cmd="make rtl-xopt" must="q = 0101;;PASS  xopt"
+
+   @wave vcd=./build/xopt.vcd run="make rtl-xopt" rows="clk rst dut.mode=mode q:dec" t0=0 t1=70 tick=10 edges=clk id=xoptr :: RTL 仿真。`mode` 从头到尾是 `x`，`q` 却规规矩矩地数到 5：每个上升沿，`if (mode)` 都走了 `else`。
+
+2. 再把它综合成与、或、非、异或门和 D 触发器，用*同一个测试台*仿真。这叫*门级仿真*（gate-level simulation）：
+
+   @run cmd="make gate-xopt" expect=2 must="q = xxxx;;FAIL  xopt"
+
+   @wave vcd=./build/xopt.vcd run="make gate-xopt" expect=any rows="clk rst dut.mode=mode q" t0=0 t1=70 tick=10 edges=clk id=xoptg :: 门级仿真。复位撤掉之后的第一个沿，`mode` 上的 `x` 就传进了 `q`。
+:::
+
+@fig simulator_worlds :: 真实的芯片有两种可能。三种仿真看见的范围不同，所以结论也不同。
+
+::: ask 遇到 x，结果一律算成 x，不是更保险吗
+不行，那样寄存器永远也复位不了。门级网表里，复位是触发器前面的一个与门：`rst` 为 1 时，与门的一个输入是 0，不管另一个输入是什么，结果都是 0，`x` 就这样被清掉了。
+
+`0 & x = 0` 不是乐观，它有根据：真实的与门确实如此。`if (x)` 走 `else` 则没有根据，真实的电路两条路都可能走。
+:::
+
+## 没有 x 的仿真器怎么办 {#twostate}
+
+Verilator 内部每一位只有 0 和 1 两种取值，没有 `x`，这样的叫*二值仿真器*；Icarus 有 0、1、x、z 四种，叫*四值仿真器*。没复位的寄存器在 Verilator 里默认从 0 开始，看上去一切正常。不过它给了另一个办法：让初值随便变，看结果跟不跟着变。
+
+::: lab labs/simulator 换几种初值 {#xinit}
+还是那个 `xopt`，用 Verilator 编译一次，运行六次，每次换一种初值。`rand+reset+0` 是全 0，`+1` 是全 1，`+2` 是按种子随机：
+
+@run cmd="make xinit" must="rand\+reset\+0 .*q = 0101;;rand\+reset\+1 .*q = 1010;;seed\+1 .*q = 1010;;seed\+4 .*q = 0101"
+
+同一个设计、同一个测试台，结果有时是 5，有时是 10。*换一种初值，结果就变，说明有寄存器该复位而没有复位。*
+:::
+
+[Verilator 的手册](https://verilator.org/guide/latest/languages.html#unknown-states)给的建议正是这样：第一遍全 0，第二遍全 1，之后换着种子随机跑几遍，结果全都一样，复位才算做对了。编译选项 `--x-initial unique` 允许在运行时挑选初值，`--x-assign unique` 对代码里明写的 `'x` 也这样处理。
+
+::: rule 哪些寄存器必须复位
+出现在 `if`、`case` 条件里的，决定别的寄存器更不更新的，都要复位。只在有效标志为 1 时才会被读到的数据寄存器可以不复位，条件见[[clocked#norst|讲时钟那一章的最后一节]]。
+:::
+
+# 仿真对了，电路就对了吗 {#gate}
+
+`xopt` 是仿真对、电路错。反过来的也有：仿真错，电路对。老式的 `always @(…)` 要自己列出哪些信号变了该重算，漏一个，仿真器就不在该醒的时候醒：
+
+@code file=labs/simulator/sens.sv from="^    always @" to="^    always @" noln
+
+@run cwd=labs/simulator cmd="make rtl-sens" expect=2 must="a = 1，b = 1：y = 0;;FAIL  sens"
+@run cwd=labs/simulator cmd="make gate-sens" must="a = 1，b = 1：y = 1;;PASS  sens"
+
+综合器不看敏感列表，它看到的就是一个与门。静态检查对这一行也不吭声，你可以运行 `make lint-sens` 看看。`always_comb` 自己记住读过谁，从根上不会出这种事，这是坚持用它的原因之一。
+
+仿真和电路说法不一，常见的来历就这么几种：
+
+| 写法 | 仿真器怎么做 | 综合出来的电路 | 怎样避免 |
+|---|---|---|---|
+| `always @(a)` 漏了信号 | 该重算时不重算 | 正常的组合逻辑 | 用 `always_comb` |
+| 寄存器没复位，又用在 `if`、`case` 里 | 当作不成立 | 上电时是 0 或 1，说不准 | 该复位的都复位；随机初值；门级仿真 |
+| 两个 `always_ff` 之间用 `=` 传数据 | 读到新值还是旧值，取决于先跑谁 | 每个块各自综合，别的块总是读到旧值 | 时序逻辑只用 `<=` |
+| 代码里写延迟 `#5` | 真的等 5 个时间单位 | 延迟被忽略 | 设计代码里不写延迟 |
+| 靠声明时的初值或者 `initial` | 从初值开始 | 多数 FPGA 认，芯片不认 | 用复位 |
+
+门级仿真慢，一般不拿它跑全部测试，挑几个有代表性的跑一遍，主要就是为了抓表里的第二行。
+
+# Verilator：先排好队，再编译 {#compiled}
+
+回到第二步的二选一。Icarus 在 10 ns 打印了两次 `y`，Verilator 呢？
+
+@run cwd=labs/simulator cmd="make vrun-mux" keep="ns" must="0 ns  y 变成 1"
+
+10 ns 那两行不见了。Verilator 是一个翻译程序，它把电路翻译成 C++，再编译成机器码。看看它把代码翻译成了什么（`vcode.py` 只挑出给信号赋值的几句，把名字改短）：
+
+@run cwd=labs/simulator cmd="make vcode" must="y = \(\(b & s\) \| \(\(~ s\) & a\)\);;q_new = \(rst \? 0 : \(15 & \(1 \+ q\)\)\);;prev = q;\n +q = q_new;\n +sum = "
+
+- `mux.sv` 的四段代码合成了一个式子。一次就算对，`y` 自然不会先掉到 0 再回来。
+- `count.sv` 里，`q` 的新值先算在一边，`prev` 拿走旧的 `q`，然后 `q` 才换成新值，最后算 `sum`。结果和 `<=` 的规矩完全相同，只是先后在编译时就排死了，运行时不用再查谁该醒。
+
+@fig simulator_two :: 两类仿真器。左边一边跑一边查谁该醒，右边在编译时就把次序排好，运行时一口气算完。
+
+先后次序排好以后，整个电路变成一个大函数，每个时钟沿调用一次。它只关心每个周期结束时各寄存器是几，不管周期中间的细节，所以这一类又叫*周期精确*（cycle-accurate）仿真。能快多少？
+
+::: lab labs/simulator/speed 量一量速度 {#speed}
+负载是 N 路伪随机数发生器，每路带一个累加器，64 路一共 4096 只触发器。`en` 为 0 时一只也不变。三个仿真器跑同一个电路，最后的结果必须一致。
+
+1. 每秒能仿真多少个周期。只算 CPU 时间，数字是“千周期每秒”：
+
+   @run cmd="make rate" deps="labs/simulator/lab.py,labs/simulator/minisim.py" must="4 路，每个周期都在变 +\d+ +\d\d\d +\d,\d\d\d;;64 路，每个周期都在变 +\d+ +[12]\d +[3-7],\d\d\d;;64 路，一直不变 +\d+ +1\d\d +[3-7],\d\d\d;;PASS  speed"
+
+   你的电脑上数字会不同，要看的是比例。先竖着看：电路从 4 路变成 64 路，Icarus 慢了十几倍，因为要做的事件多了十六倍；Verilator 只慢了一点。再看“每个周期都在变”和“一直不变”两行：Icarus 快了好几倍，因为没有变化就没有事件；Verilator 不在乎，它反正每次都从头算到尾。最忙的那一行，两者相差两三百倍。
+
+   顺便看一眼 minisim：电路忙的时候，Icarus 也只比它快两倍左右。两者做的是同一种活，都是一条一条地处理事件。
+
+2. Verilator 要先把电路翻译成 C++ 再编译，这也要时间。把它算进去：
+
+   @gen simulator_total :: 编译加运行的总时间。Icarus 几乎不用编译，跑得越久花得越多；Verilator 先付四秒多的编译，之后几乎不再增加。在这个例子里，两条线相交在不到十万个周期的地方，跑得比这更久，Verilator 才划算。
+:::
+
+| 情形 | 用哪个 |
+|---|---|
+| 写代码时反复改、反复跑的小测试 | Icarus：编译只要零点几秒 |
+| 要跑很久：几百万个周期的随机测试、在处理器上跑程序 | Verilator |
+| 找没复位的寄存器，看 `x` 和 `z` | Icarus；再用 Verilator 换几种初值复核 |
+| 带真实延迟的门级仿真 | Icarus |
+| 怀疑有竞争 | 两个都跑，结果应当一样 |
+
+# 用好仿真器的几件事 {#practice}
+
+## 编译、展开、运行：错在哪一步 {#stages}
+
+从源文件到 PASS，仿真器走三步。认得出错误出在哪一步，就知道该去哪里找：
+
+@fig simulator_stages :: 三步各有各的错。编译和展开的错有文件名和行号，运行时的错要靠测试台说出来。
+
+::: lab labs/simulator 四份写错的测试台 {#stages}
+`bugs/` 里有四份测试台，都是从同一份改坏的，各改了一处：
+
+@run cmd="make stages" must="st_syntax.sv +停在编译　bugs/st_syntax.sv:9: syntax error;;st_elab.sv +停在展开　.*Unknown module type: countr;;st_run.sv +停在运行　3 秒还没有结束;;st_quiet.sv +停在运行　.*打印了 0 个字，退出码 0"
+
+- `st_syntax.sv` 少了一个分号，和[[toolbox#errors|第一章]]见过的一样。
+- `st_elab.sv` 把模块名写成了 `countr`。语法没有错，到了要例化的时候才发现没有这种模块。
+- `st_run.sv` 忘了给 `clk` 初值。`always #5 clk = ~clk;` 每 5 ns 都在执行，可是 `~x` 还是 `x`，沿永远不来，测试台一直等下去。换成 Verilator，它反而跑得好好的，因为那里 `clk` 从 0 开始。
+- `st_quiet.sv` 的时钟只翻了 10 次，给出 5 个下降沿，测试台却要等到第 7 个。日程表一空，仿真就结束，既没有 PASS，也没有 FAIL，退出码还是 0。
+:::
+
+最后一份最值得记住：**没有看到 PASS，就当作没有通过。** 只看“有没有报错”会漏掉它。`tools/grade.py` 检查练习时，要求输出里必须出现 PASS，就是为了防它。
+
+## 时间单位的两个坑 {#timescale}
+
+`` `timescale 1ns/1ps`` 斜杠左边是单位，`#2` 就是 2 ns；右边是精度，延迟会舍入到它的整数倍。这一行管的是*它后面读到的所有代码*，不只是所在的文件，坑就在这里。
+
+::: lab labs/simulator 两纳秒，还是二十亿纳秒 {#ts}
+1. `ts_gate.sv` 是一个延迟 `#2` 的门，文件里没有写 `` `timescale``；`ts_top.sv` 写了 `1ns/1ps`。先把 `ts_top.sv` 放在前面：
+
+   @run cmd="make ts-good" keep="延迟|inherited|iverilog" must="延迟 2 ns"
+
+   再把两个文件对调：
+
+   @run cmd="make ts-swap" keep="延迟|warning|iverilog" must="延迟 2000000000 ns"
+
+   同样的代码，延迟变成了 2 秒。读到 `ts_gate.sv` 时还没有人说过单位，Icarus 就按 1 秒算。两次它都给过一条关于 timescale 的 `warning`：头一次说单位是从别的文件继承来的，第二次说有的模块没有写单位。看到这两种警告，不要放过去。
+
+2. 精度也会骗人。48 MHz 的时钟半个周期是 10.4167 ns，精度取 1 ps 和取 1 ns 各跑一次：
+
+   @run cmd="make ts-round" keep="折合" must="折合 48.00 MHz;;折合 50.00 MHz"
+
+   精度是 1 ns 时，10.4167 被舍成 10，时钟快了 4%。串口这类按时间收发的电路，会因此莫名其妙地收错。
+:::
+
+规矩很短：*每个测试台的开头写 `` `timescale 1ns/1ps``，设计文件里不写延迟。* 设计里没有延迟，单位是多少就没有关系。
+
+## 波形文件有多大 {#dump}
+
+记波形不是免费的。把每根信号的每次变化都写下来，文件大，仿真也慢：
+
+::: lab labs/simulator/speed 记波形要付出多少 {#dump}
+@run cmd="make dump" deps="labs/simulator/lab.py,labs/simulator/minisim.py" must="全部信号，VCD +2\d,\d\d\d;;全部信号，FST +2,\d\d\d;;只记测试台一层，VCD +2\d\d "
+
+VCD 是文本，谁都能读；FST 是压缩过的二进制，这里小了十倍，GTKWave 和 Surfer 都认得，用 `vvp` 的 `-fst` 选项打开。只记测试台这一层，VCD 只剩百分之一多一点。
+:::
+
+几条省地方的办法：
+
+- `$dumpvars(1, tb)` 只记 `tb` 这一层；`$dumpvars(0, tb)` 连里面的全部层次都记；`$dumpvars(0, tb.dut.u_fifo)` 只记某一个实例和它里面的。Verilator 不看这两个参数，总是从最外层起全部记。
+- 平时不记，出了错带上同一个种子重跑一遍，那时再记。[[testbench]]的随机测试台就用一个 `+wave` 开关来控制。
+- 数组（存储器）在 Icarus 里默认不进波形，要一个一个点名：`$dumpvars(0, tb.dut.mem[3])`。
+
+::: real 仿真器自己也会算错
+写这本书的时候碰到过一件真事。2026 年 12 月 24 日那天打包的 Icarus（版本号 `s20260301-1708`），在 `always_comb` 里读一个信号的*一段*，比如 `sum[31:0]`，偶尔会漏掉该做的重算。拿它跑两万组随机加法，错了 420 组，第一个错是 8 + 22 = 23。没有警告，也没有 `x`。换成 11 月 24 日的构建，一次也不错，所以这本书把工具固定在那一版。
+
+原因用这一章的话就能讲清楚：
+
+1. 编译器给 `sum[31:0]` 单独造了一个小节点。`always_comb` 只盯着这个小节点，跑起来读的却是整个 `sum`。
+2. 在同一个时刻里，`sum` 先从 A 晃到 B，又回到 A。这种中途的晃动你在第二步见过。
+3. `always_comb` 正好在 `sum` 是 B 的时候跑了一遍，算出了错的值。
+4. 等轮到小节点重算，`sum` 已经回到 A。和原来一样，没有变化，谁也不叫醒。
+5. 于是输出停在了错的值上。
+
+`partsel.py` 用 minisim 把它重演了一遍，两种盯法各跑一万次：
+
+@run cwd=labs/simulator cmd="make partsel" must="盯着整个 sum：10000 次里算错 0 次;;只盯着小节点 part：10000 次里算错 221 次，例如 1 \+ 7 = 4"
+
+仿真器也是程序，也会有 bug。结果对不上的时候，设计、测试台、工具三样都有嫌疑，换一个仿真器再跑一遍，是最便宜的排查。
+:::
+
+::: key
+- 事件驱动仿真器的核心是一张日程表：取最早的一条，改值，叫醒读它的代码，再记下新的条目。没有变化就没有活。
+- 时间不动的时候，事情也分先后，一轮叫一个 delta 周期。组合逻辑中途的值不可靠，最后的值可靠。
+- 没有延迟的组合环停不下来。Icarus 会挂住，Verilator 报 DIDNOTCONVERGE，静态检查提前报 UNOPTFLAT。
+- 一个时刻分成几个区：active 先跑完，再是 `#0` 的 inactive，再是 `<=` 写入的 NBA，最后是 `$strobe` 的 postponed。
+- active 区里先跑谁没有规定。同一时刻、同一个区里一个写一个读，就是竞争；让它们错开区或者错开时刻。
+- `if (x)` 走 `else`，会把没复位的寄存器藏起来。门级仿真和 Verilator 的随机初值能把它找出来。
+- Verilator 先排好次序再编译，跑得久的测试快几十到几百倍；看 `x`、看延迟、改一行跑一次，用 Icarus。
+- 没有看到 PASS，就当作没有通过。
+:::
+
+::: pits
+| 仿真没有反应，CPU 占满，时间不走 | 组合环：几段组合逻辑互相叫醒 | <kbd>Ctrl</kbd> + <kbd>C</kbd> 停掉，跑一遍静态检查，找 UNOPTFLAT |
+| 仿真没有反应，时间一直在走 | `clk` 没有初值，`~x` 还是 `x`，沿永远不来 | 声明时写 `logic clk = 1'b0;` |
+| 仿真结束了，既没有 PASS 也没有 FAIL | 测试台在等一个不会来的事件，日程表空了 | 检查时钟是不是停了；加一个超时保护 |
+| Verilator 报 `DIDNOTCONVERGE` | 组合环，或者一个信号在同一时刻里来回翻 | 看编译时的 UNOPTFLAT 指着哪根信号 |
+| 换一个仿真器，结果不一样 | 测试台在上升沿用 `=` 改输入；时序逻辑里用了 `=`；有寄存器没复位 | 输入改在下降沿；寄存器只用 `<=`；该复位的都复位 |
+| `$display` 打印的寄存器总是旧值 | 它在 `<=` 写入之前执行 | 换成 `$strobe`，或者等 `#1` 再打印 |
+| RTL 仿真通过，门级仿真一片 `x` | 有寄存器没有复位，又用在 `if` 或 `case` 里 | 从最早变成 `x` 的信号往回找，给它加上复位 |
+| 延迟大得离谱，仿真时间一下子跳到几秒 | 有的文件没有写 timescale，又排在前面 | 每个测试台的开头写上 timescale，单位 1ns，精度 1ps |
+:::
+
+::: check
+- 我能画出日程表上的一条怎样引出下一条
+- 给我三段 `always_comb`，我能一轮一轮地写出同一时刻里各信号的变化
+- 我能说出 `$display`、`$strobe`、`#0` 各在哪个区，各看到旧值还是新值
+- 我能指出一份测试台里哪一行和设计抢同一个沿，并用两种办法改好
+- 我能举一个 x 乐观的例子和一个 x 悲观的例子，说明哪个更危险
+- 我能说出什么时候用 Icarus、什么时候用 Verilator
+- 我自己运行过 `make compare`，看过弄坏 minisim 之后它报了什么
+:::
+
+::: quiz
+? 仿真器从 3 ns 直接跳到 10 ns，中间的 7 ns 没有做任何计算。这样会漏掉东西吗？
++ 不会。日程表上没有条目，说明这段时间没有任何信号会变
+- 会，窄脉冲可能正好落在中间
+- 会，所以要把精度设得更小
+! 任何变化都要先在日程表上记一条。没有条目就没有变化，窄脉冲也一样要先记两条。
+? 下面这段代码在某个上升沿执行，沿之前 `a` 等于 3：`a <= 5; $display("%0d", a); $strobe("%0d", a);`。先后打印哪两个数？（两个数之间空一格）
+= 3 5
+! `$display` 在 active 区执行，`<=` 的写入还没有生效；`$strobe` 排在这一时刻的最后，看到的是新值。
+? 两个 `always_ff` 里分别写着 `x <= y;` 和 `y <= x;`。在同一个上升沿，先跑哪一个会影响结果吗？
+- 会，后跑的那个读到新值
++ 不会，两个都读到旧值，结果是交换
+- 要看用哪个仿真器
+! 两个右边都在 active 区算，那时谁也没有写。写入都在 NBA 区，一起生效。
+? 环形振荡器有五个门，每个延迟 2 ns。它振荡一次要几纳秒？（只填数字）
+= 20
+! 绕一圈 5 × 2 = 10 ns，值取反一次；绕两圈回到原来，所以是 20 ns。
+? 随机测试跑了一百万个周期全部通过，换成综合出来的网表，第一个周期就出现 `x`。最可能的原因是什么？
+- 综合器改错了电路
++ 有寄存器没有复位，RTL 仿真里的 `if (x)` 走了 `else`，把它藏了起来
+- 网表仿真不能用原来的测试台
+! 门级仿真不会替你挑一条路走，它把“不知道”原样传出去。真实的芯片上，那只寄存器是 0 还是 1 说不准。
+? 仿真命令的退出码是 0，屏幕上什么也没有打印。该怎样判断？
+- 没有报错，算通过
++ 不算通过：没有看到 PASS，可能是时钟停了、日程表空了
+- 重新跑一遍，结果会变
+! 日程表一空，仿真就结束，这在仿真器看来很正常。测试台有没有走到最后，只有它自己打印的 PASS 能证明。
+? 一个设计要在处理器上跑一段几百万个周期的程序，用哪个仿真器合适？
+- Icarus，因为它不用编译
++ Verilator，多付几秒的编译时间，运行快得多
+- 都一样，周期数相同
+! 编译的几秒只付一次，运行的时间和周期数成正比。跑得越久，先编译越划算。
+? `assign #3 y = a;`，`a` 上来了一个 2 ns 宽的脉冲。`y` 上会看到什么？
+- 晚 3 ns 的一个 2 ns 宽的脉冲
++ 没有脉冲，`y` 一直不变
+- 一段 `x`
+! 连续赋值的延迟是惯性延迟：第二次变化来的时候，第一次变化还没有送出去，于是作废。
+:::
+
+# 练习 {#ex}
+
+::: ex order ★ 预判打印次序
+`labs/simulator/order/` 里有三段小程序。先不运行，把每一段会打印的数按先后写进 `ex/order.txt`。
+
+@code file=labs/simulator/order/p1.sv from="initial begin" to="^    end" noln
+@code file=labs/simulator/order/p2.sv from="int b" to="^    end" noln
+@code file=labs/simulator/order/p3.sv from="logic clk" to="initial repeat" noln
++++ 提示
+对每一行问两件事：它在哪个区执行？执行的时候，前面的写入生效了没有？`=` 当场生效，`<=` 要等到 NBA 区。
++++ 提示
+第 2 段里，`b = 4;` 之后 `twice` 不会马上变：`always_comb` 被叫醒了，但还在排队，要等眼下这个进程停下来才轮到它。`#0` 就是停一下。
++++ 提示
+第 3 段一共有两个上升沿。每个沿先写下沿之前的 `x`、`y`，再算出沿之后的，`$display` 用沿之前的，`$strobe` 用沿之后的。
++++ 解答
+@run cwd=labs/simulator cmd="make -s ex-order SOL=1" must="第 1 段：1 3 2;;第 2 段：0 8 8 12;;第 3 段：1 2 5 6"
+
+第 1 段：`a = 1` 当场生效，`a <= 2` 记在本子上，`$display` 看到 1；接着 `a = 3`，`$display` 看到 3；最后 NBA 区把 2 写进去，`$strobe` 看到 2。后写的 3 反而被先写的 2 盖掉了，同一个信号混用 `=` 和 `<=` 就是这样让人糊涂。
+
+第 2 段：第一个 `$display` 执行时，`always_comb` 还没有轮到，`twice` 是 0。`#0` 让出一次，它就跑完了，得 8。`b <= 6` 之后的 `#0` 仍在 NBA 区之前，还是 8。`#1` 之后一切都做完了，得 12。
+
+第 3 段：第一个沿之前 `x` 是 1，`y` 是 5，`$display` 打印 1；沿之后 `y` 等于旧的 `x` 加 1，也就是 2。第二个沿之前 `x` 是 5，打印 5；`y` 变成 6。
+:::
+
+::: ex racetb ★★ 修好有竞争的测试台
+`ex/racetb.sv` 用来测 `counter.sv`。设计没有错，Verilator 说 PASS，Icarus 却说 FAIL。只改测试台，要求两个仿真器都放行，而且仍然抓得住 `bugs/` 里两份写错的计数器。裁判最后还会盯着 `rst` 和 `en`：哪一根仍然在上升沿的那一刻变，就不算修好。
++++ 提示
+找出测试台里改 `en` 和 `rst` 的每一行。它前面等的是什么？设计里谁也在等同一件事？
++++ 提示
+[[#race|四种写法]]里有三种没有竞争，挑一种。改完想一想：从给出 `en` 到核对 `q`，中间是不是正好隔着一个上升沿？
++++ 解答
+把 `@(posedge clk)` 换成 `@(negedge clk)`。两个下降沿之间正好有一个上升沿，核对的时候寄存器早已更新，连 `#1` 都不需要了：
+
+@code file=labs/simulator/sol/racetb.sv from="task automatic step" to="endtask" noln
+
+用 `<=` 改输入也行，但核对就要多想一步：在上升沿那一刻读 `q`，读到的是沿之前的旧值，得等 `#1` 再看。
+:::
+
+::: ex tristate ★★ 给 minisim 加上三态线
+minisim 的信号只有一个写它的人。真实的 `wire` 可以接好几个驱动者，比如芯片引脚上的双向线，值由大家合起来决定。补全 `ex/tristate.py` 里的 `resolve` 和 `Wire.drive`。每个驱动者可以交 0、1、`x`、`z` 四种值；裁判用两个和三个驱动者的全部 80 种组合，再加一段波形，和 Icarus 的 `wire` 对比。
++++ 提示
+先把松手的人去掉。剩下的人里，如果一个也没有，线上是什么？如果大家说的都一样呢？
++++ 提示
+Python 里比较两个值用 `==`。`X == 0` 得到 `False`，`X == X` 得到 `True`，正好够用。
++++ 解答
+@code file=labs/simulator/sol/tristate.py from="^def resolve" to="return first" noln
+@code file=labs/simulator/sol/tristate.py from="def drive" to="self.set" noln
+
+驱动者改了自己那一份，就把所有人的值重新合一次。`X` 不用特别处理：它和 0、1 都不相等，和别人在一起时自然得 `X`；只有它自己时，`first` 就是 `X`。
+:::
+
+::: ex xhunt ★★ 找出没复位的寄存器
+`ex/xhunt.sv` 是一个脉冲展宽器：`trig` 来一个周期，`y` 高 4 个或 8 个周期。它的 RTL 仿真通过，门级仿真和换初值的 Verilator 都不通过。里面有两只没复位的寄存器，只有一只是错的。找出来，改好它。
++++ 提示
+运行 `make ex-xhunt`，看清楚哪几种仿真失败、怎样失败。Verilator 报的“实际高了 8 个”说明了什么？
++++ 提示
+对两只没复位的寄存器各问一句：第一次被读到之前，它一定已经被写过了吗？
++++ 解答
+@code file=labs/simulator/sol/xhunt.sv from="if \(rst\)      wide" to="else if \(set\)" noln
+
+`wide` 上电以后没有人写过，第一次触发就去读它，结果取决于上电的运气。`left` 也没有复位，但它总是在 `y` 变成 1 的同一个沿装入数值，之后才被读到，所以没有关系。
+
+为了保险把 `left` 也复位，功能上没有错，只是多花一点逻辑。大的数据通路里有成千上万只这样的寄存器，那时就值得区分了。
+:::
+
+::: ex vcdout ★★★ 让 minisim 写出波形文件
+minisim 的波形只能打印成一行 0 和 1。给它加上 VCD 输出，你就能用 GTKWave 或 Surfer 打开自己仿真器的波形。`ex/vcdout.py` 里有三处要补：带复位和使能的模 10 计数器、它的组合逻辑、`write_vcd` 函数。标准答案是 Icarus 跑 `vcdref.sv` 写出来的 VCD，要求五个信号逐个时刻一致。
+
+VCD 是纯文本，先看看 Icarus 写的长什么样：
+
+@run cwd=labs/simulator cmd="make vcd-head" must="timescale;;var reg 4 # q .3:0. .end;;^#5$"
++++ 提示
+文件分两半。上半是声明：时间单位 `$timescale`，一层模块 `$scope … $end`，每个信号一行 `$var reg 位宽 代号 名字 $end`，最后是 `$upscope` 和 `$enddefinitions`。代号随便取，一个字符就够，比如 `chr(33 + i)`。
++++ 提示
+下半是变化。每个时刻先写一行 `#时刻`，再把这个时刻变了的信号各写一行：一位的写成 `1!`，多位的写成 `b0101 #`，注意中间有空格。`x` 就写 `x`。`$comment`、`$dumpall`、`$dumpvars` 这几行可以不写。
++++ 提示
+`sig.wave` 是一本“时刻 → 值”的字典。把所有信号的时刻合起来排好序，再逐个时刻去问每个信号这一刻有没有变，次序就对了。
++++ 解答
+计数器：先看复位，再看使能，`last` 决定绕不绕回：
+
+@code file=labs/simulator/sol/vcdout.py from="@sim.always\(posedge" to="last.set" noln
+
+写文件：
+
+@code file=labs/simulator/sol/vcdout.py from="^def write_vcd" to="else: +f.write" noln
+
+检查通过以后，用波形查看器打开 `build/ex_vcdout.vcd` 和 `build/vcdref.vcd`，两张图应当一模一样。
+:::
+
+::: terms
+eventdriven | event-driven simulation | 事件驱动仿真 | 只在有信号变化时才计算的仿真方式，核心是一张按时间排好的日程表
+process | process | 进程 | 仿真器里能单独执行、能停下来等的一段代码，每个 `initial`、`always` 块都是一个
+deltacycle | delta cycle | delta 周期 | 时间不往前走，但有先后的一轮计算
+simregion | scheduling region | 调度区 | 同一时刻里再分出的阶段，规定了哪类动作先做
+nbaregion | NBA region | NBA 区 | `<=` 记下的写入一起生效的那个阶段
+inertial | inertial delay | 惯性延迟 | 比延迟还窄的脉冲会被吞掉的延迟，像真实的门
+transport | transport delay | 传输延迟 | 原样推迟一段时间的延迟，再窄的脉冲也能过去
+xoptimism | x-optimism | x 乐观 | 结果说不准时仿真却给出一个确定的值，会把错误藏起来
+xpessimism | x-pessimism | x 悲观 | 结果能确定时仿真却给出 x
+gatesim | gate-level simulation | 门级仿真 | 用综合出来的网表代替 RTL，拿同一个测试台再仿真一遍
+twostate | two-state simulation | 二值仿真 | 每一位只有 0 和 1、没有 x 和 z 的仿真
+cycleaccurate | cycle-accurate simulation | 周期精确仿真 | 每个时钟周期算一次、只保证周期边界上的值正确的仿真
+elaboration | elaboration | 展开 | 例化所有模块、接好端口、算出参数的那一步，在编译之后、运行之前
+timescale | timescale | 时间单位与精度 | 规定 `#1` 是多长、延迟舍入到多细的编译指令
+sdf | SDF | 标准延迟格式 | 记录每个门、每段线延迟的文件，门级仿真时读入
+:::
+
+::: cards
+事件驱动仿真器每一圈做哪四件事？ :: 取日程表上最早的一条；改值，没变就跳过；叫醒读它的代码；代码又记下新的条目。
+仿真花的时间由什么决定？ :: 发生了多少次变化，不是走了多少纳秒。
+什么是 delta 周期？ :: 时间不动，但有先后的一轮计算。
+波形里看不见，`$display` 却打印了两次，为什么？ :: 信号在同一时刻里变过又变回来，波形每个时刻只记最后的值。
+一个时刻里几个区的先后？ :: active → inactive（`#0`）→ NBA（`<=` 写入）→ postponed（`$strobe`）；有新的事就回到 active。
+时钟沿上 `$display` 和 `$strobe` 打印寄存器，各看到什么？ :: `$display` 看到旧值，`$strobe` 看到新值。
+竞争的准确定义？ :: 同一时刻、同一个区里，一个进程写、另一个进程读同一个信号，先后没有规定。
+测试台改输入的三种安全写法？ :: 下降沿改；上升沿后 1 ns 改；上升沿用 `<=` 改。
+`if (x)` 走哪一支？后果是什么？ :: 走 `else`。没复位的寄存器会被当成 0，错误藏了起来，叫 x 乐观。
+怎样用 Verilator 找没复位的寄存器？ :: 让初值全 0、全 1、随机各跑几遍，结果应当都一样。
+环形振荡器的周期是多少？ :: 一圈总延迟的两倍。
+没有延迟的组合环，Icarus 和 Verilator 各是什么反应？ :: Icarus 挂住不动；Verilator 报 DIDNOTCONVERGE；静态检查报 UNOPTFLAT。
+仿真安静地结束，退出码 0，算通过吗？ :: 不算。没有看到 PASS 就当没有通过，可能是日程表空了。
+`` `timescale 1ns/1ps`` 两个数各管什么？ :: 左边是 `#1` 的长度，右边是延迟舍入到的最小单位。
+:::
+
+现在你知道仿真器的话该怎样听了。可是仿真器只负责老实地算，拿什么输入去试、凭什么判断对错，是测试台的事。下一章把一个“只会说 PASS”的测试台，一步步变成信得过的测试台。
+
+::: deep 延伸阅读
+- 语言标准 [IEEE 1800-2023](https://standards.ieee.org/ieee/1800/7743/)，第 4 章讲调度，4.5 节是参考算法，和 minisim 的 `run` 对着看。这一页上写着怎样免费取得 PDF。
+- [Verilator 内部文档](https://github.com/verilator/verilator/blob/master/docs/internals.rst)的 Scheduling 一节，讲它怎样在编译时给代码排次序、怎样处理组合环。
+- Stuart Sutherland，[I’m Still In Love With My X!](https://sutherland-hdl.com/papers/2013-DVCon_In-love-with-my-X_paper.pdf)（DVCon 2013），把 x 乐观和 x 悲观逐种写法讲了一遍，还比较了各种对策。
+:::

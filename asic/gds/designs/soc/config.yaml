@@ -1,0 +1,54 @@
+# 处理器加一块 SRAM 宏的流程配置。和 ../rv32 不同的地方都在“宏”和“布图规划”两段。
+meta:
+  version: 3
+  flow: Classic
+  # 给版图拍一张照片的那一步不要。宏的 GDS 里有好几个顶层单元，它不知道该画哪一个，会报错停下，后面的 DRC、LVS 就不做了
+  substituting_steps: {KLayout.Render: null}
+
+DESIGN_NAME: soc_top
+VERILOG_FILES:
+  - dir::../../../../cpu/common/alu_pkg.sv
+  - dir::../../../../cpu/common/rv_pkg.sv
+  - dir::../../../../cpu/common/alu.sv
+  - dir::../../../../cpu/common/regfile.sv
+  - dir::../../../../cpu/common/decoder.sv
+  - dir::../../../../cpu/common/lsu.sv
+  - dir::../../../../cpu/trap/csr.sv
+  - dir::../../../../cpu/trap/core_trap.sv
+  - dir::../rv32/rv32_top.sv
+  - dir::soc_top.sv
+CLOCK_PORT: [clk, clk_mem]
+CLOCK_PERIOD: 20
+PNR_SDC_FILE: dir::soc_pnr.sdc      # 布局布线照这一份做；版图做完量过两头，才定下签核用的相位
+SIGNOFF_SDC_FILE: dir::soc.sdc
+EXTRA_EXCLUDED_CELLS: ["sky130_fd_sc_hd__clkdlybuf4s*"]     # 这几条的来历见 ../rv32/config.yaml
+DESIGN_REPAIR_MAX_SLEW_PCT: 50
+DESIGN_REPAIR_MAX_CAP_PCT: 50
+
+# ── 宏：别人画好的一整块版图，流程只知道它的外形和引脚（LEF）、时序（LIB），最后把它的 GDS 原样放进去 ──
+MACROS:
+  sky130_sram_1kbyte_1rw1r_32x256_8:
+    gds: [pdk_dir::libs.ref/sky130_sram_macros/gds/sky130_sram_1kbyte_1rw1r_32x256_8.gds]
+    lef: [pdk_dir::libs.ref/sky130_sram_macros/lef/sky130_sram_1kbyte_1rw1r_32x256_8.lef]
+    vh: [dir::sram_stub.v]
+    # 只有典型 corner 的时序模型，九个 corner 都用它：慢的 corner 下存储器的那一段算得偏乐观
+    lib:
+      "*": [pdk_dir::libs.ref/sky130_sram_macros/lib/sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib]
+    instances:
+      u_ram:
+        location: [45, 405]
+        orientation: N
+PDN_MACRO_CONNECTIONS: ["u_ram VPWR VGND vccd1 vssd1"]     # 宏的电源引脚叫 vccd1 / vssd1，接到我们的 VPWR / VGND
+# DRC 不看宏的里面：存储单元是按代工厂给 SRAM 的特殊规则画的，用普通规则去查会报出两百多万处，没有一处和我们有关。
+# 这份 .mag 是从宏的 LEF 转出来的“黑盒”（在 Magic 里 lef read，再 save），只有外形、引脚和里面哪几层有金属
+MAGIC_DRC_MAGLEFS: [dir::sky130_sram_1kbyte_1rw1r_32x256_8.mag]
+
+# ── floorplan：下面一大片放处理器，中间是宏，最上面留一窄条放宏顶上那些引脚要用的缓冲器 ──
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 570, 890]            # 860（宏也低 30 µm）时在边缘上：换一下存储器时钟的相位，第 2 层就有 870 处各差一条轨道，布不通
+FP_MACRO_HORIZONTAL_HALO: 45      # 宏左右两边不放单元：那两条太窄，供电够不着
+FP_MACRO_VERTICAL_HALO: 10
+PDN_VPITCH: 60                    # 电源条要密一些，最上面那一窄条里也得有
+PDN_HPITCH: 60
+PDN_VOFFSET: 15
+PDN_HOFFSET: 15

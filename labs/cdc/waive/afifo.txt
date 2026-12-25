@@ -1,0 +1,2 @@
+# 类别 | 从 → 到 | 理由
+输出混了两个域 | mem[*][*]、rbin[*] → out_data | out_valid 为 1 时，数据早已写好、不会再变（formal-afifo）

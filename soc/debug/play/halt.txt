@@ -1,0 +1,18 @@
+# 仿真自己照着扫描，不用 OpenOCD：make play-halt（日志和波形写到 build/）
+#   reset               TMS = 1 走 5 个 tck，再到 Run-Test/Idle
+#   ir 10 · dr 32 0     扫描指令寄存器 · 扫描数据寄存器：几位，送什么（十六进制）
+#   dmi w 名字 数 · dmi r 名字 · dmi -         写一个调试寄存器 · 读一个 · 什么也不做，只收上一次的结果
+#   idle 3 · wait 200   在 Run-Test/Idle 里多走 3 个 tck · tck 停住 200 个时钟周期
+reset
+dmi w dmcontrol 1            # 打开调试模块
+wait 60
+dmi w dmcontrol 80000001     # haltreq：停
+wait 60
+dmi r dmstatus
+dmi w command 00221002       # 读 x2
+dmi r data0
+dmi w dmcontrol 40000001     # resumereq：走
+wait 2000                    # 放开之前要把 D-cache 写回去、清掉 I-cache，花一点时间
+dmi r dmstatus
+dmi -
+stop

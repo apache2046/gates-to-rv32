@@ -24,17 +24,28 @@ SOFTWARE.
 
 Scope
 
-The MIT License above covers the source code in this repository: the
+The MIT License above covers the source code in this folder: the
 SystemVerilog designs and test benches, the programs, the Makefiles and the
-Python / JavaScript tools (labs/, cpu/, soc/, fpga/, asic/, tools/, and the
-scripts under src/).
+Python / JavaScript tools (labs/, cpu/, iss/, soc/, fpga/, asic/, tools/, and
+the scripts under src/).
 
-The tutorial text, the figures and the generated web pages (src/*.txt,
-index.html, book/*.html) are licensed under the Creative Commons Attribution
-4.0 International License; see LICENSE-CC-BY-4.0.
+The tutorial text, the figures and the generated web pages (src/ch/,
+src/figs/, index.html, book/) are licensed under the Creative Commons
+Attribution 4.0 International License; see LICENSE-CC-BY-4.0.
 
-Third-party material keeps its own licence:
-  - cpu/riscv-tests/   a subset of riscv-tests, BSD 3-Clause; see
-                       cpu/riscv-tests/LICENSE and cpu/riscv-tests/README.md
-  - asic/ks_wrong.v    derived from the Kogge-Stone adder map of Yosys, ISC;
-                       the notice is at the top of the file
+Third-party material keeps its own licence; see the LICENSE and SOURCE.txt
+files next to it:
+  - cpu/tests/, cpu/zbb/tests/   parts of riscv-tests and riscv-test-env,
+                                 BSD 3-Clause
+  - cpu/bench/dhrystone/         Dhrystone as distributed with riscv-tests,
+                                 BSD 3-Clause
+  - cpu/bench/coremark/          CoreMark, Apache License 2.0 with the
+                                 trademark conditions of EEMBC
+  - asic/gds/designs/tt/,        based on the project template of Tiny
+    asic/tiny/                   Tapeout, Apache License 2.0
+  - asic/sta/bugs/ks_wrong.v     derived from the Kogge-Stone adder map of
+                                 Yosys, ISC; notice at the top of the file
+  - src/gens/rv32ref_opcodes/    instruction encodings from riscv-opcodes,
+                                 BSD 3-Clause
+  - soc/accel/data/              handwritten digits from the UCI Machine
+                                 Learning Repository, CC BY 4.0

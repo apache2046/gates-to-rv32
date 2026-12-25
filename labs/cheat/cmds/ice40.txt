@@ -1,0 +1,16 @@
+$ yosys -q -p "read_verilog -sv cmds/in/blink.sv; synth_ice40 -top blink -json build/cmds/blink.json"
+| 综合，写出网表。
+$ nextpnr-ice40 --hx8k --package ct256 --json build/cmds/blink.json --pcf cmds/in/blink.pcf --asc build/cmds/blink.asc --freq 12 --seed 1
+| 布局布线。型号、封装、引脚约束 `.pcf`、要跑多快（MHz）、随机种子。
+= Max frequency for clock.*PASS at 12.00 MHz
+> Max frequency.*PASS
+$ icetime -d hx8k -P ct256 -p cmds/in/blink.pcf -c 12 build/cmds/blink.asc
+| 另一件工具再算一遍时序，可以互相核对。
+= Checking 83\.\d+ ns \(12\.00 MHz\) clock constraint: PASSED
+> clock constraint
+$ icepack build/cmds/blink.asc build/cmds/blink.bin
+| 打包成位流。
+$ icepll -i 12 -o 48
+| 算锁相环的参数：12 MHz 进，48 MHz 出。
+= F_PLLOUT: +48\.000 MHz \(achieved\)
+> achieved|DIVF|DIVQ|DIVR

@@ -1,0 +1,22 @@
+# 8×8 乘法器的流程配置。四个小实验都从这一份出发，一次只改一个变量，例如：
+#   make gds D=mul TAG=util85 C="FP_CORE_UTIL=85"
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: mul
+VERILOG_FILES: [dir::mul.sv]
+CLOCK_PORT: clk
+CLOCK_PERIOD: 10            # ns，100 MHz
+
+FP_CORE_UTIL: 50            # 摆单元的区域里，单元占几成；芯片多大由它定
+FP_ASPECT_RATIO: 1          # 高和宽的比
+
+# 芯片不到一百微米见方，默认的电源条间距（150 µm 左右）太疏，一根都放不进去
+PDN_VPITCH: 30
+PDN_HPITCH: 30
+PDN_VOFFSET: 8
+PDN_HOFFSET: 8
+
+# 和处理器一样，不许拿延迟单元当缓冲器。不写这一行，最慢的路上会串着三个，白花 1.7 ns，把旋钮的作用盖住
+EXTRA_EXCLUDED_CELLS: ["sky130_fd_sc_hd__clkdlybuf4s*"]

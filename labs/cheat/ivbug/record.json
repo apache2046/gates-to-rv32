@@ -1,0 +1,128 @@
+[
+ {
+  "version": "14.0 (devel) (s20260301-1285-g231fb9245-dirty)",
+  "date": "2026-12-25",
+  "n": 20000,
+  "rows": [
+   {
+    "form": "always_comb，读一段：sum[31:0]",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'sum[32:0]')."
+   },
+   {
+    "form": "always_comb，读一位：sum[3]",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'sum[32:0]')."
+   },
+   {
+    "form": "always_comb，case (sum[2:0])",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'sum[32:0]')."
+   },
+   {
+    "form": "always_comb，读结构体的一个字段",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 's[7:0]')."
+   },
+   {
+    "form": "always_comb，只读整个信号",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "always @*，读一段",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "assign，读一段",
+    "bad": 0,
+    "said": ""
+   }
+  ]
+ },
+ {
+  "version": "14.0 (devel) (s20260301-1708-geb2f75a2a-dirty)",
+  "date": "2026-12-25",
+  "n": 20000,
+  "rows": [
+   {
+    "form": "always_comb，读一段：sum[31:0]",
+    "bad": 420,
+    "said": ""
+   },
+   {
+    "form": "always_comb，读一位：sum[3]",
+    "bad": 1931,
+    "said": ""
+   },
+   {
+    "form": "always_comb，case (sum[2:0])",
+    "bad": 927,
+    "said": ""
+   },
+   {
+    "form": "always_comb，读结构体的一个字段",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "always_comb，只读整个信号",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "always @*，读一段",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "assign，读一段",
+    "bad": 0,
+    "said": ""
+   }
+  ]
+ },
+ {
+  "version": "13.0 (stable) (v13_0)",
+  "date": "2026-12-25",
+  "n": 20000,
+  "rows": [
+   {
+    "form": "always_comb，读一段：sum[31:0]",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'sum[32:0]')."
+   },
+   {
+    "form": "always_comb，读一位：sum[3]",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'sum[32:0]')."
+   },
+   {
+    "form": "always_comb，case (sum[2:0])",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'sum[32:0]')."
+   },
+   {
+    "form": "always_comb，读结构体的一个字段",
+    "bad": 0,
+    "said": "t.sv:11: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 's[7:0]')."
+   },
+   {
+    "form": "always_comb，只读整个信号",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "always @*，读一段",
+    "bad": 0,
+    "said": ""
+   },
+   {
+    "form": "assign，读一段",
+    "bad": 0,
+    "said": ""
+   }
+  ]
+ }
+]

@@ -1,0 +1,34 @@
+# 练习用：和 config.yaml 只差一行，寄存器堆换成没有 x0 的那一份
+# RV32I 处理器核 core_trap（五级流水，带 CSR、异常和中断；寄存器堆用触发器）的流程配置
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: rv32_top
+VERILOG_FILES:
+  - dir::../../../../cpu/common/alu_pkg.sv
+  - dir::../../../../cpu/common/rv_pkg.sv
+  - dir::../../../../cpu/common/alu.sv
+  - dir::../../sol/regfile31.sv
+  - dir::../../../../cpu/common/decoder.sv
+  - dir::../../../../cpu/common/lsu.sv
+  - dir::../../../../cpu/trap/csr.sv
+  - dir::../../../../cpu/trap/core_trap.sv
+  - dir::rv32_top.sv
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20            # ns，50 MHz
+
+# 只有上面那些、其余全用默认值，流程也能走完（first.yaml）。下面几条，每一条都是哪里不对才加的。
+
+# 延迟单元只该用来修 hold。流程默认也拿它们当缓冲器去推长线；在 designs/older 那颗核上，最慢的路径一口气串了六个，
+# 差 0.05 ns 没有过。不许用以后，同一个 corner 富余 3.12 ns
+EXTRA_EXCLUDED_CELLS: ["sky130_fd_sc_hd__clkdlybuf4s*"]
+
+# 修边沿、修负载的时候还没有布线，线长是估的，真的布出来要长得多。多留一半余地（默认只留 20%），
+# 布完线以后边沿太慢的引脚就少了一个数量级
+DESIGN_REPAIR_MAX_SLEW_PCT: 50
+DESIGN_REPAIR_MAX_CAP_PCT: 50
+
+# 存储器接口的时间怎么分，工具不可能知道，要自己写
+PNR_SDC_FILE: dir::rv32.sdc
+SIGNOFF_SDC_FILE: dir::rv32.sdc

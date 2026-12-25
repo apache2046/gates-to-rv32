@@ -1,0 +1,11 @@
+[gold]
+read_verilog -sv add.sv
+prep -top adder
+
+[gate]
+read_verilog -sv prefix.sv
+prep -top adder
+
+[strategy smt]
+use sby
+engine smtbmc bitwuzla

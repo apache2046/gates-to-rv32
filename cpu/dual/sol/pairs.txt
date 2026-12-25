@@ -1,0 +1,8 @@
+a. lw a0, 0(s0)        ；add a1, a2, a3          = 能
+b. add a0, a1, a2      ；sw a0, 0(s0)            = 相关
+c. addi zero, a1, 1    ；add a2, zero, a3        = 能
+d. mul a0, a1, a2      ；divu a3, a4, a5         = 乘除
+e. bne a1, a1, end     ；lw a0, 0(s0)            = 能
+f. sw a1, 0(s0)        ；addi s0, s0, 4          = 能
+g. csrr a0, mcause     ；add a1, a2, a3          = 单独
+h. lui a0, 0x12345     ；addi a0, a0, 0x678      = 相关

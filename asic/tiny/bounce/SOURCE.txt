@@ -1,0 +1,14 @@
+Tiny Tapeout 的项目模板，2026-12-25 读取，许可证 Apache-2.0（见 LICENSE）。
+
+原样拷贝自 https://github.com/TinyTapeout/ttsky-verilog-template
+提交 9b7c4c5441c83268b3e53596b471a4e92a3e2ab5：
+    .github/workflows/*   .gitignore   LICENSE   src/config.json   test/requirements.txt
+从同一个提交改来的（换了模块名、源文件清单、项目信息）：
+    info.yaml   test/tb.v   test/Makefile
+原样拷贝自 https://github.com/TinyTapeout/tt-support-tools
+提交 18d837117bb87eb958fb0bd8702b498aed1652f7：
+    local/tt_block_1x1_pg.def（原路径 tech/sky130A/def/）
+自己写的：
+    src/project.v   src/counter.sv   test/test.py   docs/info.md   config.yaml   SOURCE.txt
+
+要提交时：把这个目录的内容放进你自己的一个新仓库，去掉 config.yaml 和 local/，把 yourname 换成你的 GitHub 用户名。

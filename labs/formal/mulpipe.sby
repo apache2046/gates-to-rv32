@@ -1,0 +1,19 @@
+# 只证明乘法器周围的握手。cut 那个任务把乘法器的输出换成“任意值”，求解器就不用管乘法了
+[tasks]
+whole
+cut
+
+[options]
+mode bmc
+depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -sv mulpipe.sv
+prep -top mulpipe
+cut: cutpoint t:$mul
+
+[files]
+mulpipe.sv

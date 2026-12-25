@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 656.562" width="960" height="656.562"><title>电源网格的压降</title><rect width="960" height="656.562" fill="#10151c"/>
+<g style="image-rendering:pixelated">
+<image x="23.4985" y="27.207" width="599.88" height="598.576" preserveAspectRatio="none" href="data:image/png;base64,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"/>
+</g>
+<rect x="22.41" y="185.91" width="597.05" height="2.17" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+<rect x="22.41" y="393.99" width="597.05" height="2.17" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+<rect x="22.41" y="602.08" width="597.05" height="2.17" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+<rect x="461.89" y="29.49" width="2.17" height="597.71" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+<rect x="253.24" y="29.49" width="2.17" height="597.71" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+<rect x="44.58" y="29.49" width="2.17" height="597.71" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+<rect x="16.00" y="16.00" width="610.00" height="624.56" fill="none" stroke="#9aa7b8" stroke-width="1.2"/>
+<text x="648.0" y="46.0" font-size="20" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">电源网格的压降</text>
+<text x="648.0" y="74.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">最多降 0.67 mV，是 1.8 V 的 0.037%</text>
+<text x="648.0" y="102.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">白框：VPWR 的电源条（第 4、5 层金属）</text>
+<text x="648.0" y="130.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">离电源条越远，压降越大</text>
+<rect x="648.00" y="160.00" width="5.50" height="16.00" fill="#0e3d7e"/>
+<rect x="653.00" y="160.00" width="5.50" height="16.00" fill="#0f4083"/>
+<rect x="658.00" y="160.00" width="5.50" height="16.00" fill="#104287"/>
+<rect x="663.00" y="160.00" width="5.50" height="16.00" fill="#11458c"/>
+<rect x="668.00" y="160.00" width="5.50" height="16.00" fill="#124891"/>
+<rect x="673.00" y="160.00" width="5.50" height="16.00" fill="#134a95"/>
+<rect x="678.00" y="160.00" width="5.50" height="16.00" fill="#134d9a"/>
+<rect x="683.00" y="160.00" width="5.50" height="16.00" fill="#14509f"/>
+<rect x="688.00" y="160.00" width="5.50" height="16.00" fill="#1552a3"/>
+<rect x="693.00" y="160.00" width="5.50" height="16.00" fill="#1655a8"/>
+<rect x="698.00" y="160.00" width="5.50" height="16.00" fill="#1757ad"/>
+<rect x="703.00" y="160.00" width="5.50" height="16.00" fill="#185ab0"/>
+<rect x="708.00" y="160.00" width="5.50" height="16.00" fill="#1a5db3"/>
+<rect x="713.00" y="160.00" width="5.50" height="16.00" fill="#1b5fb7"/>
+<rect x="718.00" y="160.00" width="5.50" height="16.00" fill="#1c62ba"/>
+<rect x="723.00" y="160.00" width="5.50" height="16.00" fill="#1d64bd"/>
+<rect x="728.00" y="160.00" width="5.50" height="16.00" fill="#1f67c1"/>
+<rect x="733.00" y="160.00" width="5.50" height="16.00" fill="#2069c4"/>
+<rect x="738.00" y="160.00" width="5.50" height="16.00" fill="#216cc7"/>
+<rect x="743.00" y="160.00" width="5.50" height="16.00" fill="#226ecb"/>
+<rect x="748.00" y="160.00" width="5.50" height="16.00" fill="#2471ce"/>
+<rect x="753.00" y="160.00" width="5.50" height="16.00" fill="#2574d1"/>
+<rect x="758.00" y="160.00" width="5.50" height="16.00" fill="#2777d5"/>
+<rect x="763.00" y="160.00" width="5.50" height="16.00" fill="#2879d8"/>
+<rect x="768.00" y="160.00" width="5.50" height="16.00" fill="#2a7cdb"/>
+<rect x="773.00" y="160.00" width="5.50" height="16.00" fill="#2c7fde"/>
+<rect x="778.00" y="160.00" width="5.50" height="16.00" fill="#2d82e2"/>
+<rect x="783.00" y="160.00" width="5.50" height="16.00" fill="#2f85e5"/>
+<rect x="788.00" y="160.00" width="5.50" height="16.00" fill="#3188e8"/>
+<rect x="793.00" y="160.00" width="5.50" height="16.00" fill="#328beb"/>
+<rect x="798.00" y="160.00" width="5.50" height="16.00" fill="#368eed"/>
+<rect x="803.00" y="160.00" width="5.50" height="16.00" fill="#3b91ee"/>
+<rect x="808.00" y="160.00" width="5.50" height="16.00" fill="#4194ee"/>
+<rect x="813.00" y="160.00" width="5.50" height="16.00" fill="#4797ee"/>
+<rect x="818.00" y="160.00" width="5.50" height="16.00" fill="#4c9aef"/>
+<rect x="823.00" y="160.00" width="5.50" height="16.00" fill="#529def"/>
+<rect x="828.00" y="160.00" width="5.50" height="16.00" fill="#57a0f0"/>
+<rect x="833.00" y="160.00" width="5.50" height="16.00" fill="#5da4f0"/>
+<rect x="838.00" y="160.00" width="5.50" height="16.00" fill="#63a7f0"/>
+<rect x="843.00" y="160.00" width="5.50" height="16.00" fill="#68aaf1"/>
+<rect x="848.00" y="160.00" width="5.50" height="16.00" fill="#6dadf1"/>
+<rect x="853.00" y="160.00" width="5.50" height="16.00" fill="#73b0f2"/>
+<rect x="858.00" y="160.00" width="5.50" height="16.00" fill="#78b3f3"/>
+<rect x="863.00" y="160.00" width="5.50" height="16.00" fill="#7db6f3"/>
+<rect x="868.00" y="160.00" width="5.50" height="16.00" fill="#82b9f4"/>
+<rect x="873.00" y="160.00" width="5.50" height="16.00" fill="#87bcf4"/>
+<rect x="878.00" y="160.00" width="5.50" height="16.00" fill="#8dbff5"/>
+<rect x="883.00" y="160.00" width="5.50" height="16.00" fill="#92c2f6"/>
+<rect x="888.00" y="160.00" width="5.50" height="16.00" fill="#97c5f6"/>
+<rect x="893.00" y="160.00" width="5.50" height="16.00" fill="#9cc8f7"/>
+<rect x="898.00" y="160.00" width="5.50" height="16.00" fill="#a1caf8"/>
+<rect x="903.00" y="160.00" width="5.50" height="16.00" fill="#a6cdf8"/>
+<rect x="908.00" y="160.00" width="5.50" height="16.00" fill="#abd0f9"/>
+<rect x="913.00" y="160.00" width="5.50" height="16.00" fill="#afd3f9"/>
+<rect x="918.00" y="160.00" width="5.50" height="16.00" fill="#b4d5fa"/>
+<rect x="923.00" y="160.00" width="5.50" height="16.00" fill="#b9d8fb"/>
+<rect x="928.00" y="160.00" width="5.50" height="16.00" fill="#bedbfb"/>
+<rect x="933.00" y="160.00" width="5.50" height="16.00" fill="#c2defc"/>
+<rect x="938.00" y="160.00" width="5.50" height="16.00" fill="#c7e0fc"/>
+<rect x="943.00" y="160.00" width="5.50" height="16.00" fill="#cce3fd"/>
+<text x="648.0" y="196.0" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">0</text>
+<text x="944.0" y="196.0" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end">0.67 mV</text>
+<rect x="20.00" y="602.56" width="79.92" height="34.00" fill="#10151c" opacity="0.8"/>
+<path d="M26.0 621.6V626.6H93.9V621.6" fill="none" stroke="#dfe6f0" stroke-width="2" />
+<text x="60.0" y="618.6" font-size="13" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="middle">50 µm</text></svg>

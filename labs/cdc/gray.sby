@@ -1,0 +1,22 @@
+# 相邻两个周期，gray 最多变一位。good：证明；bug：同一条断言，必须抓住把二进制送出去的版本
+[tasks]
+good
+bug
+
+[options]
+good: mode prove
+bug:  mode bmc
+bug:  expect fail
+depth 5
+
+[engines]
+smtbmc yices
+
+[script]
+good: read -formal gray_cnt.sv
+bug:  read -formal gray_bin.sv
+prep -top gray_cnt
+
+[files]
+gray_cnt.sv
+bugs/gray_bin.sv

@@ -1,0 +1,17 @@
+# 【先别看】甲、乙和参考模型永远一样（归纳证明）。两份设计的模块名都是 ptimer，Makefile 先各改一个名字，见目标 same
+[options]
+mode prove
+depth 2
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_slang --top fv_same ptimer_a.sv ptimer_b.sv ref_model.sv fv_same.sv
+prep -top fv_same
+
+[files]
+build/ptimer_a.sv
+build/ptimer_b.sv
+sol/bughunt/ref_model.sv
+golden/fv_same.sv

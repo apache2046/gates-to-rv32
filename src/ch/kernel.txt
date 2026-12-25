@@ -1,0 +1,671 @@
+[[soc|那颗芯片]]上的程序，到现在都是一条线走到底：要么在算，要么原地等，中断只能偷空做一点小事。真实的设备要同时照看好几件事，一件在等的时候，别的不能跟着停。这一章写一个小内核，让一颗处理器轮流运行十来个任务：轮到谁、怎么睡觉、怎么排队、怎么不互相踩到，全归它管。一共六百多行，汇编只占一百多行。最后让官方的 FreeRTOS 也在这颗芯片上跑一遍，比一比。
+
+::: tip 第一遍可以怎么读
+从头读到[[#sem|信号量]]，内核的骨架就都有了：换栈、抢占、调度、等待。先做{ex:stackuse}和{ex:drift}。再读[[#user|内核和应用程序之间的墙]]，[[linux]]要用到它。
+
+[[#mutex|互斥锁]]、[[#queue|消息队列]]和[[#inversion|优先级反转]]可以第二遍看。[[#cost|换一次人要多少个周期]]、[[#torture|怎样相信它是对的]]和[[#freertos|和 FreeRTOS 对照]]是量一量、比一比，先跳过不影响后面。
+:::
+
+# 换一个栈，就换了一个人 {#coop}
+
+有两段程序 A 和 B，写的时候都当处理器归自己一个人用。现在要让 A 走到一半停下，换 B 走一段，再回到 A 停下的地方接着走，而且 A 什么也没有察觉。
+
+先看清楚 A 走到一半的时候，属于它的东西都放在哪里。无非两处：
+
+- *存储器*。局部变量和返回地址在栈上。如果 A 和 B 各有一个栈，B 运行的时候就碰不到 A 的那一份。
+- *寄存器*。寄存器只有一套，B 一运行就会改掉。所以换人之前要把 A 的值存起来，再把 B 上一次存的取回来。
+
+一段自己往下走的程序，加上它自己的栈，叫一个{t:task|任务}。把任务停下来、将来还能接着走，需要保存的那些值叫它的{t:context|上下文}。存到哪里？就存在它自己的栈上，存完只要记住栈顶的地址。
+
+@fig kernel_stacks :: 换人前后。A 停下以后，它的寄存器叠在它自己的栈上，变量 `sp_a` 指着最下面；B 的那一叠被取回到处理器里，`sp` 指到了 B 的栈。
+
+要存几个寄存器？如果 A 是*调用一个函数*来让出处理器的，答案是 14 个。[[isa#abi|调用约定]]说，`t0` – `t6`、`a0` – `a7` 在函数调用之后本来就不能指望，编译器已经把要紧的挪走了。剩下 `ra`、`sp` 和 `s0` – `s11`，正好 14 个。`gp` 大家用同一个值，不用动。
+
+整个动作就是 `switch_to`，先存，换栈，再取：
+
+@code file=./kernel/switch.S from="^switch_to:" noln lang=asm hl="mv      sp, a1|sw      sp, 0"
+
+最奇怪的是最后一条 `ret`：**A 调用了它，它却返回到 B 那里去。** 因为 `ra` 已经是从 B 的栈上取回来的，而 B 上一次也是停在 `switch_to` 里面的。从那里返回，对 B 来说只是一次花了很久的普通调用。
+
+那么 B 第一次运行怎么办？它还没有停下过，栈上没有东西可取。办法是替它*伪造*一份：
+
+@code file=./kernel/demos/kcoop.c from="^static uint32_t \*new_stack" to="^}" noln
+
+::: lab soc 两个任务，自己让来让去 {#cooplab}
+1. A 打印一行，让给 B；B 打印一行，让给 A：
+
+   @code file=./kernel/demos/kcoop.c from="^static void task_a" upto="^// 新任务" noln
+
+2. 先在模拟器上跑，再到芯片上逐条对照：
+
+   @run cmd="make -s iss-kcoop" must="^A 1$;;^ +B 10$;;^A 3$;;^back in main$" show="make iss-kcoop" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   @run cmd="make -s run-kcoop LOCKSTEP=1" must="PASS  逐条对照" keep="PASS" show="make run-kcoop LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   两个 `i` 都是局部变量，A 的数到 3，B 的也在数自己的，互不相干。
+:::
+
+把其中一次换人放慢，一条指令走一步。留意两件事：`mv sp, a1` 那一步，寄存器的颜色一个也没有变；在它之后，每一条 `lw` 换掉一个。
+
+@gen kernel_steps
+@widget ctxswitch start=coop :: 真实的一次换人。中间是两个任务的栈，一格是一个字，格子里写着存的是谁，红线是 `sp`；下面是 14 个寄存器，颜色表示现在装着谁的值
+
+::: predict switch_to 忘了一个寄存器
+`bugs/switch__s11.S` 存和取的时候都漏掉了 `s11`。换上它再跑刚才的 `kcoop`，会看到什么？
+---
+@run cmd="make -s run-kcoop BUG=switch__s11" must="^A 3$;;back in main" show="make run-kcoop BUG=switch__s11" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+一个字也不差。`kcoop` 太小，编译器根本没有用到 `s11`，丢了也没有人知道。换一个用到它的程序，或者换一个编译选项，就会偶尔算错一个数。**换人的代码跑得通，不等于它是对的。** 怎样专门去找这种错，[[#torture|后面]]有一节。
+:::
+
+# 不肯让的人，也要能换走 {#preempt}
+
+`kcoop` 靠的是自觉。A 不调用 `switch_to`，B 就永远等着；谁的代码里有一个死循环，整台机器就停在那里。
+
+把决定权收回来，靠定时器中断。每隔一段时间它打断一次，不管正在运行的是谁，然后在处理函数里调用 `switch_to`。任务不用配合，甚至不知道，这叫{t:preemption|抢占}。
+
+和自己让出来相比，被打断的任务多两样东西要存：
+
+1. *另外 16 个寄存器。* 它没有调用任何函数，是在两条指令之间被拦下的，`t`、`a` 里也许正有要紧的数；`ra` 里是它自己的返回地址，处理函数一被调用就会盖掉。[[soc#isr|中断入口]]本来就在存这 16 个。
+2. *`mepc` 和 `mstatus`。* 平时一次中断进来又出去，中间没有别人，它们一直留在 CSR 里。现在进来的是 A，出去的是 B；B 运行一会儿又会被打断，硬件就把新的 `mepc` 写在旧的上面。
+
+于是入口比 `sw/lib/trap.S` 多了几行，存的时候两个 `csrr`，取的时候两个 `csrw`：
+
+@code file=./kernel/preempt_entry.S from="csrr    t0, mepc" to="csrw    mstatus, t1" noln lang=asm
+
+@fig kernel_frames :: 一次抢占，从 A 到 B。两层现场各管各的：`trap_entry` 存的是“在任意一条指令上被打断”要用的，`switch_to` 存的是“调用了一个函数”要用的。
+
+::: lab soc 两个从来不让的任务 {#preemptlab}
+1. A 和 B 各是一个死循环，只管数数；`main` 在等。处理函数约好下一次中断，然后换成下一个人：
+
+   @code file=./kernel/demos/kpreempt.c from="^void trap_handler" to="^}" noln
+
+   @run cmd="make -s run-kpreempt LOCKSTEP=1" must="A counted 1119, B counted 1127;;中断 9 次" show="make run-kpreempt LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+2. `make line-kpreempt` 从芯片外面盯着变量 `current`，它每变一次就记一笔，画出谁在什么时候运行：
+
+   @gen kernel_line prog=kpreempt t0=9000 id=kernel_line_kpreempt :: 三个任务，每 2,000 个周期换一次。三角是定时器中断。
+
+3. 故意忘掉 `csrw mepc, t0` 这一行：
+
+   @run cmd="make -s run-kpreempt BUG=preempt_entry__mepc PLUS=\"--max 1M\"" expect=2 must="没有停机" keep="没有停机" show="make run-kpreempt BUG=preempt_entry__mepc PLUS=\"--max 1M\"" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   换到 B 以后，`mret` 用的还是硬件刚刚为 A 记下的 `mepc`，于是带着 B 的寄存器和 B 的栈，跑到 A 的代码里去了。再也没有人执行 `main` 的循环，程序停不下来。
+:::
+
+演示里的“A 被定时器打断”就是这样的一次抢占，现在可以回到[[#coop|上一节]]把它走一遍：B 的栈上有两种颜色，正是图里的两层。
+
+::: ask 为什么不在中断入口把寄存器一次存完
+可以，FreeRTOS 就是这样做的，栈上只有一种格式，想起来省心。分成两层的好处是：不换人的中断不用存 `s0` – `s11`，自己让出来的任务不用存 `t` 和 `a`。
+:::
+
+# 从换人到内核 {#kernel}
+
+`kpreempt` 里的一切都写死了：三个任务，一样急，谁也不能睡觉。要当内核用，得能随时加任务、分轻重缓急、让等待的人真的不占处理器。这些全是记账，C 语言就够了，汇编到此为止。
+
+内核为每个任务记着一本账，叫{t:tcb|任务控制块}（TCB）：
+
+@code file=./kernel/kernel.h from="^struct task \{" to="^};" noln
+
+寄存器不在里面，它们在任务自己的栈上，这里只记栈顶。TCB 用 `next` 串成几条队列：
+
+@fig kernel_lists :: 某一刻的全部队列。一个任务在哪条队列里，就说明它现在是什么状态。
+
+整个内核只守一条规矩：**`ready` 按优先级从高到低排好，队头就是正在运行的那一个。** 别的函数都只是把任务从一条队列挪到另一条，挪完叫一声 `dispatch`。决定下一个轮到谁的代码叫{t:scheduler|调度器}，守住这条规矩以后，它只剩下几行：
+
+@code file=./kernel/kernel.c from="^static void dispatch" to="^}" noln hl="current = ready|switch_to\("
+
+“排好队”里藏着两条调度规则。优先级不同，急的在前面，而且一醒来就能抢走处理器。优先级相同，新来的排在最后，于是同级的任务按 {t:roundrobin|round-robin} 轮流来。轮到一次能运行多久，由定时器说了算，这一段叫{t:timeslice|时间片}。
+
+@fig kernel_states :: 任务的三种状态，和让它改变状态的函数。
+
+## 节拍：内核怎样数时间 {#tick}
+
+定时器每隔固定的一段时间中断一次，叫一个{t:ostick|节拍}（tick），这里默认是 10,000 个周期。每个节拍做三件事：约下一次，叫醒到点的人，让正在运行的排到同级的最后面。
+
+@code file=./kernel/kernel.c from="^static void tick" to="^}" noln hl="next_tick \+= tick_cycles"
+
+第一行有讲究。写成 `timer_at(time_now() + tick_cycles)` 也能跑，可是从中断到执行这一行，已经过去了几十个周期，每次都晚一点，日子久了钟就慢了。从上一次*约好的*时刻算起，这一次来晚了也不影响下一次。
+
+`task_sleep(n)` 于是不用空转：把自己挪进 `sleeping` 队列，写上第几个节拍醒，让出处理器。
+
+## 没有人要运行的时候 {#idle}
+
+所有任务都在等，处理器该干什么？`ready` 不能空，所以要有一个垫底的{t:idletask|空闲任务}：优先级 0，永远能运行。`main` 调用 `kernel_run` 以后，自己就成了它：
+
+@code file=./kernel/kernel.c from="^    while \(alive\)" to="wait_for_interrupt" noln
+
+`wait_for_interrupt` 是一条 `wfi`。这颗核真的会停在这里等中断；手册只把它当作一个提示，什么也不做也算对，所以外面一定要套循环。真的芯片常在这时关掉一部分电路来省电。
+
+::: lab soc 两种优先级的三个任务 {#schedlab}
+1. H 更急，干一小段活就睡 3 个节拍；A 和 B 一样急，只管算：
+
+   @code file=./kernel/demos/ksched.c from="^static void low_task" upto="^int main" noln
+
+2. 在芯片上跑，模拟器跟着逐条对照：
+
+   @run cmd="make -s run-ksched LOCKSTEP=1" must="22 ticks; A ran 99331 cycles, B 99207, H 25271;;PASS  逐条对照" show="make run-ksched LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+3. 谁在什么时候运行：
+
+   @gen kernel_line prog=ksched t1=131000 share="A:44;B:44;H:11" :: 前十二个节拍。H 一醒就抢到处理器，睡下以后 A 和 B 接着轮换。
+
+   H 只占 11% 的时间，却从来不用等。**急，不等于活多。**
+
+4. 停在半路看一眼。`make ps-ksched AT=60000` 在模拟器上跑 60,000 条指令就停下，直接从内存里读出每个 TCB：
+
+   @run cmd="make -s ps-ksched AT=60000" must="B +优先级 1  正在运行;;H +优先级 2  睡到第 6 个节拍" keep="节拍|优先级" show="make ps-ksched AT=60000" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   以后程序卡住了，先用它看看每个人在哪里、在等什么。
+:::
+
+@file file=./kernel/kernel.c :: 整份 kernel.c：队列、调度、睡眠、trap 的分派
+
+# 两个任务改同一个数 {#race}
+
+`count++` 看上去是一步，编译出来是三条：
+
+@run cmd="make -s dis-krace FN=plain" cwd=soc keep="count|addi\s+a4" must="lw\s+a4;;addi\s+a4,a4,1;;sw\s+a4" show="make dis-krace FN=plain" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+抢占可以发生在任意两条之间：
+
+@fig kernel_race :: A 读完 7 就被换走，B 把 7 变成 8；A 回来以后接着用自己手里的旧值。
+
+结果取决于换人碰巧落在哪里，这种错误叫{t:datarace|数据竞争}。它最讨厌的地方是大多数时候不出事。
+
+::: lab soc 四种写法，各加四万次 {#racelab}
+两个任务各加 20,000 次。不保护，关中断，用一条 `amoadd`，用锁：
+
+@run cmd="make -s run-krace" must="nothing +got 29752, lost 10248;;irq off +got 40000, lost +0, +9 cycles;;amoadd +got 40000, lost +0, +5 cycles;;mutex +got 40000, lost +0, 150 cycles" show="make run-krace" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+丢得比想象的多。四万次，每次 5 个周期，一共才二十个节拍，也就换了二十来次人，却丢了一万多次。原因是一次倒霉丢掉的不是 1：A 带着旧值回来，一笔写下去，B 在整个时间片里加的两千次全被盖掉。
+:::
+
+`volatile` 帮不上忙。`count` 本来就是 `volatile`，它保证每次都真的读、真的写，不保证中间没有人插进来。
+
+不许别人插进来的一段代码叫{t:critsec|临界区}。只有一颗核的时候，最直接的做法是关中断：没有中断，就没有抢占。
+
+@code file=./kernel/demos/krace.c from="^static void irqs_off" to="^}" noln hl="irq_off|irq_restore"
+
+`irq_off` 关掉中断，返回原来是开着还是关着；`irq_restore` 恢复成原来的样子，不是一律打开。这样临界区才能套着用：外面那一层还没有结束，里面的不能替它打开。
+
+关着中断的时候，定时器、串口都得等，所以临界区要短，更不能在里面等任何东西。`amoadd` 更省，读、加、写是一条指令，中断插不进来，可是它只管得了一个字。要保护的时间长一点，就得用锁。
+
+# 让任务等在那里 {#sync}
+
+## 信号量 {#sem}
+
+[[oop|写测试台]]的时候用过{t:semaphore|信号量}：里面有几把钥匙，拿不到就等。内核里它就是一个数，加一条等待队列：
+
+@code file=./kernel/sync.c from="^void sem_take" to="^}" noln
+@code file=./kernel/sync.c from="^void sem_give" to="^}" noln
+
+最常见的用法是中断处理函数给、任务取：按键来了，数据搬完了，时间到了。任务等着的时候一个周期也不花，和[[soc#uart|轮询]]正好相反。有人在等的时候，`sem_give` *不*加 `count`，而是直接交到等着的人手里；不然醒来的人还得重新看一遍，可能又被别人抢了先。
+
+“看 `count`”和“排进队列”之间，绝不能让中断插进来。把关中断的那一行挪后一点，会怎样？
+
+@fig kernel_lostwake :: 同样几步，次序不同。上面那种，中断正好落在“看”和“关”之间，任务就睡着等一个已经给过的东西。
+
+这叫{t:lostwakeup|丢失的唤醒}。能出事的地方只有几条指令宽，碰运气很难碰到，所以要让中断*依次*落在每一个位置上：
+
+::: lab soc 扫一遍 {#sweep}
+1. `ksweep` 把一次中断约在 n 个周期以后，n 从 1 加到 480，每个位置试一次 `sem_take`：
+
+   @run cmd="make -s run-ksweep" must="480 positions, 0 of them lose" keep="positions" show="make run-ksweep" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+2. 换成先看后关的那一份。点是正常，`X` 是没有醒：
+
+   @run cmd="make -s run-ksweep BUG=sync__lost" expect=2 must="\.XXXXXX\.;;480 positions, 6 of them lose" drop="^make|Verilator|报告出错" show="make run-ksweep BUG=sync__lost" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   480 个位置里，只有连着的 6 个会出事。随手测一次，碰上的机会是百分之一多一点。
+:::
+
+## 互斥锁 {#mutex}
+
+串口只有一个，两个任务都要打印：
+
+::: lab soc 抢着说话 {#printlab}
+1. 发一个字符要 160 个周期，一行没有打完，时间片就到了：
+
+   @run cmd="make -s run-kprint" must="this is linethis is line 1 of task A" show="make run-kprint" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+2. 先拿锁，打印完再放：
+
+   @run cmd="make -s run-kprint DEFS=-DLOCK=1" must="^this is line 1 of task A$;;^this is line 3 of task B$" show="make run-kprint DEFS=-DLOCK=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+:::
+
+{t:mutex|互斥锁}和初值为 1 的信号量很像，差别是它有*主人*：谁拿的，只能由谁来放。知道了主人是谁，内核才能在有人急等的时候催一催，下一节就用得上。
+
+::: warn 两把锁就可能锁死
+A 拿着锁 1 等锁 2，B 拿着锁 2 等锁 1，谁也不会先放手，这就是{t:deadlock|死锁}。最省事的规矩是给所有的锁排个次序，人人都按同一个次序拿。[[#ex|练习 deadlock]] 里有一个偶尔才发作的。
+:::
+
+## 消息队列 {#queue}
+
+任务之间传数据，用{t:msgqueue|消息队列}：一个环形缓冲区，加两个信号量。`used` 数着有几格装了东西，`room` 数着有几格空着。放的人先占一格空位，放好以后给出一个 `used`；取的人反过来：
+
+@code file=./kernel/sync.c from="^static void put" upto="^bool queue_try_put" noln
+
+满了，放的人就睡；空了，取的人就睡。这就是[[stream|硬件 FIFO]] 的 back-pressure，`valid` 和 `ready` 换成了两个信号量。
+
+@file file=./kernel/sync.c :: 整份 sync.c
+
+# 优先级反转 {#inversion}
+
+::: predict 最急的任务要等多久
+L 最不急，先拿到了锁，拿着它要忙一阵子。H 最急，也要这把锁，只好等 L。这时 M 来了：比 L 急，没有 H 急，不碰锁，有一大段活要干。H 会等多久？
+---
+@run cmd="make -s run-kinvert DEFS=-DNO_INHERIT" must="H waited 89020 cycles" show="make run-kinvert DEFS=-DNO_INHERIT" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+等的不是 L 用锁的那一点时间，是 M 的全部活：
+
+@gen kernel_line prog=kinvert defs=-DNO_INHERIT wait=89020 id=kernel_line_inv :: H 在等 L 放锁，L 没有 M 急，轮不到它运行，锁就放不开。结果 H 排在了 M 的后面，虽然它们毫无关系。
+:::
+
+这叫{t:prioinv|优先级反转}。只要 M 的活没有上限，H 的等待也就没有上限。
+
+::: real 火星上的复位
+1997 年，火星探路者号落地几天以后，计算机开始一次次自己复位。最急的总线任务在等一把锁，锁在最不急的气象任务手里，中等的通信任务却一直占着处理器；看门狗发现总线任务太久没有动静，就把整台计算机重启了。工程师在地面的复制品上重现了它，解决的办法是把那把锁的“优先级继承”打开。[事情的经过](https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html)。
+:::
+
+*{t:prioinherit|优先级继承}*的意思是：H 开始等的时候，把自己的优先级借给拿着锁的 L；L 放锁的时候还回来。L 临时和 H 一样急，M 就插不进来了：
+
+@code file=./kernel/sync.c from="^void mutex_lock" to="^}" noln hl="for \(mutex_t|set_prio"
+
+用 `for` 循环，是因为 L 自己可能也在等另一把锁，要沿着“谁在等谁”一路借下去。放锁的时候也不能一律还到底：手里别的锁，也许还有急的人在等。
+
+::: lab soc 借了优先级以后 {#inheritlab}
+@run cmd="make -s run-kinvert" must="H waited 15543 cycles" show="make run-kinvert" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+@gen kernel_line prog=kinvert wait=15543 id=kernel_line_inh :: 同一个程序，锁带上优先级继承。H 一要锁，L 就接着运行；L 一放锁，H 马上拿到，然后才轮到 M。
+:::
+
+L 用完锁的那 15,543 个周期，H 还是得等。所以拿着锁的时间要短，急的任务尽量别和不急的共用一把锁。
+
+# 内核和应用程序之间的墙 {#user}
+
+到现在为止，所有任务都在 M 态。任何一个写错指针、关了中断，别人全跟着遭殃。[[trap#privilege|特权级]]就是为这件事准备的：应用程序放到 U 态去，要用内核的时候执行 `ecall`，这叫一次{t:syscall|系统调用}。
+
+进了内核先遇到一个问题：`sp` 里是*用户的*栈顶。应用程序可以把它改成任何值，内核要是往那上面存寄存器，就等于让用户指定内核往哪里写。所以每个 U 态任务有两个栈，运行的时候把内核栈的栈顶放在 `mscratch` 里，进来第一条指令就把它和 `sp` 对换：
+
+@fig kernel_umode :: `csrrw sp, mscratch, sp` 前后。一条指令对换两个寄存器，别的寄存器一个也不用动。
+
+@code file=./kernel/entry.S from="^trap_entry:" to="addi    sp, sp, -96" noln lang=asm
+
+M 态的任务被打断，也走这个入口。约定是人在内核里的时候 `mscratch` 放 0：换回来是 0，就知道 `sp` 本来就是对的。入口在内核栈上存下的 24 个字叫 {t:trapframe|trap frame}，`kernel.h` 里有一个排列完全相同的结构体，所以 C 代码能直接读写用户的寄存器：
+
+@code file=./kernel/user.c from="^static void syscall" to="^}" noln
+
+::: lab soc 四个应用程序，三个不老实 {#userlab}
+1. `good` 守规矩。`csr` 想自己关中断；`hole` 去碰一个空地址，先骗内核替它碰，再自己碰；`evil` 绕过内核写串口，还去改内核的变量：
+
+   @code file=./kernel/demos/kuser.c from="^static void csr_task" upto="^static void user\(" noln
+
+2. 一起运行：
+
+   @run cmd="make -s run-kuser LOCKSTEP=1" must="task csr stopped: exception 2;;the kernel did not fall for it;;task hole stopped: exception 5;;evil: changed a kernel variable;;the kernel survived; ticks = 10000\d\d" show="make run-kuser LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   - `csr` 和 `hole` 各在闯祸的那条指令上引发异常。内核结束它们，别的任务照常运行。
+   - `evil` 什么事也没有。它写进了串口，还把内核的 `ticks` 加了一百万。
+
+3. `hole` 骗内核的那一次，是 `sys_write` 里的一行检查挡住的：
+
+   @code file=./kernel/user.c from="// 指针是用户给的" to="return ~0u" noln
+
+   去掉检查，内核就替它去读那个地址，异常出在内核自己身上，整台机器停了：
+
+   @run cmd="make -s run-kuser DEFS=-DTRUST_USER" expect=2 must="exception 5 in task hole" keep="^\[kernel\]" show="make run-kuser DEFS=-DTRUST_USER" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   **用户给的每一个指针、每一个长度，都要先查再用。**
+:::
+
+`evil` 说明墙只砌了一半。特权级管得住指令和 CSR，管不住地址：
+
+@fig kernel_pmp :: U 态的程序碰得到什么。中间一列是这颗芯片，右边一列是装上 PMP 以后内核能做到的样子。
+
+缺的是 {t:pmp|PMP}。这颗核没有，要加上它，硬件得多三样：
+
+1. `pmpcfg` 和 `pmpaddr` 两组 CSR，只有 M 态能写，每条规则说明一段地址许不许读、写、执行。
+2. 一块组合逻辑，把一次访问的地址和每条规则比较，编号最小的那条匹配的规则说了算；U 态的访问没有规则匹配，就是不许。取指和访存两个口各要一份。
+3. 不许的访问引发访问错误，原因是 1、5、7。这条路是现成的，总线出错走的就是它。
+
+软件这边，换任务的时候顺手换一套规则。第 2 样是一道很好的练习，[[#ex|章末]]有，测试台已经写好。
+
+@file file=./kernel/entry.S lang=asm :: 整份 entry.S
+
+# 栈溢出 {#overflow}
+
+每个任务一个栈，给小了会溢出，给大了浪费。[[soc#lab-overflow|写第一批 C 程序的时候]]看过一个栈悄悄长进别人的地方，任务一多，这件事更常见。内核能帮一点忙：`task_create` 先把整个栈涂满记号，每次换人时看一眼最底下那个字还在不在，也就是 `dispatch` 里的那三行。这个字叫 {t:canary|canary}，名字来自矿工带下井报警的金丝雀。
+
+::: lab soc 记号抓得住什么 {#overlab}
+1. `deep` 每一轮递归深一层，它的栈下面紧挨着老实的 `victim`：
+
+   @run cmd="make -s run-kover" expect=2 must="^depth 7 is fine;;panic in task deep, tick 6: stack overflow" keep="depth 7|kernel" show="make run-kover" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+2. 不看记号：
+
+   @run cmd="make -s run-kover DEFS=-DNO_CANARY" expect=2 must="^depth 8 is fine;;exception 1 in task victim at 0xc0dec0de" keep="depth 8|kernel" show="make run-kover DEFS=-DNO_CANARY" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   倒下的是 `victim`。它什么也没有做错，只是存在栈上的返回地址被踩掉了；`0xc0dec0de` 是涂栈的记号，不是谁的代码。照着这条报错去查 `victim`，永远查不出来。
+
+3. 记号也有漏的时候。`-DLAZY` 让每一层留一大块不用，记号正好落在那块空地里，没有人碰它：
+
+   @run cmd="make -s run-kover DEFS=-DLAZY" expect=2 must="exception 1 in task victim" keep="kernel" show="make run-kover DEFS=-DLAZY" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+:::
+
+**记号坏了，一定溢出过；记号没坏，不能证明没有溢出。** 更稳的做法有两条。运行一段时间以后，量一量每个栈最深用到哪里，留足余量，[[#ex|练习 stackuse]] 就是它。有 PMP 的芯片，可以在栈底划出一小块谁也不许碰的地方，一踩上去当场就是异常。
+
+# 换一次人要多少个周期 {#cost}
+
+`kcost` 用 `mcycle` 量，每个动作做 200 次取平均：
+
+@gen kernel_cost switch=131 slow=1674 lock=124 syscall=147 :: 每个动作的周期数，程序用 `-Os` 编译。前两列是默认的芯片，指令和数据 cache 各 4 KiB，内存延迟 1 个周期；最后一列去掉两个 cache，内存延迟换成 10 个周期
+
+- 换一次人 131 个周期，`switch_to` 自己只占 31 个，其余是挪队列和调度。
+- 第一次总是慢，代码和 TCB 还不在 cache 里。
+- 没有 cache、内存又慢的芯片上要 1,674 个周期。换人几乎全是取指令和搬寄存器，[[cache1|cache]] 对它格外要紧。
+
+被定时器换掉的那一种，路要长一些。`make parts-ksched` 从芯片外面记下每条指令退休的时刻，把一次抢占的每个周期都记到某一步名下：
+
+@gen kernel_parts total=255 insns=210 :: 从定时器举手，到另一个任务接着运行。真正的“换人”只是其中一小段。
+
+一个节拍是 10,000 个周期，每次花掉两百多个，约占 2.5%。节拍越密，反应越快，花在这上面的时间也越多。
+
+另一个要紧的数是*中断要等多久*。`make lat-kstress NOCHECK=1` 统计了一个很忙的程序里的每一次定时器中断：
+
+@gen kernel_lat n=901 max=268 :: 多数时候 6 个周期就开始响应。剩下的都撞上了内核关着中断的时候：换人，挪队列，处理另一个中断。
+
+最长的一次等了 268 个周期。这是实测到的最坏情形，不是证明出来的上限：要给出保证，得把关着中断的每一段都找出来，算最长的那一段。
+
+# 怎样相信它是对的 {#torture}
+
+内核的错误平时看不见，要等中断落在某一条指令上才发作，发作的地方又离出错的地方很远。对付它们，这里用了三样东西：
+
+1. *把{t:invariant|不变量}写成代码。* `check.c` 在每次换人之前把内核的数据从头查到尾：队列的次序对不对，每个任务是不是恰好在一条队列里，有没有人在等一个不空的信号量，借来的优先级还了没有。
+2. *故意折腾。* `kstress` 让十一个任务同时用上每一样东西，节拍的长短每次都随机，每一轮结束核对每个任务的账。其中三个任务别的不干，只盯着自己的寄存器有没有变。
+3. *扫一遍*，就是前面的 `ksweep`。
+
+@run cmd="make -s run-kstress LOCKSTEP=1" cwd=soc must="PASS  kstress: 10 rounds;;PASS  逐条对照" show="make run-kstress LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+这样够不够？检验测试的办法，是故意把内核改错，看谁抓得到。`make torture` 把九种错误和四道测试两两配对：
+
+@gen kernel_matrix total="ksched=1;stress10=7;check10=9;ksweep=1" must="B7=check10,ksweep;B8=check10" :: ✓ 下面是它怎样露的馅，点表示运行完了，什么也没有发现。没有改错的内核，四道全部通过
+
+- **演示程序几乎什么也抓不到。** `ksched` 能配的八种错误里，它只对一种有反应。演示跑通了，说明不了内核是对的。
+- **有两种错误，结果每次都对。** B7 丢掉的唤醒，会被下一次给救回来；B8 忘了还优先级，只是让别人多等一会儿。只核对账目看不出来，查不变量才看得见。
+- **检查得早，离病根就近。** B6 不带检查时，表现是一个莫名其妙的异常；带上检查，当场报出“中断开着”。
+- **B5 只早了十几条指令。** `mepc` 刚写回去，新的中断就进来把它改掉。最后那条 `mret` 于是回到了入口代码自己中间，再取一遍现场，`sp` 从此乱了。
+
+没有改错的内核，带着检查跑 1,000 轮，也全部通过。这仍然不是证明：没有想到要查的事，没有一道测试会告诉你。
+
+::: note 对照通过，程序却是错的
+换上 B1，再开着逐条对照跑：
+
+@run cmd="make -s run-kstress BUG=switch__s11 LOCKSTEP=1" cwd=soc expect=2 must="FAIL  kstress: a register changed;;PASS  逐条对照" show="make run-kstress BUG=switch__s11 LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+逐条对照问的是“处理器有没有照指令做”。内核写错了，两边会一起照着错的做。硬件的测试和软件的测试，谁也代替不了谁。
+:::
+
+# 装到一起 {#shell}
+
+最后把每一样都用上，做一个小命令行。串口中断把按键放进队列就走，认命令是任务的事：
+
+@code file=./kernel/demos/kshell.c from="^static void on_key" to="^}" noln
+
+`queue_try_put` 是满了就算了的那一种：中断处理函数里不能等。`shell` 任务从队列里取字符，没有按键的时候一个周期也不占。`beat` 每 5 个节拍加一次灯上的数；`burn` 命令创建一个死循环的任务；`bad` 命令创建一个 U 态任务，让它去读不该读的 CSR。
+
+::: lab soc 小命令行 {#shelllab}
+1. 照剧本运行，按键来自 `kernel/demos/kshell.keys`：
+
+   @run cmd="make -s run-kshell" must="^shell +2  running;;^burn +1  ready;;task bad stopped: exception 2;;^bye$" show="make run-kshell" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+   第二次 `ps` 里多了一个 `burn`，它只比空闲任务急一点，空着的时间都归它，命令行却照样听使唤。`bad` 被内核结束了，别人没有受影响。`shell` 占了九成，是因为打印还在用轮询：每个字符原地等 160 个周期。
+
+2. 换成你自己的键盘：`make run-kshell KEYS=`，先按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>x</kbd> 退出。
+:::
+
+# 和 FreeRTOS 对照 {#freertos}
+
+[FreeRTOS](https://www.freertos.org/Using-FreeRTOS-on-RISC-V) 是单片机上很常见的实时内核，源代码公开，MIT 许可证。它的 RISC-V 移植让所有任务都在 M 态运行；除了 U 态那一节，这一章的每样东西它都有：
+
+| 这一章 | FreeRTOS | 不一样的地方 |
+|---|---|---|
+| `task_create` | `xTaskCreateStatic`、`xTaskCreate` | 后一个自己从堆上分配栈和 TCB |
+| `task_yield` | `taskYIELD` | 在 RISC-V 上是一条 `ecall`，走 trap 入口 |
+| `task_sleep`、`task_sleep_until` | `vTaskDelay`、`xTaskDelayUntil` | |
+| `sem_take`、`sem_give` | `xSemaphoreTake`、`xSemaphoreGive` | 等待可以带期限 |
+| 中断里用 `sem_give` | `xSemaphoreGiveFromISR` | 中断里要用另一套函数 |
+| `mutex_t` | `xSemaphoreCreateMutex` | 同样有优先级继承 |
+| `queue_t` | `xQueueSend`、`xQueueReceive` | 它的信号量也是用队列做的 |
+| `irq_off`、`irq_restore` | `taskENTER_CRITICAL`、`taskEXIT_CRITICAL` | 用计数器记着套了几层 |
+| `dispatch` 里看栈底 | `configCHECK_FOR_STACK_OVERFLOW` | 设为 2，做法相同 |
+
+::: lab soc 官方的 FreeRTOS，在你的芯片上 {#freertoslab}
+1. 在课程的根目录里运行 `python3 tools/setup.py --freertos`。它下载 V11.3.3 的二十个文件，逐个核对 sha256，放进 `.tools/`。源代码不随课程分发。
+2. 每个用它的工程都要自己写一份 `FreeRTOSConfig.h`。和这颗芯片有关的只有这几行：
+
+   @code file=./kernel/freertos/FreeRTOSConfig.h from="^#define configCPU_CLOCK_HZ" to="^#define configISR_STACK" noln
+
+3. `kfreertos.c` 把 `mtvec` 指到它的入口，然后是和 `ksched` 一样的三个任务，和 `kcost` 一样的量法。FreeRTOS 的源代码一个字没有改：
+
+   @run cmd="make -s run-kfreertos LOCKSTEP=1" must="three tasks done at tick 25;;PASS  逐条对照" keep="three|PASS" show="make run-kfreertos LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+@gen kernel_freertos switch=201 :: 同一颗芯片，同样的编译选项，同样的量法
+:::
+
+慢一些，不说明它写得差。它的 `taskYIELD` 走 trap 入口，连 `t` 和 `a` 在内全部存一遍；`xSemaphoreTake` 要支持期限，还要照顾这里没有打开的许多功能。小内核少做了这些事，所以快。
+
+::: key
+- 任务就是一段程序加上它自己的栈。换人就是把 13 个寄存器存到旧的栈上，记下 `sp`，换成新的 `sp`，再从新的栈上取回 13 个。
+- 自己让出来的任务是在函数调用里停下的，存 14 个就够；被中断拦下的，先要在入口存 16 个寄存器和 `mepc`、`mstatus`。
+- 内核只守一条规矩：`ready` 按优先级排好，队头就是正在运行的那一个。
+- 几个任务共用的数据要保护：短的关中断，长的用锁。`volatile` 不等于不会被打断。
+- 判断“要不要等”和“开始等”之间不能放进中断，不然会丢掉唤醒。
+- 优先级反转让急的任务等一个不相干的任务。优先级继承把急借给拿着锁的人。
+- U 态任务有两个栈。进内核第一条指令就用 `mscratch` 换栈；用户给的指针要先查再用。
+- 特权级管不住地址。要让应用程序碰不到内核的内存和设备，还得有 PMP。
+- 演示跑通不算数。查不变量，随机折腾，让中断扫过每一条指令，再故意改错，看测试抓不抓得到。
+:::
+
+::: pits
+| 两个任务打印的字搅在一起 | 串口同时被两个人用 | 打印整行之前拿锁；或者只让一个任务打印，别人用队列交给它 |
+| `exception 1 … at 0xc0dec0de` | 存在栈上的返回地址被踩掉了，多半是*别的*任务的栈溢出 | 认得出 `PAINT` 这个记号，就去查紧挨着的那个栈 |
+| `panic in task …: an interrupt handler tried to wait` | 在中断处理函数里调用了 `sem_take`、`queue_put`、`mutex_lock` | 中断里只用 `sem_give`、`queue_try_put` |
+| 停不下来，`make ps-…` 里有一个任务一直“正在运行” | 它在循环里等一个中断才会改的变量，忘了 `volatile` | 加上 `volatile`；更好的是改用信号量 |
+| 停不下来，`ps` 里除了空闲任务，人人都在等 | 死锁，或者丢了唤醒 | 顺着“在等锁 …，它在 … 手里”走一圈，看是不是绕回了原处 |
+| 单独跑都对，几个任务一起跑偶尔算错 | 共用的变量没有保护，或者入口漏存了寄存器 | 前一种看谁写了它；后一种用 `kstress` 一跑便知 |
+| 时钟越走越慢 | 下一次中断从“现在”算起 | 从上一次约好的时刻算起 |
+| 低优先级的任务一次也没有运行 | 高优先级的任务在空转等待，从来不睡 | 等待一律用 `task_sleep` 或者信号量 |
+:::
+
+::: check
+- 我能不看书写出 `switch_to`，并说清为什么 14 个就够
+- 我能画出一个被抢占的任务，它的栈上从上到下依次是什么
+- 给我一个没有运行过的任务，我能说出伪造的那份现场里哪几个值要紧
+- 看着时间线，我能指出每一次换人是谁引起的：节拍、睡觉、等锁，还是来了更急的
+- 我能举出一个 `count++` 丢掉更新的具体次序，并给出两种改法
+- 我能解释优先级反转，说出继承之后急的任务还要等什么
+- 我能说出 U 态的程序能碰什么、不能碰什么，哪些靠特权级，哪些要靠 PMP
+- 程序卡住了，我会用 `make ps-…` 找出谁在等谁
+:::
+
+::: quiz
+? 任务调用 `task_yield` 让出处理器，`switch_to` 为什么不用存 `t0`？
+- 因为 `t0` 由硬件自动保存
++ 因为它是被 C 函数调用的，编译器早就当 `t0` 会被改掉，要紧的已经挪走
+- 因为另一个任务不会用到 `t0`
+! 另一个任务多半会用。不用存，是因为调用的一方按约定不指望它；被中断拦下的任务没有这个约定，就非存不可。
+? `switch_to` 刚执行完 `mv sp, a1`，`s3` 里是谁的值？
++ 旧任务的
+- 新任务的
+- 不确定
+! 换栈只改了 `sp`。`s3` 要等到后面那条 `lw s3, 16(sp)`，才变成新任务的。
+? 时钟 50 MHz，一个节拍 10,000 个周期。`task_sleep(25)` 大约睡多少毫秒？（只填数字）
+= 5
+! 一个节拍是 10,000 ÷ 50,000,000 秒，也就是 0.2 毫秒；25 个节拍是 5 毫秒。
+? 三个任务，优先级是 3、2、2，都不睡觉，一直在算。运行 100 个节拍，优先级 2 的两个任务一共分到几个节拍？
+= 0
+! 只有同级的才轮流。优先级 3 的任务一直能运行，就一直排在队头。急的任务一定要会睡觉。
+? `sem_take` 写成先看 `count`，再关中断去排队。哪种情形会出事？
+- 两个任务同时来取
++ 看见 0 之后、关中断之前，中断里来了一次 `sem_give`
+- 信号量的初值不是 0
+! 给的时候没有人在等，`count` 变成 1；任务却已经决定要等，睡下去等一个已经给过的东西。
+? 有了优先级继承，最急的任务要一把正被占着的锁，还用等吗？
+- 不用，锁会立刻被抢过来
++ 要等拿着锁的人用完，但不会再被不相干的任务插队
+- 和没有继承时一样
+! 锁不能抢：里面的数据可能正改到一半。继承只保证拿着锁的人能一直运行到放锁。
+? U 态的任务先把自己的 `sp` 改成 0，再执行 `ecall`。会怎样？
+- 内核往地址 0 存寄存器，引发异常
++ 内核照常工作：它用的是 `mscratch` 里的内核栈
+- 处理器拒绝执行 `ecall`
+! 入口第一条指令就换了栈，用户的 `sp` 只是被当作一个数存起来，回去时再还给它。
+? 内核的 `switch_to` 漏存了 `s11`。带着逐条对照去跑 `kstress`，会看到什么？
+- 对照在漏存的地方报告不一致
++ 对照全部一致，而 `kstress` 自己报告寄存器变了
+- 两边都通过
+! 两边执行的是同一个写错的程序，处理器没有做错任何一条指令。
+:::
+
+# 练习 {#ex}
+
+做完一道，在 `soc` 目录里运行 `make grade-名字` 交作业；想看完整的输出，运行 `make ex-名字`。除了最后一道是硬件，其余都在你的芯片上跑。
+
+::: ex stackuse ★ 栈最深用到过哪里
+补全 `ex/stackuse.c` 里的 `stack_used`：给一个任务，返回它的栈用过多少个字节。`task_create` 已经把整个栈涂成了 `PAINT`。
++++ 提示
+栈从高处往低处长，`t->stack` 是最低处。没有动过的字，应该从哪一头数起？
++++ 提示
+用过的地方，中间也可能有几个字看上去还是记号。所以要数的是“没有用过的”有几个，不是“用过的”有几个。
++++ 解答
+@code file=./sol/stackuse.c from="^uint32_t stack_used" to="^}" noln
+
+@run cmd="make -s ex-stackuse SOL=1" must="PASS  练习 stackuse" show="make ex-stackuse SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+从最低处往上，数到第一个不是记号的字为止。从最高处往下数会被中间留下的记号骗到。`make ps-…` 和 `kshell` 的 `ps` 用的都是这个办法。
+:::
+
+::: ex drift ★ 每 10 个节拍一次，不许漂
+`ex/drift.c` 想每 10 个节拍采样一次，可是 `sample()` 自己也要花时间，每一轮都比 10 长一点。改成准时的。偶尔有一次 `sample()` 花了 13 个节拍，误了下一次，要尽快补上，之后还要回到原来的点子上。
++++ 提示
+`task_sleep(10 - 花掉的时间)` 能对付多数情形。可是花了 13 个节拍的那一次之后，再往后的每一次落在哪里？
++++ 提示
+内核自己的 `tick()` 遇到过同样的问题。它从哪一刻算起？
++++ 解答
+@code file=./sol/drift.c from="^void sampler" to="^}" noln
+
+@run cmd="make -s ex-drift SOL=1" must="late, but it caught up;;PASS  练习 drift" keep="late|PASS" show="make ex-drift SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+`when` 只管约好的时刻，和这一次花了多久没有关系。用 `10 - 花掉的时间` 的话，每一次都从上一次*实际*开始的时刻算起：第 10 次晚了 4 个节拍，后面每一次就都晚 4 个，再也回不到原来的点子上。
+:::
+
+::: ex swtch ★★ 换一种存法
+另一种常见的做法是不往栈上存，每个任务有一个结构 `struct context`，14 个寄存器都放在里面。补全 `ex/swtch.S`。检查程序让三个任务轮流运行，每个人都核对自己的 12 个 `s` 寄存器和 `sp`，还会查你有没有往栈上写。
++++ 提示
+现在只存了 `ra` 和 `s0`。先补上 `sp`：在这种做法里，它和别的寄存器有没有区别？
++++ 提示
+`a0` 和 `a1` 是两个结构的地址。取回来的过程中，会不会有哪一条把 `a1` 冲掉？
++++ 解答
+@code file=./sol/swtch.S from="^swtch:" noln lang=asm
+
+@run cmd="make -s ex-swtch SOL=1" must="every register came back;;PASS  练习 swtch" show="make ex-swtch SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+`sp` 不再特别，和别人一样存、一样取。`a1` 不在要取的名单里，所以一直可用。教学用的操作系统 xv6 用的就是这种写法，连次序都一样，只是 64 位的机器把 `sw` 换成 `sd`。两种存法的指令条数差不多，31 条和 29 条。存在栈上，TCB 里只要一个指针；存在结构里，调试时一眼就看得到全部寄存器。
+:::
+
+::: ex deadlock ★★ 偶尔才发作的死锁
+`ex/deadlock.c` 里的转账要同时拿着两个账户的锁。三个任务围着三个账户转圈转账，多数时候好好的，偶尔谁也动不了。改对它。不许把所有账户合用一把锁：互不相干的两笔转账不该互相等。检查时还会试着自己转给自己。
++++ 提示
+先运行一次，它会告诉你卡住的时候谁拿着谁、在等谁。画成箭头，是不是一个圈？
++++ 提示
+圈要形成，总得有人先拿编号大的再等编号小的。要是人人都从小的拿起呢？
++++ 提示
+账户是全局数组里的元素，地址可以比大小。`from` 和 `to` 相同的时候要另外想一想。
++++ 解答
+@code file=./sol/deadlock.c from="^void transfer" to="^}" noln
+
+@run cmd="make -s ex-deadlock SOL=1" must="960 transfers in 40 rounds, no deadlock;;PASS  练习 deadlock" show="make ex-deadlock SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+不管谁转给谁，都先拿地址小的那一把，圈就画不成了。优先级继承救不了死锁：每个人都在等，借多少优先级也没有人能运行。
+:::
+
+::: ex timeout ★★★ 只等这么久
+给信号量加一个带期限的 `sem_take_for(s, n)`：最多等 n 个节拍，等到了返回 `true`，到点还没有返回 `false`。写在 `ex/timeout.c` 里，不改内核的文件。难处在账目：返回 `false` 时信号量必须和没来过一样，返回 `true` 时正好拿走一个。检查程序会让“给”的时刻一点一点扫过期限。
++++ 提示
+任务只能在一条队列里，它已经在信号量的队列里了，就没法再进 `sleeping`。到点的时候，谁来叫醒它？看看 `tick_hook`。
++++ 提示
+每个等着的人留一张条子：我是谁、在哪条队列里等、等到第几个节拍。条子连成一串，每个节拍从头看一遍。条子放在哪里？等着的人的栈，在它醒来之前不会动。
++++ 提示
+最难的一种情形：第 2 个节拍 `sem_give` 已经把它叫醒，可是有更急的任务占着处理器，它没能马上运行；第 3 个节拍到点了。这时该算等到了，还是没等到？怎样分辨？
++++ 解答
+@code file=./sol/timeout.c from="^// 带期限等着的人" noln hl="①|n->task->in == n->queue"
+
+@run cmd="make -s ex-timeout SOL=1" must="nothing lost;;PASS  练习 timeout" show="make ex-timeout SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+关键在 ① 那个条件：只处理*还在*信号量队列里的人。已经被 `sem_give` 叫醒的，东西已经交到了手里，再判它迟到，那一个就凭空消失了。这一段在中断处理函数里执行，中断关着，所以“看”和“叫醒”之间不会有人插进来。
+:::
+
+::: ex pmpmatch ★★★ PMP 的匹配电路
+这一道写硬件。`ex/pmpmatch.sv` 要回答：一次访问，对着 4 条规则，许还是不许。规则有三种写法：NA4 正好 4 个字节，骨架里已经有了；TOR 从上一条的地址到这一条的地址；NAPOT 是大小为 2 的幂、按大小对齐的一段。骨架里标着四处 TODO。测试台先考一张小内核真会用的规则表，再用二十万次随机访问和参考模型比。
++++ 提示
+`addr[i]` 存的是地址的第 33 到 2 位，所以先把字节地址右移两位再比较，骨架里已经做了。
++++ 提示
+NAPOT 把大小藏在地址的低位里：最低有几个连着的 1，这一段就有多大。`yyyy0111` 表示低 4 位都不用比较。`x ^ (x + 1)` 正好是这几位为 1 的掩码，拿 `0111` 试一试。
++++ 提示
+几条规则可能同时匹配，编号最小的说了算。用一个从大到小的循环，后写的盖掉先写的。
++++ 解答
+@code file=./sol/pmpmatch.sv from="wire \[31:0\] word" to="^    end$" nth=1 noln
+
+@code file=./sol/pmpmatch.sv from="^    always_comb begin" upto="^endmodule" noln
+
+@run cmd="make -s ex-pmpmatch SOL=1" must="200016 次访问;;PASS  pmpmatch" drop="finish" show="make ex-pmpmatch SOL=1" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+
+`for (genvar …)` 展开成 4 套并排的比较器，同时工作；后面的循环展开成一串选择器，选出编号最小的。规则越多，这一串越长，它又正好在每次取指、取数的路上，真要装进处理器，得先量一量它对[[timing|时序]]的影响。
+:::
+
+::: terms
+task | task | 任务 | 一段自己往下走的程序，有自己的栈；别处也叫线程
+context | context | 上下文 | 让一个任务停下以后还能接着走，需要保存的那些值，主要是寄存器
+preemption | preemption | 抢占 | 不管任务愿不愿意，由中断把处理器从它手里收回来
+tcb | TCB, task control block | 任务控制块 | 内核为一个任务记着的一切：栈顶、优先级、在哪条队列里
+scheduler | scheduler | 调度器 | 决定下一个轮到哪个任务运行的代码
+timeslice | time slice | 时间片 | 同级的任务轮到一次能连续运行的那一段时间
+ostick | tick | 节拍 | 内核的时间单位，定时器每中断一次算一个
+idletask | idle task | 空闲任务 | 优先级最低、永远能运行的任务，别人都在等的时候才轮到它
+datarace | data race | 数据竞争 | 几个任务不加保护地改同一个数据，结果取决于换人碰巧落在哪里
+critsec | critical section | 临界区 | 一次只许一个任务在里面的一段代码
+lostwakeup | lost wake-up | 丢失的唤醒 | 叫醒来得太早，任务还没有睡下，之后就再也没有人叫它
+mutex | mutex | 互斥锁 | 有主人的锁，谁拿的由谁放，用来保护共用的东西
+msgqueue | message queue | 消息队列 | 任务之间传数据的 FIFO，满了放的人等，空了取的人等
+prioinv | priority inversion | 优先级反转 | 急的任务在等不急的任务放锁，却被中等的任务插了队
+prioinherit | priority inheritance | 优先级继承 | 有急的任务在等锁时，拿着锁的任务临时提到同样的优先级
+syscall | system call | 系统调用 | 应用程序用 `ecall` 请内核代它做一件事
+trapframe | trap frame | trap frame，陷入现场 | 进 trap 时存在栈上的一整套寄存器，返回时照它恢复
+canary | canary | 栈底记号 | 栈的最低处放的一个特别的值，它变了就说明栈溢出过
+:::
+
+::: cards
+一个任务由什么组成？ :: 一段程序、自己的栈，和停下时存着的寄存器；内核用 TCB 记着它。
+`switch_to` 存哪 14 个寄存器？ :: `ra`、`sp`、`s0` – `s11`，也就是调用约定里要求函数还原的那些。
+为什么 A 调用 `switch_to`，返回的却是 B？ :: 换栈以后，`ra` 是从 B 的栈上取回来的。
+没有运行过的任务，怎样换到它？ :: 预先在它的栈上伪造一份现场，`ra` 写成入口的地址。
+抢占比自己让出来多存什么？ :: `t`、`a` 共 15 个加上 `ra`，还有 `mepc` 和 `mstatus`。
+同级的任务怎样轮流？ :: 每个节拍把正在运行的排到同级的最后，队头换了人就切换。
+下一个节拍为什么从“约好的时刻”算起？ :: 从现在算起，每次都会晚一点，积累起来钟就慢了。
+`volatile` 能防止数据竞争吗？ :: 不能。它保证真的去读写，不保证读和写之间没有人插进来。
+`irq_restore` 为什么不直接打开中断？ :: 外面可能还套着一层临界区，要恢复成进来时的样子。
+什么是丢失的唤醒，怎样避免？ :: 看过条件、还没睡下时被叫醒，这一次就白叫了。把“看”和“睡下”放进同一个临界区。
+互斥锁和初值为 1 的信号量差在哪里？ :: 锁有主人，只能由拿的人放；所以能做优先级继承。
+优先级继承能解决死锁吗？ :: 不能。死锁靠规定拿锁的次序来避免。
+U 态任务为什么要两个栈？ :: 用户的 `sp` 可以是任何值，内核不能往那上面存东西。
+没有 PMP 时，U 态的程序还能做什么坏事？ :: 直接读写内核和别的任务的内存，直接操作外设。
+:::
+
+::: deep 想读原文
+- PMP 的全部规则：[《RISC-V 指令集手册》第二卷，机器模式一章](https://docs.riscv.org/reference/isa/v20260120/priv/machine.html)的 Physical Memory Protection 一节。同一章的 Wait for Interrupt 说明了 `wfi` 能保证什么、不能保证什么。
+- 操作系统的道理：[《Operating Systems: Three Easy Pieces》](https://pages.cs.wisc.edu/~remzi/OSTEP/)，全书免费。Concurrency 那一部分讲锁、信号量和死锁。
+- 一个完整的教学操作系统：[xv6](https://pdos.csail.mit.edu/6.S081/2024/xv6.html)，跑在 64 位的 RISC-V 上，有页表、进程和文件系统。读过这一章，它的 `swtch.S` 和 `trap.c` 应该很眼熟。
+:::
+
+程序多起来以后，出了问题光靠打印越来越不够用：你会想让它停在某一行，看看每个变量，再往下走一步。[[gdb|下一章]]给处理器装上调试接口，让真正的 GDB 连上来。

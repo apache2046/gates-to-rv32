@@ -1,0 +1,792 @@
+FIFO、仲裁器、串口收发，零件已经有了一盒。把它们接成一个东西，几十行怎么写都看得懂；到了几百行，麻烦换了一种：每一处电路都对，可是想多加两盏灯，要改六十行，漏改一处，没有工具会告诉你。这一章拿一个能用、却改不动的设计开刀，分四步把它改成改得动的样子，每一步都当场证明没有改坏。最后留下一份可以直接拿去用的工程模板。
+
+# 能跑，却改不动 {#lump}
+
+这一章从头到尾只有一个设计：*串口灯控器*。电脑从串口发命令，它管着四盏灯，每盏灯可以关、开、半亮、闪烁。
+
+@fig cp_system :: 灯控器做的事和一条命令的格式。命令先排队，再一条一条执行；每执行完一条，送回两个字节：第一个是 `06`（收到）或 `15`（没看懂），第二个是读到的值。
+
+收字节的 `uart_rx` 来自[[fsmd#rx]]，发字节的 `uart_tx` 来自[[fsm#uart]]，队列就是[[stream#fifo]]里的 `fifo`，三件都原样拿来用。剩下的事，也就是拼命令、执行命令、打节拍、点四盏灯，第一版全写在一个模块里，188 行。
+
+::: lab labs/compose 第一版 {#first}
+1. 它能用。测试台从 `rx` 发命令，从 `tx` 收回音，再去数每盏灯亮了几个周期：
+
+   @run cmd="make sim-panel STEP=0" keep="PASS" must="PASS  panel：4 路灯，138 条命令的回音全对，132 次量到的亮灭全对"
+
+2. 打开它读一段。这几行在做什么？
+
+   @code file=./step0/panel.sv from="1: if \(tk\) begin" to="3: if \(r4\) s <= 0;" noln
+
+   `s` 等于 2 是什么意思，`w` 又是什么？只能回头去找。写它的人过一个月再来，也得从头找一遍。
+:::
+
+::: predict 要加两盏灯，变成六盏
+先估一估：要改动或者新增几行，分布在几个地方？
+---
+把四路和六路两份代码逐行比：
+
+@run cwd=labs/compose cmd="make cost" keep="第 0 步" must="第 0 步  第一版    改动 61 行，分布在 10 处"
+
+大半是把“灯 3”那一段复制两遍，再把里面的每个 3 改成 4、改成 5。
+:::
+
+复制，再改数字，这种活人做不好。漏改一个，会怎样？
+
+::: lab labs/compose 有一个数字忘了改 {#paste}
+1. `step0/panel6.sv` 是改对的六路版本。`bugs/panel6_paste.sv` 和它只差一个数字。先请 Verilator 各查一遍，数一数有几条警告：
+
+   @run cmd="make -s lint-panel STEP=0 DUT=step0/panel6.sv 2>&1 | grep -c '^%Warning'" must="^12$"
+   @run cmd="make -s lint-panel STEP=0 DUT=bugs/panel6_paste.sv 2>&1 | grep -c '^%Warning'" must="^12$"
+
+   一样多，内容也都是位宽。lint 看得出位数对不上，看不出*意思*不对。
+
+2. 再交给测试台：
+
+   @run cmd="make sim-panel STEP=0 N=6 DUT=bugs/panel6_paste.sv" expect=2 keep="号灯|FAIL" must="5 号灯，MODE=2 LEVEL=128 RATE=0：256 个周期里亮了 0 个"
+
+   5 号灯的亮度设成了 128，它却一直不亮：比大小的那一行里写的是 `l4`，用的是 4 号灯的亮度。
+:::
+
+这一次有测试台兜底。要动手改造的设计，先得有这样一个兜底的东西。
+
+## 先证明，再动手 {#same}
+
+功能一点不变，只改写法，叫{t:refactor|重构}。它难在后半句：怎样知道功能真的没变？这里备了两道：
+
+- **测试台只碰引脚。** `tb_panel.sv` 从头到尾没有提过里面任何一根信号，所以同一份测试台能测改造过的每一个版本。
+- **和第一版逐个周期比。** 两个版本吃同样的输入，把 `tx` 和 `lamp` 每一次跳变的时刻都记下来，一行一行地比。
+
+@fig cp_same :: 第二道比第一道严得多：哪怕只是晚了一个周期，也会露馅。第一版写得再乱，它的行为就是标准答案。
+
+接下来分四步，*一步只改一种东西，改完马上跑一遍*：
+
+| 步 | 做什么 | 治什么病 |
+|:--:|---|---|
+| 1 | 给数字和信号起名字 | 看不懂 |
+| 2 | 总是一起走的信号，捆成结构体 | 一排信号散着传，格式一变处处要改 |
+| 3 | 一盏灯写成一个模块，要几盏由参数决定 | 加两盏灯改六十行 |
+| 4 | 其余的也拆成小模块 | 什么都挤在一个模块里 |
+
+# 第一步：起名字 {#names}
+
+先看同一段逻辑，改之前和改之后。改之前：
+
+@code file=labs/compose/step0/panel.sv from="assign r3 = \(s == 0\)" to="assign d4 = " noln
+
+改之后：
+
+@code file=labs/compose/step1/panel.sv from="assign cmd_ready = \(state == TAKE\)" to="assign tx_data  " noln
+
+电路一模一样，第二段不用回头查也读得懂。这一步起了三种名字：
+
+- **状态**用 `enum`，[[fsm#code|状态机]]里已经用过：`2` 变成 `SEND_STATUS`。
+- **接线**写端口名。`uart_rx #(CPB) a (clk, rst, rx, v1, d1, r1, e1, e2);` 靠的是次序，两根一样宽的线写反了，没有工具会出声；写成 `.valid(rx_valid)`，对不对一眼就看得出来。
+- **几个模块都要用的常数和类型**放进*包*（package）。包写在所有模块外面，别的文件用 `包名::名字` 来取。
+
+@code file=labs/compose/step1/panel_pkg.sv from="^package" :: 命令里的每一个数字，从此只在这里出现一次。`localparam` 放在包里，就是整个设计共用的常数。
+
+::: lab labs/compose 名字改了，电路没动 {#namelab}
+1. 和第一版逐个周期比：
+
+   @run cmd="make same STEP=1" must="PASS  和第一版逐个周期相同：70354 个周期里，tx 和 lamp 跳变了 1963 次"
+
+2. 名字在波形里最值钱。这是第三条命令“读 3 号灯的亮度”，先看第一版：
+
+   @wave vcd=./build/panel.vcd run="make sim-panel STEP=0" rows="clk v3 d3 s:dec k o d4" t0=4975 t1=5045 tick=10 edges=clk id=w0 :: 第一版。`d3` 是 `1300`，下一个周期 `s` 变成 2，`o` 变成 `80`，每一步都得对着代码猜。没有命令的时候 `d3` 是 `x`：队列是空的，那上面本来就没有东西。
+
+   再看改过名字的：
+
+   @wave vcd=./build/panel.vcd run="make sim-panel STEP=1" rows="clk cmd_valid cmd state:enum=TAKE/HOLD/SEND_STATUS/SEND_DATA status value tx_data" t0=4975 t1=5045 tick=10 edges=clk id=w1 :: 同一段时间，同样的数值。命令 `1300` 被取走，状态到 `SEND_STATUS`，先送 `06`，再送读到的 `80`。
+:::
+
+## 名字还能帮你抓错 {#typo}
+
+::: lab labs/compose 打错一个字母 {#typolab}
+`bugs/lamp_typo.sv` 把 `LAMP_BLINK` 写成了 `LAMP_BLNK`。Verilator 不但拦下来，还猜出了你想写什么：
+
+@run cmd="make lint-lamp DUT=bugs/lamp_typo.sv" expect=2 keep="Error|Suggested" must="Suggested alternative: 'LAMP_BLINK'"
+
+Yosys 却照样往下做：
+
+@run cmd="make synth-lamp DUT=bugs/lamp_typo.sv" keep="Warning|cells" must="is implicitly declared;;is used but has no driver;;164 cells"
+
+它把不认识的名字当成一根新的线，没有人驱动，然后交出一份错的电路，退出码还是 0。
+:::
+
+第一版里写错一个数字，`3` 写成 `2`，谁也看不出来。有了名字，写错就成了“没有这个东西”。前提是先过 lint：**先检查，再综合。综合工具假设你已经检查过了。**
+
+`enum` 还有一道防护：整数不能直接放进去。`mode0 <= cmd[1:0];` 会被 Icarus 和 Verilator 拒绝，得写成 `mode0 <= panel_pkg::mode_t'(cmd[1:0]);`。`类型'(值)` 是*类型转换*（cast），意思是“我知道这两位就是一种模式”。它一个门也不花，只是让你说出口。
+
+::: ask 每次都写 `panel_pkg::` 太长，能不能省？
+可以写 `import panel_pkg::*;`，之后直接用 `LAMP_DIM`。Icarus 和 Verilator 都认，Yosys 自带的读入器不认。这本书的设计都写全名：多打几个字，换来每个名字都看得出从哪里来。
+:::
+
+## 这本书的命名约定 {#naming}
+
+| 东西 | 写法 | 例子 |
+|---|---|---|
+| 模块、信号 | 小写，用下划线分词 | `cmd_exec`　`have_first` |
+| 文件 | 一个文件一个模块，文件名就是模块名 | `cmd_exec.sv` |
+| 参数、常数、`enum` 的值 | 全大写 | `N_LAMP`　`ACK`　`LAMP_DIM` |
+| 类型 / 包 | 末尾 `_t` / 末尾 `_pkg` | `cmd_t`　`panel_pkg` |
+| 实例 / 生成块 | 前面 `u_` / 前面 `g_` | `u_exec`　`g_lamp` |
+| 一组握手线 | 同一个前缀 | `tx_valid`　`tx_ready`　`tx_data` |
+| 低电平有效 | 末尾 `_n` | `rst_n` |
+
+读别人的代码，常会见到另一套：输入端口带 `_i`，输出带 `_o`，寄存器现在的值带 `_q`，下一个值带 `_d`。[lowRISC 的编码规范](https://github.com/lowRISC/style-guides/blob/master/VerilogCodingStyle.md)就这样要求，`enum` 类型也另用 `_e` 结尾。好处是方向和“是不是触发器”写在了名字上；代价是一个模块的 `data_o` 接到另一个的 `data_i`，两头名字总是不同，`.data` 这样的简写用不上。这本书的模块都不长，端口抬头就能看见，所以没有加。哪一套都行，*一个工程里只用一套*。
+
+# 第二步：捆成结构体 {#struct}
+
+名字有了，位置还在。第一步的代码里到处是这样的切片：
+
+@code file=labs/compose/step1/panel.sv from="panel_pkg::OP_WRITE: case" to="FLD_MODE,  4'd1\}: mode1" noln
+
+`cmd[13:8]`、`cmd[1:0]`：命令的格式散落在每一个用到它的地方。哪天灯号要从 4 位加到 5 位，这些数字得一个一个找出来改。
+
+*打包结构体*（`struct packed`）就是一个向量，只是每一段有了名字：
+
+@code file=labs/compose/panel/rtl/panel_pkg.sv from="typedef struct packed" to="\} cmd_t;" noln
+
+@fig cp_layout :: 先写的字段在高位。先到的字节放在前半截，两个字节拼起来，正好就是一个 `cmd_t`。
+
+它有两副面孔：
+
+- **整个当一个数用。** 可以赋值、比较、用 `'0` 清零、存进寄存器、当端口。`fifo` 只认位宽，不关心里面是什么，例化时写 `.WIDTH($bits(in_cmd))`，格式变了它自己跟着变。
+- **按名字取一段。** `cmd.lamp`、`cmd.op`，读和写都行。
+
+刚才那段代码变成这样，选哪盏灯、选哪个设定各说各的，不再揉在一个数里：
+
+@code file=labs/compose/step2/panel.sv from="panel_pkg::OP_WRITE:" to="^ +endcase" noln
+
+改完照例比一遍：
+
+@run cwd=labs/compose cmd="make same STEP=2" must="PASS  和第一版逐个周期相同"
+
+@widget structlay :: 结构体量尺：每个字段占哪几位
+
+把字段的次序换一换，或者把 `lamp` 改成 5 位，看哪些位跟着挪了位置。再点第三个例子，那是处理器章节里天天要拆的一条加法指令。
+
+::: note 结构体还会在哪里出现
+- *寄存器映射*。手册里说“第 0 位是总开关，第 2、3 位是模式”，写成一个 `struct packed`，电路就按名字取。{ex:regmap} 做的就是这件事，那里有个容易踩的坑：手册从低位往高位列，结构体从高位往低位写。
+- *流水线*。处理器里前一级交给后一级的几十根线，收成一个结构体，一句话就能全部存进寄存器（[[pipe1]]）。
+:::
+
+::: deep 同一串位，两种看法：union 和流操作符
+有时候同一串位要用两种眼光看：执行命令时按字段看，收发的时候按字节看。`union packed` 的成员共用同一批位：
+
+@code file=labs/compose/alt/two_views.sv from="typedef union packed" to="assign second" noln
+
+它只是给同一批线起了两套名字。综合出来，报告里只有线和端口，一个单元也没有：
+
+@run cwd=labs/compose cmd="make -s synth-two_views DUT=alt/two_views.sv" drop="^$|Local Count|\| *$|Printing" must="52 wire bits;;36 port bits"
+
+流操作符 `{<<{x}}` 把一串位倒过来，`{<<8{x}}` 按字节倒过来，字节序换来换去的时候很省事。Icarus 和 Yosys 自带的读入器都不认，[[#support|后面的表]]里有替代的写法。
+:::
+
+## 仿真对了，网表却错了 {#trap}
+
+四盏灯各有一份设定，自然会想把它们排成一列：`panel_pkg::lamp_cfg_t [N_LAMP-1:0] cfg;`。这是*结构体的数组*，语言完全允许，后面第三步正好要用。
+
+::: lab labs/compose 没有一条报错的错误 {#traplab}
+1. `alt/panel_cfgarray.sv` 就这样写。仿真通过，lint 也没有一条警告：
+
+   @run cmd="make sim-panel DUT=alt/panel_cfgarray.sv" keep="PASS" must="PASS  panel：4 路灯"
+
+2. 把它综合成网表，再把*网表*接回同一个测试台：
+
+   @run cmd="make -s gate-panel DUT=alt/panel_cfgarray.sv" expect=2 drop="VCD|FATAL|Time:|make:" must="Resizing cell port panel.g_lamp\[0\].u_lamp.cfg from 1 bits to 18 bits;;应当回 06 80，实际回 06 00;;FAIL  panel"
+
+   Yosys 自带的读入器把 `cfg[i]` 看成了 1 位，本来是 18 位。它只说了几句警告，退出码是 0，电路已经错了。
+
+3. Yosys 还能用另一个读入器 slang。换成它，同一份代码就没有问题：
+
+   @run cmd="make -s gate-panel DUT=alt/panel_cfgarray.sv READER=slang" keep="网表|PASS" must="PASS  panel：4 路灯"
+:::
+
+所以这本书的写法是退一步：排成一列的时候用普通的二维向量，取出来放进一个结构体变量再按名字用。
+
+@code file=labs/compose/panel/rtl/panel.sv from="panel_pkg::lamp_cfg_t cfg_sel" to="cfg;" noln
+
+**仿真通过，只说明仿真器读懂了你的代码。综合出来的网表，也要接回测试台跑一遍。** 这一步叫[[simulator#gate|门级仿真]]，一条命令的事。
+
+# 第三步：参数和 generate {#param}
+
+四段一模一样的代码，应当只写一段。把一盏灯写成一个模块，它自己存着自己的设定，自己决定亮不亮：
+
+@code file=labs/compose/panel/rtl/lamp.sv from="^module lamp" to="^\);" noln
+
+然后在顶层说：照这个样子来 `N_LAMP` 份。
+
+@code file=labs/compose/panel/rtl/panel.sv from="for \(genvar i" to="^    end" noln
+
+这叫*生成循环*。它写在所有 `always` 外面，用 `genvar` 当下标，在展开的时候把里面的东西抄写若干份。和 `always_comb` 里的 [[comb#forcopy|for]] 一样是抄写，但它抄得更多：模块、`always_ff`、连线都行。第 `i` 份里的 `i` 是个常数，所以每一盏灯只认自己的编号。
+
+`begin : g_lamp` 里的名字不要省。每一份在波形和报告里都有自己的路径，比如 `g_lamp[2].u_lamp`；不起名字，工具会替你编一个。
+
+@fig cp_gen :: 参数在例化的时候才定下来。`N_LAMP` 是 2 就造两份，是 6 就造六份，造出来就不再变。
+
+## 参数和 localparam {#params}
+
+| 写法 | 谁能改 | 放什么 |
+|---|---|---|
+| `parameter int N_LAMP = 4` | 例化的人：`panel #(.N_LAMP(6)) u_panel (…);`。不写就用默认值 | 几盏灯、多宽、多深、多快 |
+| `localparam int TICK_DIV = CLK_HZ / TICK_HZ` | 谁也改不了 | 从别的参数推算出来的量 |
+
+推算出来的量不要写成 `parameter`。真写成了，迟早有人只改了 `CLK_HZ`，忘了 `TICK_DIV` 也要跟着改，两个数从此对不上。
+
+编号要几位，也属于推算出来的：`$clog2(n)` 是“给 n 个东西编号要几位”，`$clog2(16)` 是 4，`$clog2(17)` 是 5。
+
+`if` 也可以写在 `always` 外面，叫*生成条件*：由参数决定这个实例里*有没有*某一块硬件，没选中的那一边根本不会造出来。[[mem#read|存储器]]是同步读还是异步读，就是这样选的。{ex:delay} 里会用到。
+
+::: lab labs/compose 加两盏灯，这回要改几行 {#genlab}
+1. 先比一遍，确认没有改坏：
+
+   @run cmd="make same STEP=3" must="PASS  和第一版逐个周期相同"
+
+2. 再算一次账：
+
+   @run cmd="make cost" must="第 0 步  第一版    改动 61 行;;第 2 步  结构体    改动 55 行，分布在 7 处;;第 3 步  generate  不用改文件，写 N_LAMP = 6 就行"
+
+   前两步几乎没有省事：名字和结构体治的是“看不懂”，治不了“改不动”。
+
+3. 六盏灯真的能用吗？
+
+   @run cmd="make sim-panel STEP=3 N=6" keep="PASS" must="PASS  panel：6 路灯，138 条命令的回音全对，198 次"
+:::
+
+@gen compose_size :: 每多一盏灯，正好多 36 个触发器：18 位设定、两个 8 位计数器，再加两位。写成循环不会让电路变小，也不会变大。
+
+::: note 循环抄写的是硬件
+`N_LAMP = 16` 的电路里真的有 16 盏灯那么多的触发器和门，不是一份电路轮流用 16 次。想让一份电路轮流用，得自己写状态机，那是 [[fsmd]] 里的办法。
+:::
+
+## 什么时候定下来 {#when}
+
+@fig cp_when :: 三样东西在三个时刻定下来。越靠左，定得越早，管得越宽，也越难收拾。
+
+参数、`localparam`、`generate`、`$clog2` 全在{t:elaboration|展开}的时候算完，综合出来的电路里找不到它们的影子。最左边的宏是另一回事，[[#files|后面]]单独说。
+
+::: deep 类型也能当参数
+`module fifo #(parameter type T = logic [7:0])`，端口写成 `input T in_data`，例化时传 `.T(panel_pkg::cmd_t)`，FIFO 里装的就是命令，不用再算位宽。Icarus、Verilator 都支持，Yosys 自带的读入器不认，所以这本书传位宽：`.WIDTH($bits(in_cmd))`。
+:::
+
+# 参数的边界 {#edge}
+
+参数一多，就会有人填进你没想过的数。错误多半藏在三个地方：不合法的值、两头的值、1。
+
+## 填错了就拒绝 {#refuse}
+
+命令里的灯号只有 4 位，`N_LAMP = 17` 的第十七盏灯永远没有人叫得到。仿真和综合都不会提醒你，得自己写。生成条件里放一句 `$error`，条件成立，工具在展开时就停下：
+
+@code file=labs/compose/panel/rtl/panel.sv from="if \(N_LAMP < 1" to="^    end" noln
+
+@run cwd=labs/compose cmd="make elab P=N_LAMP=17" expect=2 keep="ERROR" must="panel: N_LAMP must be 1 to 16"
+
+波特率也能这样查。时钟除以波特率除不尽，就会有[[fsm#baud|误差]]，差多少可以在展开时算出来：
+
+@code file=labs/compose/panel/rtl/panel_pkg.sv from="function automatic int clks_per_bit" to="^    endfunction" nth=1 noln
+
+@code file=labs/compose/panel/rtl/panel_pkg.sv from="function automatic int baud_err" to="^    endfunction" noln
+
+@run cwd=labs/compose cmd="make elab P=CLK_HZ=1000000" expect=2 keep="ERROR" must="this clock cannot make this baud rate within 2 percent"
+
+1 MHz 除以 115200 是 8.68，只能取 9，差了 3.7%。参数全是常数的函数，展开时就能算出结果，叫*常量函数*：它不变成电路，只是替你做算术。
+
+::: tip 报错的文字写成一整句
+Icarus 在这里只收一个字符串，不收 `%0d` 和后面的参数；Yosys 会把 `%0d` 原样打印出来。所以把要说的话写成一句完整的话。
+:::
+
+## 两头各跑一遍 {#ends}
+
+::: predict 把警告修没了，也把电路修坏了
+`cmd.lamp` 是 4 位，`N_LAMP` 是 32 位的整数。写 `cmd.lamp < N_LAMP`，Verilator 会抱怨两边不一样宽。有人把它改成 `cmd.lamp < 4'(N_LAMP)`，警告没有了，四盏灯的测试也通过。哪里不对？
+---
+灯数从 1 到 16 挑六种，各跑一遍：
+
+@run cwd=labs/compose cmd="make sweep EXEC=bugs/cmd_exec_cast.sv" expect=2 drop="FATAL|Time:|make" must="PASS  panel：6 路灯;;第 1 条命令 5f 80：应当回 06 00，实际回 15 00;;FAIL  panel：18 处不对"
+
+前五种全过，到了 16，第一条命令就答“没看懂”。`4'(16)` 只留下低 4 位，是 0；没有哪个灯号小于 0，于是哪一盏灯它都不认。
+
+对的改法是把窄的加宽：`32'(cmd.lamp) < N_LAMP`。*位宽对不上，加宽窄的那边，不要切宽的那边。*
+:::
+
+其实不用跑仿真也抓得住。同一份错误的代码，lint 的时候把灯数设成 16：
+
+@run cwd=labs/compose cmd="make -s lint-panel EXEC=bugs/cmd_exec_cast.sv N=16" expect=2 head=1 must="Warning-UNSIGNED: .*Comparison is constant due to unsigned arithmetic"
+
+“这个比较永远是同一个结果。” **参数化的模块，测试和 lint 都要在参数的两头各跑一遍。**
+
+## 1 是个特别的数 {#one}
+
+@run cwd=labs/compose cmd="make -s clog2" must="1 +0 +0 +1;;8 +3 +7 +4;;9 +4 +8 +4"
+
+竖着看有两件事：
+
+- 给 N 个东西编号，看第二列；要数到 N 本身，看最后一列。N 是 2 的幂的时候两列不一样：编号 0 – 7 要 3 位，数到 8 要 4 位。计数器在 N = 8 时偶尔不对，多半是用错了列。
+- N = 1 的时候，`$clog2(1)` 是 0。0 位的计数器不存在。
+
+`tick_gen` 为此多写了半句：
+
+@code file=labs/compose/panel/rtl/tick_gen.sv from="localparam int W" to="localparam int W" noln
+
+不写这半句，分频数是 1 的时候连展开都过不去：
+
+@run cwd=labs/compose cmd="iverilog -g2012 -s tick_gen -P tick_gen.DIV=1 -o build/tick1.vvp bugs/tick_gen_clog2.sv" expect=fail head=1 must="Cast size expression must be constant and greater than zero"
+
+## 参数要写类型 {#typed}
+
+`parameter int DIV` 里的 `int` 可以不写，写出来也是一样的仿真结果，直到有人传进来一个小数。`25e6 / 115200` 是 217.01…：
+
+::: lab labs/compose 少写三个字母 {#typelab}
+1. `param/ticker.sv` 写的是 `parameter DIV`，没有类型。2170 个周期里应当来 10 个 tick：
+
+   @run cmd="make -s sim-ticker DUT=param/ticker.sv" expect=2 keep="FAIL" must="FAIL  ticker：2170 个周期里来了 0 个 tick，应当是 10 个"
+
+   没有类型的参数，传进来是什么就是什么。计数器是整数，和 216.01 永远不相等，tick 一个也不来，也没有一条警告。
+
+2. 换成 `parameter int DIV`，小数在进门的时候就变成了 217：
+
+   @run cmd="make -s sim-ticker DUT=param/ticker_int.sv" keep="PASS" must="PASS  ticker：2170 个周期里来了 10 个 tick"
+:::
+
+# 第四步：拆成小模块 {#split}
+
+第三步之后，顶层还有一百来行，拼命令和执行命令都在里面。再切两刀：
+
+@fig cp_blocks :: 改完的样子。每个方框是一个文件，顶层只接线，不做事。命令和设定都是结构体，一根线画到底。
+
+从哪里下刀，看三件事：
+
+- **一句话说得清它做什么，而且这句话里没有“以及”。** `cmd_rx` 把两个字节拼成一条命令；`cmd_exec` 一条一条地执行命令。
+- **切在线最少的地方，最好是一道握手。** 这两个模块之间隔着一条队列，只有 `valid`、`ready` 和一条命令，谁快谁慢都不要紧。
+- **寄存器跟着用它的人走。** 每盏灯的设定存在 `lamp` 里，不在 `cmd_exec` 里。于是加一种灯光效果，只动 `lamp` 一个文件。
+
+切出来的 `cmd_rx` 短到一眼看完：
+
+@code file=labs/compose/panel/rtl/cmd_rx.sv from="logic       have_first" to="^endmodule" noln
+
+第二行 `assign` 里藏着一个省事的办法：后到的那个字节不用存，它还举在 `uart_rx` 手里，两半同时交出去，再一起收走。
+
+用 `make steps` 把每一步量一遍。行数不算空行和注释，也不算那三件现成的零件；触发器和单元数全算：
+
+@gen compose_steps
+
+- 代码行多了近四成。多出来的是端口、名字和类型，换来最长的模块从两百多行降到 69 行。
+- 看最后两列：写得整齐，电路并没有变大。
+
+::: ask 只是改名字，为什么第 1 步少了 13 个触发器？
+不是名字的功劳。第一版的节拍计数器随手写成了 32 位，它只用数到 390624，19 位就够。高 13 位永远是 0，综合器却看不出来：它只能证明“有可能变”，不敢替你删。第 1 步把位宽改成了 `$clog2(TICK_DIV)`。
+
+这也说明为什么要核对触发器的个数：每个寄存器几位，你应当算得出来；和报告对不上，就有一处和你想的不一样。
+:::
+
+::: lab labs/compose 偷看内部的测试台 {#peeklab}
+测试台可以用 `dut.m2` 这样的路径直接看里面的信号，叫*层次化引用*。`tb_peek.sv` 就用它看 2 号灯的模式：
+
+@run cmd="make -s peek STEP=0" keep="PASS" must="PASS  peek：2 号灯的模式存进了 dut.m2"
+
+第一步刚改完名字，它就编译不过了：
+
+@run cmd="make -s peek STEP=1" expect=2 keep="error: Unable to bind" must="Unable to bind wire/reg/memory .dut.m2."
+:::
+
+偷看内部，测试台就和写法绑在了一起，写法一改就得跟着改。能从引脚看出来的，就从引脚看。实在要看里面，[[sva#where|断言一章]]有个更好的办法，叫{t:bind}：把检查器从外面挂进去，不改设计，也不满篇写路径。
+
+设计代码里则完全不要用层次化引用。它绕过了端口，读代码的人在端口表里看不见这根线；Yosys 自带的读入器还会把它当成一根没有人驱动的新线。
+
+# interface：把一捆线收成一个端口 {#iface}
+
+`valid`、`ready`、`data` 总是一起出现，方向也总是固定的几种。结构体能把同方向的数据捆起来，捆不了 `ready`，因为它往回走。SystemVerilog 为此准备了 `interface`：
+
+@code file=labs/compose/iface/stream_if.sv from="^interface" to="^endinterface" noln
+
+@fig cp_iface :: 线一根没少，少写的是重复的声明和接线。`modport` 说的是“从谁的角度看”：同一根 `valid`，对 `src` 是输出，对 `dst` 是输入。
+
+`cmd_rx` 换成 interface 端口之后，里面用 `bytes.valid`、`cmds.data` 来取：
+
+@code file=labs/compose/iface/cmd_rx.sv from="^module" to="assign cmds.data" noln
+
+顶层把这捆线例化一次，两头各接一下：`stream_if #(.W(8)) rx_bytes ();`，然后 `.bytes(rx_bytes)`。
+
+::: lab labs/compose 四件工具各走一遍 {#iflab}
+1. 行为和第一版完全一样。Icarus 会对每一捆线说一句“隐式定义”，不影响结果：
+
+   @run cmd="make same STEP=if" must="implicit definition of wire 'rx_bytes';;PASS  和第一版逐个周期相同"
+
+2. 两种读入器综合出来的网表也都对：
+
+   @run cmd="make -s gate-panel STEP=if" keep="网表|PASS" must="PASS  panel：4 路灯"
+   @run cmd="make -s gate-panel STEP=if READER=slang" keep="网表|PASS" must="PASS  panel：4 路灯"
+
+3. `modport` 真的会检查方向吗？`bugs/iface_dir.sv` 里，收数的一方去写了 `valid`。Verilator 拦住了：
+
+   @run cmd="make lint-iface_dir DUT=bugs/iface_dir.sv" expect=2 keep="Error:" must="Attempt to drive input-only modport: 'valid'"
+
+   Icarus 也会拦。Yosys 自带的读入器不管方向，照样综合：
+
+   @run cmd="make -s synth-iface_dir DUT=bugs/iface_dir.sv" keep="conflicting|input|cells" must="Drivers conflicting with a constant"
+:::
+
+能用，这本书的设计却没有用它，两个原因：Yosys 自带的读入器对它的检查最松，每个名字都要报一句“隐式声明”，真正要紧的那句容易淹没；综合之后的模块名变成 `cmd_rx$interfaces$…` 一长串，报告很难读。握手的几根线写成分开的端口，数据那一根用结构体，已经省掉了大半。
+
+大一点的工程和商业工具里 `interface` 用得很普遍，几十根线的总线尤其合适，读到要认得。[[oop|面向对象的测试台]]离不开它，到时候再见。
+
+## 哪些写法现在能用 {#support}
+
+@gen compose_feat
+
+“读错”比“报错”危险得多。整张表来自随课的 `labs/sv_features`，每一格都真的运行过；结构体的数组那一行是这一章测的。
+
+# 宏、文件次序和时间单位 {#files}
+
+## 宏是文字替换 {#macro}
+
+老代码里常用宏做参数的事：`` `define DEPTH 16``，后面写 `` `DEPTH``。它在工具读文件的时候就换成了 16，那时候还没有模块，也没有实例。所以宏没有类型，不分模块，*从定义它的那一行起，一直管到最后一个文件*。
+
+@fig cp_order :: 两个人各写了一个叫 `DEPTH` 的宏。文件换个次序，队列就从 16 格变成 4 格。
+
+::: lab labs/compose 四份文件，两种次序 {#orderlab}
+@run cmd="make -s order-macro" must="队列深度 = 16;;队列深度 = 4;;unknown macro or compiler directive"
+
+Icarus 和 Verilator 都照着次序往下算，一声不吭。slang 规定每个文件自己过自己的，不许把宏漏给别人，两种次序都拒绝。
+:::
+
+| | 什么时候起作用 | 管多大范围 | 适合 |
+|---|---|---|---|
+| `parameter`、`generate` | 展开的时候，每个实例各算各的 | 一个实例 | 宽度、深度、要不要某个功能。首选 |
+| 包里的 `localparam` | 展开的时候 | 写了 `包名::` 的地方 | 全设计共用的常数 |
+| `` `define``、`` `ifdef`` | 读文件的时候 | 后面所有的文件 | 换掉一段只在某种场合才有的代码 |
+
+*能用参数的地方不用宏。* 这本书里只有三种地方用它：只给形式验证看的代码包在 `` `ifdef FORMAL`` 里；按工艺换用不同的标准单元；测试台里挑一种写法，比如 `tb_panel.sv` 用 `` `ifdef NETLIST`` 区分源代码和网表。
+
+`` `include "文件"`` 也是文字替换，把另一个文件原样搬过来。它适合搬一组宏，不适合搬模块（[[cheat_rtl#files|搬了会怎样]]）。
+
+## 包要排在前面 {#order}
+
+@run cwd=labs/compose cmd="make -s order-package" must="lamp.sv  panel_pkg.sv\n +Icarus +报错：`panel_pkg` is not a type.;;Verilator   通过;;Yosys +报错：syntax error, unexpected TOK_PACKAGESEP"
+
+用到包的文件，得排在包后面。Verilator 和 slang 会自己调整，Icarus 和 Yosys 自带的读入器不会。模块之间倒是没有先后，谁先谁后都行。
+
+时间单位也沿着文件的次序往下传，[[simulator#timescale|仿真器一章]]有个从两纳秒变成两秒的例子。规矩是测试台第一行写 `` `timescale 1ns/1ps``，设计里不写延迟。
+
+## 把次序写进一份清单 {#filelist}
+
+文件一多，不要在每条命令里各抄一遍。写成一份*文件清单*，每件工具都读它：
+
+@code file=labs/compose/panel/panel.f lang=text
+
+Icarus、Verilator、slang 都用 `-f panel.f` 来读，`#` 和 `//` 开头的都算注释。清单里的路径相对谁？`-f` 相对*运行命令的目录*。Verilator 和 slang 另有大写的 `-F`，相对*清单所在的目录*，Icarus 没有这个选项。所以这里约定：都用 `-f`，都在 `panel/` 里运行。
+
+# lint：警告怎么处理 {#lint}
+
+第一版有 8 条警告，说的都是位宽对不上：
+
+@run cwd=labs/compose cmd="make -s lint-panel STEP=0" expect=2 keep="^%Warning" head=5 must="Operator ASSIGNDLY expects 8 bits on the Assign RHS, but Assign RHS's VARREF 'm0' generates 2 bits;;Operator ASSIGNDLY expects 2 bits on the Assign RHS, but Assign RHS's SEL generates 8 bits"
+
+电路没有错：模式只有 2 位，读的时候前面补 0，写的时候丢掉高 6 位，都是本意。可是读警告的人不知道。改成 `{6'd0, mode0}` 和 `mode_t'(cmd[1:0])`，本意就写在了代码里，警告也没有了。
+
+@fig cp_warn :: 看到一条警告，按这个次序想。前三条路都会留下字据，最后一条把以后的警告也一起关掉了。
+
+前面已经有两次，警告说中了真的错误：`UNSIGNED` 指出 16 盏灯时的比较，漏接、拼错的名字也都是它先看见的。前提是平时*一条也没有*。留着十条“没关系的”，第十一条就没有人看了。
+
+## 放行要写理由 {#waive}
+
+有的警告改代码反而别扭。`lamp` 收下整条命令，只用其中两个字段，Verilator 会说另外几位没有人用：
+
+@code file=labs/compose/panel/lint/waive.vlt from="整条命令" lang=text noln
+
+这叫{t:waiver}，写在一个单独的 `.vlt` 文件里，和源文件一起交给 Verilator。规则、文件、信号三样都写明，它就只放过这一条；理由写在上面，下一个人不用再查一遍，条件变了也知道该删哪一行。
+
+也可以写在代码里：`/* verilator lint_off UNUSEDSIGNAL */`，用完马上 `lint_on` 打开。忘了打开，后面的代码就再也没有人检查了。{ex:review} 里有一行这样的话，它正好盖住了一个真的错误。
+
+## 常见的警告 {#warntable}
+
+@gen compose_warn
+
+表里每一行都在 `lint/warn.sv` 里有一个最小的例子，`make warn` 会逐个触发一遍。
+
+::: tool 名字和写法，也可以交给工具查
+Verilator 查的是电路，不管名字。slang 附带的 `slang-tidy` 查得了：实例是不是 `u_` 开头、生成块有没有名字、类型是不是 `_t` 结尾。它自带的规矩和这本书的约定不同，所以用一份配置文件挑出要的十四条：
+
+@code file=labs/compose/panel/lint/style.conf from="CheckConfigs" lang=text noln
+
+`make -C panel style` 会运行它。按次序接线这一条它没有认出来：第一版的 `a (clk, rst, rx, …)` 它只嫌名字不是 `u_` 开头。工具查得到的交给工具，查不到的写进[[#review|评审清单]]。
+:::
+
+# 工程模板 {#template}
+
+改完的灯控器放在 `labs/compose/panel/`，它同时是一份模板：
+
+@tree dir=labs/compose/panel note="rtl:设计，一个文件一个模块;tb:测试台;waive.vlt:放行哪些警告，为什么;style.conf:名字和写法的规矩;panel.f:文件清单，每件工具都读它;Makefile:test、lint、style、synth，合起来叫 ci;ci.yml:自动构建的配置"
+
+自己的工程照着搭，记住四个字：*一条命令*。
+
+::: lab labs/compose 一条命令全查一遍 {#cilab}
+@run cmd="make -C panel ci" keep="PASS|cells" must="PASS  style：14 条规矩;;PASS  panel：1 路灯;;PASS  panel：4 路灯;;PASS  panel：16 路灯;;1615 cells;;CI PASS：panel"
+:::
+
+它依次做四件事：lint 在灯数取 1 和 16 时各查一遍，一条警告也不许有；查名字；灯数取 1、4、16 各跑一遍测试；综合，Yosys 说一句警告就算失败。[[#trap|读错结构体数组]]的那种错，最后一项就拦得住：
+
+@code file=labs/compose/panel/Makefile from="^# -e \." to="read_verilog" lang=make noln
+
+提交之前自己跑一遍，服务器上再自动跑一遍，叫*持续集成*（CI）。放在 GitHub 上的工程，把这一份存成 `.github/workflows/ci.yml`：
+
+@code file=labs/compose/panel/ci.yml from="^name" lang=text noln
+
+`setup-oss-cad-suite` 是 [YosysHQ 提供的一步](https://github.com/YosysHQ/setup-oss-cad-suite)，替你装好 Icarus、Verilator 和 Yosys。*这份配置没有在云上跑过*，只确认过它要的那个版本存在；它运行的 `make ci` 在本机跑过，就是上面那一次。所以要检查什么都写在 Makefile 里，配置文件越短越好：换一家服务器，只用改那十来行。
+
+::: fold 日常用得到的五条 git
+- `git diff`：提交之前自己先看一遍改了什么。一半的低级错误在这里就看见了。
+- `git add -p`：一块一块地挑。改名字和改功能分成两次提交，以后好查。
+- `git switch -c 名字`：换一条分支去试，试坏了不影响原来的。
+- `git log -S"MAX_LAMP"`：这个词是哪一次提交加进来、哪一次删掉的。
+- `git bisect start`，标出一个好的版本和一个坏的版本，再 `git bisect run make ci`：它自己一半一半地试，找出是哪一次改坏的。前提是有一条能判断好坏的命令。
+:::
+
+# 代码评审清单 {#review}
+
+评审别人的代码，或者隔一天评审自己的，逐条问：
+
+| | 名字和结构 | 讲在哪里 |
+|:--:|---|---|
+| 1 | 这个模块能用一句话说清吗？ | [[#split|怎么切]] |
+| 2 | 名字说的是意思，还是位置？`d3[13:8]` 不合格 | [[#struct|结构体]] |
+| 3 | 有没有来历不明的数字？ | [[#names|起名字]] |
+| 4 | 有没有两段只差几个数字的代码？ | [[#param|generate]] |
+| 5 | 例化是不是按名字接线？有没有悄悄空着的端口？ | [[cheat_rtl#module|例化]] |
+
+| | 参数 | 讲在哪里 |
+|:--:|---|---|
+| 6 | 推算出来的量是不是 `localparam`？ | [[#params|参数和 localparam]] |
+| 7 | 参数取两头的值，测过吗？ | [[#ends|两头各跑一遍]] |
+| 8 | 不合法的参数会不会被拒绝？ | [[#refuse|填错了就拒绝]] |
+
+| | 电路 | 讲在哪里 |
+|:--:|---|---|
+| 9 | 组合逻辑的每条路都赋值了吗？ | [[comb#latch|锁存器]] |
+| 10 | 每个信号是不是只有一个地方驱动？ | [[cheat_rtl#bad-drive|两个驱动]] |
+| 11 | 时钟沿上是不是全用 `<=`？ | [[clocked#nba|读到的是旧值]] |
+| 12 | 算式的位宽想过吗？进位留了没有，有符号和无符号混了没有？ | [[bits]] |
+| 13 | 状态机里，每个状态碰到每种输入都有去处吗？跑飞了回得来吗？ | [[fsm#illegal|跑飞的状态机]] |
+| 14 | 没有复位的寄存器，说得出为什么可以不复位吗？ | [[clocked#norst|哪些可以不复位]] |
+
+| | 接口 | 讲在哪里 |
+|:--:|---|---|
+| 15 | `valid` 举起来之后会不会撤？会不会等 `ready`？ | [[stream#rules|三条规矩]] |
+| 16 | 外面来的信号，用之前过同步器了吗？ | [[clocked#button|按键]] |
+| 17 | 满了、空了、来得太快，分别会怎样？写在注释里了吗？ | [[stream#depth|深度要多少]] |
+
+| | 工具和测试 | 讲在哪里 |
+|:--:|---|---|
+| 18 | lint 是不是一条警告也没有？放行的每一条有理由吗？ | [[#waive|放行要写理由]] |
+| 19 | 测试台会自己判对错吗？给它一份写错的设计，抓得住吗？ | [[toolbox#bugs|让工具替你找错]] |
+| 20 | 综合报告看了吗？触发器的个数和你算的一样吗？ | [[#split|和报告对账]] |
+
+第 9 到 12 条，lint 能帮你查出一大半；第 1 到 4 条只能靠人。{ex:review}拿一份真的代码来练手。
+
+# SystemVerilog 和它的亲戚 {#family}
+
+*Verilog* 是 SystemVerilog 的前身。2001 年那一版（IEEE 1364-2001）有了 `generate`，这一章的 `parameter`、`localparam` 和生成循环用它都写得出来。`enum`、`struct`、`package`、`interface`、`always_ff`、`always_comb` 是 SystemVerilog 加的，它在 2005 年成为 IEEE 1800 标准，[2009 年和 Verilog 合并成一份](https://en.wikipedia.org/wiki/SystemVerilog)。读老代码，会看到用 `localparam` 一个个列出状态编码、用宏放共用的常数，做的正是这一章前两步的事。
+
+*VHDL* 是另一门语言，描述的是同样的电路，类型查得更严。速查表里有[[cheat_rtl#vhdl|同一个计数器的两种写法]]。
+
+*Chisel* 换了个思路：它是编程语言 Scala 的一个库，[写 Chisel 就是在写一个 Scala 程序](https://www.chisel-lang.org/docs)，运行这个程序，产生出电路。这一章用参数和 `generate` 做的事，它用普通的循环、函数和类来做，能变的花样多得多；代价是多一层翻译，波形和报错里看到的是生成出来的代码。
+
+走同一条路的还有 [SpinalHDL](https://spinalhdl.github.io/SpinalDoc-RTD/master/index.html)，也是 Scala 的库，[[readcores#generated|后面]]会读一颗用它产生出来的处理器；[Amaranth](https://amaranth-lang.org/docs/amaranth/latest/intro.html) 则是 Python 的库。
+
+*高层次综合*（High-Level Synthesis，HLS）走得更远。输入是用 C++ 一类的语言写的算法，工具替你决定分几个周期做、用几个乘法器，再产生 Verilog。开源的有 [Bambu](https://github.com/ferrandi/PandA-bambu) 和 [XLS](https://google.github.io/xls/)。它适合滤波、矩阵这样规整的计算；处理器和总线接口，每个周期做什么都得自己说清楚，还是要写 RTL。
+
+不管用哪一种，都要面对同一批问题：名字、位置、重复、边界。换一门语言，这些功夫带得走。
+
+::: key
+- 重构只改写法，不改功能。先有一个只碰引脚的测试台，再加上和旧版逐个周期的比较，才动手。
+- 一次只改一种东西，改完马上跑一遍。
+- 数字和状态写成名字，写错就变成编译错误；共用的类型和常数放进包，用 `包名::名字` 取。
+- `struct packed` 是分好段的向量，先写的字段在高位，可以整个存、整个传，也可以按名字取。
+- `parameter` 由例化的人定，`localparam` 由别的参数推算；`generate` 按参数抄写硬件，抄几份在展开时就定死。
+- 参数要写类型、要查合法不合法、要在两头和 1 上各测一遍。
+- 仿真、lint、综合各有看走眼的时候。网表也要接回测试台。
+- 宏是文字替换，管着后面所有的文件，只留给“只在某种场合才有的代码”。
+- lint 保持一条警告也没有；要放行就写明是哪一条、为什么。
+:::
+
+::: pits
+| Icarus 报 `This assignment requires an explicit cast.` | 整数直接赋给了 `enum` | 写 `类型'(值)` |
+| Icarus 报 `… is not a type`，Yosys 报 `syntax error, unexpected TOK_PACKAGESEP` | 包排在了用它的文件后面 | 文件清单里把 `_pkg.sv` 放到最前面 |
+| 仿真全过，网表里有几十个信号没有人驱动 | 用了 Yosys 自带读入器会读错的写法，比如结构体的数组 | 看它的警告；换 `read_slang`，或者改成二维向量 |
+| N 是 2 的幂的时候计数器停不下来 | 用 `$clog2(N)` 位去数到 N | 数到 N 要 `$clog2(N + 1)` 位 |
+| `Cast size expression must be constant and greater than zero` | 参数取 1，`$clog2(1)` 是 0 | 位宽写成 `(N > 1) ? $clog2(N) : 1` |
+| 字段的值全都错位 | 手册从低位列起，照抄进了结构体 | 结构体先写高位，把表倒过来 |
+| 换了一下文件次序，深度就变了 | 两个文件定义了同名的宏 | 换成参数或者包里的常数 |
+| lint 很干净，错误却在里面 | 有人写了 `lint_off`，没有写 `lint_on` | 搜一遍 `lint_off`，每一处都要有理由 |
+:::
+
+::: check
+- 拿到一段能用的旧代码，我能先说出怎样证明没有改坏，再动手
+- 我能把 `cmd[13:12]` 这样的切片换成结构体的字段，并说出每个字段在哪几位
+- 我能写出 `for (genvar …)`，说出它和 `always_comb` 里的 `for` 有什么不同
+- 我能说出 `parameter`、`localparam`、宏各在什么时候定下来，各管多大范围
+- 我能给一个模块加上参数检查，并在两头和 1 上各测一遍
+- 看到一条 lint 警告，我能说出它在担心什么，并决定改代码、写清本意，还是放行
+- 我能说出 `modport` 是什么，以及这本书为什么没有用 `interface`
+- 我能用一条命令把自己的工程从头查一遍
+:::
+
+::: quiz
+? `cmd_t` 的四个字段依次是 `op`（2 位）、`field`（2 位）、`lamp`（4 位）、`data`（8 位）。`op` = 1、`field` = 2、`lamp` = 5、`data` = `07`，整个 `cmd` 的十六进制是多少？
+= 6507 | 16'h6507 | 0x6507 | h6507
+! 高位在前：`01 10 0101 00000111`，每四位一组是 6、5、0、7。
+? FIFO 里的地址位宽 `AW` 由深度算出来。它该怎样声明？
+- `parameter int AW = 4`，让例化的人自己填
++ `localparam int AW = $clog2(DEPTH)`
+- `` `define AW 4``，放在文件开头
+! 推算出来的量不该让外面改，否则迟早有人填出 `DEPTH = 32`、`AW = 4`。
+? 计数器要从 0 数到 1000，包括 1000。至少要几位？
+= 10
+! 一共 1001 个值，`$clog2(1001)` = 10。10 位最多数到 1023。
+? `idx` 是 3 位，`N` 是 `parameter int`，最大可以取 8。想判断编号合不合法，哪种写法对所有的 `N` 都成立？
+- `idx < 3'(N)`
++ `32'(idx) < N`
+- `idx <= 3'(N)`
+! `3'(8)` 是 0。`<` 会全部判成不合法；`<=` 在 `N = 8` 时只认 0 号，在 `N = 5` 时又会放过 5 号。把窄的加宽才对。
+? 一份代码仿真通过、lint 没有警告，综合出来的网表却不对。最先该看什么？
+- 测试台写得够不够多
++ 综合工具读代码的时候说了什么警告
+- 时钟频率是不是太高
+! 这一章里的例子，Yosys 把 18 位读成了 1 位，只在警告里提了一句。
+? 哪一种情形该用宏？
+- 给 FIFO 的深度起个名字
+- 几个模块共用的命令编号
++ 一段只在形式验证时才需要的代码
+! 深度用参数，共用的编号用包。宏管着后面所有的文件，越少越好。
+? lint 说 `lamp.sv` 里 `cmd` 有几位没有用到，这正是你的本意。最好的处理是？
+- 在命令行加上 `-Wno-UNUSEDSIGNAL`
+- 不管它，反正不影响电路
++ 在放行文件里写明规则、文件和信号，再写一句理由
+! 在命令行上关掉，别处真的漏接了一根线，它也不会再说。
+? 生成循环 `for (genvar i = 0; i < 8; i++) begin : g_ch … end` 例化了 8 个模块。仿真运行起来之后，它要花几个周期？
+- 8 个，一个周期一份
+- 1 个
++ 不花周期：展开时就抄好了 8 份，运行时它们同时工作
+! 生成循环决定的是有几份电路，不是做几步。
+:::
+
+# 练习 {#ex}
+
+::: ex review ★ 评审一份代码
+`ex/review.sv` 是一个风扇控制器，74 行。它能编译，也能转，可是里面有十处评审时该指出来的毛病。把行号和理由写进 `ex/review.txt`，一行一处，格式在那个文件开头。先靠自己看，再开 lint。
++++ 提示
+对着上面的清单走一遍。十处里有：一个宏、一个假的参数、一个不该让外面改的参数、一个魔数、一行接线、一段注释掉的旧代码。
++++ 提示
+剩下的四处里，有三处是真的会出错的：组合逻辑漏了一条路，时钟沿上用错了赋值，复制粘贴之后忘了改。最后一处正帮着其中一处打掩护。
++++ 解答
+@file file=labs/compose/sol/review.txt
+
+`make review-lint` 先原样查一遍，再把那一行 `lint_off` 删掉查一遍：
+
+@run cwd=labs/compose cmd="make -s review-lint" must="LATCH;;BLKSEQ;;UNUSEDPARAM.*CLK_HZ;;删掉 lint_off 之后：[\s\S]*UNUSEDSIGNAL.*'duty1'"
+
+工具直接指出来的有三处，删掉 `lint_off` 之后是四处：`duty1` 没有人用，因为第二路风扇用的是 `duty0`。其余的只能靠人看。`CLK_HZ` 没有人用也是一条线索，它说的是第 64 行那个写死的数字。
+:::
+
+::: ex regmap ★ 把手册写成结构体
+手册给了一个 32 位控制寄存器的表，从第 0 位列到第 31 位。完成 `ex/regmap.sv`：把表写成 `struct packed`，电路按名字取字段。保留的四位写什么都不管，读出来是 0。写完之后，文件里不该再有 `wdata[15:8]` 这样的切片。
++++ 提示
+结构体里先写的字段在最高位，手册先列的在最低位。保留的位也要占着位置，给它起个名字，比如 `rsvd`。
++++ 提示
+“读出来是 0”可以在写进去的时候就办到：先整个赋值，下一行再把 `ctrl.rsvd` 赋成 0。同一个 `always_ff` 里，后写的 `<=` 生效。
++++ 解答
+@code file=labs/compose/sol/regmap.sv from="typedef struct packed" to="\} ctrl_t;" noln
+
+@code file=labs/compose/sol/regmap.sv from="always_ff" to="^    end" noln
+
+要是手册规定复位后 `limit` 是 999，复位那一行写成拼接：`ctrl <= {16'd999, 8'd0, 4'd0, regmap_pkg::ONCE, 2'b00};`，次序和声明一致。按名字写的 `'{limit: 16'd999, mode: regmap_pkg::ONCE, default: '0}` 更好读，可惜 Yosys 自带的读入器不认。
+:::
+
+::: ex timer ★★ N 是几都对的定时器
+看到 `start`，从下一个周期起 `busy` 恰好高 `N` 个周期，最后一个周期里 `done` 也是 1。`ex/timer.sv` 现在只有 `N = 10` 是对的。改到 `N` 是 1 以上的任何整数都对；`N` 小于 1，展开时就报错；计数器的位数跟着 `N` 走，`N = 1000` 时整个模块不许超过 12 个触发器。
++++ 提示
+计数器从 0 数到 `N − 1`，要装得下的最大值是 `N − 1`，所以是 `$clog2(N)` 位。哪个 `N` 会让它变成 0 位？
++++ 提示
+比较的时候写 `cnt == W'(N - 1)`。这里往窄里切是安全的，因为 `N − 1` 一定装得进 `W` 位；[[#ends|前面那个例子]]切的是 `N` 本身，才出了事。
++++ 解答
+@code file=labs/compose/sol/timer.sv from="// cnt 从 0" to="assign done" noln
+
+@run cwd=labs/compose cmd="make -s ex-timer SOL=1" keep="PASS" must="N = 1、2、3、4、7、8、10、16、1000 都对;;N = 0 被拒绝;;N = 1000 用了 11 个触发器"
+
+十位计数器加一位 `busy`。另一种写法是倒着数：开始时装进 `N − 1`，数到 0 为止。那样 `N` 只在装入的时候出现一次，比较的永远是 0。两种都对，选你读着顺的。
+:::
+
+::: ex delay ★★ 推迟几个周期，由参数定
+完成 `ex/delay.sv`：`in_valid` 和 `in_data` 一起推迟 `N` 个周期。`N = 0` 就是直接连过去，一个触发器也不用。骨架不管 `N` 是几，都只推迟一个周期。
++++ 提示
+想象 `N + 1` 个站台：第 0 站是输入，第 `N` 站是输出，每一级把第 `i` 站搬到第 `i + 1` 站。`N = 0` 的时候，两个站台是同一个。
++++ 提示
+先把“推迟一个周期”写成一个小模块，再用生成循环串起 `N` 个。站台之间的线声明成 `logic [N:0]` 和 `logic [N:0][W-1:0]`。
++++ 解答
+@code file=labs/compose/sol/delay.sv from="// 第 0 站" to="^    end" noln
+
+`N = 0` 时循环一圈也不走，`valid[0]` 和 `valid[N]` 是同一根线，不用单独写一个分支。
+
+也可以不用小模块，把 `always_ff` 直接写进循环里。那样 `valid` 的第 0 位由 `assign` 驱动，其余各位由 `always_ff` 驱动，Icarus 会拒绝：`Variable 'valid' cannot be driven by a continuous assignment…`。给第 0 级单独开一个分支，或者像这里一样包一层模块，都绕得过去。
+:::
+
+::: ex refactor ★★★ 两百行，改到一条警告也没有
+`ex/refactor.sv` 是一个四路超限报警器：每一路连续几次采样超过上限就报警，写一次“知道了”蜂鸣停，采样低于下限才解除。它能用，写法和这一章开头的灯控器一样糟。改造它，三关都要过：和老版本逐个周期相同；lint 一条警告也没有，不许写 `lint_off`；加一个参数 `N_CH`，取 8 的时候也对。
+
+端口的名字不变，位宽跟着 `N_CH` 走：`alarm` 是 `N_CH` 位，`smp_ch` 和 `rd_ch` 是 `$clog2(N_CH)` 位，`addr` 再多两位。
++++ 提示
+照这一章的次序来，一步跑一次 `make ex-refactor`，它会告诉你停在第几关。先起名字：状态 0 – 3 各是什么，`addr` 的高两位各选哪个寄存器。
++++ 提示
+四段 `always_ff` 只差数字，抽成一个模块 `guard_ch`，它自己存着上限、下限和次数。顶层只剩译码、生成循环和两个输出：`buzz` 是各路的或，`peak` 是按 `rd_ch` 选出来的一路。
++++ 提示
+第一关走了两百来个周期才停下？看看停下的那个周期里，是不是既来了采样，又写了“知道了”。老版本里管“知道了”的那一句写在最后，后写的赋值生效。功能不变，也包括这种边角。
++++ 解答
+@code file=labs/compose/sol/refactor.sv from="^module guard_ch" to="^endmodule" noln
+
+@code file=labs/compose/sol/refactor.sv from="guard_pkg::reg_t      which;" to="^endmodule" noln
+
+包里是两个 `enum`、一个结构体和复位值，整份在 `sol/refactor.sv`。
+
+@run cwd=labs/compose cmd="make -s ex-refactor SOL=1" keep="关|PASS" must="N_CH = 4，40000 个周期里和老版本一模一样;;没有警告;;N_CH = 8，40000 个周期里和老版本一模一样"
+
+测试台里没有写一句“应当是多少”，它拿老版本当标准，八路就用两份老版本拼起来。改造一个没有文档的旧设计，这往往是唯一的办法。
+:::
+
+::: terms
+package | package | 包 | 放在所有模块外面的一组类型、常数和函数，用 `包名::名字` 取
+structpacked | packed struct | 打包结构体 | 分好段、每段有名字的向量；先写的字段在高位
+cast | cast | 类型转换 | `类型'(值)` 或 `位宽'(值)`：换一种看法，或者改位宽
+genblock | generate block | 生成块 | 写在 `always` 外面的 `for` 和 `if`，展开时按参数抄写或挑选硬件
+localparam | localparam | 本地参数 | 由别的参数推算出来、外面不能改的常数
+constfunc | constant function | 常量函数 | 参数都是常数、展开时就能算出结果的函数
+hierref | hierarchical reference | 层次化引用 | 用 `dut.u_x.sig` 这样的路径直接指到别的模块里面
+interface | interface | 接口束 | 一捆信号当一个端口用；`modport` 规定从哪一头看是什么方向
+macro | macro | 宏 | 读文件时的文字替换，从定义处一直管到最后一个文件
+filelist | file list | 文件清单 | 按次序列出全部源文件的一份文本，几件工具共用
+ci | continuous integration | 持续集成 | 每次提交都自动把全部检查跑一遍
+:::
+
+::: cards
+重构之前先要有什么？ :: 一个只碰引脚的测试台，最好再加上和旧版逐个周期的比较。
+`struct packed` 里先写的字段在哪？ :: 最高位。整个结构体就是一个向量。
+整数放进 `enum` 要怎样写？ :: `类型'(值)`，例如 `mode_t'(cmd.data[1:0])`。
+`parameter` 和 `localparam` 差在哪？ :: 例化的人能改 `parameter`；`localparam` 从别的参数推算，谁也改不了。
+生成循环的 `for` 什么时候执行？ :: 展开的时候。它抄写硬件，不花周期。
+`$clog2(N)` 和 `$clog2(N + 1)` 各什么时候用？ :: 给 N 个东西编号用前一个；要数到 N 本身用后一个。
+`$clog2(1)` 是几？ :: 0。位宽要写成 `(N > 1) ? $clog2(N) : 1`。
+位宽对不上，切宽的还是加宽窄的？ :: 加宽窄的。切宽的，会在参数取到边界时变成 0。
+怎样让模块拒绝不合法的参数？ :: 生成条件里写 `$error("一整句话");`，展开时就停下。
+`modport` 是什么？ :: 从某一头看，`interface` 里每根线的方向。
+宏管多大范围？ :: 从定义的那一行起，到最后一个文件。文件次序一变，结果就可能变。
+包在文件清单里排在哪？ :: 最前面。Icarus 和 Yosys 自带的读入器都要求先看见它。
+放行一条 lint 警告要写清什么？ :: 哪条规则、哪个文件、哪个信号，以及为什么。
+仿真通过、网表不对，先看什么？ :: 综合工具读代码时的警告。
+:::
+
+模板有了，零件也齐了。下一个项目 [[uartcalc]] 用它们搭一个真正有用的东西：从串口收进算式，算完再送回去。规格给你，怎么切、怎么接、怎么测，由你决定。
+
+::: deep 延伸阅读
+- [lowRISC Verilog Coding Style Guide](https://github.com/lowRISC/style-guides/blob/master/VerilogCodingStyle.md)：一份完整的、公开的编码规范，lowRISC 自己的代码就照它写。大多数条目都带好例子和坏例子，写自己团队的规矩时可以照着删减。
+- SystemVerilog 标准 IEEE 1800-2017：第 6 章讲类型，第 7.2 节讲结构体，第 23 章讲模块和参数，第 25 章讲 interface，第 26 章讲包，第 27 章讲生成块。这一版可以通过 IEEE GET Program 免费下载。
+:::

@@ -5,8 +5,8 @@
     python3 tools/lefview.py tech --pdk ics55 [--json]          工艺 LEF 里各层金属的走线间距、线宽，单元格（SITE）大小
 
 NAME 可以写短名（nand2_1、NAND2X1）、全名（sky130_fd_sc_hd__nand2_1、NAND2X1_9TSVT），也可以直接给文件路径。
---pdk 选工艺库：sky130（默认，每个单元一个 .lef / .spice 文件，python3 tools/setup.py --pdk 下载）
-或 ics55（ICsprout55，全部单元在一个 .lef 和一个 .cdl 文件里，python3 tools/setup.py --ics55 下载）。
+--pdk 选工艺库（见 tools/pdks.py）：sky130（默认，每个单元一个 .lef / .spice 文件，只下载了十几个常用的）、
+ics55 和 ihp（全部单元在一个 .lef 和一个网表文件里）。
 --svg 按比例画出单元的抽象：外框、电源轨、各层引脚形状（标上引脚名）、OBS，方便核对几何是否读对。
 只用标准库。
 """
@@ -225,17 +225,15 @@ def area_of(g: dict) -> float:
 def print_lef(path: Path, m: dict) -> None:
     w, h = m["size"]
     print(f"单元   {m['name']}（{shown(path)}）")
-    print(f"尺寸   {w:g} × {h:g} µm，面积 {w * h:.4f} µm²；CLASS {m['class']}，SITE {m['site']}，"
-          f"SYMMETRY {m['symmetry']}")
+    print(f"尺寸   {w:g} × {h:g} µm，面积 {w * h:.4f} µm²；SITE {m['site']}")
     print("\n引脚")
     rows = []
     for p in m["pins"]:
-        lay = "，".join(f"{k} {len(g['rects']) + len(g['polygons'])} 块 {area_of(g):.4f} µm²"
-                       for k, g in p["layers"].items())
+        lay = "，".join(f"{k} {len(g['rects']) + len(g['polygons'])} 块" for k, g in p["layers"].items())
         rows.append([p["name"], p["direction"] or "", p["use"] or "", p["shape"] or "", lay])
-    print(table(["引脚", "direction", "use", "shape", "层：形状数，形状面积之和"], rows))
+    print(table(["引脚", "方向", "用途", "形状", "在哪一层，有几块图形"], rows))
     if m["obs"]:
-        print("\nOBS（障碍物，布线器不能走的地方）")
+        print("\nOBS（障碍物：单元内部的连线，布线器不能从这里走）")
         for k, g in m["obs"].items():
             print(f"  {k:6s} {len(g['rects']) + len(g['polygons'])} 块，{area_of(g):.4f} µm²")
     else:
@@ -416,12 +414,8 @@ def print_spice(path: Path, sc: dict) -> None:
              f"{d['l_um']:.3f}"] for d in devs]
     print(table(["实例", "类型", "漏 drain", "栅 gate", "源 source", "体 bulk", "W（µm）", "L（µm）"],
                 rows, right={6, 7}))
-    if P["key"] == "sky130":
-        print("  W / L：网表写的是 w=650000u 这种数，按 SPICE 后缀换算是 0.65；sky130 的器件模型以 µm 为长度单位"
-              "\n  （网表配合 .option scale=1e-6 使用），所以就是 0.65 µm。L = 0.15 µm 是 1.8 V 器件的最小沟道长度。")
-    else:
-        print("  W / L：CDL 网表按米写（W=470e-9），这里换成 µm。")
-    print("  端点顺序照网表：漏、栅、源、体；MOS 管漏和源对称，网表里谁在前没有电路上的含义。")
+    print("  " + P["spice_note"])
+    print("  端点的次序照网表：漏、栅、源、体。MOS 管的漏和源是对称的，网表里谁写在前面没有含义。")
 
 
 # ───────────────────────────── 工艺 LEF：金属层与单元格 ─────────────────────────────
@@ -441,12 +435,18 @@ def tech_info() -> dict:
         if not re.search(r"^\s*TYPE\s+ROUTING", body, re.M):
             continue
 
-        def num(key: str):
-            k = re.search(rf"^\s*{key}\s+([\d.]+)", body, re.M)
-            return float(k.group(1)) if k else None
+        def num(key: str, nth: int = 1):
+            k = re.search(rf"^\s*{key}\s+([\d.]+)(?:\s+([\d.]+))?", body, re.M)
+            return float(k.group(nth) or k.group(1)) if k else None
         d = re.search(r"^\s*DIRECTION\s+(\w+)", body, re.M)
-        layers.append({"layer": m.group(1), "direction": d.group(1).lower() if d else None,
-                       "pitch": num("PITCH"), "width": num("WIDTH"), "spacing": num("SPACING")})
+        way = d.group(1).lower() if d else None
+        spacing = num("SPACING")
+        if spacing is None:                                 # 间距写成表格时，取最窄的线对应的那一行
+            k = re.search(r"SPACINGTABLE.*?WIDTH\s+[\d.]+\s+([\d.]+)", body, re.S)
+            spacing = float(k.group(1)) if k else None
+        # PITCH 后面有两个数时，依次是左右方向和上下方向的间距；水平走线用后一个
+        layers.append({"layer": m.group(1), "direction": way, "pitch": num("PITCH", 2 if way == "horizontal" else 1), "width": num("WIDTH"),
+                       "spacing": spacing, "height": num("HEIGHT"), "thickness": num("THICKNESS")})
     sites = []
     for m in re.finditer(r"^SITE\s+(\S+)\s*\n(.*?)^END\s+\1\b", cpath.read_text(encoding="utf-8", errors="replace"), re.M | re.S):
         s = re.search(r"SIZE\s+([\d.]+)\s+BY\s+([\d.]+)", m.group(2))
@@ -457,23 +457,23 @@ def tech_info() -> dict:
 
 def print_tech(d: dict) -> None:
     print(f"工艺 LEF  {shown(Path(d['techlef']))}")
-    rows = [[x["layer"], {"horizontal": "水平", "vertical": "垂直"}.get(x["direction"], x["direction"] or ""),
-             f"{x['pitch']:g}", f"{x['width']:g}", f"{x['spacing']:g}"] for x in d["routing_layers"]]
-    print(table(["金属层", "走线方向", "走线间距 pitch", "最小线宽", "最小线间距"], rows, right={2, 3, 4}))
+    g = lambda v: "-" if v is None else f"{v:g}"
+    thick = any(x["thickness"] for x in d["routing_layers"])
+    rows = [[x["layer"], {"horizontal": "水平", "vertical": "垂直"}.get(x["direction"], x["direction"] or ""), g(x["pitch"]), g(x["width"]), g(x["spacing"])]
+            + ([g(x["thickness"])] if thick else []) for x in d["routing_layers"]]
+    print(table(["金属层", "走线方向", "走线间距 pitch", "最小线宽", "最小线间距"] + (["厚度"] if thick else []), rows, right={2, 3, 4, 5}))
     print("  单位 µm。pitch 是相邻两条走线中心之间的距离。")
+    first = d["routing_layers"][0] if d["routing_layers"] else None
     for s in d["sites"]:
-        print(f"\n单元格（SITE）{s['site']}：{s['width']:g} × {s['height']:g} µm（单元库的 LEF：{Path(d['cell_lef']).name}）")
-        first = d["routing_layers"][0] if d["routing_layers"] else None
-        if first and first["pitch"]:
-            print(f"  单元高度 {s['height']:g} µm = {s['height'] / first['pitch']:g} 条 {first['layer']} 走线；"
-                  f"单元格宽度 {s['width']:g} µm = {s['width'] / first['pitch']:g} 条")
+        print(f"单元格（site）{s['width']:g} × {s['height']:g} µm：单元的宽度是 {s['width']:g} µm 的整数倍，高度就是 {s['height']:g} µm"
+              + (f"，合 {s['height'] / first['pitch']:g} 条 {first['layer']} 走线" if first and first["pitch"] else ""))
 
 
 # ───────────────────────────── main ─────────────────────────────
 
 def main() -> None:
     global P
-    ap = argparse.ArgumentParser(description="看标准单元的 LEF 和 SPICE（sky130 或 ICsprout55）。",
+    ap = argparse.ArgumentParser(description="看标准单元的 LEF 和 SPICE（sky130、ICsprout55 或 IHP SG13G2）。",
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)

@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 59 章 签核与开源流片 · SystemVerilog × RV32 自学教程</title>
+
+<style>
+/* SystemVerilog × RV32：页面样式。
+   颜色全部走变量，浅色 / 深色各一套。界面用“硅蓝”和“铜色”两个主色；图里的角色色（组合、时序、控制、存储、外部、警示、数据）只表示含义。 */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f7; --paper: #ffffff; --paper2: #f7f9fb; --ink: #18212c; --ink2: #455365; --ink3: #75839a;
+  --line: #dbe1e8; --line2: #e8ecf1; --shadow: 0 1px 2px rgba(20, 32, 50, .05), 0 6px 20px -12px rgba(20, 32, 50, .18);
+  --brand: #1d4f8c; --accent: #1f5fa8; --accent-ink: #174a85; --accent-bg: #e3edf9; --accent-line: #b5cfec;
+  --copper: #b5531c; --copper-ink: #97420f; --copper-bg: #fbeadf; --copper-line: #ecc3a6;
+  --link: #1760bd;
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fdefd8; --ctl: #7438d8; --ctl-bg: #f0e8fd;
+  --mem: #17803f; --mem-bg: #e0f5e6; --io: #4a586b; --io-bg: #eef1f5; --hot: #c9341a; --hot-bg: #fde6df;
+  --data: #0b7a75; --data-bg: #dcf2f0; --gold: #957000; --gold-bg: #fcf3cd;
+  --fig-ink: #18212c; --fig-ink2: #56647a; --fig-wire: #3b495c; --fig-bg: #ffffff; --fig-grid: #e6ebf0;
+  --code-bg: #fbfcfd; --code-line: #dfe5ec; --term-bg: #121922; --term-ink: #d6dde7; --term-dim: #8494a8; --term-ok: #6fd69a; --term-bad: #ff917c; --term-cmd: #f5cc73;
+  --k: #6d37c4; --t: #0b7285; --n: #a8530a; --s: #17803f; --c: #7c8798; --f: #1f56c9; --p: #b8286c; --o: #455365;
+  --wave-hi: #0b7a75; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #eaf0fd; --wave-x: #c9341a; --wave-x-bg: #fbdcd4; --wave-grid: #e3e8ee; --wave-mark: #b8286c;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", "PingFang SC", "Noto Sans CJK SC", monospace;
+  --side: 280px; --rail: 232px; --top: 52px; --col: 900px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1419; --paper: #171d25; --paper2: #1c232c; --ink: #e3e8ee; --ink2: #aab6c5; --ink3: #7b8a9e;
+  --line: #2b3542; --line2: #232c37; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --brand: #2b67ad; --accent: #7fb2ee; --accent-ink: #a5caf5; --accent-bg: #182b43; --accent-line: #2d4a6e;
+  --copper: #ee9a66; --copper-ink: #f5b78e; --copper-bg: #3a2416; --copper-line: #6b442a;
+  --link: #7db7ff;
+  --comb: #86adff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #38290f; --ctl: #bda1ff; --ctl-bg: #2a2050;
+  --mem: #66d58f; --mem-bg: #12351f; --io: #a9b7ca; --io-bg: #212b37; --hot: #ff8f77; --hot-bg: #46211a;
+  --data: #4fcac2; --data-bg: #0f3332; --gold: #e6c34f; --gold-bg: #373010;
+  --fig-ink: #e3e8ee; --fig-ink2: #a3b0c0; --fig-wire: #b2bfcf; --fig-bg: #171d25; --fig-grid: #242d38;
+  --code-bg: #131920; --code-line: #28323e; --term-bg: #0a0e13; --term-ink: #d6dde7;
+  --k: #c5a3ff; --t: #62cad8; --n: #f3b257; --s: #7dd79f; --c: #7e8b9b; --f: #86adff; --p: #ff92c2; --o: #aab6c5;
+  --wave-hi: #4fcac2; --wave-clk: #f3b257; --wave-bus: #86adff; --wave-bus-bg: #172544; --wave-x: #ff8f77; --wave-x-bg: #46211a; --wave-grid: #242d38; --wave-mark: #ff92c2;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.85 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+a.term { color: inherit; border-bottom: 1.5px dotted var(--accent); cursor: help; }
+a.term:hover { text-decoration: none; background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
+.topbar .crumb i { font-style: normal; margin: 0 8px; opacity: .6; }
+.topbar .spacer { flex: 1; }
+.topbar a.top { color: var(--ink2); font-size: 14px; white-space: nowrap; }
+.topbar a.top:hover { color: var(--accent); }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+.find { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink3); font: 13.5px var(--font); cursor: pointer; white-space: nowrap; }
+.find svg { width: 15px; height: 15px; } .find kbd { margin-left: 18px; }
+.find:hover { border-color: var(--accent-line); color: var(--accent); }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 1px); left: 0; height: 2px; width: 0; background: var(--copper); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 14px 10px 40px 12px; border-right: 1px solid var(--line); background: var(--paper); z-index: 20; scrollbar-width: thin; }
+.side a.home { display: block; padding: 6px 10px; border-radius: 7px; color: var(--ink2); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.side a.home:hover, .side a.ch:hover { background: var(--paper2); text-decoration: none; color: var(--ink); }
+.side a.home.on { color: var(--accent-ink); background: var(--accent-bg); }
+.side details { margin: 2px 0; }
+.side summary { display: flex; align-items: baseline; gap: 9px; padding: 7px 10px; border-radius: 7px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 680; color: var(--ink); }
+.side summary::-webkit-details-marker { display: none; }
+.side summary:hover { background: var(--paper2); }
+.side summary i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--copper); min-width: 1.4em; }
+.side summary small { margin-left: auto; font: 11px var(--mono); color: var(--ink3); font-weight: 500; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 4.5px 10px 4.5px 12px; margin-left: 8px; color: var(--ink2); font-size: 13.8px; line-height: 1.5; border-left: 2px solid var(--line2); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 20px; }
+.side a.ch.on { color: var(--accent-ink); font-weight: 650; border-left-color: var(--copper); background: var(--accent-bg); border-radius: 0 7px 7px 0; }
+.side a.ch.on b { color: var(--copper); }
+.side a.ch.proj b { color: var(--copper); }
+.side a.ch.off { opacity: .42; pointer-events: none; }
+.side a.ch.done::after { content: "✓"; margin-left: auto; color: var(--mem); font-weight: 700; }
+
+/* ───────── 右侧：本页目录 ───────── */
+.rail { position: fixed; top: calc(var(--top) + 30px); right: 0; width: var(--rail); max-height: calc(100vh - var(--top) - 60px); overflow-y: auto; padding: 0 18px 20px 6px; font-size: 13px; line-height: 1.5; scrollbar-width: none; }
+.rail b { display: block; font-size: 12px; color: var(--ink3); font-weight: 650; padding: 0 0 6px 13px; letter-spacing: .06em; }
+.rail a { display: block; color: var(--ink3); padding: 3.5px 0 3.5px 12px; border-left: 1px solid var(--line); }
+.rail a.l2 { padding-left: 24px; font-size: 12.5px; }
+.rail a:hover { color: var(--ink); text-decoration: none; }
+.rail a.on { color: var(--accent-ink); border-left-color: var(--copper); box-shadow: inset 1px 0 0 var(--copper); font-weight: 600; }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); margin-right: var(--rail); padding: calc(var(--top) + 32px) 36px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.hero { margin: 0 0 40px; padding: 0 0 26px; border-bottom: 1px solid var(--line); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; color: var(--ink3); }
+.hero .kicker .no { font-weight: 700; color: #fff; background: var(--brand); padding: 2px 11px; border-radius: 6px; font-size: 13.5px; }
+.hero h1 { margin: 14px 0 10px; font-size: 35px; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17.5px; line-height: 1.8; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 680; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; background: none; border-style: dashed; }
+.chip.lv1 { color: var(--mem); border-color: var(--mem); } .chip.lv2 { color: var(--comb); border-color: var(--comb); } .chip.lv3 { color: var(--ctl); border-color: var(--ctl); }
+.hero .goals { margin: 22px 0 0; padding: 16px 20px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.hero .goals > b, .hero .needs > b { font-size: 14px; }
+.hero .goals ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; margin: 8px 0 0; padding: 0; list-style: none; }
+.hero .goals li { position: relative; padding-left: 22px; margin: 0; font-size: 14.8px; line-height: 1.65; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 10px; height: 5.5px; border-left: 2px solid var(--copper); border-bottom: 2px solid var(--copper); transform: rotate(-45deg); }
+.hero .needs { margin-top: 12px; font-size: 14px; color: var(--ink2); } .hero .needs > b { margin-right: 10px; color: var(--ink); }
+
+.page h2 { margin: 62px 0 14px; font-size: 25px; line-height: 1.4; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 13px; }
+.page h2 .sn { font: 700 15px/1 var(--mono); color: var(--copper); flex: none; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.45; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 6px 0; } .page li > p { margin: 6px 0; }
+.page li::marker { color: var(--ink3); }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--copper-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+:not(pre) > code { font-size: .87em; padding: 1.5px 5px; border-radius: 5px; background: var(--io-bg); color: var(--ink); overflow-wrap: anywhere; }
+kbd { font-size: .78em; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); color: var(--ink2); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--copper); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+.builderr { white-space: pre-wrap; background: var(--hot-bg); border: 1px solid var(--hot); border-radius: 8px; padding: 12px; font-size: 13px; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.6px; line-height: 1.65; }
+.tbl th { text-align: left; padding: 8px 14px; background: var(--paper2); color: var(--ink2); font-size: 13.2px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 8px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { overflow-wrap: normal; }
+.tblcap { margin: -12px 2px 22px; font-size: 13.8px; line-height: 1.65; color: var(--ink2); }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 5px 8px 5px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: var(--paper2); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar a.file:hover { color: var(--link); }
+.code .bar .lang { margin-left: auto; font-size: 11.5px; }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; white-space: nowrap; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 12px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.64; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: var(--gold-bg); box-shadow: -16px 0 0 var(--gold-bg), 16px 0 0 var(--gold-bg); }
+.term .cj { letter-spacing: calc(2ch - 1em); }
+.code .cm { display: inline-block; margin-left: 12px; font: 700 16px/1 var(--font); color: var(--copper); user-select: none; }
+.code .codecap { padding: 8px 16px 9px; border-top: 1px solid var(--code-line); font-size: 13.5px; line-height: 1.6; color: var(--ink2); }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; }
+div.term { border-radius: 10px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; } .term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #39465a; }
+.term .bar .cwd { font-family: var(--mono); } .term .bar .tag { margin-left: auto; font-size: 11.5px; } .term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 11px 16px 13px; font-size: 12.8px; line-height: 1.62; overflow-x: auto; }
+.term .l { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 1.2em; text-indent: -1.2em; min-height: 1.62em; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; padding-left: 2.4em; text-indent: -2.4em; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); } .term .warnl { color: var(--term-cmd); }
+.runcap { margin-top: -8px !important; font-size: 14px; color: var(--ink2); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 12px; background: var(--fig-bg); padding: 16px 16px 11px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig .art > img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 0 auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line2); font-size: 13.8px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font-weight: 700; font-size: 13px; color: var(--copper-ink); }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: var(--fig-bg); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg, .lightbox img { width: min(1700px, 96vw); height: auto; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; } .f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; } .f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; } .sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .art { position: relative; }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .7; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); }
+.wave .w-cur { stroke: var(--fig-ink); stroke-width: 1; pointer-events: none; }
+.wavebox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 10px; font: 12px/1.6 var(--mono); color: var(--ink); }
+.wavebox b { color: var(--copper-ink); } .wavebox table { border-collapse: collapse; } .wavebox td { padding: 0 10px 0 0; } .wavebox td + td { font-weight: 700; padding-right: 0; }
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; } .fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; } .fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+
+/* 数据图：系列色用 dataviz 的校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --c-grid: #e6ebf0; --c-axis: #bcc6d2; --q1: #e6f0fd; --q2: #b6d5f8; --q3: #84b9f3; --q4: #519ced; --q5: #257de0; --q6: #1757ac; --q7: #0e3d7e; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --c-grid: #26303b; --c-axis: #445163; --q1: #16222f; --q2: #0e3d7e; --q3: #1757ac; --q4: #2370cd; --q5: #338ced; --q6: #6aabf1; --q7: #b6d5f8; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; } .chart .c-ref { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); } .c-s5 { stroke: var(--s5); } .c-s6 { stroke: var(--s6); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); } .c-f5 { fill: var(--s5); } .c-f6 { fill: var(--s6); }
+.c-q1 { fill: var(--q1); } .c-q2 { fill: var(--q2); } .c-q3 { fill: var(--q3); } .c-q4 { fill: var(--q4); } .c-q5 { fill: var(--q5); } .c-q6 { fill: var(--q6); } .c-q7 { fill: var(--q7); }
+.c-qt { font: 11px var(--mono); fill: var(--ink); } .c-qt.inv { fill: var(--paper); }
+.tipbox { position: fixed; z-index: 75; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 13px/1.6 var(--font); padding: 6px 11px; border-radius: 7px; max-width: 380px; box-shadow: var(--shadow); }
+details.datatable { margin: -14px 0 26px; font-size: 13.5px; } details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; } details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 13px 18px 13px 19px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--c1); background: var(--paper); --c1: var(--accent); --c2: var(--accent-bg); }
+.box > .hd { font-weight: 680; font-size: 15.5px; margin-bottom: 2px; }
+.box > .hd .tag { font-size: 13px; font-weight: 700; color: var(--c1); margin-right: 9px; }
+.box > :last-child { margin-bottom: 0; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); } .box.tip { --c1: var(--mem); } .box.warn { --c1: var(--hot); } .box.tool { --c1: var(--ctl); }
+.box.hist { --c1: var(--gold); } .box.rule { --c1: var(--copper); background: color-mix(in srgb, var(--copper-bg) 40%, var(--paper)); } .box.real { --c1: var(--io); } .box.ask { --c1: var(--data); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 10px 16px; font-weight: 640; list-style: none; display: flex; align-items: baseline; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); } details.fold[open] > summary::before { content: "▾"; }
+details.fold > summary .tag { font-size: 13px; font-weight: 700; color: var(--copper-ink); } details.fold > summary small { margin-left: auto; font-size: 12.5px; color: var(--ink3); font-weight: 500; }
+details.fold > .in { padding: 2px 18px 12px; border-top: 1px solid var(--line2); }
+details.filefold > .in { padding: 0; border: 0; } details.filefold .code { margin: 0; border-width: 1px 0 0; border-radius: 0 0 10px 10px; }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 12px; padding: 13px 18px; background: color-mix(in srgb, var(--accent-bg) 45%, var(--paper)); }
+.predict > .hd { font-weight: 680; } .predict > .hd .tag { color: var(--accent-ink); font-weight: 700; font-size: 13.5px; margin-right: 9px; }
+.predict details { margin-top: 8px; }
+.predict summary, .ex summary { cursor: pointer; display: inline-block; padding: 3px 12px; border-radius: 7px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.8px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker, .ex summary::-webkit-details-marker { display: none; }
+.predict .datatable > summary, .ex .datatable > summary { display: block; border: 0; background: none; font-weight: 400; }
+.predict .fold > summary, .ex .fold > summary { border: 0; background: none; color: inherit; }
+.predict .ans { margin-top: 8px; }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
+.lab > .hd { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; background: var(--accent-bg); }
+.lab > .hd .no { font-weight: 700; font-size: 14px; color: var(--accent-ink); flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; } .lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 20px 12px; }
+.page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 38px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 2px; width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: #fff; background: var(--brand); }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child, .vs > .col > :first-child { margin-top: 0; } .cols > .col > :last-child, .vs > .col > :last-child { margin-bottom: 0; } .cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+
+/* 章末：要点、自查、自测、练习、常见错误、新词、卡片 */
+.key, .selfcheck, .quiz, .pits, .terms { margin: 30px 0; padding: 18px 22px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.key { margin-top: 54px; border-top: 4px solid var(--brand); }
+.key > .hd, .selfcheck > .hd, .quiz > .hd, .pits > .hd, .terms > .hd { font-weight: 700; font-size: 17.5px; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.key ul { padding-left: 1.2em; margin: 6px 0 2px; } .key li { margin: 7px 0; }
+.selfcheck ul { list-style: none; padding: 0; margin: 4px 0 0; } .selfcheck li { margin: 3px 0; } .selfcheck label { display: flex; gap: 10px; align-items: baseline; cursor: pointer; padding: 3px 0; }
+.selfcheck input { accent-color: var(--mem); width: 15px; height: 15px; position: relative; top: 2px; flex: none; } .selfcheck input:checked + span { color: var(--ink3); }
+.pits .tbl, .terms .tbl { margin: 10px 0 0; } .pits td:first-child { width: 30%; } .terms td:first-child { white-space: nowrap; } .terms td:nth-child(2) { white-space: nowrap; }
+.q { padding: 12px 0; border-top: 1px solid var(--line2); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 5px 12px; margin: 5px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); } .q input[type=radio] { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .fill { display: flex; gap: 8px; } .q .fill input { font: 15px var(--mono); padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); width: 240px; }
+.q .fill button { font: 13.5px var(--font); padding: 4px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; } .q .fill .give { border-color: transparent; color: var(--ink3); }
+.q.right .fill input { border-color: var(--mem); background: var(--mem-bg); } .q.wrong .fill input { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 8px 13px; border-radius: 8px; background: var(--paper2); font-size: 14.6px; color: var(--ink2); }
+.q.right .why, .q.wrong.told .why, .q.wrong:not(.f) .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 18px 0; padding: 14px 20px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { display: flex; gap: 11px; align-items: baseline; font-size: 16.5px; } .ex > .hd .tag { font-size: 14px; font-weight: 700; color: var(--copper-ink); flex: none; } .ex > .hd b { font-weight: 680; }
+.ex .stars { margin-left: auto; color: var(--copper); letter-spacing: 1px; font-size: 14px; } .ex .stars i { font-style: normal; color: var(--line); }
+.ex .exrun { display: flex; gap: 10px; align-items: center; margin: 12px 0; padding: 6px 8px 6px 12px; border-radius: 8px; background: var(--paper2); border: 1px solid var(--line2); }
+.ex .exrun code { background: none; padding: 0; font-size: 13px; } .ex .exrun small { color: var(--ink3); font-size: 12.5px; } .ex .exrun .copy { margin-left: auto; }
+.ex .exrun .st { font-size: 12.5px; color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: var(--paper); } .ex .exrun .st.ok { color: var(--mem); border-color: var(--mem); font-weight: 650; }
+.ex details { margin-top: 8px; } .ex details.hint { display: inline-block; margin-right: 8px; vertical-align: top; } .ex details.hint[open] { display: block; margin-right: 0; }
+.ex details > .in { margin: 8px 0 4px; padding: 2px 16px 4px; border-left: 3px solid var(--accent-line); }
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; padding: 14px 16px 16px !important; }
+.card { min-height: 96px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); font: 14.4px/1.65 var(--font); cursor: pointer; }
+.card .b { display: none; color: var(--ink2); } .card .f { font-weight: 620; } .card.turn { background: var(--accent-bg); border-color: var(--accent-line); } .card.turn .f { display: none; } .card.turn .b { display: block; }
+
+/* 章末导航 */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 44px 0 0; }
+.pager a { display: block; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent); text-decoration: none; }
+.pager a small { display: block; color: var(--ink3); font-size: 13px; } .pager a.next { text-align: right; } .pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 34px; padding: 8px 18px; border-radius: 8px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--mem); color: #fff; border-color: var(--mem); }
+:root[data-theme="dark"] .done-btn[aria-pressed="true"] { color: #08130c; }
+footer.colophon { margin: 44px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.8px; line-height: 1.75; } footer.colophon code { font-size: 11.5px; }
+
+/* 搜索 */
+.finder { position: fixed; inset: 0; z-index: 80; background: rgba(12, 20, 32, .42); display: none; } .finder.on { display: block; }
+.finder .panel { width: min(760px, 92vw); margin: 9vh auto 0; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .5); overflow: hidden; }
+.finder input { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 18px var(--font); padding: 15px 20px; outline: none; }
+.finder .hits { max-height: 62vh; overflow-y: auto; padding: 8px; } .finder .none { padding: 18px; color: var(--ink3); font-size: 14.5px; }
+.finder a { display: block; padding: 8px 13px; border-radius: 9px; color: var(--ink); } .finder a.cur, .finder a:hover { background: var(--accent-bg); text-decoration: none; }
+.finder a small { color: var(--ink3); font-size: 12.8px; } .finder a b { display: block; font-size: 15px; font-weight: 640; line-height: 1.5; } .finder a p { margin: 1px 0 0; font-size: 13.4px; line-height: 1.6; color: var(--ink2); } .finder mark { background: var(--gold-bg); color: inherit; border-radius: 3px; }
+
+/* 汇总页：筛选框、复习卡片 */
+.filter { display: flex; align-items: center; gap: 14px; margin: 18px 0 10px; color: var(--ink3); font-size: 14px; }
+.filter input { flex: 1; font: 16px var(--font); padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.letters { font: 600 14px var(--mono); word-spacing: 8px; } .terms-all td:nth-child(2), .terms-all td:last-child, .pits-all td:last-child { white-space: nowrap; } .terms-all table, .pits-all table { table-layout: fixed; } .terms-all th:first-child { width: 21%; } .terms-all th:nth-child(2) { width: 16%; } .terms-all th:last-child, .pits-all th:last-child { width: 6.6em; }
+.terms-all td:first-child { overflow-wrap: anywhere; } .terms-all td:nth-child(2) { white-space: normal; } .pits-all th:first-child { width: 28%; }
+.terms-all tr:target td { background: var(--gold-bg); }
+.deckface { min-height: 190px; margin: 14px 0; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper2); cursor: pointer; font-size: 18px; line-height: 1.8; }
+.nostore { margin: 0 0 18px; padding: 9px 15px; border: 1px solid var(--line); border-left: 4px solid var(--hot); border-radius: 9px; background: var(--paper); font-size: 14.5px; }
+.deckface .dq { font-weight: 640; } .deckface .da { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink2); } .decksum { font-size: 13.5px; color: var(--ink3); }
+
+/* 学习指南与首页：全书地图、学习计划、摸底测验 */
+.sm-e { fill: none; stroke: var(--accent-line); stroke-width: 1.3; opacity: .55; } .sm-e.near { stroke-width: 2.4; opacity: 1; }
+.pick .sm-e { opacity: .1; } .pick .sm-e.up { stroke: var(--copper); opacity: 1; stroke-width: 2; } .pick .sm-e.dn { stroke: var(--accent); opacity: 1; stroke-width: 2; }
+.sm-no { fill: var(--copper); font: 700 11.5px var(--font); } .sm-part { fill: var(--ink); font: 680 13.5px var(--font); }
+.sm-n { cursor: pointer; outline: none; } .sm-n.off { cursor: default; } .sm-n circle, .sm-n rect { fill: var(--paper); stroke: var(--accent); stroke-width: 1.8; } .sm-n.proj rect { stroke: var(--copper); }
+.sm-id { fill: var(--accent-ink); font: 700 12px var(--mono); text-anchor: middle; } .sm-n.proj .sm-id { fill: var(--copper-ink); } .sm-t { fill: var(--ink2); font: 11.6px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.sm-n.off circle, .sm-n.off rect { stroke: var(--line); } .sm-n.off .sm-id, .sm-n.off .sm-t { fill: var(--ink3); }
+.sm-n.done circle, .sm-n.done rect { fill: var(--mem); stroke: var(--mem); } .sm-n.done .sm-id { fill: var(--paper); }
+.pick .sm-n { opacity: .28; } .pick .sm-n.me, .pick .sm-n.up, .pick .sm-n.dn { opacity: 1; } .sm-n.me circle, .sm-n.me rect { stroke-width: 4; } .sm-n.me .sm-t { fill: var(--ink); font-weight: 680; }
+.sm-n.up:not(.done) circle, .sm-n.up:not(.done) rect { fill: var(--copper-bg); stroke: var(--copper); } .sm-n.dn:not(.done) circle, .sm-n.dn:not(.done) rect { fill: var(--accent-bg); }
+.sm-info { min-height: 3.7em; margin: 0 0 6px; } .sm-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; } .sm-key span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); margin-left: 12px; } .sm-key span:first-child { margin-left: 0; }
+.sm-key .k1 { border-radius: 4px; border-color: var(--copper); } .sm-key .k2 { background: var(--copper-bg); border-color: var(--copper); } .sm-key .k3 { background: var(--accent-bg); } .sm-key .k4 { background: var(--mem); border-color: var(--mem); }
+.widget input[type=range] { accent-color: var(--accent); width: 190px; } .widget input[type=date] { font: 13.5px var(--mono); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); }
+.plan { max-height: 430px; overflow-y: auto; } .plan td { vertical-align: top; } .plan td:nth-child(2), .plan td:last-child { white-space: nowrap; } .plan thead th { position: sticky; top: 0; background: var(--paper); }
+.opts { display: grid; gap: 8px; margin: 10px 0; } .widget button.opt { text-align: left; font-size: 15px; padding: 9px 16px; } .widget button.opt.dim { color: var(--ink3); border-style: dashed; } .widget .qt { font-weight: 620; }
+.place td { vertical-align: top; } .place td:first-child { white-space: nowrap; font-weight: 700; } .place td:last-child { min-width: 9em; } .place .yes { color: var(--mem); } .place .no { color: var(--hot); }
+
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; } .cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 10px 10px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 13px; color: var(--copper-ink); } .cheat .made span { padding: 1px 9px; border-radius: 6px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; } .cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; } .sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 5px; padding-bottom: 5px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--mem); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.half { color: var(--gold); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup tr.grp td { text-align: left; font-size: 12.5px; font-weight: 700; color: var(--ink3); background: var(--paper2); }
+.nldm table { font: 12.5px var(--mono); } .nldm td, .nldm th { padding: 6px 9px; } .nldm tbody th { background: var(--paper2); color: var(--ink2); }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 14px 18px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { font-weight: 680; margin-bottom: 10px; } .widget > .hd .tag { color: var(--data); font-weight: 700; font-size: 13.5px; margin-right: 9px; }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text], .widget input[type=number], .widget textarea { font: 13.5px var(--font); padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text], .widget input[type=number], .widget textarea { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); } .widget button.b.primary { background: var(--brand); border-color: var(--brand); color: #fff; } .widget button.b:disabled { opacity: .45; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 13.5px var(--mono); padding: 4px 12px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; } .seg button:first-child { border-left: 0; } .seg button.on { background: var(--brand); color: #fff; }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); } .vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 8px 0; } .wrow label { font: 600 13.5px var(--font); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; } .wtable td, .wtable th { padding: 5px 12px 5px 0; border-top: 1px solid var(--line2); vertical-align: middle; text-align: left; } .wtable th { color: var(--ink3); font-size: 12.8px; font-weight: 600; }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; } .bitcell { display: grid; justify-items: center; gap: 3px; } .bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 42px; height: 44px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 19px var(--mono); cursor: pointer; } .bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); } .bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; } .readout { border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; background: var(--paper2); } .readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 19px var(--mono); }
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; } .dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; } .dp-live .dp-w.on path { stroke-width: 2.6; }
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); } .ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; } .ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); } .ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; } .ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); } .ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); } .ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); } .wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+@media (min-width: 1680px) { :root { --side: 310px; --rail: 270px; --col: 980px; } body { font-size: 16.5px; } }
+@media (max-width: 1240px) { :root { --rail: 0px; } .rail { display: none; } }
+@media (max-width: 980px) {
+  :root { --side: 0px; } #menu-btn { display: inline-grid; } .side { width: 300px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); } body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; } .hero h1 { font-size: 27px; } .hero .goals ul, .cols, .vs, .pager { grid-template-columns: minmax(0, 1fr); }
+  .topbar .crumb, .topbar a.top, .find span, .find kbd { display: none; }
+}
+@media print { .topbar, .side, .rail, .readbar, .copy, .done-btn, .pager { display: none !important; } main { margin: 0; padding: 0; } body { background: #fff; } details > * { display: block !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body data-page="signoff" data-base="">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="var(--brand)"/><path d="M7 22V10h5.2a3.6 3.6 0 0 1 0 7.2H7m5 0 4 4.8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 20.5h2.6v-9h3v9h2.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/></svg><span>SystemVerilog × RV32 自学教程</span></a>
+<span class="crumb">第九篇　走向芯片<i>/</i>签核与开源流片</span><span class="spacer"></span>
+<a class="top" href="guide.html">学习指南</a><a class="top" href="playground.html">RV32 实验台</a><a class="top" href="cards.html">复习卡片</a>
+<button type="button" class="find" id="find-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>搜索全书</span><kbd>/</kbd></button>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><a class="home" href="../index.html">教程首页</a><details open><summary><i>一</i>起步<small data-part="start"></small></summary><a class="ch" data-ch="toolbox" href="01-toolbox.html"><b>1</b><span>装好工具，第一个电路</span></a><a class="ch" data-ch="gates" href="02-gates.html"><b>2</b><span>从晶体管到逻辑门</span></a><a class="ch" data-ch="latchff" href="03-latchff.html"><b>3</b><span>锁存器与触发器</span></a><a class="ch" data-ch="bits" href="04-bits.html"><b>4</b><span>位、向量与数</span></a></details><details open><summary><i>二</i>组合逻辑<small data-part="comb"></small></summary><a class="ch" data-ch="comb" href="05-comb.html"><b>5</b><span>选择与译码</span></a><a class="ch" data-ch="adders" href="06-adders.html"><b>6</b><span>加法器一家</span></a><a class="ch" data-ch="alu" href="07-alu.html"><b>7</b><span>比较、移位与 ALU</span></a><a class="ch" data-ch="muldiv" href="08-muldiv.html"><b>8</b><span>乘、除与小数</span></a><a class="ch proj" data-ch="calc" href="p1-calc.html"><b>P1</b><span>七段显示计算器</span></a></details><details open><summary><i>三</i>时序逻辑<small data-part="seq"></small></summary><a class="ch" data-ch="clocked" href="09-clocked.html"><b>9</b><span>时钟、寄存器与 &lt;=</span></a><a class="ch" data-ch="timing" href="10-timing.html"><b>10</b><span>时钟能跑多快</span></a><a class="ch" data-ch="fsm" href="11-fsm.html"><b>11</b><span>状态机</span></a><a class="ch" data-ch="fsmd" href="12-fsmd.html"><b>12</b><span>状态机加数据通路</span></a><a class="ch" data-ch="debug" href="13-debug.html"><b>13</b><span>出了错怎么追</span></a><a class="ch" data-ch="mem" href="14-mem.html"><b>14</b><span>存储器与寄存器堆</span></a><a class="ch" data-ch="tinycpu" href="15-tinycpu.html"><b>15</b><span>四条指令的处理器</span></a><a class="ch" data-ch="stream" href="16-stream.html"><b>16</b><span>握手、FIFO 与仲裁</span></a><a class="ch" data-ch="compose" href="17-compose.html"><b>17</b><span>把设计写大</span></a><a class="ch proj" data-ch="uartcalc" href="p2-uartcalc.html"><b>P2</b><span>串口计算器</span></a></details><details open><summary><i>四</i>验证<small data-part="verif"></small></summary><a class="ch" data-ch="simulator" href="18-simulator.html"><b>18</b><span>仿真器是怎么工作的</span></a><a class="ch" data-ch="testbench" href="19-testbench.html"><b>19</b><span>自检、随机与覆盖率</span></a><a class="ch" data-ch="sva" href="20-sva.html"><b>20</b><span>断言</span></a><a class="ch" data-ch="formal" href="21-formal.html"><b>21</b><span>形式验证</span></a><a class="ch" data-ch="oop" href="22-oop.html"><b>22</b><span>面向对象的测试台</span></a><a class="ch" data-ch="uvm" href="23-uvm.html"><b>23</b><span>UVM</span></a><a class="ch" data-ch="cocotb" href="24-cocotb.html"><b>24</b><span>用 Python 写测试台</span></a><a class="ch proj" data-ch="bughunt" href="p3-bughunt.html"><b>P3</b><span>抓虫大赛</span></a></details><details open><summary><i>五</i>RV32I 处理器<small data-part="cpu"></small></summary><a class="ch" data-ch="isa" href="25-isa.html"><b>25</b><span>RV32I 指令集</span></a><a class="ch" data-ch="iss" href="26-iss.html"><b>26</b><span>指令集模拟器与工具链</span></a><a class="ch" data-ch="single" href="27-single.html"><b>27</b><span>单周期处理器</span></a><a class="ch" data-ch="multi" href="28-multi.html"><b>28</b><span>多周期处理器</span></a><a class="ch" data-ch="cpuverif" href="29-cpuverif.html"><b>29</b><span>把处理器测到放心</span></a><a class="ch" data-ch="pipe1" href="30-pipe1.html"><b>30</b><span>五级流水（上）</span></a><a class="ch" data-ch="pipe2" href="31-pipe2.html"><b>31</b><span>五级流水（下）</span></a><a class="ch" data-ch="trap" href="32-trap.html"><b>32</b><span>异常、中断与特权级</span></a><a class="ch proj" data-ch="newinsn" href="p4-newinsn.html"><b>P4</b><span>给处理器加指令</span></a></details><details open><summary><i>六</i>让处理器更快<small data-part="uarch"></small></summary><a class="ch" data-ch="mext" href="33-mext.html"><b>33</b><span>乘除法与多周期部件</span></a><a class="ch" data-ch="cext" href="34-cext.html"><b>34</b><span>压缩指令</span></a><a class="ch" data-ch="bpred" href="35-bpred.html"><b>35</b><span>分支预测</span></a><a class="ch" data-ch="cache1" href="36-cache1.html"><b>36</b><span>cache（上）</span></a><a class="ch" data-ch="cache2" href="37-cache2.html"><b>37</b><span>cache（下）</span></a><a class="ch" data-ch="dual" href="38-dual.html"><b>38</b><span>双发射</span></a><a class="ch" data-ch="ooo" href="39-ooo.html"><b>39</b><span>乱序执行</span></a><a class="ch" data-ch="perf" href="40-perf.html"><b>40</b><span>性能分析</span></a></details><details open><summary><i>七</i>从核到系统<small data-part="soc"></small></summary><a class="ch" data-ch="bus" href="41-bus.html"><b>41</b><span>总线与互连</span></a><a class="ch" data-ch="soc" href="42-soc.html"><b>42</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="periph" href="43-periph.html"><b>43</b><span>外设、DMA 与中断控制器</span></a><a class="ch" data-ch="kernel" href="44-kernel.html"><b>44</b><span>写一个小内核</span></a><a class="ch" data-ch="gdb" href="45-gdb.html"><b>45</b><span>用 GDB 调试处理器</span></a><a class="ch" data-ch="accel" href="46-accel.html"><b>46</b><span>自定义指令与矩阵加速器</span></a><a class="ch" data-ch="linux" href="47-linux.html"><b>47</b><span>启动 Linux</span></a><a class="ch proj" data-ch="game" href="p5-game.html"><b>P5</b><span>做一台游戏机</span></a></details><details open><summary><i>八</i>FPGA<small data-part="fpga"></small></summary><a class="ch" data-ch="fpga" href="48-fpga.html"><b>48</b><span>FPGA 里有什么</span></a><a class="ch" data-ch="closure" href="49-closure.html"><b>49</b><span>布局布线与时序收敛</span></a><a class="ch" data-ch="board" href="50-board.html"><b>50</b><span>上板与板上调试</span></a></details><details open><summary><i>九</i>走向芯片<small data-part="chip"></small></summary><a class="ch" data-ch="tapeout" href="51-tapeout.html"><b>51</b><span>芯片的一生与工艺库</span></a><a class="ch" data-ch="spice" href="52-spice.html"><b>52</b><span>晶体管级仿真</span></a><a class="ch" data-ch="stdcell" href="53-stdcell.html"><b>53</b><span>综合到标准单元</span></a><a class="ch" data-ch="sta" href="54-sta.html"><b>54</b><span>静态时序分析</span></a><a class="ch" data-ch="cdc" href="55-cdc.html"><b>55</b><span>跨时钟域与复位</span></a><a class="ch" data-ch="power" href="56-power.html"><b>56</b><span>功耗</span></a><a class="ch" data-ch="dft" href="57-dft.html"><b>57</b><span>可测性设计</span></a><a class="ch" data-ch="gds" href="58-gds.html"><b>58</b><span>从网表到版图</span></a><a class="ch on" data-ch="signoff" href="59-signoff.html"><b>59</b><span>签核与开源流片</span></a><a class="ch proj" data-ch="tinychip" href="p6-tinychip.html"><b>P6</b><span>一颗自己的小芯片</span></a></details><details open><summary><i>十</i>再往前<small data-part="next"></small></summary><a class="ch" data-ch="readcores" href="60-readcores.html"><b>60</b><span>读懂开源处理器</span></a><a class="ch" data-ch="capstone" href="61-capstone.html"><b>61</b><span>毕业设计</span></a></details><details open><summary><i>附</i>附录与速查<small data-part="ref"></small></summary><a class="ch" data-ch="cheat_rtl" href="a1-cheat_rtl.html"><b>A1</b><span>可综合写法速查</span></a><a class="ch" data-ch="cheat_verif" href="a2-cheat_verif.html"><b>A2</b><span>验证写法速查</span></a><a class="ch" data-ch="toolref" href="a3-toolref.html"><b>A3</b><span>工具命令与支持矩阵</span></a><a class="ch" data-ch="rv32ref" href="a4-rv32ref.html"><b>A4</b><span>RV32 指令卡</span></a><a class="ch" data-ch="trouble" href="a5-trouble.html"><b>A5</b><span>排错手册</span></a><a class="ch" data-ch="glossary" href="a6-glossary.html"><b>A6</b><span>术语表</span></a><a class="ch" data-ch="formulas" href="a7-formulas.html"><b>A7</b><span>公式与数量级</span></a><a class="ch" data-ch="interview" href="a8-interview.html"><b>A8</b><span>自测 128 题</span></a><a class="ch" data-ch="resources" href="a9-resources.html"><b>A9</b><span>资料与标准</span></a></details><details open><summary><i></i>学习工具<small data-part="tools"></small></summary><a class="ch" data-ch="guide" href="guide.html"><b>·</b><span>学习指南</span></a><a class="ch" data-ch="cards" href="cards.html"><b>·</b><span>复习卡片</span></a><a class="ch" data-ch="playground" href="playground.html"><b>·</b><span>RV32 实验台</span></a></details></nav>
+<main>
+<article class="page"><header class="hero"><div class="kicker"><span class="no">第 59 章</span><span>第九篇　走向芯片</span></div><h1>签核与开源流片</h1><p class="lead">版图画完了，还要过一串必须全过的检查，才敢把它送进工厂。把 DRC、LVS、天线、多角时序、门级仿真都过一遍，对着清单补上 FPGA 白送而芯片要自己准备的东西，再看普通人怎样把设计变成手里的一颗芯片。</p><div class="meta"><span class="chip lv3">深入</span><span class="chip">约 <b>1.8</b> 小时</span><span class="chip"><b>9</b> 个实验</span><span class="chip"><b>10</b> 张图</span><span class="chip"><b>7</b> 道自测题</span><span class="chip"><b>5</b> 道练习，另约 <b>3</b> 小时</span><span class="chip tool">Magic</span><span class="chip tool">Netgen</span><span class="chip tool">OpenSTA</span><span class="chip tool">iverilog</span></div><div class="goals"><b>学完这一章，你能</b><ul><li>说出签核要过的每一关查的是什么、不过怎么办</li><li>解释为什么流片的设计不能靠触发器的初值</li><li>列出一个 FPGA 设计改成能流片的设计还要补哪些东西</li><li>用带延迟的门级仿真确认最后的网表</li><li>说清 Tiny Tapeout、MPW 等途径各适合什么</li></ul></div><div class="needs"><b>需要先学</b><a href="58-gds.html">第 58 章《从网表到版图》</a> · <a href="55-cdc.html">第 55 章《跨时钟域与复位》</a> · <a href="57-dft.html">第 57 章《可测性设计》</a></div></header><p>上一章的最后，流程交出了一个 <code>.gds</code> 文件。它能送去工厂吗？还差一串检查，一样也不能少，这叫 <em>sign-off</em>（签核）。流片一次要等半年以上，芯片寄回来才发现错了，只能从头再来。所以每一关都值得问两句：它查的是什么？真出了错，它查得出来吗？</p>
+<p>这一章把八关过一遍：先看好的，再故意弄坏一处，看它怎么报。然后补上 FPGA 白送、而芯片要自己准备的东西，看看普通人能去哪里流片，芯片寄到手里以后怎样第一次点亮。</p>
+<div class="box tip"><div class="hd"><span class="tag">技巧</span>第一遍可以怎么读</div><p>主线是 <a href="#drc">DRC</a>、<a href="#lvs">LVS</a>、<a href="#corners">时序</a>和<a href="#por">上电复位</a>：每一节都有一个故意弄坏的例子，看懂它怎么报错就够了。先做<a href="#ex-lvs">练习 59.2</a>和<a href="#ex-por">练习 59.3</a>。</p>
+<p><a href="#antenna">天线</a>、<a href="#density">密度</a>、<a href="#ir">压降</a>和<a href="#equiv">等价性</a>各讲一件事，可以挑着看。想真的做一颗芯片，再细读<a href="#checklist">从 FPGA 到芯片</a>、<a href="#open">去哪里流片</a>和<a href="#bringup">芯片寄到以后</a>。</p></div>
+<figure class="fig draw zoomable" id="fig-signoff_gates"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 372" width="860" height="372" role="img"><rect x="8" y="46" width="196" height="116" rx="11" class="f-ctl" stroke-width="1.5"/><text x="106" y="70" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >DRC</text><text x="106" y="98" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >工厂做得出来吗</text><text x="106" y="126" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="106" y="144" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >线太细、靠得太近</text><rect x="224" y="46" width="196" height="116" rx="11" class="f-ctl" stroke-width="1.5"/><text x="322" y="70" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >LVS</text><text x="322" y="98" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >做出来的是这个电路吗</text><text x="322" y="126" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="322" y="144" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >一根线断了</text><rect x="440" y="46" width="196" height="116" rx="11" class="f-ctl" stroke-width="1.5"/><text x="538" y="70" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >天线</text><text x="538" y="98" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >制造途中会不会先坏掉</text><text x="538" y="126" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="538" y="144" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >长线挂着一个栅极</text><rect x="656" y="46" width="196" height="116" rx="11" class="f-ctl" stroke-width="1.5"/><text x="754" y="70" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >密度</text><text x="754" y="98" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >每一层铺得匀不匀</text><text x="754" y="126" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="754" y="144" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >一整块金属</text><rect x="8" y="196" width="196" height="116" rx="11" class="f-seq" stroke-width="1.5"/><text x="106" y="220" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >多 corner 时序</text><text x="106" y="248" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >每条路都来得及吗</text><text x="106" y="276" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="106" y="294" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >最慢的 corner 差一点</text><rect x="224" y="196" width="196" height="116" rx="11" class="f-seq" stroke-width="1.5"/><text x="322" y="220" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >压降</text><text x="322" y="248" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >远处的单元吃得饱吗</text><text x="322" y="276" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="322" y="294" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >电源条太少</text><rect x="440" y="196" width="196" height="116" rx="11" class="f-comb" stroke-width="1.5"/><text x="538" y="220" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >等价性</text><text x="538" y="248" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >逻辑还是原来那份吗</text><text x="538" y="276" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="538" y="294" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >换错一个门</text><rect x="656" y="196" width="196" height="116" rx="11" class="f-comb" stroke-width="1.5"/><text x="754" y="220" dy=".35em" font-size="16" text-anchor="middle" class="f-ink" font-weight="700" >门级仿真</text><text x="754" y="248" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >真的跑得动程序吗</text><text x="754" y="276" dy=".35em" font-size="11" text-anchor="middle" class="f-dim" >这一章弄坏它的办法</text><text x="754" y="294" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="600" >时钟太快</text><text x="8" y="22" dy=".35em" font-size="14" text-anchor="start" class="t-ctl" font-weight="700" >看版图本身</text><text x="440" y="22" dy=".35em" font-size="13" text-anchor="start" class="f-ink2" >八关全过，才能把 GDS 交出去</text><text x="214" y="344" dy=".35em" font-size="14" text-anchor="middle" class="t-seq" font-weight="700" >看电压和时间</text><text x="646" y="344" dy=".35em" font-size="14" text-anchor="middle" class="t-comb" font-weight="700" >看逻辑</text></svg></div><figcaption><span class="no">图 59-1</span><span>八关，和这一章弄坏它们的办法。</span></figcaption></figure>
+<h2 id="gates"><span class="sn">59.1</span><span>八关，分三类</span></h2>
+<p>上面一排四关看的是<em>版图本身</em>：工厂做得出来吗，做出来的是这个电路吗，制造途中会不会先坏掉。下面一排，左边两关看<em>电压和时间</em>：拿着从版图里量出来的电阻电容，算每条路来不来得及、每个单元吃不吃得饱。右边两关回到<em>逻辑</em>：流程往网表里加了上千个单元，它还是原来那个电路吗？</p>
+<section class="lab" id="lab-report"><div class="hd"><span class="no">实验 59.1</span><h3>处理器的 sign-off 报告</h3><span class="dir">asic/gds/</span></div><div class="in"><p>上一章做好的处理器，八关里的大半已经由流程自己过了一遍。把结果收成一页：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make report D=rv32">复制命令</button></div><pre><span class="l cmd">make report D=rv32</span><span class="l">时钟周期 20 ns（50.0 MHz），走完 75 步</span><span class="l">芯片 449.1 × 459.8 µm = 0.2065 mm²；摆单元的区域 191,774 µm²，利用率 65.3%</span><span class="l">标准单元 14,500 个，125,273 µm²；另有填充 11,379 个</span><span class="l">    其中触发器 1,806，时钟缓冲器 242，流程加的缓冲器 2889，天线二极管 25</span><span class="l">连线 527.61 mm，通孔 94,430 个</span><span class="l"> </span><span class="l">corner            setup slack   TNS  <span class="cj">违例</span>  hold slack   TNS  <span class="cj">违例</span>  <span class="cj">边沿</span>  <span class="cj">电容</span>  <span class="cj">扇出</span></span><span class="l">────────────────  ───────────  ────  ────  ──────────  ────  ────  ────  ────  ────</span><span class="l">nom_tt_025C_1v80       +3.198  0.00     0      +0.300  0.00     0    14     1     1</span><span class="l">nom_ss_100C_1v60       +1.222  0.00     0      +0.221  0.00     0   133     1     1</span><span class="l">nom_ff_n40C_1v95       +3.860  0.00     0      +0.109  0.00     0     0     1     1</span><span class="l">min_tt_025C_1v80       +3.208  0.00     0      +0.299  0.00     0    10     1     1</span><span class="l">min_ss_100C_1v60       +1.449  0.00     0      +0.289  0.00     0    76     1     1</span><span class="l">min_ff_n40C_1v95       +3.863  0.00     0      +0.108  0.00     0     0     1     1</span><span class="l">max_tt_025C_1v80       +3.189  0.00     0      +0.301  0.00     0    22     1     1</span><span class="l">max_ss_100C_1v60       +0.945  0.00     0      +0.148  0.00     0   269     1     1</span><span class="l">max_ff_n40C_1v95       +3.859  0.00     0      +0.110  0.00     0     0     1     1</span><span class="l">nom / min / max：连线的电阻电容取典型、最小、最大；tt / ss / ff：晶体管取典型、最慢、</span><span class="l">最快。slack 的单位是 ns，TNS 是所有负的 slack 之和。最后三列是超过规定的引脚数。</span><span class="l"> </span><span class="l">功耗 8.962 mW（nom_tt_025C_1v80，假设每个输入平均十拍翻转一次）</span><span class="l">    单元内部 6.546，充放连线和引脚 2.416，漏电 0.0690 µW；9 个 corner 6.991 到 10.572 mW</span><span class="l">压降：VPWR 最多低 0.665 mV，VGND 最多高 0.984 mV</span><span class="l">检查，应当全是 0：router 自查 0，Magic DRC 0，KLayout DRC 没有查，两份 GDS 互相异或 0，</span><span class="l">LVS 0，天线 0，悬空引脚 0，电源网格 0</span></pre></div>
+<p>最后一行全是 0，时序那张表没有负数。后面每一节讲其中的一个数是怎么来的，它要是不对会是什么样子。</p>
+<p>弄坏的实验大多在计数器上做：它小，错在哪里一眼看得到。</p></div></section>
+<h2 id="drc"><span class="sn">59.2</span><span>DRC：工厂做得出来吗</span></h2>
+<p>光刻能印出多细的线，是有极限的。工厂把极限写成一条条<em>设计规则</em>，<em>DRC</em>（design rule check）拿着版图逐条核对。SkyWater 公开的<a href="https://skywater-pdk.readthedocs.io/en/main/rules/periphery.html" target="_blank" rel="noopener">规则手册</a>里，编了号的就有五百多条，翻来覆去问的主要是四件事：</p>
+<figure class="fig draw zoomable" id="fig-signoff_rules"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 236" width="860" height="236" role="img"><rect x="8" y="8" width="204" height="220" rx="9" class="f-paper s-io" stroke-width="1"/><text x="110" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >最细能多细</text><text x="110" y="208" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >太细，印出来会断</text><rect x="92" y="56" width="36" height="92" class="f-data" stroke-width="1.4"/><path d="M92,161 v10 M128,161 v10 M92,166 H128" class="b-none s-hot" stroke-width="1.6"/><text x="110" y="182" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >0.14 µm</text><rect x="221" y="8" width="204" height="220" rx="9" class="f-paper s-io" stroke-width="1"/><text x="323" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >最近能多近</text><text x="323" y="208" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >太近，印出来会连上</text><rect x="265" y="56" width="40" height="92" class="f-data" stroke-width="1.4"/><rect x="341" y="56" width="40" height="92" class="f-data" stroke-width="1.4"/><path d="M305,161 v10 M341,161 v10 M305,166 H341" class="b-none s-hot" stroke-width="1.6"/><text x="323" y="182" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >0.14 µm</text><rect x="434" y="8" width="204" height="220" rx="9" class="f-paper s-io" stroke-width="1"/><text x="536" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >最小能多小</text><text x="536" y="208" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >太小的一块会掉下来</text><rect x="506" y="76" width="60" height="60" class="f-data" stroke-width="1.4"/><text x="536" y="166" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >0.083 µm²</text><rect x="647" y="8" width="204" height="220" rx="9" class="f-paper s-io" stroke-width="1"/><text x="749" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >包住通孔</text><text x="749" y="208" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >没对准一点也还接得上</text><rect x="701" y="58" width="96" height="88" class="f-data" stroke-width="1.4"/><rect x="729" y="82" width="40" height="40" class="f-ink" fill-opacity=".75" stroke-width="1"/><path d="M769,161 v10 M797,161 v10 M769,166 H797" class="b-none s-hot" stroke-width="1.6"/><text x="783" y="182" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >0.055 µm</text></svg></div><figcaption><span class="no">图 59-2</span><span>四类最常见的规则，数字是第 1 层金属的。</span></figcaption></figure>
+<section class="lab" id="lab-drclab"><div class="hd"><span class="no">实验 59.2</span><h3>画四样不合规则的东西</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>在计数器版图上方的空地里，照上面四类各画错一处，再查一遍：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make broken CASE=drc">复制命令</button></div><pre><span class="l cmd">make broken CASE=drc</span><span class="l">在空地上画四样不合规则的东西</span><span class="l">  线太细：宽 0.10 µm，规则要 0.14 µm</span><span class="l">  两根线靠得太近：隔 0.10 µm，规则要 0.14 µm</span><span class="l">  一块金属太小：0.04 µm²，规则要 0.083 µm²</span><span class="l">  金属没有包住通孔：通孔有一半露在金属外面</span><span class="l">  Magic DRC：12 处</span><span class="l">    Metal1 overlap of Via1 &lt; 6 in one direction (via.5a - via.4a)</span><span class="l">        4 <span class="cj">个框，第一个</span> x 23.385–23.415  y 42.595–42.625</span><span class="l">    Metal1 spacing &lt; 28 (met1.2)</span><span class="l">        2 <span class="cj">个框，第一个</span> x 13.300–13.340  y 41.500–43.500</span><span class="l">    Metal1 width &lt; 28 (met1.1)</span><span class="l">        1 <span class="cj">个框，第一个</span> x 8.100–8.140  y 41.500–43.500</span><span class="l">    Metal2 overlap of Via1 &lt; 6 in one direction (met2.5 - met2.4)</span><span class="l">        4 <span class="cj">个框，第一个</span> x 23.385–23.415  y 42.595–42.625</span><span class="l">    Metal1 minimum area &lt; 3320 (met1.6)</span><span class="l">        1 <span class="cj">个框，第一个</span> x 18.000–18.200  y 42.400–42.600</span><span class="l">  自己写的五条：</span><span class="l">    m1.1   <span class="cj">第</span> 1 <span class="cj">层金属最细</span> 0.140 µm<span class="cj">：</span>1 <span class="cj">处</span></span><span class="l">             x 8.000–8.100  y 41.500–43.500</span><span class="l">    m1.2   <span class="cj">两块第</span> 1 <span class="cj">层金属至少相隔</span> 0.140 µm<span class="cj">：</span>1 <span class="cj">处</span></span><span class="l">             x 13.200–13.300  y 41.500–43.500</span><span class="l">    m1.6   <span class="cj">一块第</span> 1 <span class="cj">层金属至少</span> 0.083 µm²<span class="cj">：</span>1 <span class="cj">处</span></span><span class="l">             x 18.000–18.200  y 42.400–42.600</span><span class="l">    via.4a 第 1 层金属每边至少包住通孔 0.055 µm：1 处</span><span class="l">             x 23.260–23.385  y 42.365–42.625</span><span class="l">    m2.4   <span class="cj">第</span> 2 <span class="cj">层金属每边至少包住通孔</span> 0.055 µm<span class="cj">：</span>1 <span class="cj">处</span></span><span class="l">             x 23.260–23.385  y 42.365–42.625</span></pre></div>
+<p>画了四样，Magic 报了 12 处。没有包住通孔的那一处，上下两层金属都违规，每一层又记了四个框；靠得太近的两根线，两边各记一个。看 DRC 报告先看有几条<em>规则</em>，再看有几个地方，不要被总数吓住。</p></li><li><p>下半截是 <code>tools/gds_rules.py</code> 查的，五条规则都是自己写的，找到的是同样的位置。它短得可以整个读完，关键就这几行：</p><div class="code"><div class="bar"><a class="file" href="../tools/gds_rules.py">tools/gds_rules.py</a><span class="note">第 23–35 行</span><span class="lang">Python</span><button type="button" class="copy">复制</button></div><pre><code>RULES = [
+    (<span class="tk-s">&quot;m1.1&quot;</span>, <span class="tk-s">&quot;第 1 层金属最细 0.140 µm&quot;</span>,
+     <span class="tk-k">lambda</span> m1, via, m2: m1.<span class="tk-f">width_check</span>(<span class="tk-n">140</span>).<span class="tk-f">polygons</span>()),
+    (<span class="tk-s">&quot;m1.2&quot;</span>, <span class="tk-s">&quot;两块第 1 层金属至少相隔 0.140 µm&quot;</span>,
+     <span class="tk-k">lambda</span> m1, via, m2: m1.<span class="tk-f">space_check</span>(<span class="tk-n">140</span>).<span class="tk-f">polygons</span>()),
+    (<span class="tk-s">&quot;m1.6&quot;</span>, <span class="tk-s">&quot;一块第 1 层金属至少 0.083 µm²&quot;</span>,
+     <span class="tk-k">lambda</span> m1, via, m2: m1.<span class="tk-f">with_area</span>(<span class="tk-n">0</span>, <span class="tk-n">83000</span>, <span class="tk-k">False</span>)),
+    <span class="tk-c"># 包住通孔：把通孔往外胀 0.055 µm，胀大的方块要整个落在金属里，露在外面的就是错</span>
+    (<span class="tk-s">&quot;via.4a&quot;</span>, <span class="tk-s">&quot;第 1 层金属每边至少包住通孔 0.055 µm&quot;</span>,
+     <span class="tk-k">lambda</span> m1, via, m2: via.<span class="tk-f">sized</span>(<span class="tk-n">55</span>) - m1),
+    (<span class="tk-s">&quot;m2.4&quot;</span>, <span class="tk-s">&quot;第 2 层金属每边至少包住通孔 0.055 µm&quot;</span>,
+     <span class="tk-k">lambda</span> m1, via, m2: via.<span class="tk-f">sized</span>(<span class="tk-n">55</span>) - m2),
+]</code></pre></div>
+<p>每条规则都是对图形做一次几何运算：量宽度，量间距，算面积；“每边至少包住”就是把通孔往外胀一圈，再减去金属，剩下的就是露在外面的。签核用的整套规则做的是同样的事，只是多得多。</p></li></ol></div></section>
+<figure class="fig pic zoomable" id="fig-3"><div class="art"><img src="img/signoff-counter_broken.svg" alt="上面一排是刚才画错的四处，红框是 Magic 报的位置。下面一排，形状样样合格，DRC 一处错也没有，电路却坏了。" loading="lazy"></div><figcaption><span class="no">图 59-3</span><span>上面一排是刚才画错的四处，红框是 Magic 报的位置。下面一排，形状样样合格，DRC 一处错也没有，电路却坏了。</span></figcaption></figure>
+<div class="box warn"><div class="hd"><span class="tag">陷阱</span>这里少跑了一套</div><p>流程本来要跑两套 DRC：Magic 一套，KLayout 一套，规则是分头写的，互相补漏。KLayout 那一套要用它的图形界面程序，这本书没有装，所以<strong>这一章说的“DRC 是 0”只代表 Magic 那一套。</strong> 学着用没有关系；真要流片，两套都得过。Tiny Tapeout 收到设计以后，它的预检也是两家的规则都跑。</p></div>
+<h2 id="lvs"><span class="sn">59.3</span><span>LVS：做出来的是这个电路吗</span></h2>
+<p>看上图的下面一排：时钟线断了 0.4 µm，两边的线头都够粗，离别的线也够远，每一条规则都满足。DRC 只认识形状，不认识电路。认识电路的是 <em>LVS</em>（layout versus schematic）：</p>
+<figure class="fig draw zoomable" id="fig-signoff_lvs"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 266" width="840" height="266" role="img"><rect x="14" y="30" width="150" height="54" rx="9" class="f-ctl" stroke-width="1.5"/><text x="89" y="48" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >版图 .gds</text><text x="89" y="67" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >只有图形</text><rect x="224" y="30" width="170" height="54" rx="9" class="f-io" stroke-width="1.5"/><text x="309" y="48" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >认出器件和连线</text><text x="309" y="67" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >多晶硅压过扩散区 = 晶体管</text><rect x="454" y="30" width="150" height="54" rx="9" class="f-ctl" stroke-width="1.5"/><text x="529" y="48" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >网表 甲</text><text x="529" y="67" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >从版图里认出来的</text><rect x="14" y="176" width="150" height="54" rx="9" class="f-comb" stroke-width="1.5"/><text x="89" y="194" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >最后的网表 .v</text><text x="89" y="213" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >流程自己写的</text><rect x="224" y="176" width="170" height="54" rx="9" class="f-io" stroke-width="1.5"/><text x="309" y="194" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >把单元换成晶体管</text><text x="309" y="213" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >工艺库的 .spice</text><rect x="454" y="176" width="150" height="54" rx="9" class="f-comb" stroke-width="1.5"/><text x="529" y="194" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >网表 乙</text><text x="529" y="213" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >本来想要的</text><path d="M164,57 L222,57" class="f-wire" marker-end="url(#ah-ink)"/><path d="M394,57 L452,57" class="f-wire" marker-end="url(#ah-ink)"/><path d="M164,203 L222,203" class="f-wire" marker-end="url(#ah-ink)"/><path d="M394,203 L452,203" class="f-wire" marker-end="url(#ah-ink)"/><rect x="668" y="96" width="158" height="68" rx="9" class="f-gold" stroke-width="1.5"/><text x="747" y="121" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >是同一张图吗</text><text x="747" y="140" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >器件一一对上，连法相同</text><path d="M604,57 L740,57 Q747,57 747,64 L747,94" class="f-wire s-ctl" marker-end="url(#ah-ctl)"/><path d="M604,203 L740,203 Q747,203 747,196 L747,166" class="f-wire s-comb" marker-end="url(#ah-comb)"/><text x="430" y="118" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink2" >名字可以不一样，只看连接关系</text><text x="430" y="140" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink2" >少一个器件、多一根线、两根线连在一起，都会对不上</text></svg></div><figcaption><span class="no">图 59-4</span><span>从两头各走一遍，走到同样的东西再比。</span></figcaption></figure>
+<section class="lab" id="lab-lvslab"><div class="hd"><span class="no">实验 59.3</span><h3>剪断、短路、换错</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>把时钟线剪断。猜猜 DRC 和 LVS 各说什么，再往下看：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make broken CASE=open">复制命令</button></div><pre><span class="l cmd">make broken CASE=open</span><span class="l">把时钟线 clk 剪断 0.4 µm</span><span class="l">  Magic DRC：0 处，干净</span><span class="l">  自己写的五条：没有错</span><span class="l"><span class="bad">  LVS：Final result: Top level cell failed pin matching.</span></span><span class="l">      <span class="cj">左边：从版图里认出来的</span>                 | <span class="cj">右边：网表</span></span><span class="l">      (no pin, node is clkbuf_0_clk/A)       | clk</span><span class="l">      clk                                    | (no matching pin)</span><span class="l">      报告 asic/gds/build/counter/broken/open/lvs/reports/lvs.netgen.rpt</span></pre></div>
+<p>右边的网表里，引脚 <code>clk</code> 接着第一个时钟缓冲器。左边的版图里，引脚 <code>clk</code> 什么也没接，缓冲器的输入 <code>clkbuf_0_clk/A</code> 却孤零零地悬着。断口就在这两样东西中间。</p></li><li><p>在两根线之间搭一小块金属：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make broken CASE=short">复制命令</button></div><pre><span class="l cmd">make broken CASE=short</span><span class="l">在 net2 和 _21_ 两根线之间加一小块金属</span><span class="l">  Magic DRC：0 处，干净</span><span class="l">  自己写的五条：没有错</span><span class="l">  LVS：Final result: Netlists do not match.</span><span class="l">      <span class="cj">左边：从版图里认出来的</span>                 | <span class="cj">右边：网表</span></span><span class="l">      Number of nets: 57 **Mismatch**        | Number of nets: 58 **Mismatch**</span><span class="l">      Net: _53_/A                            | Net: _21_</span><span class="l">        nor2_1/A = 4                         | inv_1/Y = 1</span><span class="l">        a21oi_2/B1 = 4                       | xnor2_1/A = 1</span><span class="l">        or3_1/A = 1                          | o21ai_0/A1 = 1</span><span class="l">        o21ai_0/A1 = 1                       | or3_1/A = 1</span><span class="l">        buf_2/X = 1                          |</span><span class="l">        xnor2_1/A = 1                        |</span><span class="l">        inv_1/Y = 1                          |</span><span class="l">      (no matching net)                      | Net: net2</span><span class="l">                                             | nor2_1/A = 4</span><span class="l">                                             | a21oi_2/B1 = 4</span><span class="l">                                             | buf_2/X = 1</span><span class="l">      报告 asic/gds/build/counter/broken/short/lvs/reports/lvs.netgen.rpt</span></pre></div>
+<p>版图里只有 57 根线，网表里有 58 根。左边那一根线上接的东西，正好是右边 <code>_21_</code> 和 <code>net2</code> 两根加起来。</p></li><li><p>这回不碰版图，把网表里的一个与非门换成或非门：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make broken CASE=swap">复制命令</button></div><pre><span class="l cmd">make broken CASE=swap</span><span class="l">网表里把与非门 _29_ 换成或非门，版图不动</span><span class="l">  LVS：Final result: Netlists do not match.</span><span class="l">      <span class="cj">左边：从版图里认出来的</span>                 | <span class="cj">右边：网表</span></span><span class="l">      Number of devices: 55 **Mismatch**     | Number of devices: 79 **Mismatch**</span><span class="l">      Number of nets: 58 **Mismatch**        | Number of nets: 64 **Mismatch**</span><span class="l">      对不上的太多，其余 480 行见报告</span><span class="l">      报告 asic/gds/build/counter/broken/swap/lvs/reports/lvs.netgen.rpt</span></pre></div>
+<p>连器件的个数都对不上，后面跟着一大片。这时候先查用错了哪个单元，不要去追那几百根线。</p></li></ol></div></section>
+<p><strong>DRC 保证工厂做得出来，LVS 保证做出来的就是你设计的那个电路。</strong> 两关缺一不可。</p>
+<div class="box ask"><div class="hd"><span class="tag">你可能会问</span>网表和版图都是流程自己写的，怎么会不一样</div><p>多半的时候确实一样，出事的总是流程管不到的地方：手工改过几笔版图，换了一个存储器宏的版本，电源少连了一根，文件格式转换时丢了一层。（防转换出错，流程另有一招：让 Magic 和 KLayout 各写一份 GDS，再逐个图形相减，剩下的应当是 0。）</p>
+<p>所以规矩是：拿来比的，必须是最后要交出去的那一份 GDS。LibreLane 默认从 DEF 里认电路，图快；上面的实验都改成了从 GDS 里认。</p></div>
+<h2 id="antenna"><span class="sn">59.4</span><span>天线：制造途中先坏掉</span></h2>
+<p>这一关查的错，成品里根本看不见。芯片是一层一层往上做的，刻第 2 层金属时，等离子体会给金属充电。要是这一段长线这时候只接着一个晶体管的栅极，电荷没有别的地方去，就从薄薄的栅氧化层里击穿过去。这叫<em>天线效应</em>。</p>
+<figure class="fig draw zoomable" id="fig-signoff_antenna"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" role="img"><rect x="8" y="8" width="262" height="306" rx="9" class="f-paper s-io" stroke-width="1"/><text x="139" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >① 第 1、2 层做好了</text><text x="139" y="292" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >长线只接着栅极，电荷没有地方去</text><rect x="20" y="226" width="238" height="42" rx="3" class="f-io" stroke-width="1"/><rect x="36" y="226" width="58" height="12" class="f-mem" stroke-width="1"/><text x="65" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >发送端</text><rect x="198" y="215" width="26" height="9" class="f-hot" stroke-width="1.2"/><text x="211" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >栅极</text><rect x="74" y="150" width="180" height="14" class="f-ctl" stroke-width="1.2"/><rect x="208" y="164" width="8" height="51" class="b-ink" opacity=".7"/><rect x="61" y="188" width="8" height="38" class="b-ink" opacity=".7"/><rect x="42" y="176" width="32" height="12" class="f-data" stroke-width="1.2"/><text x="88" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="109" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="130" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="151" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="172" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="193" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="214" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="235" y="139" dy=".35em" font-size="12" text-anchor="middle" class="t-hot" font-weight="700" >＋</text><text x="139" y="72" dy=".35em" font-size="12.5" text-anchor="middle" class="t-hot" font-weight="600" >刻蚀时，等离子体给金属充电</text><path d="M92,92 L92,124" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.4"/><path d="M126,92 L126,124" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.4"/><path d="M160,92 L160,124" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.4"/><path d="M194,92 L194,124" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.4"/><path d="M228,92 L228,124" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.4"/><rect x="296" y="8" width="262" height="306" rx="9" class="f-paper s-io" stroke-width="1"/><text x="427" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >② 办法一：换层跳一下</text><text x="427" y="292" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >长的那段到第 3 层做好时才接上栅极</text><rect x="308" y="226" width="238" height="42" rx="3" class="f-io" stroke-width="1"/><rect x="324" y="226" width="58" height="12" class="f-mem" stroke-width="1"/><text x="353" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >发送端</text><rect x="486" y="215" width="26" height="9" class="f-hot" stroke-width="1.2"/><text x="499" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >栅极</text><rect x="362" y="150" width="104" height="14" class="f-ctl" stroke-width="1.2"/><rect x="486" y="150" width="28" height="14" class="f-ctl" stroke-width="1.2"/><rect x="496" y="164" width="8" height="51" class="b-ink" opacity=".7"/><rect x="349" y="188" width="8" height="38" class="b-ink" opacity=".7"/><rect x="330" y="176" width="32" height="12" class="f-data" stroke-width="1.2"/><rect x="450" y="116" width="8" height="34" class="b-ink" opacity=".7"/><rect x="496" y="116" width="8" height="34" class="b-ink" opacity=".7"/><rect x="442" y="102" width="70" height="14" class="f-mem" stroke-width="1.2"/><text x="427" y="72" dy=".35em" font-size="12.5" text-anchor="middle" class="t-mem" font-weight="600" >靠近栅极处断开，从上一层跨过去</text><rect x="584" y="8" width="262" height="306" rx="9" class="f-paper s-io" stroke-width="1"/><text x="715" y="30" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >③ 办法二：加一个二极管</text><text x="715" y="292" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >电荷从二极管漏进衬底，栅极没事</text><rect x="596" y="226" width="238" height="42" rx="3" class="f-io" stroke-width="1"/><rect x="612" y="226" width="58" height="12" class="f-mem" stroke-width="1"/><text x="641" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >发送端</text><rect x="774" y="215" width="26" height="9" class="f-hot" stroke-width="1.2"/><text x="787" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >栅极</text><rect x="650" y="150" width="180" height="14" class="f-ctl" stroke-width="1.2"/><rect x="784" y="164" width="8" height="51" class="b-ink" opacity=".7"/><rect x="637" y="188" width="8" height="38" class="b-ink" opacity=".7"/><rect x="618" y="176" width="32" height="12" class="f-data" stroke-width="1.2"/><rect x="730" y="164" width="8" height="62" class="b-ink" opacity=".7"/><rect x="714" y="226" width="40" height="12" class="f-gold" stroke-width="1.2"/><text x="734" y="254" dy=".35em" font-size="11.5" text-anchor="middle" class="t-gold" font-weight="700" >二极管</text><text x="715" y="72" dy=".35em" font-size="12.5" text-anchor="middle" class="t-gold" font-weight="600" >紧挨着栅极放一个专门的单元</text></svg></div><figcaption><span class="no">图 59-5</span><span>左：长线只接着栅极。中、右：两种修法，要么让长线晚一点才接上栅极，要么给电荷一条别的路。</span></figcaption></figure>
+<p>规则是一个比值：在每一层刻完的那一刻，接在一个栅极上的金属面积，不许超过栅极面积的若干倍。短线没有这个问题，计数器一处也没有。处理器有：</p>
+<section class="lab" id="lab-antlab"><div class="hd"><span class="no">实验 59.4</span><h3>处理器的天线是怎么修好的</h3><span class="dir">asic/gds/</span></div><div class="in"><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make antenna D=rv32">复制命令</button></div><pre><span class="l cmd">make antenna D=rv32</span><span class="l"> 40  <span class="cj">检查：</span>62 <span class="cj">条线超限</span></span><span class="l"> 42  global routing <span class="cj">之后修补：</span>73 <span class="cj">处</span> → <span class="cj">换层跳线</span> 82 <span class="cj">处</span> → 7 <span class="cj">处</span> → <span class="cj">加二极管</span> 9 <span class="cj">个</span> → 0 <span class="cj">处</span></span><span class="l"> 45  detailed routing <span class="cj">之后修补：</span>25 <span class="cj">处</span> → <span class="cj">加二极管</span> 25 <span class="cj">个</span> → 0 <span class="cj">处</span> → 0 <span class="cj">处</span></span><span class="l"> 47  <span class="cj">检查：</span>0 <span class="cj">条线超限</span></span><span class="l"> </span><span class="l">第一次检查时最严重的几处（按 global routing 估的连线）</span><span class="l"><span class="cj">线</span>       <span class="cj">引脚</span>        <span class="cj">层</span>       <span class="cj">比值</span>    <span class="cj">上限</span>  <span class="cj">超几倍</span></span><span class="l">───────  ──────────  ────  ───────  ──────  ──────</span><span class="l">_04820_  _10447_/A1  met3  1079.56  400.00    2.70</span><span class="l">_06036_  _12168_/A1  met3  1034.96  400.00    2.59</span><span class="l">net2200  _12154_/A1  met3   979.62  400.00    2.45</span><span class="l">net679   _10896_/C1  met3   941.28  400.00    2.35</span><span class="l">_03004_  _11538_/A   met3   896.68  400.00    2.24</span><span class="l">_05629_  _11570_/A1  met3   896.68  400.00    2.24</span><span class="l">比值：接在一个晶体管栅极上的金属，侧面积是栅极面积的多少倍。</span><span class="l">只算还没有接到二极管或别的单元输出时的那一段。</span><span class="l">布完线、还没有修天线：19 条线超限</span><span class="l"><span class="cj">线</span>                      <span class="cj">引脚</span>          <span class="cj">层</span>      <span class="cj">比值</span>    <span class="cj">上限</span>  <span class="cj">超几倍</span></span><span class="l">──────────────────────  ────────────  ────  ──────  ──────  ──────</span><span class="l">u_core.ex_mem[353]      _07325_/A     met3  860.77  400.00    2.15</span><span class="l">net291                  _11704_/B2    met3  706.18  400.00    1.77</span><span class="l">u_core.u_csr.mtval[3]   _08114_/A1    met3  634.67  400.00    1.59</span><span class="l">net2039                 _10799_/A     met3  624.58  400.00    1.56</span><span class="l">net2406                 _07115_/A     met3  583.05  400.00    1.46</span><span class="l">u_core.id_ex[194]       _06966_/A1    met3  579.98  400.00    1.45</span><span class="l">u_core.u_csr.mtval[31]  _08044_/A1    met3  576.55  400.00    1.44</span><span class="l">net2226                 fanout2221/A  met3  567.41  400.00    1.42</span><span class="l">修完以后：0 条</span></pre></div>
+<p>第一次检查在布线之前，照估计的线算：62 条超限，最严重的几条都在第 3 层。能换层跳线的先跳，一共 82 处；剩下的加 9 个二极管。真的线布完，又冒出来 19 条，再加 25 个二极管，清零。</p>
+<p>能跳线就不加二极管：跳线不占面积，二极管要占一个单元的位置，还给这根线多添一点电容。</p></div></section>
+<h2 id="density"><span class="sn">59.5</span><span>密度：每一层都不能太满</span></h2>
+<p>每做完一层金属，都要把表面磨平，才能在上面接着做下一层。一处全是金属、另一处空空荡荡，磨下去就一处高一处低。所以规则规定：在任何一个 700 µm 见方的窗口里，金属不能超过七成。</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make density D=rv32">复制命令</button></div><pre><span class="l cmd">make density D=rv32</span><span class="l">build/rv32/run/final/gds/rv32_top.gds</span><span class="l">  met1   33.1%  █████████████</span><span class="l">  met2   16.1%  ██████</span><span class="l">  met3   13.5%  █████</span><span class="l">  met4   10.1%  ████</span><span class="l">  上限 70%，窗口 700 µm 见方，看了 1 个窗口</span></pre></div>
+<p>标准单元拼出来的数字电路离上限很远。真的弄坏一次，要在上面铺一整块：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make broken CASE=dense">复制命令</button></div><pre><span class="l cmd">make broken CASE=dense</span><span class="l">把第 3 层金属铺成一整块，占芯片的八成</span><span class="l">  met1   11.4%  █████</span><span class="l">  met2    2.6%  █</span><span class="l">  met3   80.4%  ████████████████████████████████  ★ <span class="cj">超过</span></span><span class="l">  met4    7.1%  ███</span><span class="l">  上限 70%，窗口 700 µm 见方，看了 1 个窗口</span></pre></div>
+<p>太空也不好。整颗芯片拼好以后，要在空地上统一撒一层没有用的小方块（metal fill），这一步在拼片的时候做，单个设计里看不到。</p>
+<h2 id="corners"><span class="sn">59.6</span><span>时序：九个 corner 都要过</span></h2>
+<p><a href="51-tapeout.html#pvt">第 51 章《芯片的一生与工艺库》</a>说过，同一颗设计做出来有快有慢。连线也一样：蚀刻多一点少一点，电阻电容就不同。晶体管三种、连线三种，一共九个<em>工艺角</em>，后端的工具都叫它 corner。</p>
+<ul><li>查 setup 看最慢的：<code>ss</code>（慢管子、高温、低电压）配 <code>max</code>（电阻电容最大的连线）。</li><li>查 hold 看最快的：<code>ff</code> 配 <code>min</code>。</li></ul>
+<p>只看典型的那一个会怎样？上一章用过的 8×8 乘法器，把时钟定在 8 ns：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make report D=mul TAG=period_8">复制命令</button></div><pre><span class="l cmd">make report D=mul TAG=period_8</span><span class="l">时钟周期 8 ns（125.0 MHz），走完 74 步</span><span class="l">corner            setup slack    TNS  <span class="cj">违例</span>  hold slack   TNS  <span class="cj">违例</span>  <span class="cj">边沿</span>  <span class="cj">电容</span>  <span class="cj">扇出</span></span><span class="l">────────────────  ───────────  ─────  ────  ──────────  ────  ────  ────  ────  ────</span><span class="l">nom_tt_025C_1v80       +3.454   0.00     0      +0.487  0.00     0     0     0     0</span><span class="l">nom_ss_100C_1v60       -0.460  -1.12     3      +0.896  0.00     0    53     0     0</span><span class="l">nom_ff_n40C_1v95       +5.052   0.00     0      +0.228  0.00     0     0     0     0</span><span class="l">max_ss_100C_1v60       -0.563  -1.42     3      +0.881  0.00     0    56     0     0</span><span class="l">功耗 1.152 mW（nom_tt_025C_1v80，假设每个输入平均十拍翻转一次）</span><span class="l">    单元内部 0.644，充放连线和引脚 0.508，漏电 0.0031 µW；9 个 corner 0.908 到 1.334 mW</span><span class="l cut">（另有 16 行输出未显示）</span></pre></div>
+<p>典型 corner 富余 3.45 ns，看上去还能快很多。最慢的 corner 却差了 0.56 ns：同一条路，慢管子加低电压，要走将近两倍的时间。流程停在这里，以错误结束，它是对的。</p>
+<h3 id="ps55">差 55 皮秒</h3>
+<p>处理器自己也在这一关栽过。一条路，一个 corner，差 0.055 ns，别的全过：</p>
+<section class="lab" id="lab-pslab"><div class="hd"><span class="no">实验 59.5</span><h3>布线之前还好好的</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>这是它第二次尝试的结果。想自己重做，命令是 <code>make gds D=rv32 TAG=split10 X=split10.yaml</code>：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make report D=rv32 TAG=split10">复制命令</button></div><pre><span class="l cmd">make report D=rv32 TAG=split10</span><span class="l">corner            setup slack    TNS  <span class="cj">违例</span>  hold slack   TNS  <span class="cj">违例</span>  <span class="cj">边沿</span>  <span class="cj">电容</span>  <span class="cj">扇出</span></span><span class="l">────────────────  ───────────  ─────  ────  ──────────  ────  ────  ────  ────  ────</span><span class="l">nom_tt_025C_1v80       +4.198   0.00     0      +0.300  0.00     0    14     1     1</span><span class="l">nom_ss_100C_1v60       +0.222   0.00     0      +0.221  0.00     0   133     1     1</span><span class="l">nom_ff_n40C_1v95       +4.860   0.00     0      +0.109  0.00     0     0     1     1</span><span class="l">min_tt_025C_1v80       +4.208   0.00     0      +0.299  0.00     0    10     1     1</span><span class="l">min_ss_100C_1v60       +0.535   0.00     0      +0.289  0.00     0    76     1     1</span><span class="l">min_ff_n40C_1v95       +4.863   0.00     0      +0.108  0.00     0     0     1     1</span><span class="l">max_tt_025C_1v80       +4.189   0.00     0      +0.301  0.00     0    22     1     1</span><span class="l">max_ss_100C_1v60       -0.055  -0.05     1      +0.148  0.00     0   269     1     1</span><span class="l">max_ff_n40C_1v95       +4.859   0.00     0      +0.110  0.00     0     0     1     1</span><span class="l cut">（另有 14 行输出未显示）</span></pre></div>
+<p>同一份网表，最快的 corner 富余 4.9 ns，典型的富余 4.2 ns，最慢的差 55 皮秒。</p></li><li><p>流程每走几步就算一次时序，怎么没有早说？半路上它只看典型的 corner。把那几次检查换成最慢的 corner 重做一遍，两次尝试并排放（<code>nosync</code> 是第一次）：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make estimate D=rv32 TAGS=&#x27;nosync split10&#x27;">复制命令</button></div><pre><span class="l cmd">make estimate D=rv32 TAGS=&#x27;nosync split10&#x27;</span><span class="l">rv32，max_ss_100C_1v60，setup slack，单位 ns</span><span class="l"><span class="cj">做到哪里</span>                 nosync  split10</span><span class="l">───────────────────────  ──────  ───────</span><span class="l"><span class="cj">时钟树做好以后</span>           -0.661   +1.837</span><span class="l"><span class="cj">修过</span> setup <span class="cj">和</span> hold <span class="cj">以后</span>  +0.049   +1.834</span><span class="l">global routing <span class="cj">以后</span>      -0.140   +1.387</span><span class="l"><span class="cj">真的线布完以后</span>           -1.316   -0.055</span><span class="l">最后一行用真的线算，上面几行都是估的。</span></pre></div>
+<p>线还没有布，工具只能按两头的距离估。越往后，估得越接近真的线，slack 就一路往下掉。看第二列：global routing 以后还富余 1.39 ns，真的线布好，电阻电容提出来，又少了 1.4 ns。</p></li></ol></div></section>
+<p>这 55 皮秒是什么意思？做出来偏慢的那一批芯片，在最热、电压最低的时候，读信号可能来不及。平时一点看不出来，夏天的机箱里偶尔死一次。所以不能当没看见。有三种办法：</p>
+<ul><li><em>把时钟放慢。</em> 周期从 20 ns 改成 21 ns，要重新走一遍流程，也要重新跟用它的人商量。</li><li><em>让工具修时序的时候多留余地。</em> 流程的 <code>PL_RESIZER_SETUP_SLACK_MARGIN</code> 默认是 0.05 ns，slack 估出来比它小，工具才动手，修到这么多就停。上面第一列里它就动过手：从差 0.66 ns 修到富余 0.049 ns。第二列里它估的是富余 1.84 ns，一下也没有动。多留半个 ns，它看到的仍然是“够了”。</li><li><em>从富余的地方挪时间过来。</em> 同一个周期里，数据回来的那一段还富余 2.4 ns。</li></ul>
+<p>第三种最便宜，先试它。版图一动不动，换上挪过 1 ns 的约束，再查一遍：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make recheck D=rv32 TAG=split10 SDC=rv32.sdc">复制命令</button></div><pre><span class="l cmd">make recheck D=rv32 TAG=split10 SDC=rv32.sdc</span><span class="l">rv32（split10）：版图不变，只换约束；setup slack，单位 ns</span><span class="l">corner            <span class="cj">签核用的约束</span>  rv32.sdc  <span class="cj">最紧的终点</span></span><span class="l">────────────────  ────────────  ────────  ──────────</span><span class="l">max_ss_100C_1v60        -0.055    +0.945     dmem_re</span><span class="l">nom_ss_100C_1v60        +0.222    +1.222     dmem_re</span><span class="l">nom_tt_025C_1v80        +4.198    +3.198     _15272_</span><span class="l">nom_ff_n40C_1v95        +4.860    +3.860     _15272_</span></pre></div>
+<p>最慢的 corner 富余 0.95 ns，数据回来的那一头也还有 1.40 ns。然后照新的约束从头跑一遍，做出来的版图和上一次一模一样：布线之前，工具看到的一直是“够了”，两次都没有为 setup 动过手。芯片本来就够快，是账分错了。</p>
+<p>不是每次都这么便宜。外面这片存储器是异步的，只要求一去一回加起来不超过一个周期，账才可以挪来挪去。要是对面的芯片按自己的时钟沿收数据，手册写死了地址要提前几纳秒到，就一点也挪不动，只能让电路快一点，或者让时钟慢一点。</p>
+<div class="box warn"><div class="hd"><span class="tag">陷阱</span>时序报告只回答你问的问题</div><p>STA 查的是约束里写了的东西。流程自带的约束只会说“输入在周期的 20% 处到，输出在 80% 处之前走”，两条各管各的，不知道地址出去和数据回来是同一件事。<a href="58-gds.html#split">上一章</a>里，同一颗处理器用它查是富余 0.65 ns，换成说真话的约束，就变成差 2.67 ns。约束写错了，后面所有的 slack 都没有意义。</p></div>
+<h2 id="ir"><span class="sn">59.7</span><span>压降：远处的单元吃得饱吗</span></h2>
+<p>电源条自己也有电阻。单元一翻转就要电流，电流一路流过去，电压一路往下掉，这叫 <em>IR drop</em>。电压低了，单元就慢，前面的时序就不算数了。</p>
+<figure class="fig draw zoomable" id="fig-signoff_ir"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 220" width="840" height="220" role="img"><rect x="14" y="38" width="86" height="48" rx="9" class="f-gold" stroke-width="1.5"/><text x="57" y="53" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >电源引脚</text><text x="57" y="72" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >1.8 V</text><path d="M100,62 L124,62" class="f-wire" style="stroke-width:2"/><path d="M124,62 l5,-8 l9,16 l9,-16 l9,16 l9,-16 l9,16 l5,-8" class="b-none s-ink" stroke-width="1.8" stroke-linejoin="round"/><path d="M179,62 L204,62" class="f-wire" style="stroke-width:2"/><path d="M204,62 L204,106" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.6"/><rect x="182" y="108" width="44" height="26" rx="4" class="f-comb" stroke-width="1.5"/><text x="204" y="121" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink" font-weight="650" >单元</text><path d="M204,62 L228,62" class="f-wire" style="stroke-width:2"/><path d="M228,62 l5,-8 l9,16 l9,-16 l9,16 l9,-16 l9,16 l5,-8" class="b-none s-ink" stroke-width="1.8" stroke-linejoin="round"/><path d="M283,62 L308,62" class="f-wire" style="stroke-width:2"/><path d="M308,62 L308,106" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.6"/><rect x="286" y="108" width="44" height="26" rx="4" class="f-comb" stroke-width="1.5"/><text x="308" y="121" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink" font-weight="650" >单元</text><path d="M308,62 L332,62" class="f-wire" style="stroke-width:2"/><path d="M332,62 l5,-8 l9,16 l9,-16 l9,16 l9,-16 l9,16 l5,-8" class="b-none s-ink" stroke-width="1.8" stroke-linejoin="round"/><path d="M387,62 L412,62" class="f-wire" style="stroke-width:2"/><path d="M412,62 L412,106" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.6"/><rect x="390" y="108" width="44" height="26" rx="4" class="f-comb" stroke-width="1.5"/><text x="412" y="121" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink" font-weight="650" >单元</text><path d="M412,62 L436,62" class="f-wire" style="stroke-width:2"/><path d="M436,62 l5,-8 l9,16 l9,-16 l9,16 l9,-16 l9,16 l5,-8" class="b-none s-ink" stroke-width="1.8" stroke-linejoin="round"/><path d="M491,62 L516,62" class="f-wire" style="stroke-width:2"/><path d="M516,62 L516,106" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.6"/><rect x="494" y="108" width="44" height="26" rx="4" class="f-comb" stroke-width="1.5"/><text x="516" y="121" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink" font-weight="650" >单元</text><path d="M516,62 L540,62" class="f-wire" style="stroke-width:2"/><path d="M540,62 l5,-8 l9,16 l9,-16 l9,16 l9,-16 l9,16 l5,-8" class="b-none s-ink" stroke-width="1.8" stroke-linejoin="round"/><path d="M595,62 L620,62" class="f-wire" style="stroke-width:2"/><path d="M620,62 L620,106" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.6"/><rect x="598" y="108" width="44" height="26" rx="4" class="f-comb" stroke-width="1.5"/><text x="620" y="121" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink" font-weight="650" >单元</text><path d="M620,62 L644,62" class="f-wire" style="stroke-width:2"/><path d="M644,62 l5,-8 l9,16 l9,-16 l9,16 l9,-16 l9,16 l5,-8" class="b-none s-ink" stroke-width="1.8" stroke-linejoin="round"/><path d="M699,62 L724,62" class="f-wire" style="stroke-width:2"/><path d="M724,62 L724,106" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:1.6"/><rect x="702" y="108" width="44" height="26" rx="4" class="f-comb" stroke-width="1.5"/><text x="724" y="121" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink" font-weight="650" >单元</text><text x="400" y="22" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="600" >电源条自己也有电阻：每经过一段，电压就掉一点</text><path d="M100,152 L204,166 L308,177 L412,185 L516,191 L620,195 L724,197" class="f-wire s-hot" style="stroke-width:2.4"/><path d="M100,152 L724,152" class="f-wire f-dash" style="stroke-width:1"/><text x="94" y="152" dy=".35em" font-size="11.5" text-anchor="end" class="f-ink2" >1.8 V</text><text font-size="12" text-anchor="start" class="t-hot" font-weight="600" ><tspan x="734" y="167.9" dy=".35em">离得最远的</tspan><tspan x="734" y="184.1" dy=".35em">单元吃得最少</tspan></text></svg></div><figcaption><span class="no">图 59-6</span><span>电流从电源引脚一路分给沿途的单元，走得越远，电压掉得越多。</span></figcaption></figure>
+<p>电流还有另一样坏处。电子流经年累月地推着金属原子走，太密的地方，几年以后会断开，这叫<em>电迁移</em>（electromigration）。所以工艺给每层金属定了每微米线宽最多几毫安。两样东西一起算：</p>
+<section class="lab" id="lab-supply"><div class="hd"><span class="no">实验 59.6</span><h3>电源从哪里进来</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>流程的默认假设很乐观：每一根电源条从头到尾都接着理想的 1.8 V。</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make supply D=rv32">复制命令</button></div><pre><span class="l cmd">make supply D=rv32</span><span class="l">每根电源条从头到尾都接着理想的电源</span><span class="l">  VPWR：最多低 0.665 mV（1.8 V 的 0.037%），平均 0.127 mV</span><span class="l">  VGND：最多高 0.984 mV（1.8 V 的 0.055%），平均 0.124 mV</span><span class="l">电流最密的地方：</span><span class="l">  <span class="cj">金属</span>     <span class="cj">线宽</span> µm  <span class="cj">电流</span> mA  mA/µm   <span class="cj">上限</span>  <span class="cj">用掉</span>             <span class="cj">在哪</span></span><span class="l">  ───────  ───────  ───────  ─────  ─────  ────  ───────────────</span><span class="l">  <span class="cj">第</span> 1 <span class="cj">层</span>     0.48    0.046  0.096    2.8  3.4%  VGND (332, 163)</span><span class="l">  <span class="cj">第</span> 5 <span class="cj">层</span>     1.60    0.000  0.000  10.17  0.0%   VPWR (329, 28)</span><span class="l">  功耗按典型 corner、每个输入十拍翻转一次算。只算了金属条，没有算通孔。</span></pre></div>
+<p>最远的单元，电源也只低了 0.67 mV，地只高了 0.98 mV，连 1.8 V 的千分之一都不到。最挤的一段金属，电流只有上限的 3.4%。</p></li><li><p>现在让电源只从左下角的一个点进来，别的地方全靠电源条自己传：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make supply D=rv32 WEAK=1">复制命令</button></div><pre><span class="l cmd">make supply D=rv32 WEAK=1</span><span class="l">电源只从左下角的一个点进来</span><span class="l">  VPWR：最多低 15.800 mV（1.8 V 的 0.878%），平均 12.200 mV</span><span class="l">  VGND：最多高 15.700 mV（1.8 V 的 0.872%），平均 12.000 mV</span><span class="l">电流最密的地方：</span><span class="l">  <span class="cj">金属</span>     <span class="cj">线宽</span> µm  <span class="cj">电流</span> mA  mA/µm   <span class="cj">上限</span>   <span class="cj">用掉</span>           <span class="cj">在哪</span></span><span class="l">  ───────  ───────  ───────  ─────  ─────  ─────  ─────────────</span><span class="l">  <span class="cj">第</span> 1 <span class="cj">层</span>     0.48    0.109  0.227    2.8   8.1%  VPWR (22, 30)</span><span class="l">  <span class="cj">第</span> 4 <span class="cj">层</span>     1.60    2.903  1.814    6.8  26.7%  VPWR (22, 24)</span><span class="l">  <span class="cj">第</span> 5 <span class="cj">层</span>     1.60    4.979  3.112  10.17  30.6%  VPWR (11, 28)</span><span class="l">  功耗按典型 corner、每个输入十拍翻转一次算。只算了金属条，没有算通孔。</span></pre></div>
+<p>压降变成 15.8 mV，是刚才的 24 倍。第 5 层最挤的一段流过 4.98 mA，正好是整颗芯片的电流：8.96 mW ÷ 1.8 V。已经用掉上限的 31%。这还只是一颗小处理器，功耗大十倍，从一个角供电就不行了。所以真的芯片，电源引脚要围着四周放很多个。</p></li></ol></div></section>
+<figure class="fig pic zoomable" id="fig-7"><div class="art"><img src="img/signoff-rv32_irdrop.svg" alt="处理器的电源网格上，每个地方的电压掉了多少。白框是送 1.8 V 的电源条，离它们越远越亮。" loading="lazy"></div><figcaption><span class="no">图 59-7</span><span>处理器的电源网格上，每个地方的电压掉了多少。白框是送 1.8 V 的电源条，离它们越远越亮。</span></figcaption></figure>
+<h2 id="equiv"><span class="sn">59.8</span><span>等价性：还是原来那份逻辑吗</span></h2>
+<p>综合之后，流程往网表里插缓冲器，把单元换大换小，加延迟单元。这些都不该改变逻辑。靠仿真去查，查过的情形才算数；<a class="term" href="a6-glossary.html#t-lec" data-tip="LEC（逻辑等价性检查）：证明两个电路在任何输入下功能相同，综合和改动网表之后都要做">等价性检查</a>直接证明。办法是按名字把两边的触发器一一配对，在触发器那里把电路剪开，剩下的全是组合逻辑，再请求解器证明：不管输入是什么，两边算出来的都一样。</p>
+<section class="lab" id="lab-eqlab"><div class="hd"><span class="no">实验 59.7</span><h3>证明，然后换错一个门</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>两环相扣：RTL 等于综合后的网表，综合后的网表等于布完线的网表。</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make equiv D=rv32">复制命令</button></div><pre><span class="l cmd">make equiv D=rv32</span><span class="l">RTL 和综合后的网表：等价</span><span class="l">    触发器和锁存器：RTL 里 1,806 个，网表里 1,806 个，按名字配上 1,806 对</span><span class="l">    要比较的输出 3,714 个（输出端口，加上每个触发器的下一个值），在任何输入下全都相等</span><span class="l">综合后的网表和布完线的网表：等价</span><span class="l">    触发器和锁存器：综合后 1,806 个，布完线后 1,806 个，按名字配上 1,806 对</span><span class="l">    要比较的输出 3,714 个（输出端口，加上每个触发器的下一个值），在任何输入下全都相等</span><span class="l"><span class="ok">PASS  rv32：布完线的网表和 RTL 是同一个电路</span></span></pre></div></li><li><p>在计数器上，先把最后的网表里一个与非门换成或非门：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make equiv D=counter BREAK=1">复制命令</button></div><pre><span class="l cmd">make equiv D=counter BREAK=1</span><span class="l">先把最后的网表里的与非门 _29_ 换成或非门</span><span class="l">综合后的网表和布完线的网表：★ 不等价</span><span class="l">    触发器和锁存器：综合后 8 个，布完线后 8 个，按名字配上 8 对</span><span class="l">    至少有 1 个地方不相等，例如触发器 q[5] 的下一个值：综合后的算出 0，布完线的算出 1</span><span class="l">    能看出差别的一组输入：clk = 0，en = 1，rst = 0，并且触发器里是特定的一组值</span><span class="l"><span class="bad">FAIL  counter：两边不是同一个电路</span></span><span class="l">make: *** [equiv] Error 1</span></pre></div>
+<p>它不只说“不等价”，还给了一组能看出差别的输入。照着这组输入去看波形，就知道坏在哪里。</p></li></ol></div></section>
+<p>LVS 和它有点像，但是比的不是同一样东西。LVS 问“图形和最后的网表是不是一回事”，等价性问“最后的网表和当初的 RTL 是不是一回事”。两环接起来，从 RTL 到 GDS 才是一条不断的链。</p>
+<h2 id="gls"><span class="sn">59.9</span><span>门级仿真：真的跑一遍</span></h2>
+<p>最后把布完线的网表放回原来的测试台，跑同一个程序。单元用工艺库的模型，每个单元、每根线的延迟用版图里提取的，写在一个 <a class="term" href="a6-glossary.html#t-sdf" data-tip="SDF（标准延迟格式）：记录每个门、每段线延迟的文件，门级仿真时读入">SDF</a> 文件里：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make sim D=rv32">复制命令</button></div><pre><span class="l cmd">make sim D=rv32</span><span class="l">RTL，时钟周期 20 ns</span><span class="l">  停机：815 拍，存储器校验和 5f8b3f66</span><span class="l"><span class="ok">  PASS  程序跑完</span></span><span class="l">门级网表，单元只有逻辑功能，时钟周期 20 ns</span><span class="l">  停机：815 拍，存储器校验和 5f8b3f66</span><span class="l"><span class="ok">  PASS  程序跑完</span></span><span class="l">门级网表 + 版图延迟（max_ss_100C_1v60），时钟周期 20 ns</span><span class="l">  停机：815 拍，存储器校验和 5f8b3f66</span><span class="l"><span class="ok">  PASS  程序跑完</span></span><span class="l cut">（另有 10 行输出未显示）</span></pre></div>
+<p>三遍都停在第 815 拍，存储器里的校验和也一模一样。最后一遍里，每个单元、每根线都按最慢的 corner 拖着延迟，信号有先有后，结果没有变。</p>
+<p>前面已经证明过逻辑等价，时序也查过了，为什么还要仿真？因为证明和 STA 都建立在假设上，仿真不管那些假设：</p>
+<ul><li><em>复位。</em> 等价性检查把触发器剪开，不关心它们一开始是什么。门级仿真里，触发器上电是 <code>x</code>，没有被复位照顾到的，会一直 <code>x</code> 下去。</li><li><em>约束写错的地方。</em> 约束里说“这条路不用查”，STA 就不查。仿真照样让它按真实的延迟走。</li><li><em>接口。</em> 测试台里的存储器、时钟、复位的先后，和真的板子越像，越早发现接不上。</li></ul>
+<section class="lab" id="lab-over"><div class="hd"><span class="no">实验 59.8</span><h3>时钟太快会怎样</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>STA 说计数器在最慢的 corner 里，最短周期是 3.46 ns：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make fmax D=counter">复制命令</button></div><pre><span class="l cmd">make fmax D=counter</span><span class="l">corner            slack ns  <span class="cj">最短周期</span> ns  <span class="cj">最高频率</span>      <span class="cj">从</span>      <span class="cj">到</span></span><span class="l">────────────────  ────────  ───────────  ────────  ──────  ──────</span><span class="l">nom_tt_025C_1v80    +8.224         1.78   563 MHz  _61_/Q  _61_/D</span><span class="l">nom_ss_100C_1v60    +6.551         3.45   290 MHz  _61_/Q  _61_/D</span><span class="l">nom_ff_n40C_1v95    +8.790         1.21   826 MHz  _61_/Q  _61_/D</span><span class="l">max_ss_100C_1v60    +6.537         3.46   289 MHz  _61_/Q  _61_/D</span><span class="l">只算触发器到触发器；引脚上的路径要看外面的电路，不在里面。换一个周期重新走一遍流程，</span><span class="l">结果也会跟着变。</span></pre></div></li><li><p>用同一个 corner 的延迟仿真，把周期压到 3.2 ns：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="python3 ../../tools/gds_sim.py counter sdf --half 1.6">复制命令</button></div><pre><span class="l cmd">python3 ../../tools/gds_sim.py counter sdf --half 1.6</span><span class="l">门级网表 + 版图延迟（max_ss_100C_1v60），时钟周期 3.2 ns</span><span class="l">  第 0 拍：q = 00，应当是 01</span><span class="l">  第 1 拍：q = 01，应当是 02</span><span class="l">  第 2 拍：q = 02，应当是 03</span><span class="l">  第 4 拍：q = 01，应当是 04</span><span class="l">  第 6 拍：q = 04，应当是 05</span><span class="l"><span class="bad">  FAIL  counter：700 次比较里错了 544 次</span></span></pre></div>
+<p>数据没有赶上时钟沿，触发器存进去的是旧值，数着数着就数错了。</p></li></ol></div></section>
+<div class="box warn"><div class="hd"><span class="tag">陷阱</span>这一版仿真器会漏掉一种错</div><p>工艺库的触发器模型里写着 setup 和 hold 的检查，该在违反时把输出变成 <code>x</code>。书里钉住的这一版 Icarus 不支持那几行，会跳过去。所以数据只晚到一点点的时候，仿真可能照样给出对的结果。时序过没过，以 STA 的报告为准；门级仿真查的是别的错。</p></div>
+<h2 id="por"><span class="sn">59.10</span><span>上电：没有人替你清零</span></h2>
+<p>FPGA 上常见这样一种复位，不用引脚，靠触发器的初值是 0：</p>
+<div class="code"><div class="bar"><a class="file" href="../asic/gds/reset/por_init.sv">asic/gds/reset/por_init.sv</a><span class="note">第 2–12 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> por (
+    <span class="tk-k">input</span>  <span class="tk-t">logic</span> clk,
+    <span class="tk-k">output</span> <span class="tk-t">logic</span> rst
+);
+    <span class="tk-t">logic</span> [<span class="tk-n">3</span>:<span class="tk-n">0</span>] cnt = <span class="tk-n">4&#x27;d0</span>;         <span class="tk-c">// 这个 0 是 FPGA 下载配置的时候写进触发器的</span>
+ 
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk)
+        <span class="tk-k">if</span> (cnt != <span class="tk-n">4&#x27;d15</span>) cnt &lt;= cnt + <span class="tk-n">4&#x27;d1</span>;
+ 
+    <span class="tk-k">assign</span> rst = cnt != <span class="tk-n">4&#x27;d15</span>;
+<span class="tk-k">endmodule</span></code></pre></div>
+<p>把它做成芯片，会怎样？</p>
+<div class="predict"><div class="hd"><span class="tag">先猜后看</span>四个触发器，上电时停在哪</div><p>仿真里它一直很好：从 0 数到 15，复位 15 个周期。芯片上的触发器没有初值，通电的一瞬间停在 0 还是 1，由晶体管的微小差别决定。16 种可能里，有几种会出问题？</p><details open><summary>想好了，看答案</summary><div class="ans"><p>一种：停在 15 的时候。计数器一上来就数满了，<code>rst</code> 从头到尾都是 0，一个周期的复位也没有。别的 15 种都有复位，只是长短不同。要是每种都一样可能，平均十六颗芯片里就有一颗点不亮；而且同一颗，这次上电是好的，下次可能就不是了。这种错最难查。</p></div></details></div>
+<section class="lab" id="lab-porlab"><div class="hd"><span class="no">实验 59.9</span><h3>把每一种上电状态都试一遍</h3><span class="dir">asic/gds/</span></div><div class="in"><ol class="steps"><li><p>仿真 RTL、综合、仿真网表，最后把触发器换成“上电停在哪说不准”的，16 种全试：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make reset F=por_init">复制命令</button></div><pre><span class="l cmd">make reset F=por_init</span><span class="l">1. 仿真 RTL：复位 15 个周期</span><span class="l">2. 综合到 sky130：11 个单元，其中触发器 4 个</span><span class="l">   edfxtp_1 × 4，引脚 CLK D DE Q</span><span class="l">   Yosys 读到了代码里的初值（Set init value: \cnt = 4&#x27;0000），可是没有哪个单元收得下它</span><span class="l">3. 仿真网表，用工艺库的模型：rst 从头到尾是 x（40 个周期）</span><span class="l">4. 真的通电：4 个触发器各停在 0 或 1，16 种状态全试一遍</span><span class="l">   <span class="cj">上电停在</span>         0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15</span><span class="l">   <span class="cj">复位几个周期</span>    15  14  13  12  11  10   9   8   7   6   5   4   3   2   1   0</span><span class="l"><span class="bad">FAIL  por_init.sv：16 种上电状态里有 1 种一个周期的复位都没有</span></span><span class="l">make: *** [reset] Error 1</span></pre></div>
+<p>第 2 步值得看两遍：Yosys 读到了代码里的 <code>= 4&#x27;d0</code>，可是它选的触发器只有时钟、数据、使能和输出四个脚，没有复位，更没有“上电时是几”。初值没有地方放，被悄悄丢掉了，综合并不报错。</p></li><li><p>芯片上的写法，复位从引脚来：</p><div class="code"><div class="bar"><a class="file" href="../asic/gds/reset/por_pin.sv">asic/gds/reset/por_pin.sv</a><span class="note">第 2–14 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> por (
+    <span class="tk-k">input</span>  <span class="tk-t">logic</span> clk,
+    <span class="tk-k">input</span>  <span class="tk-t">logic</span> rst_pin_n,         <span class="tk-c">// 复位引脚，低有效：电源稳定以前，外面的电路一直把它拉在 0</span>
+    <span class="tk-k">output</span> <span class="tk-t">logic</span> rst
+);
+    <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] sync;
+ 
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk <span class="tk-k">or</span> <span class="tk-k">negedge</span> rst_pin_n)
+        <span class="tk-k">if</span> (!rst_pin_n) sync &lt;= <span class="tk-n">2&#x27;b00</span>;
+        <span class="tk-k">else</span>            sync &lt;= {sync[<span class="tk-n">0</span>], <span class="tk-n">1&#x27;b1</span>};
+ 
+    <span class="tk-k">assign</span> rst = !sync[<span class="tk-n">1</span>];
+<span class="tk-k">endmodule</span></code></pre></div>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make reset F=por_pin">复制命令</button></div><pre><span class="l cmd">make reset F=por_pin</span><span class="l">1. 仿真 RTL：复位 7 个周期</span><span class="l">2. 综合到 sky130：3 个单元，其中触发器 2 个</span><span class="l">   dfrtp_1 × 2，引脚 CLK D Q RESET_B</span><span class="l">3. 仿真网表，用工艺库的模型：复位 7 个周期</span><span class="l">4. 真的通电：2 个触发器各停在 0 或 1，4 种状态全试一遍</span><span class="l">   <span class="cj">上电停在</span>         0   1   2   3</span><span class="l">   <span class="cj">复位几个周期</span>     7   7   7   7</span><span class="l"><span class="ok">PASS  por_pin.sv：不管触发器上电时停在哪里，都有复位</span></span></pre></div></li></ol></div></section>
+<figure class="fig draw zoomable" id="fig-signoff_por"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 226" width="860" height="226" role="img"><text x="20" y="24" dy=".35em" font-size="14" text-anchor="start" class="f-ink" font-weight="700" >上电的那一刻</text><text x="40" y="58" dy=".35em" font-size="13" text-anchor="start" class="f-ink" font-weight="700" >FPGA</text><rect x="110" y="44" width="30" height="28" rx="4" class="f-mem" stroke-width="1.3"/><text x="125" y="58" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >0</text><rect x="140" y="44" width="30" height="28" rx="4" class="f-mem" stroke-width="1.3"/><text x="155" y="58" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >0</text><rect x="170" y="44" width="30" height="28" rx="4" class="f-mem" stroke-width="1.3"/><text x="185" y="58" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >0</text><rect x="200" y="44" width="30" height="28" rx="4" class="f-mem" stroke-width="1.3"/><text x="215" y="58" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >0</text><text x="250" y="58" dy=".35em" font-size="12.5" text-anchor="start" class="f-ink2" >位流里带着初值：cnt = 0，数到 15 才放开复位</text><text x="40" y="104" dy=".35em" font-size="13" text-anchor="start" class="f-ink" font-weight="700" >芯片</text><rect x="110" y="90" width="30" height="28" rx="4" class="f-hot" stroke-width="1.3"/><text x="125" y="104" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >?</text><rect x="140" y="90" width="30" height="28" rx="4" class="f-hot" stroke-width="1.3"/><text x="155" y="104" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >?</text><rect x="170" y="90" width="30" height="28" rx="4" class="f-hot" stroke-width="1.3"/><text x="185" y="104" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >?</text><rect x="200" y="90" width="30" height="28" rx="4" class="f-hot" stroke-width="1.3"/><text x="215" y="104" dy=".35em" font-size="13" text-anchor="middle" class="f-ink m" font-weight="600" >?</text><text x="250" y="104" dy=".35em" font-size="12.5" text-anchor="start" class="t-hot" font-weight="600" >每个触发器停在 0 或 1，由运气决定。碰巧是 15，就一个周期的复位都没有</text><text x="20" y="158" dy=".35em" font-size="14" text-anchor="start" class="f-ink" font-weight="700" >芯片上的复位</text><rect x="130" y="138" width="92" height="40" rx="9" class="f-gold" stroke-width="1.5"/><text x="176" y="158" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >复位引脚</text><rect x="286" y="138" width="128" height="40" rx="9" class="f-seq" stroke-width="1.5"/><text x="350" y="158" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >复位同步器</text><rect x="478" y="138" width="190" height="40" rx="9" class="f-comb" stroke-width="1.5"/><text x="573" y="158" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >所有需要复位的触发器</text><path d="M222,158 L284,158" class="f-wire" marker-end="url(#ah-ink)"/><path d="M414,158 L476,158" class="f-wire" marker-end="url(#ah-ink)"/><text x="430" y="202" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink2" >电源稳定、时钟在跑以后，外面的电路才放开这个引脚</text></svg></div><figcaption><span class="no">图 59-8</span><span>上面是上电那一刻的差别；下面是芯片上复位该走的路。</span></figcaption></figure>
+<div class="box rule"><div class="hd"><span class="tag">规则</span>流片的设计，不许靠触发器的初值</div><p>所有需要从已知状态开始的寄存器，都要能从复位引脚清零。复位引脚先过<a href="55-cdc.html">复位同步器</a>：按下时马上生效，放开时跟着时钟走。把 RTL 里的 <code>initial</code> 和声明时的 <code>= 0</code> 全部搜一遍，设计代码里一处也不该有。</p></div>
+<p>不用自己搜，静态检查就会说：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/gds</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="verilator --lint-only -Wall -Wno-DECLFILENAME reset/por_init.sv">复制命令</button></div><pre><span class="l cmd">verilator --lint-only -Wall -Wno-DECLFILENAME reset/por_init.sv</span><span class="l"><span class="warnl">%Warning-PROCASSINIT: reset/por_init.sv:6:23: Procedural assignment to declaration with initial value: &#x27;cnt&#x27;</span></span><span class="l">                                            : ... note: In instance &#x27;por&#x27;</span><span class="l">                                            : ... Location of variable initialization</span><span class="l">    6 |     logic [3:0] cnt = 4&#x27;d0;</span><span class="l">      |                       ^~~~</span><span class="l">                      reset/por_init.sv:9:27: ... Location of variable process write</span><span class="l cut">… 省略 6 行 …</span></pre></div>
+<p><code>PROCASSINIT</code> 说的是：<code>cnt</code> 声明时给了初值，后来又在 <code>always_ff</code> 里改它；也许该改用复位来初始化。写 FPGA 的时候很多人顺手把这一条关掉，写芯片的时候不要关。</p>
+<h2 id="checklist"><span class="sn">59.11</span><span>从 FPGA 到芯片，还要补什么</span></h2>
+<p>初值只是其中一样。FPGA 是一块已经做好、测好的芯片，很多事它替你办了。换成自己的芯片，下面每一行都得有人管：</p>
+<div class="tbl"><table><thead><tr><th>FPGA 上</th><th>芯片上</th><th>在哪里讲过</th></tr></thead><tbody><tr><td>块 RAM 现成</td><td>用存储器编译器生成 SRAM 宏，按它的读写时序去接</td><td><a href="14-mem.html">第 14 章《存储器与寄存器堆》</a>、<a href="58-gds.html#sram">第 58 章《从网表到版图》</a></td></tr><tr><td>块 RAM 可以带初值，程序直接在里面</td><td>SRAM 上电是乱的。程序放在外部 flash，或者由一小段固化在 ROM 里的引导程序从串口装进来</td><td><a href="50-board.html">第 50 章《上板与板上调试》</a></td></tr><tr><td>触发器可以有初值</td><td>一切从复位引脚开始，先同步，再分发</td><td>上一节、<a href="55-cdc.html">第 55 章《跨时钟域与复位》</a></td></tr><tr><td>全局时钟网络、PLL 现成</td><td>时钟从引脚或者自己的 PLL 来；时钟树由后端做；停时钟用专门的单元</td><td><a href="58-gds.html#cts">第 58 章《从网表到版图》</a>、<a href="56-power.html">第 56 章《功耗》</a></td></tr><tr><td>引脚就是引脚，电平随便配</td><td>每个引脚是一个 I/O 单元：电平转换、驱动、防静电</td><td><a href="51-tapeout.html">第 51 章《芯片的一生与工艺库》</a></td></tr><tr><td>坏了重新下载一次</td><td>做错了没法改。验证要能签字：覆盖率、形式验证、等价性、门级仿真</td><td><a href="20-sva.html">第 20 章《断言》</a>、<a href="21-formal.html">第 21 章《形式验证》</a>、这一章</td></tr><tr><td>芯片是好的，厂家测过</td><td>每一颗都要测。触发器连成 scan chain，向量自动生成</td><td><a href="57-dft.html">第 57 章《可测性设计》</a></td></tr><tr><td>一份约束，工具自己管 corner</td><td>约束写全：时钟、输入输出的延迟、跨时钟的路；九个 corner 都要过</td><td><a href="54-sta.html">第 54 章《静态时序分析》</a>、<a href="#corners">时序</a></td></tr><tr><td>跨时钟偶尔出错，改了再下载</td><td>每一处跨时钟、每一个外来的异步信号都要有同步器，还要用工具清点一遍</td><td><a href="55-cdc.html">第 55 章《跨时钟域与复位》</a></td></tr><tr><td>功耗看板子的电源表</td><td>流片前就要算出来，电源网格照它设计</td><td><a href="56-power.html">第 56 章《功耗》</a>、<a href="#ir">压降</a></td></tr></tbody></table></div>
+<div class="box tip"><div class="hd"><span class="tag">技巧</span>流片之前先上一次板</div><p>这张表反过来看也有用：先把设计放进 FPGA，跑它几个星期的真程序。功能上的错误在那里改一次只要几分钟。芯片专用的部分（SRAM 宏、复位、I/O）用一个包装模块隔开，两边共用同一份核心代码。</p></div>
+<h2 id="open"><span class="sn">59.12</span><span>去哪里流片</span></h2>
+<p>一套掩膜很贵，一个人付不起，所以要<a href="51-tapeout.html#cost">拼车</a>。下面几条路都接受开源工具做出来的 GDS。日期和价钱是 2026-12-25 在各家网站上看到的，变得很快，下单之前自己再查一遍：</p>
+<div class="tbl"><table><thead><tr><th>途径</th><th>工艺</th><th>你得到什么</th><th>大约多少钱</th><th>近期的安排</th></tr></thead><tbody><tr><td><a href="https://tinytapeout.com/chips/" target="_blank" rel="noopener">Tiny Tapeout</a></td><td>SKY130、GF180、IHP 130 nm 轮着来</td><td>几百个设计合用一颗芯片，每人一格；带演示板</td><td>一格 80 欧元；第一块演示板 100 欧元（补贴价，原价 300）；邮费 15 欧元</td><td>TTIHP27a 正在收，2027-03-08 截止，2027-08 寄出；GF 的下一班在 2027-04，SKY 在 2027-05</td></tr><tr><td><a href="https://wafer.space/" target="_blank" rel="noopener">wafer.space</a></td><td>GF180</td><td>自己的一颗，1,000 片裸片</td><td>四分之一格 2,000 – 3,000 美元，整格（约 20 mm²）7,000 – 8,000 美元</td><td>第三班 2026-12 截止，下一班的日期还没有公布</td></tr><tr><td><a href="https://chipfoundry.io/" target="_blank" rel="noopener">ChipFoundry chipIgnite</a></td><td>SKY130</td><td>自己的 15 mm²，38 个 I/O，100 颗封装好的</td><td>14,950 美元</td><td>计划 2027 年 2 月一班</td></tr><tr><td><a href="https://europractice-ic.com/schedules-prices-2027/" target="_blank" rel="noopener">IHP，经 Europractice</a></td><td>SG13G2</td><td>按面积买</td><td>设计开源的 2,800 欧元 / mm²</td><td>2027-03-26 截止</td></tr><tr><td><a href="https://factory.openecos.com/" target="_blank" rel="noopener">ECOS Factory</a></td><td>ICS55（国内 55 nm）</td><td>1 mm² 起自己的一颗，或者合用芯片里的一小块</td><td>合用的估价从 50 美元起；自己的一颗，页面上没有写价钱</td><td>2704 班 2027-04-18 截止，目前只列了自己一颗的</td></tr><tr><td><a href="https://ysyx.oscc.cc/project/faq.html" target="_blank" rel="noopener">一生一芯</a></td><td>由项目安排</td><td>跟着课程做处理器，通过考核后流片</td><td>国内在校学生免费</td><td>随时可以开始学</td></tr></tbody></table></div>
+<p>钱之外还要等：Tiny Tapeout 从截止到寄出要 6 到 9 个月。寄送受出口管制的约束，下单之前先问清楚能不能寄到你的地址。更多的链接和资料在<a href="a9-resources.html#tapeout">资料一章</a>。</p>
+<p>只想做一个数字小设计，第一次流片选 Tiny Tapeout 最省心：引脚、电源、测试板都定好了，你只管往一格里填逻辑。</p>
+<figure class="fig pic zoomable" id="fig-9"><div class="art"><img src="img/signoff-tt_tile.svg" alt="Tiny Tapeout 的一格，161 × 112 µm。上边那排引脚的位置是规定死的；中间一小撮是我们的计数器，只占了地方的一个零头。" loading="lazy"></div><figcaption><span class="no">图 59-9</span><span>Tiny Tapeout 的一格，161 × 112 µm。上边那排引脚的位置是规定死的；中间一小撮是我们的计数器，只占了地方的一个零头。</span></figcaption></figure>
+<p>我们的处理器放得进去吗？它整颗 0.21 mm²，抵得上 11 格半。可以合起来买的最大一种是 8 × 2，一共 16 格，处理器放得下，存储器就没有地方了；引脚也只有二十几根，地址和数据得排着队走。</p>
+<p>中间的大小正好是一个小项目，<a href="p6-tinychip.html">下一章</a>就做一个，从一页需求走到一份能交的 GDS。</p>
+<details open id="ttsteps" class="fold"><summary><span class="tag">深入</span>交到 Tiny Tapeout 的步骤</summary><div class="in"><ol><li>从官方的<a href="https://github.com/TinyTapeout/ttsky-verilog-template" target="_blank" rel="noopener">模板仓库</a>建一个自己的 GitHub 仓库。每种工艺一个模板，投哪一班就用哪一个。</li><li>改 <code>src/</code>、<code>test/</code>、<code>docs/info.md</code>，在 <code>info.yaml</code> 里填标题、作者、引脚说明。</li><li>推上去。GitHub 的服务器用同样的 LibreLane 把它做成版图，跑它们自己的预检：Magic 和 KLayout 的 DRC、引脚位置、边界、层、单元名。</li><li>全绿以后，在他们的网站上选这个仓库、付钱、提交。截止之前可以一改再改。</li></ol>
+<p>第 3 步之前，<code>make tt</code> 能在自己的电脑上先走一遍，再用 <code>tools/gds_tt.py check</code> 查一查常见的毛病。第 4 步没有做过：这本书没有真的投过片。</p></div></details>
+<h2 id="submit"><span class="sn">59.13</span><span>交出去之前，再过一遍</span></h2>
+<p>八关是工具查的。还有些事工具查不了，要自己问：</p>
+<ul><li>版图是用现在这份源代码做的，不是上个星期那一份。仓库里打一个标签，记下提交号和工具的版本。</li><li>八关的报告都存着，每一项是 0；有警告留着没有修的，每一条都写了理由。</li><li>LVS 和 DRC 查的就是要交的那个文件，校验和对得上。</li><li>每一条需求都指得出对应的测试，测试在门级网表上也跑过。</li><li>设计代码里没有 <code>initial</code>，没有声明时的初值。</li><li>每个外来的信号都先过同步器（<a href="55-cdc.html">第 55 章《跨时钟域与复位》</a>），包括你以为“反正慢”的按键。我们的处理器在这上面被<a href="58-gds.html#split">约束抓住过一次</a>：三根中断脚直接接进了核里。</li><li>复位放不开、时钟不来的时候，至少有一个引脚能看出芯片还活着。</li><li>芯片回来以后先测什么、用什么仪器、多少算对，已经写成了一页纸。</li></ul>
+<div class="box real"><div class="hd"><span class="tag">真实项目里</span>留一扇后门</div><p>真做芯片的人会在设计里留几样平时用不到的东西：一个直接连到引脚的计数器，看时钟到底有没有进来；几个能从串口读出来的内部状态；一个开关，能把最没有把握的新功能关掉。它们只占很小的面积，芯片回来不听话的时候，全靠它们缩小范围。</p></div>
+<h2 id="bringup"><span class="sn">59.14</span><span>芯片寄到以后</span></h2>
+<p>包裹到了，不要急着跑程序。<em>bring-up</em>（点亮）的规矩是一次只多信一样东西：</p>
+<figure class="fig draw zoomable" id="fig-signoff_bringup"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 208" width="860" height="208" role="img"><rect x="8" y="44" width="124" height="96" rx="10" class="f-io" stroke-width="1.5"/><text x="70" y="66" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >① 看</text><text font-size="11.5" text-anchor="middle" class="f-ink2" ><tspan x="70" y="98.2375" dy=".35em">外观、方向、</tspan><tspan x="70" y="113.763" dy=".35em">短路没有</tspan></text><path d="M134,92 L150,92" class="f-wire" marker-end="url(#ah-ink)" style="stroke-width:2"/><rect x="152" y="44" width="124" height="96" rx="10" class="f-gold" stroke-width="1.5"/><text x="214" y="66" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >② 通电</text><text font-size="11.5" text-anchor="middle" class="f-ink2" ><tspan x="214" y="98.2375" dy=".35em">限流的电源，</tspan><tspan x="214" y="113.763" dy=".35em">看电流正不正常</tspan></text><path d="M278,92 L294,92" class="f-wire" marker-end="url(#ah-ink)" style="stroke-width:2"/><rect x="296" y="44" width="124" height="96" rx="10" class="f-seq" stroke-width="1.5"/><text x="358" y="66" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >③ 时钟、复位</text><text font-size="11.5" text-anchor="middle" class="f-ink2" ><tspan x="358" y="98.2375" dy=".35em">示波器看引脚，</tspan><tspan x="358" y="113.763" dy=".35em">复位放得开吗</tspan></text><path d="M422,92 L438,92" class="f-wire" marker-end="url(#ah-ink)" style="stroke-width:2"/><rect x="440" y="44" width="124" height="96" rx="10" class="f-comb" stroke-width="1.5"/><text x="502" y="66" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >④ 第一个信号</text><text font-size="11.5" text-anchor="middle" class="f-ink2" ><tspan x="502" y="98.2375" dy=".35em">一个灯、一个字符，</tspan><tspan x="502" y="113.763" dy=".35em">最简单的那条路</tspan></text><path d="M566,92 L582,92" class="f-wire" marker-end="url(#ah-ink)" style="stroke-width:2"/><rect x="584" y="44" width="124" height="96" rx="10" class="f-mem" stroke-width="1.5"/><text x="646" y="66" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >⑤ 逐项测</text><text font-size="11.5" text-anchor="middle" class="f-ink2" ><tspan x="646" y="98.2375" dy=".35em">照验证计划，</tspan><tspan x="646" y="113.763" dy=".35em">和仿真比</tspan></text><path d="M710,92 L726,92" class="f-wire" marker-end="url(#ah-ink)" style="stroke-width:2"/><rect x="728" y="44" width="124" height="96" rx="10" class="f-data" stroke-width="1.5"/><text x="790" y="66" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >⑥ 找边界</text><text font-size="11.5" text-anchor="middle" class="f-ink2" ><tspan x="790" y="98.2375" dy=".35em">电压、温度、频率，</tspan><tspan x="790" y="113.763" dy=".35em">画出能工作的范围</tspan></text><text x="430" y="20" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >芯片寄到手里以后：一次只多信一样东西</text><text x="430" y="172" dy=".35em" font-size="12.5" text-anchor="middle" class="t-hot" font-weight="600" >哪一步不对就停在哪一步。先怀疑板子、接线和自己的脚本，再怀疑芯片</text></svg></div><figcaption><span class="no">图 59-10</span><span>每一步只在前一步对了以后才做。</span></figcaption></figure>
+<p>以 Tiny Tapeout 的演示板为例，前两步照<a href="https://tinytapeout.com/guides/get-started-demoboard/" target="_blank" rel="noopener">官方的说明</a>（2026-12-25 读取）：</p>
+<ol><li><strong>看。</strong> 检查板子有没有寄坏，芯片小板插牢了没有。</li><li><strong>通电。</strong> 接上 USB。电源灯亮，数码管先显示一个 <code>t</code>，再开始跳。这是板子默认选中的“出厂测试”设计，它活着，说明电源、时钟、选通都是好的。5 V 上的电流大约 180 – 200 mA，多出很多就马上拔掉。</li><li><strong>选自己的设计，看时钟和复位。</strong> 板上有一颗单片机负责选通，在浏览器里点一下就行。先不开时钟，一拍一拍地单步。</li><li><strong>看最简单的一个输出。</strong> 复位之后每个引脚该是几，仿真里早就知道。对不上，先怀疑接线、引脚表、复位的极性。</li><li><strong>照测试计划一条一条来。</strong> 板子能跑 Python，仿真用的那份测试改一改就能搬过来，拿真芯片的输出和模型比。</li><li><strong>找边界。</strong> 频率一点一点往上加，记下从哪里开始出错；电压、温度也一样。画成一张图，就知道流片前的 STA 估得准不准。</li></ol>
+<p>出了错怎么办？先看能不能在仿真里重现：同样的输入，门级仿真也错，那是设计错了；仿真对而芯片错，再去想时序、电源、板子。最后才轮到“工厂做坏了”，换一颗试试就知道。</p>
+<h2 id="end"><span class="sn">59.15</span><span>回头看</span></h2>
+<p>第一章从一个二选一开始。走到这里，你手里有一颗处理器：它能跑 C 程序，能响应中断，能放进 FPGA，也能变成一份可以送去制造的版图。一路上用的都是能免费拿到的工具，每一步都留下了可以重做的记录：</p>
+<div class="tbl"><table><thead><tr><th>问题</th><th>靠什么回答</th></tr></thead><tbody><tr><td>代码写对了吗</td><td>自检的测试台、随机测试、断言、形式验证</td></tr><tr><td>指令执行对了吗</td><td>独立写的指令集模拟器逐条对照，官方测试，形式验证</td></tr><tr><td>够快吗</td><td>每个多出来的周期都知道花在哪；频率由 STA 说了算</td></tr><tr><td>够小、够省吗</td><td>面积和功耗分到每个模块，改一处量一次</td></tr><tr><td>做得出来吗</td><td>DRC、LVS、天线、密度</td></tr><tr><td>做出来的还是它吗</td><td>等价性检查、门级仿真</td></tr><tr><td>坏的那颗挑得出来吗</td><td>scan chain 和自动生成的向量</td></tr></tbody></table></div>
+<p>右边那一栏，才是这本书真正想教的。做出一个能动的电路不难，难的是<em>知道它为什么对，并且拿得出证据</em>。工具会换，工艺会换，这一栏不会变。</p>
+<section class="key" id="key"><div class="hd">本章要点</div><ul><li>sign-off 是一串必须全过的检查：DRC、LVS、天线、密度、多 corner 时序、压降、等价性、门级仿真。有一项不过，就回到前面某一步去改。</li><li>DRC 只看形状，LVS 才看电路。线断了、两根线碰上了，DRC 可以一处错也没有。</li><li>天线效应发生在制造途中：长线只接着栅极时会积累电荷。修法是换层跳线，或者加二极管。</li><li>setup 看最慢的 corner，hold 看最快的 corner。典型 corner 富余 3.45 ns 的设计，慢 corner 可以差 0.56 ns。</li><li>约束写错了，slack 再多也没有意义：STA 只回答约束里问到的问题。</li><li>压降取决于电流走多远。电源从一个角进来和处处都进来，压降差了二十多倍。</li><li>等价性检查证明最后的网表和 RTL 是同一个电路；门级仿真再查复位、接口这些证明时假设掉的东西。</li><li>标准单元的触发器没有初值。芯片上的复位必须来自引脚，并且先过复位同步器。</li><li>芯片寄回来以后，一次只多信一样东西：先电源，再时钟和复位，再最简单的输出，最后才是程序。</li></ul></section>
+<section class="pits" id="pits"><div class="hd">常见错误<small>全书的汇总在 <a href="a5-trouble.html">排错手册</a></small></div><div class="tbl"><table><thead><tr><th>看到什么</th><th>多半是因为</th><th>怎么办</th></tr></thead><tbody><tr><td>DRC 报了几十处，其实只画错了一笔</td><td>一处错会牵连好几条规则、好几个方向</td><td>先按规则分类，再看位置；挨在一起的多半是同一处</td></tr><tr><td>DRC 是 0，LVS 说 <code>Netlists do not match</code></td><td>线断了或者碰上了，形状却合规</td><td>看 <code>Number of nets</code> 哪边多：版图多是断路，版图少是短路</td></tr><tr><td>LVS 说 <code>failed pin matching</code>，一边是 <code>no pin</code></td><td>某个引脚和里面断开了，或者引脚没有写上名字</td><td>照报告里 <code>node is</code> 后面的名字去找断口的另一头</td></tr><tr><td>典型 corner 全绿，流程却以错误结束</td><td>慢的 corner 有负的 slack</td><td>看 <code>make report</code> 里最差的那一行，不要只看第一行</td></tr><tr><td>时序报告全绿，接上存储器就读错</td><td>输入输出的约束是默认值，和真实的接口无关</td><td>照存储器的手册重写 <code>set_input_delay</code> 和 <code>set_output_delay</code></td></tr><tr><td>RTL 仿真好好的，门级仿真全是 <code>x</code></td><td>有寄存器没有复位，RTL 里靠的是初值</td><td>从第一个变成 <code>x</code> 的输出往回找，直到一个没有复位的触发器</td></tr><tr><td>故意弄坏了，检查却说没有问题</td><td>多半是没有真的弄坏，例如多画的金属谁也没有碰到</td><td>在图上量一量；检查没有报错，先怀疑自己的实验</td></tr></tbody></table></div></section>
+<section class="selfcheck" id="check"><div class="hd">学完自查<small>说得出、做得到才打勾；打不了勾的，回到对应的小节</small></div><ul><li><label><input type="checkbox" data-k="signoff.0"><span>我能说出八关各查什么，并且给每一关举出一个它查得出、别的关查不出的错</span></label></li><li><label><input type="checkbox" data-k="signoff.1"><span>我能看着 LVS 报告里的线数，判断是断路还是短路</span></label></li><li><label><input type="checkbox" data-k="signoff.2"><span>我能解释为什么慢 corner 查 setup、快 corner 查 hold</span></label></li><li><label><input type="checkbox" data-k="signoff.3"><span>我能算出一颗 9 mW、1.8 V 的芯片总电流是多少，并和电源条允许的电流比</span></label></li><li><label><input type="checkbox" data-k="signoff.4"><span>我能写出一段不靠初值的复位，并说出引脚放开以后第几个时钟沿 <code>rst</code> 才放开</span></label></li><li><label><input type="checkbox" data-k="signoff.5"><span>我能对照清单，说出自己的 FPGA 设计要流片还缺哪几样</span></label></li></ul></section>
+<section class="quiz" id="quiz"><div class="hd">自测<small>答完立即看解析</small></div><div class="q"><p class="qt">1. 时钟线在版图上断开了 0.4 µm。哪一关查得出来？</p><label><input type="radio" name="q1" value="0"><span>DRC，因为线头不合规则</span></label><label><input type="radio" name="q1" value="1"><span>LVS，因为版图里认出来的电路和网表不同</span></label><label><input type="radio" name="q1" value="0"><span>天线检查，因为线变短了</span></label><div class="why"><b>解析</b>　断口两边的形状都合规，DRC 不会报。LVS 发现引脚 <code>clk</code> 和时钟缓冲器不在同一根线上。</div></div><div class="q"><p class="qt">2. 一份版图，LVS 报告里版图一侧有 9,412 根线，网表一侧有 9,413 根，器件个数一样。最可能是什么？</p><label><input type="radio" name="q2" value="1"><span>有两根线碰在一起了</span></label><label><input type="radio" name="q2" value="0"><span>有一根线断开了</span></label><label><input type="radio" name="q2" value="0"><span>有一个单元用错了</span></label><div class="why"><b>解析</b>　两根线短路就变成一根，版图一侧少一根。断路正好相反，版图一侧会多一根。单元用错时，对不上的是器件。</div></div><div class="q"><p class="qt">3. 天线规则防的是什么？</p><label><input type="radio" name="q3" value="0"><span>芯片工作时收到外面的无线电干扰</span></label><label><input type="radio" name="q3" value="0"><span>相邻的两根长线互相串扰</span></label><label><input type="radio" name="q3" value="1"><span>制造途中，长线上积累的电荷从栅极击穿出去</span></label><div class="why"><b>解析</b>　名字容易让人想歪。问题只出现在这一层刚刻完、上面的层还没有做的时候；成品里长线两头都接好了，不会再积累。</div></div><div class="q"><p class="qt">4. 某个设计在 <code>nom_tt</code> 里 setup slack 是 +2.1 ns，<code>max_ss</code> 里是 −0.3 ns。能不能流片？</p><label><input type="radio" name="q4" value="0"><span>能，典型 corner 富余很多</span></label><label><input type="radio" name="q4" value="1"><span>不能，做出来偏慢的那一部分芯片会算错</span></label><label><input type="radio" name="q4" value="0"><span>能，把 hold 修好就行</span></label><div class="why"><b>解析</b>　每个 corner 都是一部分芯片的真实命运。要么改设计，要么把时钟放慢，直到九个 corner 都过。</div></div><div class="q"><p class="qt">5. 一颗芯片的功耗是 18 mW，电源 1.8 V，全部电流从一根 1.6 µm 宽的第 5 层电源条进来。这根条上每微米线宽有多少毫安？（保留两位小数）</p><div class="fill"><input type="text" autocomplete="off" spellcheck="false" data-a="6.25" placeholder="填答案，回车"><button type="button">核对</button><button type="button" class="give">看答案</button></div><div class="why"><b>解析</b>　18 mW ÷ 1.8 V = 10 mA，10 ÷ 1.6 = 6.25 mA/µm。第 5 层的上限是 10.17，用掉了六成，还过得去；功耗再大一倍就超了。</div></div><div class="q"><p class="qt">6. <code>por_init</code> 改成 5 位计数器，数到 31 才放开复位。32 种上电状态里，有几种一个周期的复位都没有？</p><div class="fill"><input type="text" autocomplete="off" spellcheck="false" data-a="1" placeholder="填答案，回车"><button type="button">核对</button><button type="button" class="give">看答案</button></div><div class="why"><b>解析</b>　只有停在 31 的那一种。位数越多概率越小，但永远不是 0，而且还有许多种状态复位只剩一两个周期。</div></div><div class="q"><p class="qt">7. 等价性检查已经证明了网表和 RTL 相同，STA 也全过了。门级仿真还能多发现什么？</p><label><input type="radio" name="q7" value="0"><span>设计规则的错误</span></label><label><input type="radio" name="q7" value="1"><span>没有被复位照顾到的寄存器，以及约束里写错的地方</span></label><label><input type="radio" name="q7" value="0"><span>天线违例</span></label><div class="why"><b>解析</b>　证明时把触发器剪开了，不管它们从什么状态开始；STA 只查约束里写了的路。仿真不依赖这两条假设。</div></div></section>
+<h2 id="ex"><span class="sn">59.16</span><span>练习</span></h2>
+<div class="ex" id="ex-drcfix"><div class="hd"><span class="tag">练习 59.1</span><b>四条规则都犯了</b><span class="stars" title="基础">★<i>★★</i></span></div><p><code>ex/drcfix.txt</code> 里是一小块版图，从 A 到 B 的一根线，用矩形一个一个写出来。画的人犯了四条规则。改到 DRC 是 0，A 和 B 还得连着，也不能碰到旁边的 C：</p>
+<div class="code"><div class="bar"><a class="file" href="../asic/gds/ex/drcfix.txt">asic/gds/ex/drcfix.txt</a><span class="note">第 10–21 行</span><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>met1  0.000 1.000  0.300 1.300  !   # A
+met1  4.000 3.000  4.300 3.300  !   # B
+met1  1.500 3.340  3.700 3.480  !   # C，另一根信号线，从旁边经过
+ 
+met1  0.300 1.100  2.000 1.200      # A 出来，往右走
+met1  1.945 1.020  2.205 1.280      # 第一个通孔下面的一小块
+via   2.000 1.075  2.150 1.225      # 第一个通孔
+met2  1.980 1.020  2.170 3.280      # 往上走
+via   2.000 3.075  2.150 3.225      # 第二个通孔
+met1  1.945 3.020  2.205 3.280      # 第二个通孔下面的一小块
+met1  2.205 3.080  4.000 3.220      # 往右走到 B
+met1  1.000 2.000  1.200 2.200      # 忘了擦掉的一块</code></pre></div>
+<p>检查用 <code>make grade-drcfix</code>，它会说每一处错在哪里。</p><div class="exrun"><span class="st" data-ex="signoff/drcfix">未做</span><code>make grade-drcfix</code><small>在 asic/gds 里运行</small><button type="button" class="copy" data-copy="make grade-drcfix">复制</button></div><details open class="hint"><summary>提示 1</summary><div class="in"><p>先改不会牵动别人的：第一段线从 1.100 到 1.200，只有 0.10 宽，上下各让一点；忘了擦掉的那一块直接删。</p></div></details><details open class="hint"><summary>提示 2</summary><div class="in"><p>通孔是 0.15 见方，每边要包 0.055，所以金属至少要有 0.26 宽。第 2 层那一条现在只有 0.19。</p></div></details><details open class="hint"><summary>提示 3</summary><div class="in"><p>C 不能动。右边那一段离它太近，就整段往下挪：通孔、通孔下面的小块、往右的线、第 2 层的上端，要一起动。</p></div></details><details open class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/gds/sol/drcfix.txt">asic/gds/sol/drcfix.txt</a><span class="note">第 7–14 行</span><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>met1  0.300 1.080  2.000 1.220      # 原来只有 0.10 宽，上下各加 0.02
+met1  1.945 1.020  2.205 1.280      # 第一个通孔下面的一小块
+via   2.000 1.075  2.150 1.225      # 第一个通孔
+met2  1.945 1.020  2.205 3.200      # 两边原来只多出 0.02，加宽到 0.055；上头跟着通孔往下挪
+via   2.000 2.995  2.150 3.145      # C 离得太近（0.06、0.12），整段往下挪 0.08
+met1  1.945 2.940  2.205 3.200      # 第二个通孔下面的一小块
+met1  2.205 3.000  4.000 3.140      # 往右走到 B
+# 忘了擦掉的那一块面积只有 0.04 µm²，而且没有用，删掉</code></pre></div>
+<p>最容易漏的是最后一处：只挪线，没有挪通孔下面那一小块，它离 C 反而更近。</p></div></details></div>
+<div class="ex" id="ex-lvs"><div class="hd"><span class="tag">练习 59.2</span><b>读一份真的 LVS 报告</b><span class="stars" title="基础">★<i>★★</i></span></div><p>计数器的版图又被剪了一刀，DRC 一处错也没有。这是报告的最后一段：</p>
+<div class="code"><div class="bar"><a class="file" href="../asic/gds/ex/lvs_report.txt">asic/gds/ex/lvs_report.txt</a><span class="note">第 26–47 行</span><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>Number of devices: 58                      |Number of devices: 58
+Number of nets: 59 **Mismatch**            |Number of nets: 58 **Mismatch**
+---------------------------------------------------------------------------------------
+NET mismatches: Class fragments follow (with fanout counts):
+Circuit 1: counter                         |Circuit 2: counter
+ 
+---------------------------------------------------------------------------------------
+Net: _49_/B                                |Net: _09_
+  sky130_fd_sc_hd__or3_1/B = 1             |  sky130_fd_sc_hd__o21ai_0/A1 = 3
+  sky130_fd_sc_hd__nand4_4/Y = 1           |  sky130_fd_sc_hd__or3_1/B = 3
+  sky130_fd_sc_hd__xnor2_1/B = 1           |  sky130_fd_sc_hd__xnor2_1/B = 1
+                                           |  sky130_fd_sc_hd__nand4_4/Y = 1
+                                           |  sky130_fd_sc_hd__o21ai_0/A2 = 1
+                                           |  sky130_fd_sc_hd__or3_1/C = 1
+                                           |
+Net: _42_/C                                |(no matching net)
+  sky130_fd_sc_hd__o21ai_0/A1 = 3          |
+  sky130_fd_sc_hd__or3_1/C = 1             |
+  sky130_fd_sc_hd__o21ai_0/A2 = 1          |
+  sky130_fd_sc_hd__or3_1/B = 2             |
+---------------------------------------------------------------------------------------
+Netlists do not match.</code></pre></div>
+<p><code>o21ai_0/A1 = 3</code> 的意思是：这根线上接着 3 个 <code>o21ai_0</code> 的 <code>A1</code> 脚。在 <code>ex/lvs.txt</code> 里回答：多出来几根线？断的是哪一根？两半各有几个引脚，哪一半还有驱动？检查用 <code>make grade-lvs</code>。</p><div class="exrun"><span class="st" data-ex="signoff/lvs">未做</span><code>make grade-lvs</code><small>在 asic/gds 里运行</small><button type="button" class="copy" data-copy="make grade-lvs">复制</button></div><details open class="hint"><summary>提示 1</summary><div class="in"><p>先看两边 <code>Number of nets</code> 差几，再看右边列出来的那根线叫什么。</p></div></details><details open class="hint"><summary>提示 2</summary><div class="in"><p>驱动就是某个门的输出脚。在这份报告里，名字是 <code>Y</code>、<code>X</code> 或者 <code>Q</code> 的才是输出。</p></div></details><details open class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/gds/sol/lvs.txt">asic/gds/sol/lvs.txt</a><span class="note">第 3–7 行</span><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>版图比网表多几根线 = 1                # 59 对 58。器件两边都是 58 个：没有少单元，是线断了
+断开的是网表里的哪根线 = _09_          # 右边只有它对不上；左边对着两根，加起来正好是它
+它在网表里一共接着几个引脚 = 10        # 3 + 3 + 1 + 1 + 1 + 1
+断开以后，还接着驱动的那一半有几个引脚 = 3   # or3_1/B、xnor2_1/B 和 nand4_4/Y；Y 就是驱动
+另一半有几个引脚 = 7                  # 3 + 1 + 1 + 2，全是输入脚</code></pre></div>
+<p>做成芯片以后，那 7 个输入脚悬在半空，读到的是 0 是 1 全凭运气，连每次是不是一样都说不准。</p></div></details></div>
+<div class="ex" id="ex-por"><div class="hd"><span class="tag">练习 59.3</span><b>给芯片写复位</b><span class="stars" title="应用">★★<i>★</i></span></div><p><code>ex/por.sv</code> 用了最直接的写法：<code>assign rst = !rst_pin_n;</code>。按下去马上复位，这一半是对的；放开的时候却会出事。改好它，要求写在文件开头。检查用 <code>make grade-por</code>：先在随机的时刻按下、放开 60 次，再综合成网表，把每种上电状态试一遍。</p><div class="exrun"><span class="st" data-ex="signoff/por">未做</span><code>make grade-por</code><small>在 asic/gds 里运行</small><button type="button" class="copy" data-copy="make grade-por">复制</button></div><details open class="hint"><summary>提示 1</summary><div class="in"><p>引脚放开的时刻和时钟没有关系。正好撞在时钟沿附近，有的触发器这个周期就醒，有的下个周期才醒。</p></div></details><details open class="hint"><summary>提示 2</summary><div class="in"><p>按下用触发器的异步复位脚：<code>always_ff @(posedge clk or negedge rst_pin_n)</code>。放开时让一个 1 从头走过两级触发器。</p></div></details><details open class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/gds/sol/por.sv">asic/gds/sol/por.sv</a><span class="note">第 2–14 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">module</span> por (
+    <span class="tk-k">input</span>  <span class="tk-t">logic</span> clk,
+    <span class="tk-k">input</span>  <span class="tk-t">logic</span> rst_pin_n,         <span class="tk-c">// 复位引脚，低有效：电源稳定以前，外面的电路一直把它拉在 0</span>
+    <span class="tk-k">output</span> <span class="tk-t">logic</span> rst
+);
+    <span class="tk-t">logic</span> [<span class="tk-n">1</span>:<span class="tk-n">0</span>] sync;
+ 
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk <span class="tk-k">or</span> <span class="tk-k">negedge</span> rst_pin_n)
+        <span class="tk-k">if</span> (!rst_pin_n) sync &lt;= <span class="tk-n">2&#x27;b00</span>;
+        <span class="tk-k">else</span>            sync &lt;= {sync[<span class="tk-n">0</span>], <span class="tk-n">1&#x27;b1</span>};
+ 
+    <span class="tk-k">assign</span> rst = !sync[<span class="tk-n">1</span>];
+<span class="tk-k">endmodule</span></code></pre></div>
+<p>两级里的第一级可能正好撞上放开的那一刻，停在 0 和 1 之间；留一个周期给它安定，第二级送出去的就是干净的。这和<a href="03-latchff.html">两级同步器</a>是同一个道理。</p></div></details></div>
+<div class="ex" id="ex-initials"><div class="hd"><span class="tag">练习 59.4</span><b>在硅片上签名</b><span class="stars" title="应用">★★<i>★</i></span></div><p>用第 1 层金属画出你名字的缩写，至少两个字母，一处规则也不能犯。骨架里已经有一个 H，其中一笔不合规则。<code>make grade-initials</code> 会把你画的打印出来，再查一遍。</p><div class="exrun"><span class="st" data-ex="signoff/initials">未做</span><code>make grade-initials</code><small>在 asic/gds 里运行</small><button type="button" class="copy" data-copy="make grade-initials">复制</button></div><details open class="hint"><summary>提示 1</summary><div class="in"><p>H 中间那一横只有 0.10 µm 高。</p></div></details><details open class="hint"><summary>提示 2</summary><div class="in"><p>一个字母的几笔要连成一片，不然算两块；两个字母之间留 0.14 µm 以上。斜线用一级一级的小台阶来拼。</p></div></details><details open class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/gds/sol/initials.txt">asic/gds/sol/initials.txt</a><span class="note">第 3–9 行</span><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>met1  1.000 1.000  1.400 5.000      # H 的左边一竖
+met1  2.600 1.000  3.000 5.000      # 右边一竖
+met1  1.400 2.800  2.600 3.200      # 中间一横：原来 0.10，比最细的 0.14 还细
+ 
+met1  4.400 1.000  4.800 5.000      # I 的一竖
+met1  4.000 1.000  5.200 1.400      # 底下一横
+met1  4.000 4.600  5.200 5.000      # 上头一横</code></pre></div>
+<p>在芯片上签名、画小画是老传统，Tiny Tapeout 还专门写了一篇教程。画之前要确定那块地方真的没有走线，画完以后整颗芯片重新跑 DRC 和 LVS：一块多出来的金属，正好就是前面那个“短路”实验。</p></div></details></div>
+<div class="ex" id="ex-5"><div class="hd"><span class="tag">练习 59.5</span><b>你的顶层靠了 FPGA 多少</b><span class="stars" title="挑战">★★★<i></i></span></div><p>找一个你在 FPGA 上跑通的顶层（<a href="50-board.html">第 50 章《上板与板上调试》</a>里的就行），对照<a href="#checklist">那张表</a>，把“只有在 FPGA 上才成立”的地方全部找出来，写清每一处换成芯片该怎么办。至少有五处。</p><details open class="hint"><summary>提示 1</summary><div class="in"><p>从每一个 <code>initial</code>、每一个声明时的初值、每一个 <code>$readmemh</code> 找起。</p></div></details><details open class="hint"><summary>提示 2</summary><div class="in"><p>再看约束文件。芯片上有没有一样东西，能替你做到“把这个端口接到那个引脚”那几行做的事？</p></div></details><details open class="sol"><summary>参考解答</summary><div class="in"><p>每个顶层不一样，常见的是这几处：</p>
+<ol><li><strong>上电复位</strong>靠计数器的初值。换成复位引脚加同步器。</li><li><strong>程序</strong>在综合时写进了块 RAM 的初值。换成外部 flash，或者一小段 ROM 里的引导程序。</li><li><strong>存储器</strong>是综合工具把数组认成了块 RAM。换成 SRAM 宏，读写时序要照宏的手册重新接。</li><li><strong>时钟</strong>直接来自板上的晶振，走 FPGA 的全局时钟网络。换成时钟引脚或 PLL，时钟树由后端做。</li><li><strong>引脚</strong>由一行约束指定位置和电平。换成 I/O 单元，还要考虑静电保护和封装。</li><li><strong>按键</strong>没有同步就直接用了。FPGA 上偶尔出错按一下就过去了，芯片上改不了。</li></ol>
+<p>另外，这个设计没有 scan chain，也没有办法从引脚上看出里面卡在哪里。</p></div></details></div>
+<section class="terms" id="terms"><div class="hd">本章新词<small>全书的汇总在 <a href="a6-glossary.html">术语表</a></small></div><div class="tbl"><table><thead><tr><th>英文</th><th>中文</th><th>一句话</th></tr></thead><tbody><tr id="term-signoff"><td><b>sign-off</b></td><td>签核</td><td>把版图交给工厂之前必须全部通过的一串检查</td></tr><tr id="term-drc"><td><b>DRC</b></td><td>设计规则检查</td><td>查版图上的每个图形是不是满足工厂的几何规则</td></tr><tr id="term-lvs"><td><b>LVS</b></td><td>版图与电路对照</td><td>从版图里认出器件和连线，和网表比是不是同一个电路</td></tr><tr id="term-antenna"><td><b>antenna effect</b></td><td>天线效应</td><td>制造途中，长金属线积累的电荷从它接着的栅极击穿出去</td></tr><tr id="term-metalfill"><td><b>metal fill</b></td><td>金属填充</td><td>为了让每层密度均匀，在空地上撒的没有用的小块</td></tr><tr id="term-irdrop"><td><b>IR drop</b></td><td>压降</td><td>电流流过电源条的电阻，使远处的单元拿到的电压变低</td></tr><tr id="term-electromigration"><td><b>electromigration</b></td><td>电迁移</td><td>电流长期推动金属原子移动，使太细太挤的线最后断开</td></tr><tr id="term-bringup"><td><b>bring-up</b></td><td>点亮</td><td>新芯片第一次通电，一步一步确认它能工作</td></tr></tbody></table></div></section>
+<details open class="fold cards" id="cards"><summary><span class="tag">复习卡片</span>13 张，点一下翻面<small>全书的卡片按间隔重复的办法安排在 <a href="cards.html">复习页</a></small></summary><div class="in cardgrid"><button type="button" class="card"><span class="f">DRC 和 LVS 各查什么</span><span class="b">DRC 查形状合不合工厂的规则；LVS 查版图里认出来的电路和网表是不是同一个</span></button><button type="button" class="card"><span class="f">线断了，DRC 报不报</span><span class="b">不报。断口两边的形状都合规，只有 LVS 查得出来</span></button><button type="button" class="card"><span class="f">版图里的线比网表少一根，多半是什么错</span><span class="b">短路：两根线碰在一起变成了一根</span></button><button type="button" class="card"><span class="f">天线效应什么时候发生</span><span class="b">制造途中，某一层金属刚刻完，长线还只接着栅极的时候</span></button><button type="button" class="card"><span class="f">天线的两种修法</span><span class="b">换到上一层跳过去，或者在栅极旁边加一个二极管</span></button><button type="button" class="card"><span class="f">查 setup 用哪个 corner，查 hold 用哪个</span><span class="b">setup 用最慢的（ss 配 max 连线），hold 用最快的（ff 配 min 连线）</span></button><button type="button" class="card"><span class="f">压降为什么会影响时序</span><span class="b">单元拿到的电压低了，翻转就慢</span></button><button type="button" class="card"><span class="f">电迁移的上限按什么给</span><span class="b">每一层每微米线宽最多几毫安</span></button><button type="button" class="card"><span class="f">等价性检查怎样处理触发器</span><span class="b">按名字一一配对，在触发器处剪开，只比中间的组合逻辑</span></button><button type="button" class="card"><span class="f">已经证明等价了，为什么还要门级仿真</span><span class="b">查证明时假设掉的东西：复位、上电状态、约束写错的地方、接口</span></button><button type="button" class="card"><span class="f">芯片上的触发器上电时是几</span><span class="b">说不准。标准单元触发器没有初值</span></button><button type="button" class="card"><span class="f">芯片上的复位该怎么走</span><span class="b">从引脚来，先过复位同步器，再分给所有需要复位的寄存器</span></button><button type="button" class="card"><span class="f">bring-up 的原则</span><span class="b">一次只多信一样东西：电源、时钟和复位、最简单的输出、测试计划、边界</span></button></div></details>
+<p>接下来轮到你自己从头做一颗：<a href="p6-tinychip.html">项目 6《一颗自己的小芯片》</a>给出题目和验收办法，尺寸正好是 Tiny Tapeout 的一格。</p><button type="button" class="done-btn" data-id="signoff" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>标记为已学完</span></button><nav class="pager"><a href="58-gds.html" rel="prev"><small>← 上一篇：第 58 章</small><b>从网表到版图</b></a><a class="next" href="p6-tinychip.html" rel="next"><small>下一篇：项目 6 →</small><b>一颗自己的小芯片</b></a></nav><footer class="colophon">这一页的终端输出、波形、原理图和数据图，是构建网页时运行随课代码得到的；你在自己的电脑上敲同样的命令，应当看到同样的结果。<br>构建所用工具：<code>iverilog 14.0</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby 0.71-7-gb21f778</code> · 构建日期 2026-12-25</footer></article>
+</main>
+<aside class="rail"><b>本页</b><a class="l1" href="#gates">八关，分三类</a><a class="l1" href="#drc">DRC：工厂做得出来吗</a><a class="l1" href="#lvs">LVS：做出来的是这个电路吗</a><a class="l1" href="#antenna">天线：制造途中先坏掉</a><a class="l1" href="#density">密度：每一层都不能太满</a><a class="l1" href="#corners">时序：九个 corner 都要过</a><a class="l2" href="#ps55">差 55 皮秒</a><a class="l1" href="#ir">压降：远处的单元吃得饱吗</a><a class="l1" href="#equiv">等价性：还是原来那份逻辑吗</a><a class="l1" href="#gls">门级仿真：真的跑一遍</a><a class="l1" href="#por">上电：没有人替你清零</a><a class="l1" href="#checklist">从 FPGA 到芯片，还要补什么</a><a class="l1" href="#open">去哪里流片</a><a class="l1" href="#submit">交出去之前，再过一遍</a><a class="l1" href="#bringup">芯片寄到以后</a><a class="l1" href="#end">回头看</a><a class="l1" href="#ex">练习</a></aside>
+<script>
+/* SystemVerilog × RV32：页面行为。主题、目录、复制、自测、放大、波形光标、搜索、学习进度、交互部件。
+   没有外部依赖，file:// 打开也能用。部件写在 src/widgets/<名字>.js：
+     LAB_WIDGETS.名字 = function (el, args) { ... };   el 是空的容器，args 是书稿里写的参数；LAB.h 用来造节点。 */
+(function () {
+  'use strict';
+  var root = document.documentElement, LAB = window.LAB = window.LAB || {};
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svrv.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svrv.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  LAB.store = store;
+  var kept = true;                                    /* 浏览器让不让这一页存东西 */
+  try { localStorage.setItem('svrv.try', '1'); localStorage.removeItem('svrv.try'); } catch (e) { kept = false; }
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  LAB.$ = $; LAB.$$ = $$;
+  /* LAB.h('div', {class: 'x', onclick: fn, text: '…'}, [子节点或字符串]) */
+  LAB.h = function (tag, attrs, kids) {
+    var svg = /^(svg|g|path|rect|circle|line|text|polyline|polygon|tspan)$/.test(tag);
+    var el = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+  var h = LAB.h;
+  function setOf(key) { var o = {}; store.get(key, '').split(',').forEach(function (k) { if (k) o[k] = 1; }); return o; }
+  LAB.done = setOf('done');
+
+  function ready() {
+    var page = document.body.getAttribute('data-page'), base = document.body.getAttribute('data-base') || '';
+
+    /* 主题 */
+    $('#theme-btn').addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', t); store.set('theme', t);
+    });
+    $('#menu-btn').addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = $('pre', b.closest('.code')).cloneNode(true);
+          $$('.ln,.cm', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var old = b.textContent, done = function () { b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+        function fallback() { var ta = h('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* 忽略 */ } ta.remove(); done(); }
+      });
+    });
+
+    /* 自测：选择题与填空题 */
+    $$('.q').forEach(function (q) {
+      $$('input[type=radio]', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1'); q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+      var box = $('.fill', q);
+      if (!box) return;
+      var inp = $('input', box), norm = function (s) { return s.toLowerCase().replace(/[\s,，_]/g, '').replace(/[。．]$/, ''); };
+      function judge() {
+        if (!inp.value.trim()) return;
+        var ok = inp.getAttribute('data-a').split('|').some(function (a) { return norm(a) === norm(inp.value); });
+        q.classList.add('f'); q.classList.toggle('right', ok); q.classList.toggle('wrong', !ok);
+      }
+      $('button', box).addEventListener('click', judge);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') judge(); });
+      inp.addEventListener('input', function () { q.classList.remove('right', 'wrong', 'told'); });
+      $('.give', box).addEventListener('click', function () { q.classList.add('f', 'wrong', 'told'); q.classList.remove('right'); });
+    });
+
+    /* 复习卡片、学完自查 */
+    $$('.card').forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('turn'); }); });
+    var checks = setOf('check');
+    $$('.selfcheck input').forEach(function (i) {
+      var k = i.getAttribute('data-k'); i.checked = !!checks[k];
+      i.addEventListener('change', function () { if (i.checked) checks[k] = 1; else delete checks[k]; store.set('check', Object.keys(checks).join(',')); });
+    });
+
+    /* 图放大 */
+    var lb = h('div', { class: 'lightbox' }); document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var g = $('svg,img', art); if (!g) return;
+        var wrap = h('div', { class: art.parentNode.className.replace(/zoomable|wide|\bfig\b/g, '') }), c = g.cloneNode(true);
+        if (c.tagName === 'svg') { c.removeAttribute('width'); c.removeAttribute('height'); } else c.removeAttribute('style');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 悬停提示：任何带 data-tip 的元素（数据图、术语） */
+    var tip = h('div', { class: 'tipbox' }); document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip'); tip.style.display = 'block';
+      var w = tip.offsetWidth, hh = tip.offsetHeight;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, innerWidth - w - 6)) + 'px';
+      tip.style.top = (y - hh - 14 < 60 ? y + 20 : y - hh - 14) + 'px';
+    }
+    function hideTip() { tip.style.display = 'none'; }
+    LAB.tip = showTip; LAB.untip = hideTip;
+    document.addEventListener('mousemove', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t, e.clientX, e.clientY); else if (tip.style.display === 'block') hideTip(); });
+    document.addEventListener('focusin', function (e) { var t = e.target.closest('[data-tip]'); if (t) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top); } });
+    document.addEventListener('focusout', hideTip);
+
+    /* 波形光标：鼠标放在波形上，显示那一刻每一行的值 */
+    var wb = h('div', { class: 'wavebox' }); document.body.appendChild(wb);
+    $$('.fig.wave[data-wave]').forEach(function (f) {
+      var d, svg = $('svg', f), cur;
+      svg.addEventListener('mousemove', function (e) {
+        d = d || JSON.parse(f.getAttribute('data-wave'));
+        var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * d.W / r.width;
+        if (x < d.g || x > d.g + d.w) return leave();
+        if (!cur) { cur = h('line', { class: 'w-cur', y1: d.t, y2: d.e }); svg.appendChild(cur); }
+        cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.style.display = '';
+        var t = d.a + (x - d.g) / d.w * (d.b - d.a), rows = d.r.map(function (row) {
+          var v = ''; for (var i = 0; i < row.s.length && row.s[i][0] <= x + 0.05; i++) v = row.s[i][1];
+          return '<tr><td>' + esc(row.n) + '</td><td>' + esc(v) + '</td></tr>';
+        }).join('');
+        wb.innerHTML = (d.u ? '<b>' + (Math.round(t * 10) / 10) + ' ' + d.u + '</b>' : '') + '<table>' + rows + '</table>';
+        wb.style.display = 'block';
+        wb.style.left = (e.clientX + 18 + wb.offsetWidth > innerWidth ? e.clientX - 18 - wb.offsetWidth : e.clientX + 18) + 'px';
+        wb.style.top = Math.max(60, Math.min(e.clientY - wb.offsetHeight / 2, innerHeight - wb.offsetHeight - 8)) + 'px';
+      });
+      function leave() { wb.style.display = 'none'; if (cur) cur.style.display = 'none'; }
+      svg.addEventListener('mouseleave', leave);
+    });
+
+    /* 阅读进度、本页目录高亮、侧栏定位 */
+    var bar = $('.readbar'), links = $$('.rail a'), heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var max = root.scrollHeight - root.clientHeight, cur = -1;
+      bar.style.width = (max > 0 ? root.scrollTop / max * 100 : 0) + '%';
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 130) cur = i;
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    var on = $('.side a.ch.on'), side = $('.side');
+    if (on) side.scrollTop = Math.max(0, on.offsetTop - side.clientHeight / 2);
+
+    /* 学习进度：网页里手动标记的，加上 tools/grade.py 写进 progress.js 的练习结果 */
+    LAB.paint = function () {
+      var P = window.LAB_PROGRESS || {};
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!LAB.done[el.getAttribute('data-ch')]); });
+      $$('[data-part]').forEach(function (el) {
+        var all = $$('.ch:not(.off)', el.closest('details')), n = all.filter(function (a) { return LAB.done[a.getAttribute('data-ch')]; }).length;
+        el.textContent = n ? n + '/' + all.length : '';
+      });
+      var btn = $('.done-btn');
+      if (btn) { var d = !!LAB.done[btn.getAttribute('data-id')]; btn.setAttribute('aria-pressed', d ? 'true' : 'false'); $('span', btn).textContent = d ? '已学完' : '标记为已学完'; }
+      $$('.st[data-ex]').forEach(function (s) { var r = P[s.getAttribute('data-ex')]; s.className = 'st' + (r === 'ok' ? ' ok' : ''); s.textContent = r === 'ok' ? '已通过' : r === 'bad' ? '还没通过' : '未做'; });
+      document.dispatchEvent(new Event('lab-progress'));
+    };
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (LAB.done[id]) delete LAB.done[id]; else LAB.done[id] = 1;
+      store.set('done', Object.keys(LAB.done).join(',')); LAB.paint();
+    });
+    LAB.paint(); addEventListener('load', LAB.paint);
+    if (db) store.set('last', page);                  /* 首页的“接着看”：只记章和项目，查一下附录、翻几张卡片不算 */
+    if (!kept) $('.page').insertBefore(h('p', { class: 'nostore' }, ['这个浏览器不让本地的网页保存东西，学习进度、自查的勾和卡片换一页就没有了。', h('a', { href: base + 'guide.html#keep', text: '怎么办' })]), $('.page').firstChild);
+
+    /* 全文搜索：第一次打开时才载入索引 */
+    var finder = h('div', { class: 'finder' }, [h('div', { class: 'panel' }, [h('input', { type: 'text', placeholder: '搜概念、信号名、命令、报错信息……', spellcheck: 'false' }), h('div', { class: 'hits' })])]);
+    document.body.appendChild(finder);
+    var fin = $('input', finder), hits = $('.hits', finder), sel = 0, timer;
+    function openFind() { finder.classList.add('on'); fin.focus(); fin.select(); if (!window.LAB_SEARCH) { hits.innerHTML = '<div class="none">正在载入索引……</div>'; var s = h('script', { src: base + 'search.js' }); s.onload = search; s.onerror = function () { hits.innerHTML = '<div class="none">没有找到 book/search.js</div>'; }; document.body.appendChild(s); } }
+    function closeFind() { finder.classList.remove('on'); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function search() {
+      var words = fin.value.trim().toLowerCase().split(/\s+/).filter(Boolean), out = [];
+      if (!words.length) { hits.innerHTML = '<div class="none">输入一个或几个词。空格隔开表示都要出现。</div>'; return; }
+      (window.LAB_SEARCH || []).forEach(function (p, pi) {
+        p.s.forEach(function (sec) {
+          var title = (p.n + ' ' + p.t + ' ' + sec[1]).toLowerCase(), body = sec[2].toLowerCase(), score = 0;
+          for (var i = 0; i < words.length; i++) { var inT = title.indexOf(words[i]) >= 0, at = body.indexOf(words[i]); if (!inT && at < 0) return; score += (inT ? 60 : 0) + (at >= 0 ? 10 + Math.min(12, body.split(words[i]).length) : 0); }
+          out.push([score - pi * 0.01, p, sec]);
+        });
+      });
+      out.sort(function (a, b) { return b[0] - a[0]; }); sel = 0;
+      if (!out.length) { hits.innerHTML = '<div class="none">没有找到。换个说法，或者试试英文名。</div>'; return; }
+      hits.innerHTML = out.slice(0, 40).map(function (r, i) {
+        var p = r[1], s = r[2], at = Math.max(0, s[2].toLowerCase().indexOf(words[0]) - 28), txt = (at ? '…' : '') + s[2].slice(at, at + 120) + '…';
+        words.forEach(function (w) { txt = mark(txt, w); });
+        return '<a href="' + base + p.f + (s[0] ? '#' + s[0] : '') + '"' + (i ? '' : ' class="cur"') + '><small>' + esc((p.n ? p.n + '　' : '') + p.t) + '</small><b>' + esc(s[1] || '开头') + '</b><p>' + esc(txt).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>') + '</p></a>';
+      }).join('');
+    }
+    function mark(t, w) { var out = '', low = t.toLowerCase(), i = 0, j; while ((j = low.indexOf(w, i)) >= 0) { out += t.slice(i, j) + '\u0001' + t.slice(j, j + w.length) + '\u0002'; i = j + w.length; } return out + t.slice(i); }
+    fin.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 90); });
+    finder.addEventListener('mousedown', function (e) { if (e.target === finder) closeFind(); });
+    $('#find-btn').addEventListener('click', openFind);
+    document.addEventListener('keydown', function (e) {
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+      if (e.key === 'Escape') { closeFind(); lb.click(); }
+      else if (finder.classList.contains('on')) {
+        var as = $$('a', hits);
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && as.length) { e.preventDefault(); as[sel] && as[sel].classList.remove('cur'); sel = (sel + (e.key === 'ArrowDown' ? 1 : as.length - 1)) % as.length; as[sel].classList.add('cur'); as[sel].scrollIntoView({ block: 'nearest' }); }
+        else if (e.key === 'Enter' && as[sel]) location.href = as[sel].href;
+      }
+      else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === '/') { e.preventDefault(); openFind(); }
+        else if (e.key === 'n' || e.key === 'p') { var a = $('.pager a[rel=' + (e.key === 'n' ? 'next' : 'prev') + ']'); if (a) location.href = a.href; }
+      }
+    });
+
+    /* 交互部件 */
+    var W = window.LAB_WIDGETS || {};
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')], box = $('.w-body', el), args = {};
+      if (!fn) return;
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) { /* 用默认参数 */ }
+      box.innerHTML = '';
+      try { fn(box, args); } catch (e) { box.textContent = '部件加载失败：' + e.message; }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
+</script>
+<script src="progress.js" onerror="this.remove()"></script>
+
+<script>
+window.addEventListener('load', function () { setTimeout(function () {
+  var out = [], main = document.querySelector('main'), pr = document.querySelector('.page').getBoundingClientRect();
+  function add(k, el, msg) { var h = el; while (h && !(h.id && /^(H2|H3|FIGURE|SECTION|DIV)$/.test(h.tagName))) { h = h.previousElementSibling || h.parentElement; } out.push([k, (h && h.id) || '', msg]); }
+  document.querySelectorAll('.page > *, .lab .in > *, .box > *, .col > *').forEach(function (e) {
+    var r = e.getBoundingClientRect(); if (r.width && r.right > pr.right + 3) add('溢出', e, e.tagName + '.' + e.className + ' 比正文宽 ' + Math.round(r.right - pr.right) + 'px'); });
+  document.querySelectorAll('.tbl, .code pre, .term pre, .fig .art').forEach(function (e) { if (e.scrollWidth > e.clientWidth + 2 && e.offsetParent) add('横向滚动', e, (e.className || e.tagName) + ' 内容宽 ' + e.scrollWidth + '，可见 ' + e.clientWidth); });
+  document.querySelectorAll('.page img').forEach(function (e) { if (e.complete && !e.naturalWidth) add('图片', e, e.getAttribute('src')); });
+  document.querySelectorAll('figure.fig svg').forEach(function (s) {
+    var S = s.getBoundingClientRect(); if (!S.width) return;
+    var ts = [].slice.call(s.querySelectorAll('text')).map(function (t) { var r = t.getBoundingClientRect(); return { r: r, t: t.textContent, w: getComputedStyle(t).fontSize, over: /w-val|w-xt|c-qt|w-tick/.test(t.getAttribute('class') || '') }; }).filter(function (x) { return x.t.trim() && x.r.width; });
+    ts.forEach(function (x) { if (x.r.left < S.left - 2 || x.r.right > S.right + 2 || x.r.top < S.top - 2 || x.r.bottom > S.bottom + 2) add('图中文字出界', s, x.t); });
+    var cut = null;                                   // 线条和方块伸到画布外面，会被悄悄裁掉
+    s.querySelectorAll('path,line,rect,circle,ellipse,polygon,polyline,image').forEach(function (e) {
+      if (e.closest('defs,marker,clipPath,pattern,symbol,mask,[clip-path]') || e.closest('svg') !== s) return;
+      var c = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || (c.fill === 'none' && c.stroke === 'none') || c.fill === 'transparent' || (!r.width && !r.height)) return;
+      var o = Math.max(S.left - r.left, r.right - S.right, S.top - r.top, r.bottom - S.bottom);
+      if (o > 4 && (!cut || o > cut[0])) cut = [o, e.tagName + ' ' + (e.getAttribute('class') || '')]; });
+    if (cut) add('图形出界', s, cut[1] + ' 超出画布 ' + Math.round(cut[0]) + 'px，会被裁掉');
+    for (var i = 0; i < ts.length; i++) for (var j = i + 1; j < ts.length; j++) {
+      var a = ts[i].r, b = ts[j].r, ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ox > 3 && oy > 4 && ox * oy > 0.18 * Math.min(a.width * a.height, b.width * b.height) && !(ts[i].over && ts[j].over)) add('图中文字相压', s, ts[i].t + ' × ' + ts[j].t);
+    }
+  });
+  var p = document.createElement('pre'); p.id = 'qa-out'; p.textContent = JSON.stringify({ h: document.documentElement.scrollHeight, issues: out }); document.body.appendChild(p);
+}, 350); });
+</script>
+</body>
+</html>

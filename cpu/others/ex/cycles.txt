@@ -1,0 +1,6 @@
+# 练习 cycles：ex/cycles.s 里，从第一条 slti 退休到第二条 slti 退休，一共多少个周期？
+# 存储器是 latency 1 的同步 RAM。用正文里“每种指令几个周期”那张表算，差 2 % 以内就算对。先算，再检查。
+pico    =
+serv    =
+ibex    =
+hazard3 =

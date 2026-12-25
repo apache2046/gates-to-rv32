@@ -1,0 +1,9 @@
+# 练习 unwind 的考题：不搬寄存器，backtrace 自己就能从 trap 里走出去
+# board: unwind
+# make: APP=sw/apps/lost/lost.c OPT=-Og 'LIBSRC_unwind=$(filter-out %/trap.S %/syscalls.c,$(wildcard sw/lib/*.S sw/lib/*.c)) debug/build/unwind.S'
+# after: 0.3
+# time: 60
+# expect: travel_time (s=0x0
+# expect: in main () at sw/apps/lost/lost.c
+target extended-remote localhost:3333
+backtrace

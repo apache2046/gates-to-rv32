@@ -1,0 +1,731 @@
+前面做的电路都没有记忆：输入一变，输出跟着变；输入撤走，结果也没了。这样的电路数不了数，也不知道按键按过几次。[[latchff]]已经用门搭出了能记住一位的触发器，这一章把它用起来：先写成一行代码，再排成计数器、秒表、调光灯和按键处理。
+
+这一章最容易绕晕人的只有一件事：*值到底在什么时候变*。前四节走得很慢，每一步都请你先猜，再看波形。
+
+# 没有时钟，加 1 停不下来 {#why}
+
+数数是一个圈：“现在数到几”送进加法器，加出来的结果又成了新的“现在数到几”。先试试把这个圈直接接起来，不加任何新元件。为了看得清过程，给每一位配上几纳秒假装的延迟：进位从低位往高位走，所以越高的位越晚算好。（`assign #2` 是“右边一变，等 2 ns 再把结果送到左边”；等的时候右边又变了，前一次就作废，重新等。只有仿真器懂它。）
+
+@code file=./noclock.sv from="logic \[3:0\] next" to="assign #4" noln
+
+::: lab labs/clocked 一圈加 1，中间没有闸门 {#noclock}
+1. `en` 为 0 时 `q` 被按在 0。10 ns 时放开，看它自己跑：
+
+   @run cmd="make sim-noclock" keep="1[1-4] ns|放开" must="放开 20 ns 之后 q = \d，还在变"
+
+2. 波形上看得出两个毛病：
+
+   @wave vcd=./build/noclock.vcd run="make sim-noclock" rows="en next:dec q:dec" t0=6 t1=24 tick=2 marks="10:放开" id=noclock :: 没有时钟的“计数器”。`next` 是加 1 的结果，它直接接回 `q`。放开之后 `q` 每纳秒翻一次，只在 0 和 1 之间来回。
+
+   *停不下来*：结果一出来就又成了输入，没有谁能让它“只加一次”。*数不对*：第 0 位 1 ns 就翻一次，第 1 位要 2 ns 才算得出来，还没算完，输入又变了，所以连 2 都没数到。
+:::
+
+缺的是一道闸门：让所有的位都算完、都稳定下来，再*一起*换成新值，然后立刻关上，等下一次。这道闸门就是触发器，什么时候开，由时钟说了算。
+
+# 触发器：每个上升沿看一眼 {#dff}
+
+*时钟*（clock）是一根在 0 和 1 之间不停来回的线，全设计的触发器都听它的。从一次上升沿（0 变成 1）到下一次上升沿是一个*周期*（cycle）；一秒里有多少个周期，叫*频率*。周期 10 ns，一秒就有 1 亿个，也就是 100 MHz；25 MHz 的时钟，周期是 40 ns。这一章的仿真一律用 10 ns，数起来方便。
+
+@fig clocked_dff :: D 触发器只在时钟的上升沿看一眼输入。两个沿之间 `d` 怎么变都没有关系，夹在中间的那个窄脉冲，它根本不知道。
+
+把触发器想成一台照相机：上升沿按一下快门，把 `d` 此刻的样子拍下来，挂在 `q` 上，直到下一次快门。比方到这里为止。照相时被拍的东西不能动，触发器也要求 `d` 在沿的前后一小段时间里稳定，这就是[[latchff]]量过的 setup 和 hold；[[timing]]会用它们算时钟能跑多快。
+
+准确的说法只有一句：**上升沿到来时，把 `d` 在沿前一刻的值存下来，放到 `q` 上，一直保持到下一个上升沿。** 写成代码也只有一句：
+
+@code file=./dff.sv from="always_ff" to="^    end" noln
+
+- **`always_ff @(posedge clk)`**：`@` 读作“等到”，`posedge` 是上升沿。这个块平时什么也不做，每来一个 `clk` 的上升沿，执行一次。`ff` 表明你要的是触发器，就像 `always_comb` 表明你要的是组合逻辑。
+- **`q <= d;`**：读作“这个沿之后，`q` 变成 `d`”。`<=` 叫*非阻塞赋值*。它和 `=` 差在哪里，是这一章的重头戏，[[#nba|第四节]]专门讲。先记住：`always_ff` 里一律写它。
+
+::: predict 自己画一遍 q
+下面是测试台送进去的 `clk` 和 `d`。拿张纸画出 `q`。规则只有上面那一句。两个问题：22 ns 处那个 1 ns 宽的脉冲，`q` 上看得到吗？最开始的 0 – 5 ns，`q` 是什么？
+
+@wave vcd=./build/dff.vcd run="make sim-dff" rows="clk d" t0=0 t1=65 tick=5 edges=clk id=dffq :: 只有输入的波形，虚线是时钟上升沿：5、15、25、35、45、55 ns。
+---
+@wave vcd=./build/dff.vcd run="make sim-dff" rows="clk d q" t0=0 t1=65 tick=5 edges=clk marks="22:1 ns 宽的脉冲" id=dffa :: 答案。`q` 的每一次变化都在虚线上，取值是虚线左边一点点的 `d`。
+
+窄脉冲夹在 15 ns 和 25 ns 两个沿中间，没有一次快门赶上它，所以 `q` 上没有痕迹。最开始 `q` 是红色的 `x`：第一个沿还没来，触发器里存着什么，谁也不知道。
+:::
+
+::: rule 读一张带时钟的波形
+1. 在每个上升沿画一条竖线。
+2. 看竖线*左边*一点点：这一刻每个输入是多少。
+3. 看竖线*右边*一点点：触发器的输出应当变成第 2 步读到的值。
+4. 两条竖线之间，触发器的输出应当是平的。在中间变了的，要么是组合逻辑，要么有问题。
+:::
+
+::: lab labs/clocked 看一眼，还是一直看着 {#dff}
+1. 测试台检查的正是第 3 条和第 4 条：沿刚过，`q` 对不对；下一个沿快到的时候，`q` 有没有被改掉。
+
+   @run cmd="make sim-dff" must="PASS  dff"
+
+2. 换一份用*锁存器*写的。它在 `clk` 为 1 的整段时间里都是通的，`d` 一变，`q` 就跟着变：
+
+   @code file=./bugs/dff_latch.sv from="always_latch" to="^    end" noln
+
+   @run cmd="make sim-dff DUT=bugs/dff_latch.sv" expect=2 must="24 ns（下一个沿快到了），q=0，应当是 1"
+
+   15 ns 的沿采到了 1，对；可是 18 ns 时 `d` 变回 0，`clk` 还是 1，它就跟着变成了 0。只在沿刚过的时候检查，是抓不住它的。
+
+3. 看综合出来是什么：
+
+   @run cmd="make synth-dff" keep="cells|DFF" must="1 cells;;DFF_P_"
+
+   `$_DFF_P_` 是 Yosys 内部库里的 D 触发器，P 表示上升沿（positive edge）。
+:::
+
+几只触发器排在一起，共用一个时钟，存一个多位的数，就叫*寄存器*（register）。写法不变：把 `q` 和 `d` 声明成 `logic [7:0]`，`q <= d` 就是一个 8 位寄存器。
+
+# 寄存器加组合逻辑：一圈走一步 {#sync}
+
+现在把寄存器放进第一节的那个圈里。
+
+@fig clocked_sync :: 同步电路的基本形状：寄存器保存当前值，组合逻辑算出下一个值，时钟沿把下一个值收进寄存器。
+
+组合逻辑还是一直在算，但算出来的“下一个值”只能等在寄存器门口，时钟沿到了才放进去一次。所有同步电路都是这个形状，后面的处理器也不例外，只是圈里的组合逻辑大得多。
+
+@code file=./counter.sv
+
+- **`if (rst) … else if (en) …`** 依次问：要复位吗？要数吗？都不是，就什么也不写。在 `always_comb` 里漏掉这条路会造出锁存器（见[[comb]]）；在 `always_ff` 里它是标准写法：*没有赋值，就是这个沿不开闸门，触发器本来就会保持原值*。
+- **`rst`** 是复位，让计数器从一个确定的数开始。没有它会怎样，[[#reset|复位那一节]]演示。
+
+先用手走几步。每一行都是一个上升沿：左边是沿之前看到的，右边是沿之后的结果。
+
+| 第几个沿 | 沿之前的 `rst`、`en`、`q` | 走哪条路 | 沿之后的 `q` |
+|:--:|:--:|---|:--:|
+| 1 | 1、0、x | 复位 | 0 |
+| 2 | 0、1、0 | 加 1 | 1 |
+| 3 | 0、1、1 | 加 1 | 2 |
+| 7 | 0、0、5 | 都不走，保持 | 5 |
+
+::: lab labs/clocked 四位计数器 {#counter}
+1. 跑一遍，再对照波形数周期。图下面的编号是第几个周期，每个周期从一个上升沿开始：
+
+   @run cmd="make sim-counter" must="PASS  counter"
+
+   @wave vcd=./build/counter.vcd run="make sim-counter" rows="clk rst en q:dec" t0=0 t1=130 tick=10 edges=clk cycles bands="60-80:" marks="60:en 变成 0" id=counter :: `counter` 的前 13 个周期。阴影里 `en` 是 0，虚线照样来了两次，`q` 停在 5。
+
+2. 把代码画成电路，和{fig:clocked_sync} 对一对：
+
+   @sch src=./counter.sv top=counter mode=rtl scale=1.4 id=counter :: Yosys 画出的 `counter`。从右边的触发器出发，`q` 绕回去进加法器，经过使能和复位两个选择器，回到触发器的输入：就是那个圈。
+
+3. 综合统计：
+
+   @run cmd="make synth-counter" keep="cells|\$_" must="10 cells;;4 +\$_SDFFE_PP0P_"
+
+   4 位存成 4 只触发器，型号是 `$_SDFFE_PP0P_`：带同步复位（S）和使能（E）。FPGA 里的触发器一般自带这两个引脚，所以图上那两个选择器被并进了触发器。剩下的几个门就是“加 1”。
+:::
+
+## 把“下一个值”单独写出来 {#next}
+
+`counter.sv` 把“算下一个值”和“存进寄存器”写在了一起。也可以分成两段，电路一模一样：
+
+@code file=./counter_next.sv from="logic \[W-1:0\] q_next" to="always_ff" noln
+
+分开写有一个好处：“下一个值”有了名字，能在波形里看见它。
+
+@wave vcd=./build/counter.vcd run="make sim-counter DUT=counter_next.sv" rows="clk rst en q_next:dec q:dec" t0=0 t1=100 tick=10 edges=clk cycles id=next :: 同一个测试台，两段式的 `counter`。每条虚线左边的 `q_next`，就是虚线右边的 `q`。`q` 一变，`q_next` 马上重新算出下一个，等在那里。
+
+这张图值得多看一会儿。拿 45 ns 那条虚线来说：它左边 `q` = 3，`q_next` = 4；沿一过，`q` 变成 4，`q_next` 变成 5。把这一瞬间放大，次序是这样的：
+
+@fig clocked_read :: 一个上升沿的放大图。仿真波形里 ② 和 ③ 画在同一条竖线上，因为仿真的门没有延迟；真实电路里它们之间隔着一小段时间，[[timing]]从这里接着讲。
+
+::: predict 使能在中间撤掉
+看上面的波形，60 ns 时（下降沿）`en` 从 1 变成 0，这时 `q` = 5。`q_next` 会在什么时刻变、变成几？`q` 呢？
+---
+`q_next` 是组合逻辑，`en` 一变它就变：60 ns 当场从 6 改成 5。`q` 没有任何变化，因为 60 ns 不是上升沿。到了 65 ns 的上升沿，寄存器收进门口的 5，所以还是 5。
+
+结论：沿与沿之间，`q_next` 改主意多少次都不要紧，**只有沿前一刻的那个值算数**。
+:::
+
+| | 一段式 `counter.sv` | 两段式 `counter_next.sv` |
+|---|---|---|
+| 规则写在哪 | `always_ff` 里，用 `<=` | `always_comb` 里，用 `=`；`always_ff` 只剩一行 `q <= q_next` |
+| 漏写一条路 | 保持原值，没有问题 | 造出锁存器，所以开头先写默认值 `q_next = q` |
+| 好处 | 短 | 下一个值有名字：别处能提前用它，调试时能看见它 |
+| 适合 | 计数器、数据寄存器 | 状态机（[[fsm]]）、规则很多的寄存器 |
+
+@run cwd=labs/clocked cmd="make synth-counter DUT=counter_next.sv" keep="cells|SDFFE" must="10 cells;;4 +\$_SDFFE_PP0P_"
+
+同样 10 个单元。怎样写只影响读代码的人，按哪种清楚来选。
+
+# 同一个沿上，读到的是旧值 {#nba}
+
+把两只触发器首尾相接，`d` 先到 `q1`，再到 `q2`：
+
+@code file=./shift2.sv from="always_ff" to="^    end" noln
+
+::: predict 第二行读到的 q1，是新的还是旧的
+某个上升沿到来之前，`d` = 1，`q1` = 0，`q2` = 0。沿过去之后，`q2` 是 0 还是 1？也就是说：`q2 <= q1` 读到的 `q1`，是第一行刚写进去的 1，还是沿之前的 0？
+---
+是 0，读到的是旧值。下一个沿，`q2` 才变成 1。
+
+用照相机想：两台相机同一瞬间按快门。第二台对着第一台挂出来的照片拍，那一瞬间，第一台的新照片还没有挂出来。
+:::
+
+这就是 `<=` 的规则：**所有 `<=` 的右边，都用沿之前的旧值算；全部算完，左边再一起更新。** 两行谁写在前面都一样。真实的硬件也是如此：每只触发器收下的，都是沿到来前就已经稳定的输入，没有谁先谁后。
+
+`=` 叫*阻塞赋值*，规矩和普通编程语言一样：写到哪里，哪里立刻就变，下一行读到的已经是新值。它在 `always_comb` 里正合适，放进时序逻辑就会出事。
+
+@fig clocked_nba :: 同一个上升沿，沿之前 `d` = 1、`q1` = 0、`q2` = 0。左边多了一个“本子”：先全部读完、记下来，最后才写。
+
+亲手走几步。先用 `<=` 走完三个沿，看那个 1 怎样一级一级往后挪；再换成 `=`，走同样的三个沿；然后试试“交换”：
+
+@widget ffchain :: 一个时钟沿，一小步一小步地走
+
+::: lab labs/clocked 一个字符之差 {#blocking}
+1. 正确的版本。测试台送进一个只有一个周期宽的 1，它应当一个周期挪一级：
+
+   @wave vcd=./build/shift2.vcd run="make sim-shift2" rows="clk d q1 q2" t0=0 t1=56 tick=5 edges=clk id=shift2 :: 正确的 `shift2`。`d` 上的 1 在 25 ns 的沿进了 `q1`，在 35 ns 的沿进了 `q2`。
+
+2. 把两个 `<=` 都换成 `=`，别的一个字不动：
+
+   @run cmd="make sim-shift2 DUT=bugs/shift2_blocking.sv" expect=2 keep="FAIL" must="26 ns，q1=1 q2=1，应当是 q1=1 q2=0"
+
+   @wave vcd=./build/shift2.vcd run="make sim-shift2 DUT=bugs/shift2_blocking.sv" expect=any rows="clk d q1 q2" t0=0 t1=56 tick=5 edges=clk marks="25:一起变了" id=shift2b :: 用 `=` 的版本，输入和上一张图一样。`q1` 和 `q2` 从头到尾一模一样，第二级形同虚设。
+
+3. 仿真错了，综合出来的电路呢？
+
+   @run cmd="make synth-shift2" keep="cells|DFF" must="2 +\$_DFF_P_"
+   @run cmd="make synth-shift2 DUT=bugs/shift2_blocking.sv" keep="cells|DFF" must="1 +\$_DFF_P_"
+
+   两只触发器变成了一只。综合器没有弄错：照 `=` 的意思，`q2` 永远等于 `q1`，留一只就够了。
+
+4. lint 有专门的警告，名字叫 BLKSEQ（blocking assignment in sequential logic）：
+
+   @run cmd="make lint-shift2 DUT=bugs/shift2_blocking.sv" expect=2 keep="BLKSEQ:|^\s+\d+ \|" must="BLKSEQ"
+:::
+
+## 碰巧对，才最危险 {#order}
+
+有人试过之后会说：用 `=` 的时候，把两行对调一下不就对了？先写 `q2 = q1`，再写 `q1 = d`，确实对。那么把它们拆进两个 `always_ff` 块呢？`make order` 把八种写法都交给两个仿真器和综合器，结果排成一张表：
+
+@gen clocked_order
+
+- `<=` 的四种全对。写在哪个块里、先写谁，都没有影响。
+- `=` 写在一个块里，对不对全看谁写在前面。别人整理代码时换一下次序，电路就变了。次序写对了，也只管得住这一个块：别的块在同一个沿读 `q2`，会碰上下一条说的麻烦。
+- `=` 写在两个块里最糟：*同一份代码，两个仿真器说法不同，综合出来的电路又是另一回事*。两个块在同一个沿被叫醒，语言标准没有规定先执行哪一个，于是每件工具各按各的次序来。这种“结果取决于谁先执行”的毛病叫*竞争*（race）。
+
+::: rule 两条不容商量的规则
+- `always_ff` 里只用 `<=`。
+- `always_comb` 和 `assign` 里只用 `=`。
+
+一个信号只在一个块里赋值。守住这几条，仿真和综合就不会因为赋值符号各说各话。
+:::
+
+::: ask 别人的代码在 always_ff 里用 = 算中间量，是错的吗
+不一定。如果这个中间量只在同一个块里、在它被赋值之后才读，结果是对的；Verilator 的手册也说这样写可以成立，但不推荐，因为容易出错：哪天有人在块外面读了它，竞争就来了。这本书不这样写，中间量一律放进 `always_comb`，并给它起个名字。
+:::
+
+::: deep 仿真器是一步一步执行的，怎样做到“同时”
+仿真器把同一个时刻再分成几个阶段。时钟沿到来时，先执行所有被叫醒的块，遇到 `<=` 只算右边，把“谁要变成几”记下来；等这个时刻里能执行的语句全部执行完，才把记下来的值一起写进去。{fig:clocked_nba} 里的“本子”就是它。
+
+所以在时钟沿那一刻打印寄存器，`$display` 看到的是旧值，`$strobe` 被安排在这个时刻的最后，看到的是新值。测试台等 1 ns 再看，就是为了绕开这些。[[simulator]]会自己动手写一个这样的仿真器。
+
+想看更多反例，读 Clifford Cummings 的 [Nonblocking Assignments in Verilog Synthesis, Coding Styles That Kill!](https://csg.csail.mit.edu/6.375/6_375_2009_www/papers/cummings-nonblocking-snug99.pdf)（SNUG 2000）。文中的八条准则，第 1 条和第 3 条就是上面那两条规则。
+:::
+
+# 测试台什么时候改，什么时候看 {#tb}
+
+时序电路的测试台比组合电路的多两件事：造一个时钟，以及选好*什么时候改输入、什么时候看输出*。
+
+@code file=./tb_counter.sv from="always #5" to="endtask"
+
+`always #5 clk = ~clk;` 每 5 ns 翻一次，就是周期 10 ns 的时钟。`@(posedge clk)` 在测试台里是“等到下一个上升沿”，`@(negedge clk)` 是“等到下一个下降沿”。
+
+@fig clocked_tb :: 这本书的测试台都按这个节拍：下降沿改输入，上升沿之后 1 ns 看输出。
+
+为什么不干脆在上升沿改输入？试一次就知道了：
+
+::: lab labs/clocked 在上升沿改输入会怎样 {#race}
+1. 同一个 `counter`，`en` 高 4 次、每次一个周期，应当数到 4。`make race` 用两个仿真器各跑一遍，先在上升沿改 `en`，再在下降沿改：
+
+   @run cmd="make race" keep="改 en|Icarus|Verilator" must="上升沿改 en\n +Icarus +en 高了 4 次，每次一个周期，计数器数到 8\n +Verilator +en 高了 4 次，每次一个周期，计数器数到 4\n在下降沿改 en\n +Icarus .*数到 4\n +Verilator .*数到 4"
+
+2. 设计一个字没动，Icarus 却数出了 8。上升沿那一刻，电路要读 `en`，测试台要改 `en`，又是没有规定先后的两件事。在 Icarus 里，`en` 变高的那个沿电路读到了新值，变低的那个沿读到了旧值，每次都多数了一下。
+:::
+
+把改输入挪到下降沿，离采样它的上升沿有半个周期，谁先谁后一目了然，波形也好读。看输出则要等上升沿过去一点点，让寄存器换完新值。
+
+# 慢一点做事：用使能 {#enable}
+
+时钟每秒跳几千万次，很多事用不着这么快：灯一秒闪一次，按键几毫秒看一眼就够。怎样让一部分电路“每 N 个周期才动一次”？
+
+最先想到的往往是造一个慢时钟：用计数器分出一个慢信号，接到后面寄存器的时钟端。*不要这样做。* 正确的做法是数周期，数够了给出一个周期宽的 `tick`；后面的寄存器还用原来的时钟，只是拿 `tick` 当使能。
+
+@fig clocked_enable :: 每 N 个周期动一次的两种接法。差别只在 `tick` 最后接到了哪个引脚上。
+
+@code file=./ticker.sv from="logic \[\$clog2" to="always_ff @\(posedge clk\) last" noln
+
+`$clog2(DIV)` 是“从 0 数到 DIV − 1 需要几位”；`$clog2(DIV)'(DIV - 1)` 把右边的常数写成这么多位，免得比较时位宽对不上。
+
+::: lab labs/clocked 分频时钟错在哪 {#clkdiv}
+1. 正确的版本。`tick` 每 10 个周期高一个周期，`count` 只在它为 1 的那个沿加 1：
+
+   @wave vcd=./build/ticker.vcd run="make sim-ticker" rows="clk rst tick count:dec" t0=0 t1=330 tick=20 edges=clk id=ticker :: `ticker` 的前 33 个周期。`count` 变化的沿，正好是 `tick` 为 1 的那段时间结束的沿。
+
+2. 错误的版本 `bugs/clkdiv.sv` 把 `tick` 存一级，起名 `slow_clk`，当作 `count` 的时钟。先仿真：
+
+   @run cmd="make sim-ticker DUT=bugs/clkdiv.sv" keep="周期里|PASS" must="tick 出现 17 次，count 停在 1;;PASS  ticker"
+
+   通过了。仿真看不出任何问题。
+
+3. 换一件工具。`make clocks-NAME` 把设计综合成触发器，再看每只触发器的时钟端接的是谁：
+
+   @run cmd="make clocks-ticker" deps="tools/cdccheck.py" keep="触发器 \d+ 只，|没有跨" must="时钟 1 个（clk）;;没有跨时钟域的路径"
+   @run cmd="make clocks-ticker DUT=bugs/clkdiv.sv" deps="tools/cdccheck.py" keep="触发器 \d+ 只，|→" must="时钟 2 个（clk、slow_clk）;;未同步 +count"
+
+   错误的版本有两个时钟。最后一行更要紧：`last` 用 `clk`，它读的 `count` 却跟着 `slow_clk` 变。
+:::
+
+多一个时钟为什么是坏事？
+
+- 判断“数据来不来得及”（下一章的内容），靠的是每条路的起点和终点用*同一个*时钟。两头的时钟不同，工具就没法替你保证，要用专门的电路处理，那是[[cdc]]整章的内容。
+- `slow_clk` 是一只触发器的输出，走普通连线，到各个寄存器的时间有先有后。真正的时钟走专门铺好的时钟网络，到处几乎同时到达。
+- 复位、仿真、测试台，样样都要为第二个时钟再考虑一遍。
+
+**一个设计尽量只用一个时钟；想慢，就用使能。** 这本书的设计默认只有一个时钟，要用到第二个的地方会专门说明。
+
+::: note 使能还能省电
+CMOS 电路的动态功耗花在翻转上：一根线从 0 变 1 再变回 0，就要给它身上的电容充一次电、放一次电。寄存器不更新，它的输出就不翻，跟在它后面的逻辑也就不翻。时钟线自己仍然每个周期都在翻，芯片上会用专门的单元把它也停掉，叫 clock gating，[[power]]会做；不能随手拿一个与门去挡时钟。
+:::
+
+# 计数器一家 {#counters}
+
+计数器的变种很多，骨架都是同一个 `always_ff`，换的只是“下一个值”的规则：
+
+| 要什么 | 下一个值 | 多出来的硬件 |
+|---|---|---|
+| 能停 | `if (en) q <= q + 1` | FPGA 上几乎没有，触发器自带使能 |
+| 能装入初值 | `if (load) q <= d; else …` | 一排选择器 |
+| 能加能减 | `q <= up ? q + 1 : q - 1` | 加法器改成加减两用 |
+| 到头就停（饱和） | 先看是不是到头了，没到才加 | 一次比较 |
+| 数满 N 个从头来（模 N） | `q <= (q == N-1) ? 0 : q + 1` | 一次比较 |
+
+前四样可以放进同一个模块，`if` 的次序就是优先级：
+
+@code file=./updown.sv from="always_ff" to="^    end" noln
+
+@wave vcd=./build/updown.vcd run="make sim-updown" must="PASS  updown" rows="clk load d:dec en up q:dec" t0=0 t1=120 tick=10 edges=clk cycles id=updown :: 可装入、可加减、到头就停的计数器。第 2 个周期装入 13（`en` 也是 1，但装入排在前面）；加到 15 停住，减到 0 也停住。
+
+## 模 N，和一级一级的进位 {#carry}
+
+时钟的秒针数到 59 之后是 0，分针同时走一格。模 N 计数器除了自己绕回去，还要告诉高一级“该你动了”：
+
+@code file=./modn.sv from="logic last" to="^    end" noln
+
+@wave vcd=./build/modn.vcd run="make sim-modn" must="PASS  modn" rows="clk rst en q:dec carry" t0=0 t1=140 tick=10 edges=clk cycles bands="100-120:" id=modn :: N = 5 的 `modn`。`q` 数到 4 之后是 0。阴影里 `q` 停在 4，但 `en` 是 0，所以 `carry` 不出来；等 `en` 回来，它才有效。
+
+95 – 100 ns 那一小段 `carry` 也高过：`q` 刚变成 4，`en` 还没有撤。这不要紧，下一个沿（105 ns）到来之前它已经回到 0。还是那句话，只有沿前一刻的值算数。
+
+两个地方最容易错，`bugs/` 里各有一份：
+
+- **比较的是 N − 1，不是 N。** 从 0 数起，N 个数里最大的是 N − 1。写成 `q == N`，会多数一个。
+- **`carry` 要带上 `en`。** 它的意思是“这个周期真的要绕回去”。漏掉 `en`，低一级停在头上不动时，`carry` 就一直是 1，高一级每个周期都加。
+
+把四个 `modn` 串起来就是秒表：低一级的 `carry` 接高一级的 `en`。
+
+@fig clocked_cascade :: 秒表的四级计数器。`carry` 只决定“这个沿动不动”，时钟都是同一个 `clk`。
+
+::: lab labs/clocked 秒表：四级一起翻 {#stopwatch}
+1. 四行例化，全部的“进位逻辑”就在 `.en( )` 和 `.carry( )` 怎么接：
+
+   @code file=./stopwatch.sv from="modn #\(.N\(DIV" to="u_min" noln
+
+2. 测试台把 1 毫秒缩成 4 个周期、1 秒缩成 10 毫秒，走过整整一圈（60 分钟）再多一点。它另外记着走了多少个周期，用除法和取余算出该显示几，每个周期都比：
+
+   @run cmd="make sim-stopwatch" keep="走了|PASS" must="走了 144470 个周期，显示 0:11.7;;PASS  stopwatch"
+
+3. 看 59 秒跳到 1 分的那一瞬间：
+
+   @wave vcd=./build/stopwatch.vcd run="make sim-stopwatch" rows="clk tick c_ms c_sec ms:dec sec:dec min:dec" t0=24040 t1=24176 tick=20 edges=clk marks="24095:三级同时翻" id=stopwatch :: 0:59.9 变成 1:00.0。`tick`、`c_ms`、`c_sec` 在同一个周期里都是 1，下一个沿，`ms`、`sec`、`min` 一起换成新值。
+
+4. 换上漏了 `en` 的 `modn`：
+
+   @run cmd="make sim-stopwatch DEPS_stopwatch=bugs/modn_noen.sv" expect=2 keep="FAIL" must="走了 37 个周期，显示 0:01.9，应当是 0:00.9"
+
+   毫秒刚走到 9，还要在那里停 4 个周期，秒就开始乱加了。
+:::
+
+::: predict 四级计数器，要等几个周期才全部翻完
+有人担心：秒要等毫秒的进位，分要等秒的进位，那么 59.9 秒之后，`min` 是不是要比 `ms` 晚两三个周期才变？
+---
+不晚，同一个沿一起变。`c_ms`、`c_sec` 是组合逻辑，不经过寄存器，在沿到来*之前*就已经一级传一级地算好了。沿到了，三个计数器各自看自己的 `en`，都是 1，一起翻。
+
+代价是这串“与”会越接越长，级数很多时算得慢，时钟就快不了。这是[[timing]]的话题。
+:::
+
+## PWM：数数也能调亮度 {#pwm}
+
+LED 只有亮和灭，怎样让它半亮？快速地开和关，眼睛看到的是平均值。一圈里亮的时间占多少，叫*占空比*（duty cycle）。这种办法叫 PWM（pulse-width modulation，脉宽调制），控制电机转速、开关电源也用它。
+
+@fig clocked_pwm :: 计数器走出锯齿，和 `duty` 比大小，就得到宽度可调的脉冲。
+
+@code file=./pwm.sv from="logic \[W-1:0\] cnt" to="^    end" noln
+
+@wave vcd=./build/pwm.vcd run="make sim-pwm" must="duty 从 0 到 15，高电平的周期数都等于 duty" rows="clk rst duty:dec cnt:dec out" t0=850 t1=1036 tick=10 edges=clk id=pwm :: `duty` = 5 的一圈。`out` 比 `cnt` 晚一个周期，因为比较的结果又存了一级寄存器；一圈 16 个周期里正好高 5 个。
+
+比较器的输出为什么还要再存一级？`cnt` 的几位同时翻的瞬间，组合逻辑会冒毛刺（见[[gates]]）；经过寄存器再出去，就只在时钟沿变。
+
+::: predict 把小于号写成小于等于
+`bugs/pwm_le.sv` 只有一处不同：`out <= (cnt <= duty)`。（左边的 `<=` 是赋值，括号里的 `<=` 是“小于等于”，同一个符号两种意思，看它站在哪里。）把亮度调到 0，灯会怎样？
+---
+@run cmd="make sim-pwm DUT=bugs/pwm_le.sv" expect=2 keep="FAIL" must="duty=0 时，16 个周期里有 1 个高电平"
+
+`cnt` = 0 时 `0 <= 0` 成立，每圈总有一个周期是亮的：灯关不掉，夜里能看见它微微发光。
+:::
+
+# 移位寄存器：一位一位地走 {#shift}
+
+`shift2` 再接长一些，就是*移位寄存器*。同一排触发器，看你从哪里进、从哪里出，有四种常见的用法：
+
+@fig clocked_shift :: 移位寄存器的四种用法。每个方框是一只触发器，时钟线没有画出来。
+
+串行和并行互相转换用得最多：芯片之间常常只有一两根线，一个字节要拆成 8 位，一位一位送过去。下面这个模块两头都能用，发送时用 `load` 和 `so`，接收时用 `si` 和 `q`：
+
+@code file=./shiftreg.sv from="always_ff" to="assign so" noln
+
+::: lab labs/clocked 一个字节，走过一根线 {#serial}
+1. 测试台例化两个 `shiftreg`，中间只连一根 `wire_bit`。左边装入 `10110010`，8 个周期之后右边应当一样：
+
+   @run cmd="make sim-shiftreg" must="201 个字节经过一根线，都原样到达"
+
+   @wave vcd=./build/shiftreg.vcd run="make sim-shiftreg" rows="clk load shift tx.q=tx.q:bin wire_bit rx.q=rx.q:bin" t0=10 t1=110 tick=10 edges=clk cycles w=1040 wide id=serial :: 并行变串行，再变回并行。`tx.q` 每个周期左移一位，最高位从 `wire_bit` 出去；`rx.q` 从最低位把它收进来。第 9 个周期，右边凑齐了 `10110010`。
+
+2. 两头必须约好谁先走。`bugs/shiftreg_lsb.sv` 往右移，却还是从最高位往外送：
+
+   @run cmd="make sim-shiftreg DUT=bugs/shiftreg_lsb.sv" expect=2 keep="FAIL" must="送出 10110010，收到 00000001"
+:::
+
+首尾相接的两种圈也写在一个模块里：
+
+@code file=./rings.sv from="always_ff" to="^    end" noln
+
+@wave vcd=./build/rings.vcd run="make sim-rings" must="ring 4 个状态一圈，john 8 个状态一圈" rows="clk rst ring:bin john:bin" t0=0 t1=110 tick=10 edges=clk cycles id=rings :: `ring` 任何时候恰好一个 1，4 个周期一圈；`john` 每次只变一位，8 个周期一圈。
+
+| 4 只触发器 | 能表示几个状态 | 认出某个状态要多少逻辑 |
+|---|:--:|---|
+| 二进制计数器 | 16 | 看全部 4 位 |
+| 环形计数器 | 4 | 看 1 位就够 |
+| Johnson 计数器 | 8 | 看 2 位 |
+
+位数越省，认起来越费事。这笔账在[[fsm]]给状态编码时还会再算一次。
+
+# 复位：从哪里开始 {#reset}
+
+触发器刚上电时存着什么，谁也不知道。仿真用 `x` 表示这种不知道。把计数器的复位去掉，数六个周期：
+
+@run cwd=labs/clocked cmd="make norst" keep="数了" must="q = xxxx"
+
+@wave vcd=./build/norst.vcd run="make norst" rows="clk rst en q" t0=0 t1=70 tick=10 edges=clk id=norst :: 没有复位的计数器。从头到尾都是 `x`：不知道是几，加 1 还是不知道是几。
+
+真实芯片里当然没有 `x`，它会从某个随机的数开始，每次上电都可能不同。*复位*就是在开始工作之前，把该有确定初值的寄存器拉到已知的值。有两种接法：
+
+@code file=./resets.sv from="always_ff @\(posedge clk\) begin" upto="^endmodule" noln
+
+::: predict 复位在两个沿中间来
+`rst` 在 12 ns 拉高，前一个上升沿是 5 ns，后一个是 15 ns。`q_sync` 和 `q_async` 原来都是 1，它们各在什么时候变成 0？
+---
+@wave vcd=./build/resets.vcd run="make sim-resets" must="PASS  resets" rows="clk rst d q_sync q_async" t0=0 t1=34 tick=2 edges=clk marks="12:rst 拉高;22:rst 撤销" id=resets :: 同一个 `rst`，两种触发器。`q_async` 在 12 ns 立刻清零，`q_sync` 要等到 15 ns 的上升沿。
+
+区别只在敏感列表：写了 `or posedge rst`，`rst` 的上升沿也能把这个块叫醒，不必等时钟。
+:::
+
+| | 同步复位 | 异步复位 |
+|---|---|---|
+| 写法 | `always_ff @(posedge clk)`，里面 `if (rst)` | 敏感列表多写 `or posedge rst` |
+| 什么时候生效 | 下一个时钟沿 | 立刻 |
+| 好处 | 复位只是“下一个值”的一部分，和别的逻辑一样分析 | 时钟还没起来也能复位 |
+| 麻烦 | 没有时钟就复位不了 | *松开*的时刻离时钟沿太近时，有的触发器看到了，有的没看到 |
+
+**这本书一律用同步复位，高有效，名字叫 `rst`。** 在 FPGA 上这样最省心。芯片里常用异步复位，但要配一个“异步复位、同步松开”的小电路才安全，叫复位同步器，[[cdc#reset]]会做出来。
+
+## 哪些寄存器可以不复位 {#norst}
+
+复位线要接到每一只带复位的触发器。几万只触发器，光是把这一根线送到每一处就要花不少面积和布线。所以只管存数据的寄存器常常不接复位，条件是两个都满足：旁边有一位*带复位的*标志，说明数据有没有效；所有读它的地方都先看标志。
+
+@code file=./stage.sv from="always_ff" upto="^endmodule" noln
+
+@wave vcd=./build/stage.vcd run="make sim-stage" must="PASS  stage" rows="clk rst in_valid in_data out_valid out_data" t0=0 t1=80 tick=10 edges=clk cycles id=stage :: `out_valid` 从第 1 个周期起就是确定的 0，`out_data` 前几个周期是红色的 `x`。不要紧：`out_valid` 为 0 时谁也不看它。
+
+反过来就错了。`bugs/stage_rstdata.sv` 给数据加了复位，却忘了标志：
+
+@run cwd=labs/clocked cmd="make sim-stage DUT=bugs/stage_rstdata.sv" expect=2 keep="FAIL" must="out_valid=x out_data=00，应当是 0 11"
+
+所以：计数器、标志这类“说了算”的寄存器必须复位；跟着标志走的数据可以不复位。拿不准就加上，多花的面积比追一次 `x` 便宜。
+
+::: ask 复位值一定是 0 吗
+不一定，该是几就写几。环形计数器的复位值是 `0001`，写成 0 的话，全 0 转多少圈还是全 0；骰子应当从 1 点开始；一个表示“现在没有数据”的标志，复位后应当是 1。
+:::
+
+::: ask 直接写 `logic [3:0] q = 0;` 给个初值，不就不用复位了吗
+仿真认它，FPGA 多半也认：FPGA 上电时要把整片配置写一遍，触发器跟着落到确定的状态，综合工具能把你写的初值凑出来。`make init` 把一个初值为 9、没有复位的计数器综合到 iCE40，再仿真综合出来的网表：
+
+@run cwd=labs/clocked cmd="make init" must="代码： +第一个沿之前 q = 9，数 3 个周期之后 q = 12\niCE40 网表： +第一个沿之前 q = 9，数 3 个周期之后 q = 12"
+
+但是芯片没有“配置”这一步，触发器上电时是 0 还是 1，没人说得准。而且就算在 FPGA 上，跑到一半想重新开始，也还是要复位。所以这本书的设计都靠复位，不靠初值；[[signoff]]会再查一遍这件事。
+:::
+
+# 按键：外面来的信号怎样用 {#button}
+
+按键有两个麻烦。它什么时候按下和时钟无关；它是机械触点，按下和松开时会弹几下，电平来回翻几次才稳定。直接拿它去数，按一次会数成好几次。标准的处理分三步：
+
+@fig clocked_button :: 按键的三步处理，以及每一步之后信号的样子（示意）。
+
+@code file=./button.sv from="// ① 同步" to="assign press_naive"
+
+第三步叫*取边沿*：把上个周期的值存一份，“现在是 1，上个周期是 0”就是刚刚按下。它把“按着”这个电平，变成“按了一下”这个脉冲。
+
+::: lab labs/clocked 按 5 次，数出几次 {#button}
+1. 测试台按 5 次，每次按下和松开都随机抖几下，最后再加一串短促的干扰。`press_naive` 是不消抖、直接取边沿的结果，放在一起对比：
+
+   @run cmd="make sim-button" keep="按了|PASS" must="不消抖直接取上升沿：数出 14 次；消抖之后：数出 5 次;;PASS  button"
+
+   @wave vcd=./build/button.vcd run="make sim-button" rows="clk btn_raw dut.s2=s2 press_naive btn press" t0=320 t1=600 tick=20 w=1040 wide id=button :: 一次按下。`btn_raw` 翻了好几次，`s2` 跟着翻，`press_naive` 冒出两个脉冲。`btn` 等 `s2` 连续 16 个周期不变才变成 1，`press` 只有一个。
+
+2. “连续”两个字很要紧。`bugs/button_total.sv` 在电平变回去的时候没有把计数清零，数的是*累计* 16 个周期。平时看不出来，来一串短干扰，它就上当了：
+
+   @run cmd="make sim-button DUT=bugs/button_total.sv" expect=2 keep="按了|FAIL" must="数出 5 次;;数出 6 次，应当还是 5 次"
+:::
+
+仿真里抖动只有几十纳秒，消抖只等 16 个周期，这是为了看得清。真实的抖动要以毫秒计，长短因按键而异。假如决定等 5 ms，25 MHz 的时钟下就是 125000 个周期。那就不必每个周期都看，用前面的 `tick` 每毫秒看一眼，连续 5 次都一样才算数。还是使能这一招。
+
+# 看波形，反推代码 {#reverse}
+
+到这里都是从代码想波形。调试的时候往往要反过来：波形摆在面前，问的是“什么样的代码会画出这张图”。下面三题都先只看波形，自己说出代码的样子，再看答案。输入都在下降沿改。
+
+::: predict 第一题：y 在哪里变
+@wave vcd=./build/rev.vcd run="make sim-rev" rows="clk d y1b=y" t0=0 t1=100 tick=10 edges=clk id=rev1 :: `d` 是输入，`y` 是输出。
+
+`d_q` 是把 `d` 存了一级的寄存器。`y` 是哪一种？
+- 甲：`assign y = d && !d_q;`
+- 乙：`always_ff @(posedge clk) y <= d && !d_q;`
+- 丙：`always_ff @(posedge clk) y <= d;`
+---
+乙。两条线索就够了：
+
+1. `y` 只在虚线上变，从不在下降沿变，所以它是寄存器的输出。甲是组合逻辑，`d` 在下降沿一变，它当场就变。
+2. `d` 连着高了三个周期，`y` 只高了一个，所以它取的是边沿。丙会原样高三个周期。
+
+@wave vcd=./build/rev.vcd run="make sim-rev" rows="clk d y1a=甲 y1b=乙 y1c=丙" t0=0 t1=100 tick=10 edges=clk id=rev1a :: 三种写法放在一起。甲的脉冲从下降沿开始，只有半个周期宽；乙晚半个周期，宽一个整周期；丙是 `d` 的复制品。
+:::
+
+::: predict 第二题：复位为什么没有起作用
+@wave vcd=./build/rev.vcd run="make sim-rev" must="a = 0，b = 3，c = 0" rows="clk rst en q2b=q:dec" t0=0 t1=90 tick=10 edges=clk cycles id=rev2 :: 一个带 `rst` 和 `en` 的计数器。
+
+第 5 个周期开始的那个沿，`rst` 是 1，`q` 却没有归零；第 8 个周期开始的那个沿，它又归零了。代码长什么样？
+---
+两个沿的差别在 `en`：第一次是 0，第二次是 1。所以 `rst` 被包在了 `en` 里面：
+
+@code file=./rev.sv from="module rev2b" to="endmodule" noln
+
+只要复位的时候 `en` 恰好是 0，就复位不了。对照正确的写法和异步复位的写法：
+
+@wave vcd=./build/rev.vcd run="make sim-rev" rows="clk rst en q2a=rst优先:dec q2b=en优先:dec q2c=异步复位:dec" t0=0 t1=90 tick=10 edges=clk cycles id=rev2a :: 第一行在 45 ns 的沿归零；第二行没有；第三行在 `rst` 拉高的 40 ns 当场归零，不等时钟。
+:::
+
+::: predict 第三题：1、2、4、8 是怎么来的
+@wave vcd=./build/rev.vcd run="make sim-rev" must="a 的 y = 21，b 的 y = 128，c 的 y = 21" rows="clk rst3=rst x3b=x:dec y3b=y:dec" t0=0 t1=80 tick=10 edges=clk id=rev3 :: 两个寄存器，复位成 `x` = 0、`y` = 1。
+
+三份代码，差别只在符号和次序。哪一份会让 `y` 每次翻倍？
+- 甲：`x <= y;` 然后 `y <= x + y;`
+- 乙：`x = y;` 然后 `y = x + y;`
+- 丙：`y <= x + y;` 然后 `x <= y;`
+---
+乙。用 `=` 的话，第一句先把 `x` 换成了 `y`，第二句算的就是 `y + y`，翻倍。甲用 `<=`，`x + y` 里的 `x` 是旧值，得到的是 Fibonacci 数列；丙只是把甲的两行对调，结果一样。
+
+@wave vcd=./build/rev.vcd run="make sim-rev" rows="clk rst3=rst y3a=甲.y:dec y3b=乙.y:dec y3c=丙.y:dec" t0=0 t1=80 tick=10 edges=clk id=rev3a :: 同样两行赋值。`<=` 数出 1、1、2、3、5、8、13、21，和次序无关；`=` 数出 1、2、4、8、16、32、64、128。
+:::
+
+::: key
+- 触发器在上升沿把输入存下来，其余时间保持不变。`always_ff @(posedge clk)` 加 `<=` 描述它。
+- 同步电路是一个圈：组合逻辑算“下一个值”，时钟沿把它变成“当前值”。只有沿前一刻的那个值算数。
+- 所有 `<=` 的右边都读沿之前的旧值，算完再一起写。`always_ff` 里只用 `<=`，`always_comb` 里只用 `=`。
+- 用 `=` 写时序逻辑，对不对要看次序，不同的工具还可能给出不同的答案。
+- 测试台在下降沿改输入，在上升沿之后 1 ns 看输出。
+- 想让一部分电路慢下来，就数周期、给使能，不要造第二个时钟。
+- 计数器级联时，`carry` = 我在数，而且数到头了。所有级用同一个时钟，在同一个沿一起翻。
+- 计数器和标志必须复位；跟着有效标志走的数据可以不复位。
+- 外面来的信号先同步，按键再消抖，最后取边沿。
+:::
+
+::: pits
+| 两级寄存器像一级，输出早到一个周期；lint 报 `BLKSEQ` | `always_ff` 里用了 `=` | 全部换成 `<=` |
+| 换一个仿真器，结果就不同 | 竞争：时序逻辑里用了 `=`，或者测试台在上升沿改输入 | 时序逻辑只用 `<=`；测试台在下降沿改输入 |
+| `q` 从头到尾是红色的 `x` | 没有复位，或者复位被包在 `if (en)` 里面 | 先判断 `rst`，再判断别的 |
+| 计数器多数一个，或者分频差一点 | 和 N 比较，应当和 N − 1 比较 | 从 0 数起，最大的是 N − 1 |
+| 高一位在低一位停住的时候一直加 | `carry` 里漏了 `en` | `carry = en && (q == N-1)` |
+| `make clocks-…` 报告两个时钟 | 把 `tick` 或分频信号接到了时钟端 | 仍用 `clk`，拿 `tick` 当使能 |
+| 波形上脉冲只有半个周期宽 | 它是组合逻辑，输入在下降沿变 | 这是正常的：上升沿采到它一次就够；想要整周期宽，就存一级 |
+| PWM 调到 0 灯还微微亮 | 用了 `<=` 比较，应当是 `<` | `out <= (cnt < duty)` |
+:::
+
+::: check
+- 给我 `clk` 和 `d` 的波形，我能不看答案画出 `q`
+- 我能不看书写出带同步复位和使能的 N 位计数器
+- 我能说出 `q1 <= d; q2 <= q1;` 在一个沿上先后发生了什么，换成 `=` 又会怎样
+- 我能解释为什么 `=` 有时候“碰巧对”，以及它为什么更危险
+- 我能把两个模 N 计数器串起来，并说出 `carry` 里为什么要有 `en`
+- 要让灯每秒闪一次，我知道该怎么写，也知道哪种写法不该用
+- 看到一个输出在下降沿变化，我知道它来自组合逻辑还是寄存器
+:::
+
+::: quiz
+? `always_ff @(posedge clk) begin a <= b; b <= a; end`，每个上升沿之后 `a` 和 `b` 会怎样？
++ 交换各自的值
+- 都变成原来 `b` 的值
+- 都变成原来 `a` 的值
+! 两个右边都读沿之前的旧值，然后一起写，所以是交换。换成 `=`，第二句读到的 `a` 已经是新值，两个都会变成原来的 `b`。可以在部件里选“交换”试一遍。
+? `if (rst) q <= '0; else if (en) q <= q + 1'b1;`，写在 `always_ff` 里。`rst` 和 `en` 都是 0 的时候会怎样？
+- 综合出锁存器
++ `q` 保持不变，这是触发器的正常行为
+- `q` 变成 `x`
+! `always_ff` 里没有赋值，就是这个沿不更新，综合器用带使能的触发器实现。只有 `always_comb` 里漏了赋值，才会造出锁存器。
+? 时钟是 25 MHz，想每 1 ms 得到一个 `tick`。`ticker` 的参数 `DIV` 应当是多少？（只填数字）
+= 25000
+! 1 ms 里有 25 000 000 ÷ 1000 = 25000 个周期。计数器从 0 数到 24999。
+? 要让一个计数器每 1000 个周期加 1，下面哪种做法对？
+- 造一个慢 1000 倍的信号，接到它的时钟端
++ 每 1000 个周期给出一个周期宽的 `tick`，它仍用原来的时钟，`tick` 当使能
+- 两种都行，仿真结果一样
+! 仿真结果确实一样，但第一种多出了一个时钟，别的寄存器一读它就是跨时钟域。
+? 测试台为什么在下降沿改输入？
+- 因为触发器在下降沿采样
+- 这样仿真更快
++ 离采样输入的上升沿远一点，免得“改”和“读”在同一时刻，谁先谁后说不准
+! 触发器在上升沿采样。如果测试台也在上升沿改，电路读到新值还是旧值取决于仿真器先执行谁，实验里 Icarus 和 Verilator 就给出了不同的数。
+? 综合用 `=` 写的 `shift2`，只得到 1 只触发器。这说明什么？
+- Yosys 优化过头了
++ 综合器照代码的意思做了：`q2` 永远等于 `q1`，一只就够
+- `=` 不能综合
+! 用 `=` 写的两行，意思就是“`q1` 和 `q2` 在同一个沿都得到 `d`”。没有理由为两个永远相等的信号放两只触发器。
+? 8 位的 PWM，`duty` = 64。输出为高的时间占百分之几？（只填数字）
+= 25 | 25%
+! 一圈 256 个周期，其中 64 个是高电平，64 ÷ 256 = 25%。
+? 某个寄存器没有接复位，旁边的 `valid` 接了。下面哪种情况会出问题？
+- `valid` 为 0 时，这个寄存器里是 `x`
++ 有一处逻辑没有看 `valid`，直接用了这个寄存器
+- 上电之后第一份数据到来之前，寄存器一直没有更新
+! 不复位的前提就是“`valid` 为 0 时谁也不看它”。只要有一处破例，那里就会用到随机的值。
+:::
+
+# 练习 {#ex}
+
+::: ex edges ★ 把变化变成脉冲
+`d` 是已经同步好的信号。写出三个输出：`rise` 在 `d` 刚从 0 变成 1 的那个周期为 1，`fall` 在刚从 1 变成 0 的那个周期为 1，`both` 两种都算。骨架里记录“上个周期的 `d`”的寄存器已经写好了，只要改三行 `assign`。
++++ 提示
+先列一张小表：`d` 和 `d_prev` 各有 0、1 两种，一共四种组合。哪一种是“刚变成 1”？
++++ 解答
+@code file=./sol/edges.sv from="assign rise" to="assign both" noln
+
+@wave vcd=./build/edges.vcd cwd=labs/clocked run="make -s ex-edges SOL=1" must="PASS" rows="clk d d_prev rise fall both" t0=0 t1=110 tick=10 edges=clk :: 参考答案的波形。脉冲看上去只有半个周期宽，因为 `d` 在下降沿变，而 `d_prev` 在随后的上升沿就追上来了。后面的寄存器在上升沿看它，每次变化恰好看到一次，这就够了。
+:::
+
+::: ex bcd ★ 一位十进制
+把骨架里的二进制计数器改成十进制的一位：0 数到 9，再回到 0；`carry` 告诉高一位“该加 1 了”。测试台把两个串起来，从 00 数到 99，中间还会随机停下来。不看 `modn.sv`，自己写。
++++ 提示
+“下一个值”现在有三种可能：保持、回到 0、加 1。各在什么条件下？
++++ 提示
+如果测试台报错的那一刻 `en=0`，十位却多加了，看看 `carry` 的式子里有没有 `en`。
++++ 解答
+@code file=./sol/bcd.sv from="always_ff" to="assign carry" noln
+:::
+
+::: ex lfsr8 ★★ 用移位寄存器造“随机数”
+一个移位寄存器加几个异或门，就能产生一串看上去随机的数，叫 LFSR（linear-feedback shift register，线性反馈移位寄存器）。每个周期左移一位，补进最低位的是 `q[7]`、`q[5]`、`q[4]`、`q[3]` 四位的异或。测试台检查它走满 255 个不同的非零状态才回到起点。复位值由你定，想想为什么不能是 0。
++++ 提示
+左移一位、最低位补进 `b`，写成拼接就是 `{q[6:0], b}`。
++++ 提示
+全 0 的四位异或还是 0，移来移去永远是全 0。所以复位值只要不是全 0 就行。
++++ 解答
+@code file=./sol/lfsr8.sv from="always_ff" to="^    end" noln
+
+选哪几位做反馈有讲究，只有某些组合才能走满 2<sup>8</sup> − 1 = 255 个状态，这里用的是其中一组。它不是真的随机：从同一个值出发，每次走的都是同一串，所以很适合拿来做可以重复的测试。
+:::
+
+::: ex dice ★★ 修好一颗电子骰子
+按住按钮，点数飞快地转；松开，停在哪里就是几点。时钟每秒几千万个周期，松手的时刻你控制不了，所以结果和掷骰子一样。骨架 `ex/dice.sv` 看上去没什么问题，其实有三处错。找出来，改好。
++++ 提示
+先别急着读代码，让工具说话：`make lint-dice DUT=ex/dice.sv` 会直接指出其中一处。
++++ 提示
+另外两处都和“骰子有几点”有关：从几点开始？转到几点回头？
++++ 解答
+三处分别是：同步器用了 `=`，两只触发器塌成一只；复位成 0，骰子没有 0 点；和 7 比较，多转出一个 7 点。
+
+@code file=./sol/dice.sv from="logic s1" upto="^endmodule" noln
+:::
+
+::: ex breathe ★★ 呼吸灯
+用现成的 `pwm` 做一盏会“呼吸”的灯：亮度一格一格升到最亮，再一格一格降到全灭，来回不停。每转完一圈 PWM 走一格，这个节拍骨架里已经给好，叫 `round`。你要写的是 `duty` 的规则。
++++ 提示
+只看 `duty` 现在是 7，你能说出下一格是 6 还是 8 吗？不能，还要知道正在往上走还是往下走。所以需要多一个寄存器，记住方向。
++++ 提示
+最容易错在两头：到了 15，这一步就要往下走，下一格是 14。如果先掉头、下一圈才动，15 会亮两圈。先用组合逻辑算出“这一步往哪边”，再用它同时更新方向和 `duty`。
++++ 解答
+@code file=./sol/breathe.sv from="// down：" upto="^endmodule" noln
+
+`down_next` 就是两段式写法里的“下一个值”：它这个周期就要用，所以得有自己的名字。
+:::
+
+::: ex swatch ★★★ 能用的秒表
+把实验里的秒表做成能用的样子，显示 `分分:秒秒.百分秒`，六位十进制，每位单独输出，可以直接接数码管。`ss` 来一个脉冲就在走和停之间切换，`clr` 来一个脉冲就清零。要求：
+
+1. 复位之后是停着的，显示 `00:00.00`。
+2. 按停的时候，不足 0.01 秒的零头留着，再走时接着数。停停走走，累计的时间不能少。
+3. 清零不影响正在走还是停；零头也要清掉。
+4. `59:59.99` 之后回到 `00:00.00`。
++++ 提示
+先画图，不要先写代码。要记住的东西有哪些？走或停（1 位）、分频计数、六位数字。每一样是一个寄存器，给它写出“下一个值”的规则。
++++ 提示
+六位数字分别是模几？从右往左：10、10、10、6、10、6。谁的 `carry` 接谁的 `en`？和 `stopwatch.sv` 一样串下去。
++++ 提示
+清零最省事的办法：对计数器来说，它和复位没有区别。把 `rst || clr` 接到每个 `modn` 的 `rst` 上，但是记“走或停”的那一位不要接。
++++ 解答
+@code file=./sol/swatch.sv from="logic run" to="u_m1" noln
+
+@run cmd="make -s ex-swatch SOL=1" cwd=labs/clocked keep="PASS" must="走过 59:59.99 共 1 次"
+
+真的接到板子上时，`ss` 和 `clr` 来自两个按键，各过一遍 `button`，把 `press` 接进来就行。寄存器、使能、进位、同步和取边沿，都在这一块秒表里了。
+:::
+
+::: terms
+clock | clock | 时钟 | 在 0 和 1 之间不停来回的线，全设计的寄存器都在它的沿上更新
+cycle | cycle | 周期 | 从一个上升沿到下一个上升沿的时间；周期的倒数是频率
+register | register | 寄存器 | 共用一个时钟的一排触发器，存一个多位的数
+nba | nonblocking assignment | 非阻塞赋值 | `<=`：右边都按沿之前的旧值算，左边最后一起更新，用在时序逻辑里
+blocking | blocking assignment | 阻塞赋值 | `=`：算完立刻写，下一句读到的就是新值，用在组合逻辑里
+race | race | 竞争 | 同一时刻的两个动作没有规定先后，结果取决于工具先执行谁
+nextvalue | next value | 下一个值 | 组合逻辑为寄存器算好、等在它输入端的值，下一个沿存进去
+enable | enable | 使能 | 为 1 时寄存器才更新，为 0 时保持
+tick | tick | 节拍脉冲 | 每 N 个周期出现一次、宽一个周期的脉冲，用来当使能
+modcounter | modulo-N counter | 模 N 计数器 | 从 0 数到 N − 1 再回到 0 的计数器
+pwm | PWM | 脉宽调制 | 用高电平所占时间的比例来表示大小
+dutycycle | duty cycle | 占空比 | 一个周期性信号里高电平所占的比例
+shiftreg | shift register | 移位寄存器 | 首尾相接的一排触发器，每个周期整体挪一位
+onehotring | ring counter | 环形计数器 | 首尾相接的移位寄存器，里面只有一个 1 在转圈
+johnson | Johnson counter | 约翰逊计数器 | 接回来之前取反的环形计数器，相邻状态只差一位
+syncreset | synchronous reset | 同步复位 | 只在时钟沿被看到的复位
+asyncreset | asynchronous reset | 异步复位 | 一来就生效、不等时钟的复位
+debounce | debounce | 消抖 | 电平连续稳定一段时间才承认它变了
+edgedetect | edge detection | 取边沿 | 和上个周期的值比较，把电平的变化变成一个周期宽的脉冲
+lfsr | LFSR | 线性反馈移位寄存器 | 移位寄存器加几个异或门，产生看上去随机的序列
+:::
+
+::: cards
+上升沿到来时，触发器做什么？ :: 把 `d` 在沿前一刻的值存下来，放到 `q` 上，保持到下一个上升沿。
+读带时钟的波形，看竖线的哪一边？ :: 左边一点点读输入，右边一点点看输出。
+`always_ff` 里没有最后的 `else`，会造出锁存器吗？ :: 不会。没有赋值就是这个沿不更新，触发器保持原值。
+`q1 <= d; q2 <= q1;`，`q2` 得到新的还是旧的 `q1`？ :: 旧的。所有右边都按沿之前的值算，再一起写。
+同样两行换成 `=`，综合出几只触发器？ :: 一只。`q2` 永远等于 `q1`。
+`=` 和 `<=` 各用在哪里？ :: `always_comb` 和 `assign` 用 `=`，`always_ff` 用 `<=`，不混用。
+什么叫竞争？ :: 同一时刻的两个动作没有规定先后，换个工具结果就可能不同。
+测试台什么时候改输入、什么时候看输出？ :: 下降沿改，上升沿之后 1 ns 看。
+想每 N 个周期做一次事，怎么做？ :: 数周期，数够了给一个周期宽的 `tick`，拿它当使能；时钟不变。
+模 N 计数器和谁比较？ :: 和 N − 1。
+级联计数器的 `carry` 怎么写？ :: `en && (q == N-1)`：我在数，而且到头了。
+哪些寄存器可以不复位？ :: 旁边有带复位的有效标志，而且所有读它的地方都先看标志的数据寄存器。
+按键的三步处理？ :: 同步、消抖、取边沿。
+一个输出在下降沿变化（输入也在下降沿变），它来自哪里？ :: 组合逻辑。寄存器的输出只在上升沿变。
+:::
+
+计数器会数了，按键也会用了，可是仿真里的门都没有延迟。真实的加法器要花时间，时钟到底能跑多快？下一章来算这笔账。

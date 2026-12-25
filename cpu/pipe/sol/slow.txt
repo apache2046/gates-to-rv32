@@ -1,0 +1,6 @@
+slow1 多花的周期属于  = stall
+slow1 由哪类指令引起  = 取数
+slow1 在 mem 上多用几个周期   = 8
+slow2 多花的周期属于  = 改向
+slow2 由哪类指令引起  = 分支
+slow2 在 branch 上多用几个周期 = 14

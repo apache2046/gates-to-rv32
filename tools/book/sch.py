@@ -75,6 +75,7 @@ def schematic(files: list[str], top: str, mode: str = "rtl", script: str | None 
         js.unlink()
         raw.unlink()
     svg = cached.read_text(encoding="utf-8")
+    svg = svg.replace(' style="fill:#000; stroke:none"', "").replace(' style="fill:#000"', ' class="splitjoinBody"')      # 写死的黑色在深色主题里看不见
     if scale != 1.0:
         m = re.search(r'width="([\d.]+)" height="([\d.]+)"', svg)
         svg = svg.replace(m.group(0), f'width="{float(m.group(1)) * scale:g}" height="{float(m.group(2)) * scale:g}"', 1)

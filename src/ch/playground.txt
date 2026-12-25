@@ -1,0 +1,109 @@
+这里有一台完整的小计算机，装在这个页面里：左边写汇编，中间是 32 个寄存器，右边是存储器和串口，下面是同一段程序在五级流水线里的样子。第一次来，从“第一个程序”开始，点四次“单步”。
+
+@gen playground
+
+# 怎么用 {#use}
+
+高亮的一行是*下一条要执行*的指令。每执行一条，工具条下面用一句话说出它刚刚做了什么，被改动的寄存器和存储器变成黄色。
+
+| 想做什么 | 按钮 | 键盘（光标不在编辑器里时） |
+|---|---|---|
+| 执行一条指令 | 单步 | <kbd>S</kbd> |
+| 一直执行到停机或断点 | 运行 | <kbd>R</kbd> |
+| 把一次函数调用整个做完 | 步过 | <kbd>O</kbd> |
+| 回到上一条指令之前 | 退一步 | <kbd>B</kbd> |
+| 从头再来 | 复位 | <kbd>0</kbd> |
+
+- **断点**：点行号，程序执行到这一行之前停下。点在注释或者空行上，断点落到下面第一条指令。再点一次取消。
+- **在编辑器里**：<kbd>Ctrl</kbd> + <kbd>Enter</kbd> 运行，<kbd>Shift</kbd> + <kbd>Enter</kbd> 单步，<kbd>Tab</kbd> 对齐到下一列。想用键盘离开编辑器，先按 <kbd>Esc</kbd>，再按 <kbd>Tab</kbd>。
+- **寄存器**：点一个寄存器，下面同时列出它的五种读法。颜色变浅的是程序还没有写过的。
+- **下一条要执行的指令**：机器码按字段切开，每一格写着它的名字和值。点右上角的“指令卡”，看这条指令的含义和容易错的地方。
+- **存储器**：地址框里可以写 `0x100`、标号 `nums`，也可以写 `sp + 8`。左边有一道竖线的那一行是栈顶。
+- **保存**：程序自动存在这个浏览器里，刷新页面不会丢。换一台电脑，用“复制链接”把程序带走。
+
+::: tip 退一步不是撤销
+“退一步”让整台机器回到上一条指令之前：寄存器、存储器、串口都恢复原样。看不懂一条指令时，退回去、再单步、再退回去，盯住一个寄存器看，比往下读有用。
+:::
+
+# 示例程序 {#examples}
+
+打开一个例子，工具条下面就会写出该看什么。例子可以随便改；改乱了点“恢复原样”。
+
+@gen playground_examples
+
+# 十道练习 {#tasks}
+
+每道题都给好了开头，你只补中间一段。点“检查”会换上几组不同的数据，各从头运行一遍，所以把答案直接写成常数是通不过的。提示一次给一条，参考答案留到最后再看。
+
+@gen playground_tasks
+
+::: tip 做不出来的时候
+先不想汇编。用你会的语言把循环写在纸上，给每个变量分一个寄存器，再一行一行翻译过去。翻译完先单步走一圈循环：第一圈对了，后面多半也对。
+:::
+
+# 看懂五级流水那一栏 {#pipe}
+
+上面的模拟器一次执行一条指令，执行完才轮到下一条。真实的流水线同时做着五条：一条在取指，前一条在译码，再前一条在计算。时空图把这件事画了出来：**一行是一条指令，一列是一个时钟周期**，格子里写着它在哪一级。
+
+竖着看一列，是这个周期里五级各在忙哪一条；横着看一行，是这条指令的一生。点任何一格，下面会说清它在这个周期做了什么、用了哪些数。右边是账本：周期总数、CPI，还有哪几行白费了周期。
+
+四个开关对应流水线里对付 hazard 的四样电路。关掉一个，电路就少一块，程序照跑，只是有的地方会算错。
+
+## 三个实验 {#exp}
+
+1. 打开“三种 hazard”，四个开关都开着。找到图的最上面写着“stall”的那个周期，点它下面的格子，看是谁在等谁。
+2. 关掉 *forwarding*。`a0`、`a1`、`a2` 从 6、7、8 变成 101、102、103：三条指令用的都是 `t0` 的旧值 100。
+3. 点“全部打开”，再关掉 *load-use stall*。`a3` 不再是 1001，变成了一个小得多的数。点标红的那一格，看这个数是从哪里来的。
+
+真的流水线也会错成这样吗？把同一个程序放到[[pipe1]]的处理器上仿真，关掉它的参数 `FORWARD`，再让测试台拿停机时的寄存器和模拟器对照：
+
+@run cwd=cpu/pipe cmd="make run-hazards SRC=../../labs/playground/hazards.s FORWARD=0" expect=2 drop="^make" must="共 19 个周期，12 条指令;;a0 = 00000065;;a1 = 00000066;;a2 = 00000067;;a3 = 000000c9" scope="labs/playground/hazards.s,cpu/pipe/core_pipe.sv,cpu/common/*.sv,cpu/tb/machine.sv,cpu/tb/tb_cpu.sv,tools/rvasm.py,tools/rvsim.py,tools/rvcheck.py"
+
+十六进制的 65、66、67 就是 101、102、103；周期数和指令数也和图下面的账本相同。
+
+::: predict 只关 flush，a4 会是多少？
+`beq` 一定跳，后面三条 `addi` 分别给 `a4` 加 1、2、4，本来都不该执行。关掉 *flush* 之后，`a4` 是 0、3 还是 7？
+---
+是 3。跳转在 EX 才见分晓，这时只有两条跟了进来，一条在 ID，一条在 IF。它们没有被作废，于是加了 1 和 2。第三条还没有取，PC 就已经改了。RTL 也这么说：
+
+@run cwd=cpu/pipe cmd="make run-hazards SRC=../../labs/playground/hazards.s FLUSH=0" expect=2 drop="^make" must="14 条指令;;a4 = 00000003" scope="labs/playground/hazards.s,cpu/pipe/core_pipe.sv,cpu/common/*.sv,cpu/tb/machine.sv,cpu/tb/tb_cpu.sv,tools/rvasm.py,tools/rvsim.py,tools/rvcheck.py"
+:::
+
+细节在[[pipe1]]和[[pipe2]]：那里你会把这四样电路一样一样地写出来。
+
+# 这台机器 {#machine}
+
+默认是一台很小的机器：RAM 从地址 0 开始，共 64 KiB，程序也从 0 开始执行，遇到 `ebreak` 停机。书里前几颗处理器的测试台用的就是它。
+
+| 地址 | 是什么 | 怎么用 |
+|---|---|---|
+| `0x0000_0000` – `0x0000_FFFF` | RAM | `.text` 放在最前面，`.data` 紧跟在后；栈从 `0x10000` 往下长 |
+| `0x1000_0000` | 串口 | 写一个字节就发出一个字符；读一个字节，取走收到的字符 |
+| `0x1000_0005` | 串口状态 | 最低位是 1：有字符等着读 |
+| `0x0200_0000` | CLINT | 定时器和软件中断。`mtime` 在 `0x0200_BFF8` |
+| `0x0010_0000` | 关机口 | 写 `0x5555`，机器停下 |
+
+工具条右边可以换成“平台”：RAM 从 `0x8000_0000` 开始，和 QEMU 的 virt 机器一样，`ebreak` 引发异常而不是停机。[[trap]]之后的程序用这张地图。
+
+认得的指令：RV32I、M（乘除）、A（原子操作）、Zicsr、Zifencei，写了 `.option rvc` 还有 16 位的压缩指令。每一条的编码和含义查[[rv32ref]]。流水线那一栏只认 RV32I，因为它照着的那颗处理器就只认这些。
+
+::: warn 三个最常见的错误
+- **忘了 `ebreak`**。处理器不会自己停，它接着往下执行，把数据当成指令，直到碰上一个不认识的。
+- **函数里又调用函数，却没有存 `ra`**。最后的 `ret` 跳回了函数自己里面。
+- **没有设置 `sp` 就用栈**。`sp` 从 0 开始，减 16 之后落在 RAM 外面。
+:::
+
+# 它可信吗 {#trust}
+
+页面里的汇编器、模拟器和流水线是用 JavaScript 另写的一份，和命令行里的 `rvasm.py`、`rvsim.py`、处理器的 RTL 是两套代码。两套代码会不会算出不同的结果？这条命令拿它们互相对照：
+
+@run cmd="python3 tools/test_playground.py --quick" cwd=. must="PASS  asm;;PASS  disasm;;PASS  sim;;PASS  official 116 个;;PASS  back;;PASS  pipe;;PASS  say;;PASS  programs" scope="tools/test_playground.*,src/widgets/playground_[apst]*.js,src/gens/playground.py,labs/playground/*.s,labs/playground/*/*.s,tools/rvasm.py,tools/rvsim.py,tools/rv_rvc.py,tools/rv_devices.py,cpu/tests/riscv-tests/isa/rv32*/*.S,cpu/tests/env/*/riscv_test.h,cpu/pipe/core_pipe.sv,cpu/common/*.sv,cpu/tb/machine.sv,cpu/tb/tb_cpu.sv"
+
+不带 `--quick` 跑的是全部，要几分钟。对照能查出错误吗？加上 `--selftest`，它会故意把 JavaScript 改错一处再查，一处一处地来：立即数错一位、`sra` 当成 `srl`、stall 不看 `rs2`……每一种都必须被查出来。
+
+命令行里也能做同样的事，程序长了会更方便：
+
+```
+python3 tools/rvasm.py labs/playground/fib.s -o build/fib.hex
+python3 tools/rvsim.py build/fib.hex --trace
+```

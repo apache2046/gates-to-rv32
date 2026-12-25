@@ -1,0 +1,30 @@
+# skid、slice：两种 skid buffer 各证明一遍；seen：确认断言查的那些情形真的走得到；bug：同一组断言，必须抓住一个写错的版本
+[tasks]
+skid  proof
+slice proof
+seen  other
+bug   other
+
+[options]
+proof: mode prove
+seen:  mode cover
+bug:   mode bmc
+bug:   expect fail
+depth 20
+
+[engines]
+proof: abc pdr
+other: smtbmc yices
+
+[script]
+~bug:  read -formal skid.sv
+bug:   read -formal skid_order.sv
+read -formal regslice.sv skid_fv.sv
+slice: chparam -set SLICE 1 skid_fv
+prep -top skid_fv
+
+[files]
+skid.sv
+regslice.sv
+skid_fv.sv
+bugs/skid_order.sv

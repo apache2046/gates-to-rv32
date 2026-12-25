@@ -1,0 +1,38 @@
+# mbus_ram 的形式验证：
+#   sby -f mbus_ram.sby prove     归纳，LATENCY = 1        prove3   LATENCY = 3
+#   sby -f mbus_ram.sby cover     走得通：读一次 4 拍的 burst
+#   sby -f mbus_ram.sby rush      换上写错的版本（rush、strb），看多少步就被抓住
+[tasks]
+prove  good
+prove3 good
+cover  good plain
+rush   bad plain
+strb   bad plain
+
+[options]
+prove:  mode prove
+prove3: mode prove
+bad:    mode bmc
+cover:  mode cover
+prove:  depth 3
+prove3: depth 3
+bad:    depth 14
+cover:  depth 14
+
+[engines]
+smtbmc yices
+
+[script]
+plugin -i slang
+prove:  read_slang -DINVARIANTS --top ram_fv mbus_pkg.sv mbus_ram.sv mbus_rules.sv ram_fv.sv
+prove3: read_slang -DINVARIANTS -GLATENCY=3 --top ram_fv mbus_pkg.sv mbus_ram.sv mbus_rules.sv ram_fv.sv
+plain:  read_slang --top ram_fv mbus_pkg.sv mbus_ram.sv mbus_rules.sv ram_fv.sv
+prep -top ram_fv
+
+[files]
+../rtl/mbus_pkg.sv
+../rtl/mbus_rules.sv
+fv/ram_fv.sv
+good: ../rtl/mbus_ram.sv
+rush: mbus_ram.sv bugs/mbus_ram_rush.sv
+strb: mbus_ram.sv bugs/mbus_ram_strb.sv

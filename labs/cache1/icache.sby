@@ -1,0 +1,31 @@
+# prove、prove2：归纳证明直接映射、两路组相联的 cache 对任何取指、任何存储器快慢都交出对的字
+# seen：确认要查的情形真的走得到；bug：tag 少比最高位的那一版，随机测试没有抓住，这里必须给出反例
+[tasks]
+prove main
+prove2 prove
+seen main
+bug
+
+[options]
+prove: mode prove
+seen:  mode cover
+bug:   mode bmc
+bug:   expect fail
+depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+main: read_slang --top icache_fv -DDUT=icache_dm icache_dm.sv icache_fv.sv
+prove2: read_slang --top icache2_fv -DDUT=icache_2way icache_2way.sv icache2_fv.sv
+bug:  read_slang --top icache_fv -DDUT=icache_dm dm_tagshort.sv icache_fv.sv
+~prove2: prep -top icache_fv
+prove2: prep -top icache2_fv
+
+[files]
+icache_dm.sv
+icache_2way.sv
+icache_fv.sv
+icache2_fv.sv
+bugs/dm_tagshort.sv

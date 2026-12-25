@@ -1,0 +1,17 @@
+// 行波进位加法器：N 个全加器排成一排，低位的 cout 接高位的 cin
+module ripple #(
+    parameter int N = 8
+) (
+    input  logic [N-1:0] a, b,
+    input  logic         cin,
+    output logic [N-1:0] sum,
+    output logic         cout
+);
+    logic [N:0] c;                          // c[i] 是进入第 i 位的进位，一共 N + 1 根
+    assign c[0] = cin;
+    assign cout = c[N];
+
+    for (genvar i = 0; i < N; i++) begin : g_bit
+        fulladd fa (.a(a[i]), .b(b[i]), .cin(c[i]), .sum(sum[i]), .cout(c[i+1]));
+    end
+endmodule

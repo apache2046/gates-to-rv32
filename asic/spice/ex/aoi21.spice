@@ -1,0 +1,12 @@
+* 练习 aoi21：复合门 y = ~((a & b) | c)。三只 N 管已经接好，补上三只 P 管。
+* 一只管子写一行：
+*     x名字  漏极 栅极 源极 衬底  型号  w=宽 l=0.15        （单位微米）
+* P 管的型号是 sky130_fd_pr__pfet_01v8_hvt，衬底接 vdd。中间需要新的节点，随便起个名字就行，不用声明。
+
+.subckt aoi21 a b c y vdd
+xna y a m 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15
+xnb m b 0 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15
+xnc y c 0 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15
+* 在这里补上三只 P 管，宽都用 1.0
+
+.ends

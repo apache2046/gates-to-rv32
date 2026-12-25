@@ -1,0 +1,12 @@
+$ riscv-none-elf-gdb -batch -ex "info line sum" -ex "disassemble sum" build/cmds/prog.elf
+| 不连硬件也有用：按源码行查地址、反汇编一个函数。
+= Line \d+ of
+> ^Line
+$ riscv-none-elf-gdb -batch -ex "x/3i _start" -ex "print &total" -ex "info scope sum" build/cmds/prog.elf
+| 看内存里的指令、一个变量的地址、一个函数里有哪些变量。
+= Symbol n
+> _start|\$1|Symbol
+$ openocd --version
+| 连硬件时，openocd 在中间做翻译：一头是调试器或者仿真里的调试接口，另一头给 gdb 开一个端口 3333。
+= Open On-Chip Debugger
+> Open On-Chip Debugger

@@ -1,0 +1,4 @@
+// 代码覆盖率只统计被测电路 fifo，测试台和数数的模块不算
+`verilator_config
+coverage_off -file "tb_*.sv"
+coverage_off -file "fifo_cov.sv"

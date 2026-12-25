@@ -1,0 +1,74 @@
+{
+ "soc-ulx3s": {
+  "fmax": 51.08,
+  "need": 40.0,
+  "used": {
+   "TRELLIS_IO": [
+    14,
+    197
+   ],
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    47,
+    56
+   ],
+   "MULT18X18D": [
+    4,
+    28
+   ],
+   "EHXPLLL": [
+    1,
+    2
+   ],
+   "GND": [
+    1,
+    1
+   ],
+   "TRELLIS_FF": [
+    2518,
+    24288
+   ],
+   "VCC": [
+    1,
+    1
+   ],
+   "TRELLIS_COMB": [
+    9009,
+    24288
+   ],
+   "TRELLIS_RAMW": [
+    115,
+    3036
+   ]
+  },
+  "bytes": 351547,
+  "secs": 49
+ },
+ "soc-icesugar": {
+  "fmax": 18.87,
+  "need": 12.0,
+  "used": {
+   "ICESTORM_LC": [
+    2956,
+    5280
+   ],
+   "ICESTORM_RAM": [
+    20,
+    30
+   ],
+   "SB_IO": [
+    6,
+    39
+   ],
+   "SB_GB": [
+    3,
+    8
+   ]
+  },
+  "bytes": 104090,
+  "secs": 0
+ }
+}

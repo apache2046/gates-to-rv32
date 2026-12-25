@@ -1,0 +1,8 @@
+$ yosys -q -p "read_verilog -sv cmds/in/blink.sv; synth_gowin -top blink -json build/cmds/blinkg.json"
+| 综合。
+$ nextpnr-himbaechel --json build/cmds/blinkg.json --write build/cmds/blinkg_pnr.json --device GW1NR-LV9QN88PC6/I5 --vopt family=GW1N-9C --vopt cst=cmds/in/blink.cst --freq 27
+| 布局布线。高云和别的几家共用这一个程序，家族、约束文件用 `--vopt` 传。
+= Max frequency for clock
+> Max frequency.*PASS
+$ gowin_pack -d GW1N-9C -o build/cmds/blink.fs build/cmds/blinkg_pnr.json
+| 打包成位流。

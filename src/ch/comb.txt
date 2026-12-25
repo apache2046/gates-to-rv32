@@ -1,0 +1,817 @@
+到现在为止，设计里只有 `assign`，选择全靠 `?:`。二选一正好一行；四选一要套三层；再加上“没有请求就输出 0”“盖子开着就一律停转”这样的条件，一个式子就没人读得懂了。
+
+这一章换一种写法：用 `if`、`case`、`for` 描述同样的组合逻辑，做出选择器、译码器、优先编码器和七段数码管的译码表。还有两样东西，初学的人几乎都会在不知不觉中造出来：锁存器和组合环。这里会故意把它们各造一次，看清楚长什么样，再给出一套固定的步骤，让它们不再出现。
+
+# 从 assign 到 always_comb {#alwayscomb}
+
+按 2 位操作码 `op`，从加、减、与、或四个结果里挑一个送出去。下面两份代码描述的是同一个电路：
+
+::: cols 1:1
+@code file=./alt/opsel_q.sv from="^    assign y" to="a \| b;" noln title="alt/opsel_q.sv"
+
++++
+@code file=./opsel.sv from="^    always_comb" to="^    end" noln title="opsel.sv"
+:::
+
+左边每多一种操作，就多套一层 `?:`。右边像一张表，一行一种情况，再加几行也不乱。`always_comb` 和它后面的 `begin … end` 合起来叫一个*过程块*，块里可以写 `if`、`case`、`for` 这些你编程时用惯了的语句。
+
+`case` 和 C 的 `switch` 有一处不同：选中一行之后不会接着往下走，不用写 `break`。一行里要做几件事，就用 `begin … end` 括起来。
+
+::: lab labs/comb 两种写法，同一个测试台 {#oneblock}
+1. 两份文件里的模块都叫 `opsel`，所以可以用 `DUT=` 轮流配同一个测试台：
+
+   @run cmd="make sim-opsel" keep="iverilog|PASS" must="PASS  opsel"
+
+   @run cmd="make sim-opsel DUT=alt/opsel_q.sv" keep="iverilog|PASS" must="alt/opsel_q.sv;;PASS  opsel"
+
+2. 两次都是 PASS。从现在起，同一个功能会经常有几种写法：放在 `alt/` 里的是正确的另一种写法，放在 `bugs/` 里的是写错的。
+:::
+
+样子像程序，意思没有变：*它是一个元件，不是一个动作*（[[toolbox#mindset|读硬件代码先问的三件事]]，在这里照样要问）。准确的说法是：**块里读到的任何一个信号变了，整块就从头到尾重新算一遍，算完的值送到输出上。**
+
+@fig comb_block :: 一个过程块的工作方式。三个输入里任何一个变了，整块就重算一遍；外面只看得到最后的结果。
+
+块里的语句有先后，块和块之间没有先后：一个模块里可以有很多个 `always_comb` 和 `assign`，它们同时在工作。块里赋值写 `=`。你以后会见到另一种 `<=`，那是给触发器用的，留到[[clocked]]再讲。
+
+## 后写的覆盖先写的 {#lastwins}
+
+::: predict 同一根线赋值三次，谁说了算
+这个块给 `y` 赋了三次值。综合出来是什么电路？`a`、`b`、`c` 里，哪几个真的会影响 `y`？
+
+@code file=./lastwins.sv from="always_comb" to="^    end" noln
+---
+只有一个二选一，`a` 根本没有接进去：
+
+@run cmd="make synth-lastwins" keep="cells|\$_" must="1 cells;;1 +\$_MUX_"
+
+@sch src=./lastwins.sv top=lastwins mode=rtl scale=1.35 id=lastwins :: `lastwins` 的原理图。`a` 进了模块就没有下文了。
+
+第 1 行的 `y = a` 立刻被第 2 行盖掉，等于没写。第 2 行的 `b` 留了下来；`sel` 为 1 时，它再被 `c` 盖掉。写成一行就是 `y = sel ? c : b`。
+:::
+
+同一个变量赋值两次，留下的是后一次，这在程序里你早就熟悉。放到电路里，它多了一层含义：*`if` 前面的那次赋值，就是条件不成立时的值*。几个并列的 `if` 变成一串选择器，写在最后的离输出最近，所以它优先。`if … else if` 正好相反，写在最前的优先。
+
+@fig comb_override :: 两种写法，优先次序相反。离输出最近的那个选择器说了算。
+
+两种都对，区别在于你想让谁优先。左边那种“先给一个默认值，再有条件地改掉它”，后面会反复用到。
+
+## 先算出来，再拿去用 {#order}
+
+块里的次序既然有意义，写反了就会出错。把与非门分成两步写，先算中间值 `t`，再取反。右边那份把两行对调了：
+
+::: cols 1:1
+@code file=./nand2.sv from="logic t" to="^    end" noln title="nand2.sv"
+
++++
+@code file=./bugs/nand2_order.sv from="logic t" to="^    end" noln title="bugs/nand2_order.sv"
+:::
+
+::: lab labs/comb 次序写反，仿真和电路各说各话 {#orderlab}
+1. 仿真对调之后的那一份：
+
+   @run cmd="make sim-nand2 DUT=bugs/nand2_order.sv" expect=2 keep="a=|FAIL" must="a=1 b=1   y=1   ✗ 应当是 0;;a=0 b=1   y=0   ✗ 应当是 1;;5 步里有 2 步不对"
+
+   第 3 步两个输入都变成 1，`y` 应当变成 0，却还是 1；到第 4 步它才变成 0，可那时又该是 1 了。`y` 总是慢一步：算它的时候，`t` 里还是上一次的值。`t` 随后也变了，为什么没有再算一遍？因为 `t` 是这个块自己写的，自己写的信号不会把自己叫醒。
+
+2. Verilator 认得这种写法，它指出 `t` 先被读、后被赋值：
+
+   @run cmd="make lint-nand2 DUT=bugs/nand2_order.sv" expect=2 keep="Warning" must="ALWCOMBORDER"
+
+3. 再看真正造出来的电路。`make gate-nand2` 先把设计综合成网表，再拿网表去配同一个测试台：
+
+   @run cmd="make gate-nand2 DUT=bugs/nand2_order.sv" keep="a=|PASS" must="PASS  nand2"
+
+   网表是对的。Yosys 看的是 `y` 和 `t` 各由什么式子驱动，没有理会这两行谁先谁后。
+:::
+
+仿真说错，电路却对。这比两边都错更麻烦：**你测的，和你造的，不是同一个东西。** 这一章还会两次碰到这种不一致，每一次都是因为代码没有把意思写清楚。
+
+::: rule 写 always_comb 的四条规矩
+1. 块里用 `=` 赋值。
+2. 先算出中间值，再使用它。
+3. 一个信号只在一个块里赋值。
+4. **不管走哪条路，每个输出都要被赋过值。** 这一条最容易违反，[[#latch|后面专门有一节]]。
+:::
+
+::: ask 两个块各管一半，不行吗
+`sel` 为 1 时归这个块管，为 0 时归那个块管，看上去互不打架：
+
+@code file=./bugs/twoblocks.sv from="always_comb if \(sel\)" to="!sel" noln
+
+@run cmd="make sim-mux2 DUT=bugs/twoblocks.sv" keep="PASS|FAIL" must="PASS  mux2"
+
+@run cmd="make synth-mux2 DUT=bugs/twoblocks.sv" expect=2 keep="ERROR" must="ERROR: Latch inferred for signal"
+
+仿真碰巧通过，综合拒绝了它：单看任何一个块，都有一条路没有给 `y` 赋值。一根线只能有一个驱动者，两个块就是两个驱动者。合成一个 `if … else` 就好。
+:::
+
+## 老代码里的 always @(…) {#sens}
+
+旧教材和老代码里没有 `always_comb`，写的是 `always @(a or b)`。括号里的叫*敏感信号表*：表里的信号变了，块才重新执行。这张表要写代码的人自己列。漏掉一个会怎样？
+
+@code file=./bugs/mux2_sens.sv from="always @" to="^    end" noln hl="always @"
+
+::: lab labs/comb 表里漏了 sel {#senslab}
+1. 每次只动一个输入，看输出跟不跟得上：
+
+   @run cmd="make sim-mux2 DUT=bugs/mux2_sens.sv" expect=2 keep=" ns：|FAIL" must="20 ns：a=0 b=1 sel=1，y=0，应当是 1;;50 ns：a=1 b=0 sel=0，y=0，应当是 1;;6 组输入里有 2 组不对"
+
+   @wave vcd=./build/mux2.vcd run="make sim-mux2 DUT=bugs/mux2_sens.sv" expect=any rows="a b sel y" t0=0 t1=60 tick=10 bands="10-20:;40-50:" marks="10:只有 sel 变了;40:又是只有 sel 变" id=sens :: 漏了 `sel` 的二选一。两段阴影里 `sel` 变了，`y` 都没有动，要等 `a` 或 `b` 变化时才顺带跟上。
+
+2. lint 一声不吭，只有它自己的命令行：
+
+   @run cmd="make lint-mux2 DUT=bugs/mux2_sens.sv" must="\Averilator[^\n]*\Z"
+
+3. 综合成网表再仿真，PASS。打开网表，里面是一个完整的二选一：
+
+   @run cmd="make gate-mux2 DUT=bugs/mux2_sens.sv" keep="PASS|FAIL" must="PASS  mux2"
+
+   @run cmd="make -s gate-mux2 DUT=bugs/mux2_sens.sv > /dev/null; grep assign build/mux2_gate.v" show="grep assign build/mux2_gate.v" must="assign y = sel \? b : a;"
+
+   Yosys 没有理会那张不完整的表，按块里的内容综合出了正确的电路。又是一次“仿真和电路各说各话”。
+:::
+
+::: hist 这张表是怎样消失的
+第一版 Verilog 标准（IEEE 1364-1995）只有这一种写法，写代码的人自己保证不漏。2001 年的修订加上了 `always @*`，让工具自己去列这张表。后来的 SystemVerilog 又加上了 `always_comb`，除了自动列表，它还声明了意图：这里应当是组合逻辑。
+:::
+
+::: deep always @* 和 always_comb 还差在哪
+| | `always @*` | `always_comb` |
+|---|---|---|
+| 仿真开始时 | 等到有信号变化，才第一次执行 | 0 时刻一定执行一次 |
+| 漏了分支，出现锁存器 | Yosys 警告一声，继续往下做 | Yosys 报错，停下来 |
+| 别处也给同一个信号赋值 | 语言允许 | 语言不允许 |
+
+第一条有一个能看得见的后果。块里要是一个输入都没有读，`always @*` 就永远等不到变化：
+
+@run cmd="make t0" keep="always|never" must="always @\*    p=xxxx;;always_comb  q=1001"
+
+第二条在[[#latch|讲锁存器的那一节]]会实测。
+:::
+
+# if 是排了队的选择器，case 是并排的 {#ifcase}
+
+`if … else if` 一条一条往下问，问到第一个成立的为止。`case` 拿一个信号和几个常数比，各个分支地位相同。照着字面画成电路：
+
+@fig comb_ifcase :: 同一个四选一的两种写法。左边一个选择器套一个，右边是一个大的选择器。
+
+::: lab labs/comb 四选一的四种写法 {#mux4}
+1. 四选一还可以写得更短：分两层做二选一，或者把四路排成一个向量，用 `sel` 当下标。
+
+   ::: cols 1:1
+   @code file=./alt/mux4_tree.sv from="logic \[7:0\] lo" to="assign y" noln title="alt/mux4_tree.sv"
+
+   +++
+   @code file=./alt/mux4_idx.sv from="logic \[3:0\]" to="assign y" noln title="alt/mux4_idx.sv"
+   :::
+
+   `logic [3:0][7:0] d` 是把“4 个 8 位的数”排在一起，`d[sel]` 取出其中一个。拼接时最左边的是第 3 个，所以要倒着写。
+
+2. 四份设计，同一个测试台：
+
+   @run cmd="make styles-mux4" must="mux4.sv +PASS;;alt/mux4_if.sv +PASS;;alt/mux4_tree.sv +PASS;;alt/mux4_idx.sv +PASS"
+
+3. 让 Yosys 把 `case` 和 `if` 两份画出来：
+
+   @sch src=./mux4.sv top=mux4 mode=rtl scale=1.15 id=mux4case :: `case` 版。左下角两个写着 `=` 的圆圈和一个非门，分别判断 `sel` 是不是 2、1、0；三个结果排在一起，去控制同一个多路选择器，都不是就送出 `d3`。
+
+   @sch src=./alt/mux4_if.sv top=mux4 mode=opt scale=1.15 id=mux4if :: `if` 链版。二选一一个接一个串成链，和手绘图的左半边是同一种结构。
+
+4. 功能一样，用的门一样多吗？`make cmp-mux4` 把四份都综合一遍：
+
+   @gen comb_mux4 must="case +门 +60 ;;if +门 +27 ;;tree +门 +24 +级 +2 ;;index +门 +24 ;;case .*LUT +26 ;;index .*LUT +24 "
+:::
+
+先看“门”那一列：功能完全相同，`case` 用了 60 个门，是最省的写法的两倍半。综合器从你写的结构出发做化简，起点不同，落点就可能不同。再看最后一列：放进 FPGA，四种写法几乎一样多，26 个对 24 个。
+
+LUT 是*查找表*（lookup table）。iCE40 这款 FPGA 的基本单元是一张 16 格的小真值表，任何 4 个输入、1 个输出的函数都正好装进一张。四选一的每一位有 6 个输入（4 路数据加 2 位 `sel`），一张装不下，工具给每一位用了 3 张，一张做一个二选一；8 位就是 24 张。（其实两张也够：第一张在 `sel[1]` 为 1 时不送数据，改送 `sel[0]`。工具给的不一定是最省的。）
+
+所以只有四路的时候，`case` 既没有更省，也没有更快。“`case` 总是比 `if` 好”这类说法，量过再信。
+
+## 路数多了，差别就出来了 {#depth}
+
+手绘图的左半边里，`d3` 要穿过三个选择器才到输出。路数越多，这条队排得越长。从任意输入到任意输出，最多要穿过几个门，叫这个电路的*逻辑级数*（logic depth）。门有延迟，级数越多，输出稳定得越晚，所以它大致决定了电路能跑多快。
+
+`make cmp-muxn` 用脚本写出 4 到 32 路的三种写法，逐个综合，量出级数：
+
+@gen comb_muxn must="N=4 if .*级 +4 +LUT;;N=32 if .*级 +41 +LUT;;N=4 case .*级 +4 +LUT;;N=32 case .*级 +10 +LUT;;N=32 if .*LUT 级 +15;;N=32 case .*LUT 级 +5" :: 每路 8 位的 N 选一，综合之后最多要穿过几级。`if` 链差不多和路数一起成倍地长；`case` 和下标，路数翻一倍只多一到三级。
+
+路数从 4 变成 32，`if` 链从 4 级涨到 41 级，`case` 从 4 级涨到 10 级。原因在形状上：一条链的长度和路数成正比；一棵由二选一搭成的树，每多一层，能选的路数就翻一倍，32 路只要 5 层。
+
+那 `if` 链还有什么用？条件彼此无关、又可能同时成立的时候，排队本身就是需求。处理器决定“下一条指令从哪里取”，就是这样一段：
+
+```sv 后面几篇会真的写到它
+always_comb begin
+    if (rst)         next_pc = 32'h0000_0000;    // 复位最急
+    else if (trap)   next_pc = handler;          // 其次是出了异常
+    else if (branch) next_pc = target;           // 再次是要跳转
+    else             next_pc = pc + 32'd4;       // 平时：下一条
+end
+```
+
+::: rule 选哪种写法
+- 几路平等，由同一个编号决定：用 `case`，或者直接拿编号当下标。
+- 条件各不相干，可能同时成立，有先后：用 `if … else if`，最急的写在最前。
+- 几个条件保证恰好有一个成立：逐路放行再“或”到一起，见[[#ohmux|独热选择器]]。
+:::
+
+# 最常见的意外：锁存器 {#latch}
+
+现在来违反第四条规矩。右边的 `case` 少写了最后一行：
+
+::: cols 1:1
+@code file=./opsel.sv from="^    always_comb" to="^    end" noln title="opsel.sv"
+
++++
+@code file=./bugs/opsel_latch_comb.sv from="^    always_comb" to="^    end" noln title="bugs/opsel_latch_comb.sv"
+:::
+
+`op` 等于 `2'b11` 的时候，`y` 该是什么？代码没有说。对“没有说”，语言有明确的规定：保持原来的值。
+
+@fig comb_latch :: 少写一个分支，怎样变出一个锁存器。
+
+锁存器在[[latchff]]里见过：使能为 1 时直通，为 0 时保持。它本身是合法的电路，问题在于这里*没有人想要它*。你以为写的是组合逻辑，得到的电路却记得上一次的结果。
+
+::: lab labs/comb 三件工具怎样报告同一个错 {#threetools}
+1. **仿真**。测试台依次试四种操作，最后一种不对：
+
+   @run cmd="make sim-opsel DUT=bugs/opsel_latch_comb.sv" expect=2 keep="FAIL" must="op=11 时 y=05，应当是 3f"
+
+   @wave vcd=./build/opsel.vcd run="make sim-opsel DUT=bugs/opsel_latch_comb.sv" expect=any rows="op:bin a b y" t0=0 t1=40 tick=10 bands="30-40:" marks="30:op 变成 11" id=latch :: 少了一个分支的 `opsel`。30 ns 时 `op` 变成 `11`，`y` 没有动，还是上一步 `0f & 35` 的结果 `05`。
+
+2. **lint**。Verilator 给出两条警告：分支没有写全；由此推断出了锁存器。
+
+   @run cmd="make lint-opsel DUT=bugs/opsel_latch_comb.sv" expect=2 drop="For warning description|Use \"/\*|^make" must="CASEINCOMPLETE;;Warning-LATCH"
+
+3. **综合**。Yosys 直接报错，不往下做了：
+
+   @run cmd="make synth-opsel DUT=bugs/opsel_latch_comb.sv" expect=2 keep="ERROR" must="ERROR: Latch inferred for signal .*y' from always_comb process"
+
+4. 同一个错误，换成老写法 `always @*` 再综合一次。这回 Yosys 只警告一声，照样把电路做了出来，里面多了 8 个锁存器，`y` 的每一位一个：
+
+   @run cmd="make synth-opsel DUT=bugs/opsel_latch.sv" keep="Warning|cells|DLATCH" must="Warning: Latch inferred;;8 +\$_DLATCH_N_"
+
+   @sch src=./bugs/opsel_latch.sv top=opsel mode=rtl id=opsellatch :: 写成 `always @*` 的出错版本。右侧标着 `$dlatch` 的方块就是没有人想要的锁存器。
+:::
+
+把两种写法、两件工具的反应排在一起：
+
+@gen comb_latchtools
+
+`always_comb` 是一份声明：“这里应当是组合逻辑”。综合器拿着它去核对，对不上就停下来，你没有机会带着锁存器往下走。本书从头到尾用 `always_comb`、不用 `always @*`，主要就是为了这个。
+
+::: vs bad
+**会变出锁存器**
+
+```sv
+always_comb begin
+    if (en) y = d;
+end
+```
+
+`en` 为 0 的那条路上，`y` 没有被赋值。
+
++++
+**纯粹的组合逻辑**
+
+```sv
+always_comb begin
+    y = '0;
+    if (en) y = d;
+end
+```
+
+先给默认值。在 `if` 后面补一个 `else y = '0;` 也行。
+:::
+
+::: deep 真想要一个锁存器：always_latch
+锁存器不是坏东西，它只是不该*意外*出现。少数地方确实要用它：时钟门控单元的里面，在意面积的寄存器堆，还有向下一段“借时间”的流水线，它们在讲芯片的那一篇（[[stdcell]]、[[sta]]、[[power]]）会出场。这时就把意图写明：
+
+@code file=./alt/dlatch.sv from="always_latch" to="^    end" noln
+
+@run cmd="make synth-dlatch DUT=alt/dlatch.sv" keep="cells|DLATCH|Warning|ERROR" must="8 +\$_DLATCH_P_"
+
+和左边那段 `if (en) y = d;` 是同样的内容，只是换了开头的关键字。没有警告，也没有报错。
+
+三种过程块各替你说一句话：`always_comb` 说“这里不该有记忆”，`always_ff` 说“这里是触发器”，`always_latch` 说“这里就是要锁存器”。工具拿着这句话去核对，对不上才报出来。
+:::
+
+# 把一句话翻译成组合逻辑 {#recipe}
+
+一台小风扇的需求只有三句话：
+
+> 盖子打开就停转并鸣叫。盖着的时候按档位转：关、低速、高速、自动，自动档热了就高速，不热就低速。只要在转，灯就亮。
+
+直接动手写 `if`，多半会漏掉点什么。换成固定的五步：
+
+@fig comb_recipe :: 从一句话到组合逻辑的五步。
+
+**第 1 步，列出输入输出。** 每个信号几位，每个值代表什么：
+
+| 方向 | 信号 | 位数 | 含义 |
+|---|---|:--:|---|
+| 输入 | `open` | 1 | 1 表示盖子开着 |
+| 输入 | `mode` | 2 | 0 关，1 低速，2 高速，3 自动 |
+| 输入 | `hot` | 1 | 1 表示温度高 |
+| 输出 | `speed` | 2 | 0 停，1 低速，2 高速 |
+| 输出 | `beep` | 1 | 1 表示鸣叫 |
+| 输出 | `lamp` | 1 | 1 表示灯亮 |
+
+**第 2 步，写条件表。** 一行一种情况，谁优先谁写在前面，不用看的输入画一横：
+
+| `open` | `mode` | `hot` | `speed` | `beep` | `lamp` |
+|:--:|:--:|:--:|:--:|:--:|:--:|
+| 1 | – | – | 0 | 1 | 0 |
+| 0 | 0（关） | – | 0 | 0 | 0 |
+| 0 | 1（低速） | – | 1 | 0 | 1 |
+| 0 | 2（高速） | – | 2 | 0 | 1 |
+| 0 | 3（自动） | 0 | 1 | 0 | 1 |
+| 0 | 3（自动） | 1 | 2 | 0 | 1 |
+
+需求里没说清的地方，写这张表的时候会自己冒出来。比如盖子开着，灯亮不亮？原话是“只要在转，灯就亮”，停转了，所以不亮。
+
+**第 3 步给默认值，第 4 步写分支。** 到这里才动手写代码：
+
+@code file=./fan.sv from="always_comb" to="^    end" noln marks="// 默认=>①;;if \(open\)=>②;;case \(mode\)=>③;;lamp = \(speed=>④"
+
+- **①** 默认值选最“安静”的那一个：停转，不叫。下面的分支里没有提到的输出，就是这个值。
+- **②** 盖子优先于一切，所以用 `if` 放在最外层。
+- **③** 四个档位地位平等，用 `case`。
+- **④** `lamp` 不再重复写一遍条件，直接由 `speed` 推出来。它必须放在最后，这时 `speed` 已经定下来了。
+
+**第 5 步，检查。** 先看每条路是不是都给每个输出赋了值，再让测试台把所有输入试一遍。
+
+::: lab labs/comb 三句话的电路，验收 {#fanlab}
+1. 输入一共 4 位，16 种全部试到。标准答案是照着第 2 步那张表手填的，没有抄设计里的 `if`：
+
+   @run cmd="make sim-fan" keep="PASS|FAIL" must="PASS  fan：16 种输入，前后试了两遍"
+
+2. 现在走一次“省掉第 3 步”的路。下面这份没有默认值，但每个分支都老老实实给 `speed` 赋了值，`if` 也配了 `else`：
+
+   @code file=./bugs/fan_beep.sv from="always_comb" to="^    end" noln
+
+   ::: predict 它错在哪，会看到什么现象
+   对照四条规矩，找出是哪个输出、在哪条路上没有被赋值。盖子打开再盖上之后，会发生什么？
+   ---
+   是 `beep`。它只在盖子打开的那条路上被赋成 1，没有任何一条路把它变回 0。
+
+   @run cmd="make sim-fan DUT=bugs/fan_beep.sv" expect=2 keep=" ns：|FAIL" must="10 ns：.*beep=x;;170 ns：open=0 .*beep=1;;32 次检查里有 16 次不对"
+
+   @wave vcd=./build/fan.vcd run="make sim-fan DUT=bugs/fan_beep.sv" expect=any rows="open mode:dec speed:dec beep lamp" t0=60 t1=200 tick=20 marks="80:盖子打开;160:盖子盖上" id=fanbeep :: 没有默认值的风扇。80 ns 之前 `beep` 是 x，没有人给过它值；盖子打开后它变成 1；160 ns 盖子盖上了，它还在叫，而且再也不会停。
+   :::
+
+3. 看看另外两件工具。Verilator 刚才还能指出 `opsel` 里的锁存器，这一次一声不吭；Yosys 点名是 `beep`：
+
+   @run cmd="make lint-fan DUT=bugs/fan_beep.sv" must="\Averilator[^\n]*\Z"
+
+   @run cmd="make synth-fan DUT=bugs/fan_beep.sv" expect=2 keep="ERROR" must="ERROR: Latch inferred for signal .*beep"
+:::
+
+没有哪件工具能抓住所有的错，所以仿真、lint、综合三道都要过。而更省事的办法是让错误没有机会出现：**先给每个输出一个默认值，锁存器就无从谈起。**
+
+# 不会出现的输入怎么写 {#dontcare}
+
+有些输入值按约定不会来。十进制的一位数只有 0 到 9，`4'd10` 到 `4'd15` 不会出现。那么 `default` 里写什么？有两种做法：
+
+| `default` 给 | 好处 | 代价 |
+|---|---|---|
+| `4'd0` | 真的来了，结果也是确定的；仿真和电路一致 | 综合器要老老实实做到“输出 0” |
+| `'x` | 告诉综合器“随便”，它可以挑最省门的；仿真里输出变红，提醒你出事了 | 仿真里是 x，电路里是某个你不知道的值，两边不一致 |
+
+::: lab labs/comb 'x 能省多少，又能不能当警报 {#xlab}
+1. 十进制的一位加一：0 变 1，1 变 2，……，9 变 0。只有 `default` 不同的两份，各综合一次：
+
+   @run cmd="make -s cmp-bcdinc" must="default-0 +门 +14 .*LUT +4 ;;default-x +门 +10 .*LUT +4 "
+
+   省了 4 个门。放进 FPGA 都是 4 个 LUT，一个也没有省下。
+
+2. 靠 x 给自己报警也不牢靠。选择信号是 x 的时候，三种写法的反应不一样：
+
+   @run cmd="make xsel" keep="=" drop="finish|iverilog|vvp" must="sel=x    if 0011    case 0011    \?: 0xx1"
+
+   `if` 把 x 当成假，走了 `else`；`case` 没有一条匹配，走了 `default`。两个都给出干干净净的 `0011`，线索到这里就断了。只有 `?:` 老实：两路相同的位照给，不同的位给 x。
+:::
+
+本书的设计在 `default` 里一律给确定的值。认定不会发生的事，用断言写明白，让仿真器盯着，办法在[[sva]]。x 在仿真里怎样传播、在哪里消失，[[simulator]]会专门讲。
+
+::: real 开源硬件项目 lowRISC 的规定
+[lowRISC 的代码规范](https://github.com/lowRISC/style-guides/blob/master/VerilogCodingStyle.md)写得更严：每个 `case` 都要有 `default`，哪怕所有取值已经列全；设计代码里不许用 `'x` 表示“随便”，不可能的情况交给断言去查；`casex` 不许用（原因见[[#decenc|优先编码器那一节]]）；推荐给 `case` 加上 `unique`。
+:::
+
+## unique 和 priority：把保证写下来 {#unique}
+
+有时候你确信几个条件里恰好有一个成立。最常见的例子是*独热码*（one-hot）：几根线里恰好一根是 1。用独热码从四路数据里选一路，可以这样写：
+
+@code file=./alt/ohmux_uniq.sv from="always_comb" to="^    end" noln hl="unique"
+
+`case (1'b1)` 是把 `case` 倒过来用：拿常数 1 依次和 `hot[0]`、`hot[1]`…… 比，谁等于 1 就走谁。前面的 `unique` 是你给工具的保证。这样的词有三个：
+
+| 写在 `case` 或 `if` 前面 | 你保证的是 | 违反时，仿真器应当报告 |
+|---|---|---|
+| `unique` | 恰好有一条成立 | 一条都没有，或者不止一条 |
+| `unique0` | 最多有一条成立 | 不止一条 |
+| `priority` | 至少有一条成立，几条同时成立时取最前面的 | 一条都没有 |
+
+写了 `default`，就总有一条接得住，“一条都没有”便不会再报。
+
+::: lab labs/comb 保证被打破的时候，谁会说话 {#promise}
+1. 让 `hot` 有两位同时为 1。Icarus 编译时就承认它不检查这件事，然后照次序取了第一条，没有报告：
+
+   @run cmd="make promise" keep="sorry|hot=" must="qualities are ignored;;hot=0110  y=21"
+
+2. Verilator 把它当成错误，当场停下（它要先编译，得等一会儿）：
+
+   @run cmd="make vpromise" expect=2 keep="hot=|Error" must="unique case, but multiple matches found"
+
+3. 再把同样的输入喂给综合出来的网表：
+
+   @run cmd="make gate-promise" keep="hot=" must="hot=0110  y=33"
+
+   仿真给的是 `21`，电路给的是 `33`，正好是 `21` 和 `32` 按位“或”。综合器相信了你的保证，省掉了排队的逻辑。保证一旦不成立，代码和电路就成了两回事。
+:::
+
+它省下了多少？同一个独热选择器的三种写法，各综合一次：
+
+@gen comb_ohmux must="^ +case +门 +41 .*LUT +40 ;;unique-case +门 +58 .*LUT +25 ;;and-or +门 +56 .*LUT +24 "
+
+加上 `unique`，40 个 LUT 变成 25 个。“门”那一列反而是第一行最少，因为 Yosys 把一个二选一也只算成一个门，这一列只能粗略地比。
+
+所以 `unique` 是有用的，但它也是一张没有人替你核对的保证书：能说清为什么只有一条成立，才写它，并且让 Verilator 在仿真里盯着。表里第三种写法用的 LUT 最少，又不需要任何保证，[[#ohmux|稍后]]再看。
+
+::: warn 老代码里的 full_case
+`unique` 出现之前，这种保证写在注释里：`case (s) // synopsys full_case`。Icarus 把它当普通的注释，综合器却照它办事。于是没有写到的输入一来，Icarus 里留着旧的值，电路给出什么就说不准了。Verilator 认得它：静态检查不再提醒分支不全、有锁存器，要等仿真真的碰到那个输入，才停下来报 `synthesis full_case, but non-match found`。Yosys 会照做，同时打印一句：这种注释 `are not part of any formal language specification`。读到这样的代码，换成 `unique`，或者补一个 `default`。
+:::
+
+# 译码器与优先编码器 {#decenc}
+
+处理器里到处是这一对电路。*译码器*（decoder）把一个编号变成“第几根线为 1”，*编码器*（encoder）反过来，把“第几根线为 1”变成编号。
+
+@fig comb_decoder :: 3-8 译码器。输入编号 5，输出只有 `y[5]` 为 1。
+
+@code file=./dec3to8.sv from="always_comb" to="^    end" noln hl="y = 8'b"
+
+`y[sel] = 1'b1` 用一个信号当下标，只改向量里的一位。先全部清零，再改掉一位，正是“默认值加覆盖”。`en` 是 0 还是 1，`y` 都被赋过值。
+
+@run cmd="make sim-dec3to8" keep="sel=|PASS" must="sel=5   y=00100000;;PASS  dec3to8"
+
+反方向多一个麻烦：要是不止一根线是 1 呢？比如 8 个设备同时请求中断，一次只能先响应一个。*优先编码器*（priority encoder）规定编号大的优先，再用一个 `valid` 说明“到底有没有请求”。
+
+@fig comb_prio :: 优先编码器。`req` 的第 5、3、2 位都是 1，输出最高的那个编号。
+
+@code file=./prienc8.sv from="always_comb" to="^    end" noln
+
+`3'(i)` 把 32 位的循环变量截成 3 位。`for` 在这里不是“执行 8 次”，它会被展开成 8 段首尾相接的电路，[[#forcopy|下一节]]拆开看。
+
+::: lab labs/comb 256 种输入全部试一遍 {#prienc}
+1. 8 位输入只有 256 种，可以*穷举*。标准答案故意换了一种算法：从高位往低位找，碰到第一个 1 就停。测试台和设计用同一种写法，就可能犯同一个错。
+
+   @code file=./tb_prienc8.sv from="function automatic" to="endfunction" noln
+
+   @run cmd="make sim-prienc8" keep="PASS|FAIL" must="PASS  prienc8：256 种输入全部正确"
+
+2. 同一张表还可以写成 `casez`。`?` 的意思是“这一位是什么都行”，条目从上往下比，先匹配的先用：
+
+   @code file=./alt/prienc8_z.sv from="valid = 1'b1" to="endcase" noln
+
+   @run cmd="make sim-prienc8 DUT=alt/prienc8_z.sv" keep="PASS|FAIL" must="PASS  prienc8"
+
+3. 两种写法看上去差别很大，综合出来一样大，都是 16 个门：
+
+   @run cmd="make synth-prienc8" keep="cells" must=" 16 cells"
+
+   @run cmd="make synth-prienc8 DUT=alt/prienc8_z.sv" keep="cells" must=" 16 cells"
+
+   ::: predict 把循环倒过来写
+   把 `for (int i = 0; i < 8; i++)` 改成 `for (int i = 7; i >= 0; i--)`，别的都不动。256 种输入里，会有多少种不对？
+   ---
+   后写的覆盖先写的，现在最后写的是第 0 位，留下来的变成了编号*最小*的那个 1。
+
+   @run cmd="make sim-prienc8 DUT=bugs/prienc8_down.sv" expect=2 keep="req=|FAIL" must="req=00000011：valid=1 idx=0，应当是 valid=1 idx=1;;256 种输入里有 247 种不对"
+
+   还对的只有 9 种：全 0，和恰好一位为 1 的 8 种。对它们来说，最高的 1 就是最低的 1。
+   :::
+:::
+
+::: warn 用 casez，不要用 casex
+`casex` 和 `casez` 只差一个字母，差在怎样看待输入里的 x：
+
+@run cmd="make wild" keep="valid|casez +casex" must="xxxx +valid=0 idx=0 +valid=1 idx=3"
+
+最后一行的 `req` 全是 x，比如它来自一个还没有复位的寄存器。`casex` 把 x 也当成“什么都行”，于是一口咬定第 3 位有请求，把错误盖住了。`casez` 不肯匹配，走了 `default`。
+:::
+
+# for 是复制，不是重复执行 {#forcopy}
+
+软件里的 `for` 让同一段代码跑很多遍。电路里没有“跑”，综合器把循环体*抄写*很多份，这叫*展开*（unroll）。优先编码器的 8 圈，就是 8 段电路，前一段的输出接到后一段的输入：
+
+@widget unroll :: 把优先编码器的循环摊开
+
+点几下 `req`，看看是哪一段最后动了手。再点左上角，换成从 7 数到 0：同样的 8 段换了次序，结果就变成最小的编号。
+
+既然是抄写，抄多少份必须在综合的时候就知道。`i < 8` 可以；拿一个输入信号当上限，Yosys 会拒绝：
+
+@run cmd="make synth-varloop DUT=bugs/varloop.sv" expect=2 keep="ERROR" must="2nd expression of procedural for-loop is not constant"
+
+::: rule 读一个 for，先问两件事
+1. **抄几份？** 每一份都是真实的硬件。
+2. **后一份用不用前一份的结果？** 不用，它们并排放着，级数不变（比如 `y[i] = a[i] & b[i]`）；用，它们就串成一条链，份数越多级数越深。
+:::
+
+## 接成链，还是接成树 {#popcount}
+
+数一数 32 位里有几个 1，行话叫 *popcount*。最直白的写法是从头加到尾，每一圈都要用上一圈的 `n`，于是 32 份加法器串成一条链。也可以两两相加，像淘汰赛一样分五轮：
+
+@fig comb_pop :: 8 个数相加的两种接法。加法器都是 7 个，左边的信号最多要穿过 7 个，右边只要 3 个。
+
+@code file=./popcount.sv from="always_comb" to="^    end" noln
+
+@code file=./alt/popcount_tree.sv from="logic \[15:0\]" to="^    end" noln
+
+::: lab labs/comb 链和树，综合之后差多少 {#poplab}
+1. 32 位输入有四十多亿种，试不完。测试台先试边界：全 0、全 1、每次只有一位是 1，再试 2000 个随机数：
+
+   @run cmd="make sim-popcount" keep="PASS|FAIL" must="PASS  popcount：2034 组全部正确"
+
+   边界不是走过场。`bugs/popcount_narrow.sv` 把计数器少写了一位，2034 组里只有一组抓得住它：
+
+   @run cmd="make sim-popcount DUT=bugs/popcount_narrow.sv" expect=2 keep="d=|FAIL" must="d=ffffffff：n=0，应当是 32;;2034 组里有 1 组不对"
+
+   5 位最多数到 31，数到 32 就变回 0。随机数要凑出 32 个 1，平均得试四十多亿次。
+
+2. 两份各综合两次。第一次关掉 Yosys 对加法的整理，看代码本来的样子；第二次让它自己整理：
+
+   @run cmd="make -s cmp-popcount" must="chain +照原样 门 +216 +级 +38 +整理之后 门 +141 +级 +20;;tree +照原样 门 +162 +级 +14 +整理之后 门 +141 +级 +20"
+:::
+
+照原样综合，链有 38 级，树只有 14 级。让 Yosys 自己整理，两份变成了一模一样的电路：141 个门，20 级。它认得这是一长串加法，而加法先加哪两个都一样，于是把它们拆开重排了。重排之后门最少，级数却比手写的树多：省门和省级数常常不能兼得。
+
+工具只对它认得的运算这么做。前面的 `if` 链也可以排成树，它就没有动手。想知道工具帮了多少忙，办法只有一个：看综合报告。
+
+## 函数：给一小块电路起个名字 {#function}
+
+同一小段逻辑要用好几次，可以写成函数。四个数里取最大的一个，就是“两个里取大的”用三次：
+
+@code file=./max4.sv from="function" to="assign y" noln
+
+调用一次，就多一份硬件。`make ops-max4` 不把电路拆成门，只数一数有几个比较器（`$gt`）和选择器（`$mux`）：
+
+@run cmd="make -s ops-max4" must="3 +\$gt;;3 +\$mux"
+
+`function automatic` 里不能等时间，也不能有触发器，它描述的一定是组合逻辑。`automatic` 的意思是每次调用各用各的变量，互不相干，设计里的函数都这样写。Yosys 自带的读入程序不认识 `return`，所以本书的设计代码用“给函数名赋值”的老办法返回结果；测试台里没有这个限制。
+
+## 参数：一份代码，几种宽度 {#param}
+
+3-8 译码器改成 5-32，要改的只是几个数字。把这些数字提出来，叫*参数*：
+
+@code file=./decoder.sv from="^module" to="^endmodule" noln
+
+例化的时候再决定它有多大。写在 `#( … )` 里的是参数，不写就用默认值：
+
+@code file=./tb_decoder.sv from="decoder #\(.N\(4\)\)" to="d32" noln
+
+`$clog2(N)` 是以 2 为底的对数，向上取整：N 是 8 时得 3，是 32 时得 5。`'0` 是“不管多宽，全部填 0”，在写参数化的代码时尤其省心。参数的更多用法在[[compose]]。
+
+@run cmd="make sim-decoder" keep="PASS|FAIL" must="PASS  decoder：4 位、8 位、32 位三种宽度都对"
+
+## 独热选择器 {#ohmux}
+
+现在可以把前面留下的那种写法补上了。每一路先过一扇门：`hot` 的那一位是 1 就原样放行，是 0 就变成全 0。最后全部“或”到一起。
+
+@fig comb_ohmux :: 四路的独热选择器。只有第 1 路放行，别的都是 0，“或”出来就是第 1 路。
+
+@code file=./ohmux.sv from="always_comb" to="^    end" noln
+
+`{W{hot[i]}}` 把一位复制成 `W` 位，当成一排开关用。这种写法没有排队，也没有向工具做任何保证，在[[#unique|前面那张表]]里 LUT 最少，级数也最少。代价是输入必须已经是独热码；手里只有编号的时候，要先译码，或者直接拿编号当下标。
+
+# 组合环 {#loop}
+
+组合逻辑的输出只由当前的输入决定。要是一根线绕了一圈又回来驱动自己，中间没有寄存器隔着，这句话就不成立了：
+
+@fig comb_loop :: 组合环。输出取反之后，又回到自己的输入。
+
+::: lab labs/comb 一个环在三件工具里的样子 {#looplab}
+1. 给它加上 1 ns 的门延迟，仿真看一看：
+
+   @wave vcd=./build/loop.vcd run="make loop-wave" rows="en y" t0=0 t1=18 tick=2 marks="5:en 变成 1;13:en 变回 0" id=loop :: `y = en & ~y`，门延迟 1 ns。`en` 为 1 的 8 ns 里，`y` 每 1 ns 翻转一次，没有一个稳定的值。
+
+2. 不写延迟，翻转就全挤在同一个时刻，仿真时间一步也走不动。Verilator 翻了 10000 次之后放弃：
+
+   @run cmd="make loop-run" expect=2 keep="en=|DIDNOT" must="DIDNOTCONVERGE.*10000 tries"
+
+   Icarus 没有这道保险，会一直翻下去，看上去就是仿真卡死了，要按 <kbd>Ctrl</kbd> + <kbd>C</kbd>。
+
+3. 其实不用等到仿真，lint 会先说出来：
+
+   @run cmd="make lint-loop DUT=bugs/loop.sv" expect=2 keep="Warning|Example" must="UNOPTFLAT.*Circular combinational logic"
+:::
+
+真实的环藏得更深，往往分散在几个模块里，单看哪一个都没有毛病。下面是一个服务台：前台有人来就叫号；窗口被叫到、又正忙，就请前台先别叫。
+
+@code file=./bugs/desk.sv from="assign call" to="assign call" noln title="bugs/desk.sv 里的模块 front"
+
+@code file=./bugs/desk.sv from="assign hold" to="assign hold" noln title="bugs/desk.sv 里的模块 window"
+
+@run cwd=labs/comb cmd="make synth-desk DUT=bugs/desk.sv" keep="found logic loop|u_window|u_front" must="u_window.*desk.sv:15;;u_front.*desk.sv:7"
+
+叫了号，窗口忙，于是不叫；不叫，窗口就不拦，于是又叫。Yosys 顺着路径，把每一段在哪个文件、哪一行都列了出来。
+
+组合环几乎都是设计错误。想让一个值“取决于自己之前的值”，要用时钟把“之前”和“现在”分开，那是[[clocked]]的主题。
+
+::: key
+- `always_comb` 用 `if`、`case`、`for` 描述组合逻辑：读到的信号一变，整块重算，最后的值送出去。
+- 块里后写的赋值覆盖先写的。先给默认值、再有条件地改，是最稳妥的写法。
+- `if … else if` 是排着队的选择器，级数随路数成倍增长；`case` 和下标是并排的，路数翻一倍只多一到三级。
+- 有一条路没有给输出赋值，就会变出锁存器。仿真、lint、综合各能抓住一部分，`always_comb` 让工具抓得更严。
+- 从需求到代码走五步：列输入输出，写条件表，给默认值，写分支，检查。
+- `for` 是抄写很多份硬件。后一份要用前一份的结果，就串成链；能改成树，级数就少得多。
+- `unique` 是你给综合器的保证，没有人替你核对。保证不成立时，仿真和电路会不一样。
+- 组合环没有稳定的值，要用寄存器打断。
+:::
+
+::: pits
+| Yosys 报 `Latch inferred for signal`，或者 Verilator 报 `LATCH`、`CASEINCOMPLETE` | 有一条路没有给这个输出赋值 | 在块的开头给每个输出一个默认值 |
+| 波形里某个输出开头是 x，后来停在一个值上不动 | 还是锁存器，只是没有看 lint 和综合的报告 | 综合一遍，看 Yosys 点了哪个信号的名 |
+| `UNOPTFLAT … Circular combinational logic`，或者仿真卡住、时间不走 | 组合环 | 看 Yosys 的 `found logic loop`，沿着它列的行号走一圈，找到该有寄存器的地方 |
+| `MULTIDRIVEN` | 两个块，或者一个块加一条 `assign`，给同一个信号赋值 | 合并到一个块里 |
+| `'y' is not a valid l-value`，后面跟着 declared here as a wire | 端口写成了 `output wire`，又在过程块里给它赋值 | 改成 `output logic` |
+| 结果总是慢一步，lint 报 `ALWCOMBORDER` | 中间值先用了，后面才算 | 把算它的那一行挪到前面 |
+| `2nd expression of procedural for-loop is not constant` | 循环次数取决于一个信号 | 循环写到最大次数，在循环体里用 `if` 决定这一份起不起作用 |
+| 优先编码器总是给出最小的编号 | 循环方向写反了 | 记住后写的覆盖先写的：要谁优先，就让谁最后写 |
+:::
+
+::: check
+- 我能不用工具，说出 `y = a; if (s) y = b;` 是什么电路
+- 给我一段 `if … else if`，我能画出那串选择器，指出哪个输入离输出最远
+- 我能说出锁存器是怎样冒出来的，并用两种办法改掉它
+- 给我三句话的需求，我能先写出条件表，再写出没有锁存器的 `always_comb`
+- 我能写出优先编码器，并说出循环为什么要从低位扫到高位
+- 看见一个 `for`，我能说出它变成几份硬件，是并排还是串成链
+- 我能解释 `unique` 保证了什么，以及保证被打破时会怎样
+:::
+
+::: quiz
+? `always_comb begin y = 1'b0; if (a) y = b; end` 综合后会有锁存器吗？
+- 会，因为 `if` 没有配 `else`
++ 不会，因为第一句已经给了默认值
+- 取决于用哪个综合器
+! 判断标准只有一条：是不是每条路上 `y` 都被赋过值。`a` 是 0 还是 1，第一句都执行了。
+? `if (c1) y = a; else if (c2) y = b; else y = c;` 当 `c1` 和 `c2` 同时为 1 时，`y` 等于什么？
++ `a`
+- `b`
+- `x`，因为两个条件冲突
+! 这是排着队的选择器，写在前面的优先。`c1` 成立之后，后面的都不看了。
+? 换一种写法：`y = c; if (c1) y = a; if (c2) y = b;`，`c1` 和 `c2` 同时为 1 时，`y` 等于什么？
+- `a`
++ `b`
+- `c`
+! 两个 `if` 是并列的，都会执行。后写的覆盖先写的，留下的是 `b`。和上一题的优先次序正好相反。
+? 用二选一搭一棵树，做成 64 选一，从数据输入到输出要穿过几个二选一？（填数字）
+= 6
+! 每多一层，路数翻一倍：2、4、8、16、32、64，一共 6 层。写成 `if` 链，最远的一路要穿过 63 个。
+? 8 位优先编码器（编号大的优先）的输入是 `8'b0001_0110`，`idx` 是多少？（填数字）
+= 4
+! 从右往左数，第 1、2、4 位是 1，最高的是第 4 位。
+? `for (int i = 0; i < 8; i++) if (req[i]) idx = 3'(i);` 综合出来大致是什么？
+- 一个计数器加一个比较器，花 8 个时钟周期扫一遍
++ 8 段首尾相接的选择逻辑，输入一变，输出马上跟着变
+- 不能综合
+! 循环被展开成 8 份硬件，循环变量 `i` 在电路里不存在。
+? `sel` 是 2 位，`case (sel)` 把 0、1、2、3 四种都写全了，但没有 `default`。为什么规范仍然要求加上 `default`？
+- 不加的话综合出来的电路会多一个锁存器
++ 仿真里 `sel` 可能是 x，四条都不匹配，输出就停在原来的值上，和电路不一致
+- 加上 `default` 能省门
+! 四种取值写全了，综合出来没有锁存器。问题出在仿真：x 谁也不匹配，这时的行为像一个锁存器，真实电路不会这样。
+? 本书为什么用 `always_comb`，不用 `always @*`？
+- 综合出来的电路更快
+- `always @*` 不能综合
++ 它声明了意图，写错的时候工具会报得更严
+! 写对的时候两者综合出来一样。写错的时候，同一个漏掉的分支，Yosys 对 `always @*` 只警告，对 `always_comb` 直接报错。
+:::
+
+# 练习 {#ex}
+
+@gen comb_seg7
+
+::: ex hex7seg ★ 十六进制七段译码
+数码管有 a 到 g 七段，`seg = {g, f, e, d, c, b, a}`，1 表示点亮。骨架 `labs/comb/ex/hex7seg.sv` 只会显示 0 和 1，把它补全到 F。下面的部件可以对照每个字形该亮哪几段，也可以自己点着玩。
+
+@widget seg7 :: 七段数码管
+
+通过之后运行 `make synth-hex7seg DUT=ex/hex7seg.sv`：一张 16 行、每行 7 位的表，综合成多少个门？
++++ 提示
+注意位的次序：最左边那一位是 g，最右边是 a。显示 2 时，点亮的是 a、b、d、e、g，从 g 写到 a 就是 `7'b101_1011`。
++++ 解答
+@code file=./sol/hex7seg.sv from="case" to="endcase" noln
+
+@run cmd="make synth-hex7seg DUT=sol/hex7seg.sv" keep="cells" must=" 43 cells"
+
+`case` 写出来的是一张表。综合器把 7 个输出各当成一个 4 输入的函数去化简，还会让它们共用中间结果，所以是 43 个门，远少于 16 × 7 = 112 格。`4'hF` 写成了 `default`，这样 16 种取值全部覆盖，又不会少一条路。
+:::
+
+::: ex nolatch ★ 把锁存器赶出去
+一个红绿灯的译码电路，需求写在 `ex/nolatch.sv` 的开头。它会综合出锁存器，而且不止一处。修好它。检查分两步：功能要对，综合出来一个锁存器都不许有。
++++ 提示
+先运行一次，看看哪些输入下不对、红黄绿是几。再对照代码，一条路一条路地问：走这条路时，三盏灯都被赋值了吗？
++++ 提示
+漏掉的有三处：`night` 为 1 时的红和绿，`phase` 为 1 时的绿，`phase` 为 3 时的全部。你可以逐处补齐，也可以在块的最前面加三行，让这三处都不用补。
++++ 解答
+@code file=./sol/nolatch.sv from="always_comb" to="^    end" noln
+
+逐处补齐也能通过，但以后每加一个分支，都得记着把三盏灯再写一遍。先给默认值，分支里就只剩下“该亮的”，读起来也更像需求本身。如果只是 `case` 少了一条，补一个 `default` 就够；分支多、输出也多的时候，在最前面给默认值更不容易漏。
+:::
+
+::: ex byteen ★★ 把需求翻译成电路：字节使能
+处理器往 32 位宽的存储器里写数据，一次可以写 1、2 或 4 个字节。根据写几个（`size`）、从哪个字节开始（`addr`），产生 4 位的字节使能 `be`；位置不合规矩时，`bad` 为 1，并且一个字节都不许写。完整的需求在 `ex/byteen.sv` 的开头。按五步来，先在纸上写出条件表。
++++ 提示
+16 种输入可以合并成 6 行：`size` 为 0 一行，为 1 两行，为 2 两行，为 3 一行。想一想，`addr` 在每一行里要看哪几位？
++++ 提示
+写 1 个字节时，`be` 是 `4'b0001` 左移 `addr` 位。写 2 个字节呢？默认值给“不写、没有错”，分支里只写例外。
++++ 解答
+| `size` | `addr` | `be` | `bad` |
+|:--:|:--:|:--:|:--:|
+| 0 | 任意 | `0001` 左移 `addr` 位 | 0 |
+| 1 | 偶数 | `0011` 左移 `addr` 位 | 0 |
+| 1 | 奇数 | `0000` | 1 |
+| 2 | 0 | `1111` | 0 |
+| 2 | 不是 0 | `0000` | 1 |
+| 3 | 任意 | `0000` | 1 |
+
+@code file=./sol/byteen.sv from="always_comb" to="^    end" noln
+
+处理器执行 `sb`、`sh`、`sw` 三条存储指令时，用的就是这个电路，后面写处理器时你会再见到它。
+:::
+
+::: ex gray ★★ 格雷码，来回各一次
+*格雷码*（Gray code）的特点是相邻两个数只差一位：0、1、3、2、6、7、5、4……。在两个时钟之间传递计数值时会用到它。骨架 `ex/gray.sv` 里有两个方向：二进制转格雷码，格雷码转回二进制。
++++ 提示
+把 0 到 7 的二进制和格雷码并排写下来：`000 000`、`001 001`、`010 011`、`011 010`、`100 110`…… 格雷码的每一位，和二进制的哪两位有关？
++++ 提示
+格雷码的第 i 位等于二进制第 i 位和第 i + 1 位的异或，最高位照抄。用向量写只要一行：拿 `bin` 和它自己右移一位的结果去异或。
++++ 提示
+转回来要从最高位开始：最高位照抄，知道了第 i + 1 位，就能求出第 i 位。这是一个后一份要用前一份结果的 `for`。
++++ 解答
+@code file=./sol/gray.sv from="assign g" to="^    end" noln
+
+去的时候每一位只看相邻两位，四份逻辑并排，级数和位宽无关。回来的时候要一位等一位，串成了链。测试台没有写出公式，它检查的是定义：相邻两个码恰好差一位（`$countones(g ^ last) == 1`），并且转过去再转回来不变。符合定义的码不止一种，所以最后又抽了三个数，确认是最常用的这一种。
+
+回来的那条链，每一位其实是“从最高位到这一位全部异或起来”。异或也满足结合律，所以它同样可以改成树。[[adders]]会用同一个想法，把加法器的进位链变短。
+:::
+
+::: ex onehot ★★ 编号和独热码互转
+两个方向放在一个模块里。编号转独热码带一个使能；独热码转编号要带 `valid`：输入恰好有一位为 1 才算有效，全 0 和两位以上都要认出来，这时编号给 0。
++++ 提示
+去的方向和 `dec3to8` 一样。回来的方向，先不管 `valid`，想一想：已经知道只有一位是 1，还需要优先吗？
++++ 提示
+怎样判断“恰好一位是 1”？可以数一数有几个 1；也可以用一个小窍门：`x & (x - 1)` 会把 `x` 最低的那个 1 抹掉。抹掉之后要是什么都不剩……
++++ 解答
+@code file=./sol/onehot.sv from="^module" to="^endmodule" noln
+
+用减法判断独热码是一个常见的窍门，写成 `$countones(hot_in) == 1` 也能通过，读起来更直白。编号那一半用“或”代替了覆盖：既然只有一位是 1，“或”进来的就只有那一个编号，不必排队。
+:::
+
+::: ex prienc ★★★ 任意宽度的优先编码器
+把 `prienc8` 改成参数化的 `prienc #(.N(…))`，要求 N = 1、5、8、32 都对；一个 1 都没有时，`valid` 和编号都是 0。编号的位宽 `W` 由 N 算出来，不许由外面传入。N = 1 是个陷阱：只有一位的时候，编号该有几位？
++++ 提示
+循环的上限换成 `N`，`idx` 的宽度换成 `W`。`W` 用 `$clog2(N)` 算，先不管 N = 1，看编译器怎么说。
++++ 提示
+`$clog2(1)` 等于 0，于是 `logic [W-1:0]` 变成了 `logic [-1:0]`。这是合法的写法，宽度是 2 位，从 0 到 −1。编译器报的 `Cast size expression must be constant and greater than zero`，说的是 `W'(i)` 里的 `W` 成了 0。规定 `W` 至少为 1，可以用 `?:` 写在 `localparam` 里。
++++ 解答
+@code file=./sol/prienc.sv from="^module" to="^endmodule" noln
+
+参数化的模块，最容易出错的就是最小的那个 N。以后写带 `$clog2` 的代码，都先想一想 N = 1 时会怎样。
+
+它的级数随 N 成正比地长，和 `if` 链是同一个毛病。如果 N 是 64 又要很快，可以改成树：两半各自编码，再用高半边的 `valid` 选一个。这个想法在[[adders]]里会变成主角。
+:::
+
+::: terms
+procblock | procedural block | 过程块 | `always_comb`、`always_ff` 这类后面跟着一段语句的块；块里的语句有先后，块和块之间没有
+senslist | sensitivity list | 敏感信号表 | 老写法 `always @(…)` 括号里列的信号，它们变了，块才重新执行
+logicdepth | logic depth | 逻辑级数 | 从任意输入到任意输出最多要穿过几个门，大致决定组合逻辑有多慢
+lut | LUT, lookup table | 查找表 | FPGA 的基本单元，一张小真值表；iCE40 的是 4 个输入、1 个输出
+inferredlatch | inferred latch | 推断出的锁存器 | 有一条路没有给输出赋值，综合器为了“保持原值”放进去的锁存器
+onehot | one-hot | 独热码 | 一组线里恰好一根为 1，用位置表示编号
+decoder | decoder | 译码器 | 把编号变成独热码
+prienc | priority encoder | 优先编码器 | 几位同时为 1 时，输出优先级最高的那一位的编号
+unroll | unrolling | 展开 | 综合器把 `for` 的循环体抄写成很多份硬件
+popcount | population count | 数 1 的个数 | 一个字里有几位是 1
+parameter | parameter | 参数 | 例化时才决定的常数，比如位宽
+combloop | combinational loop | 组合环 | 一根线经过组合逻辑又回来驱动自己，没有寄存器隔着
+graycode | Gray code | 格雷码 | 相邻两个数只差一位的编码
+:::
+
+::: cards
+`always_comb` 块什么时候重新算？ :: 块里读到的任何一个信号变了，就从头到尾重算一遍；仿真开始时也一定算一次。
+同一个块里给 `y` 赋值两次，留下哪一次？ :: 后一次。所以可以先给默认值，再有条件地覆盖它。
+并列的几个 `if` 和 `if … else if`，优先次序有什么不同？ :: 并列的，写在最后的优先；`else if`，写在最前的优先。
+锁存器是怎样被推断出来的？ :: 有一条路没有给输出赋值，语言规定保持原值，综合器就放一个锁存器来记它。
+避免锁存器最稳妥的办法？ :: 在块的开头给每个输出一个默认值。
+N 选一，`if` 链和 `case` 的级数各怎样随 N 增长？ :: `if` 链和 N 成正比；`case` 或下标大约和 log2(N) 成正比。
+从需求到组合逻辑的五步？ :: 列输入输出，写条件表，给默认值，写分支，检查每条路都赋了值。
+`for` 综合成什么？ :: 循环体抄写很多份。后一份用前一份的结果就串成链，不用就并排。
+`unique case` 向工具保证什么？保证不成立会怎样？ :: 恰好有一条成立。不成立时，综合出来的电路和仿真的结果可以不一样。
+为什么用 `casez` 不用 `casex`？ :: `casex` 把输入里的 x 也当成“什么都行”，会把没有初始化这类错误盖住。
+仿真卡住、时间不走，先怀疑什么？ :: 组合环。跑一次 lint，看有没有 `UNOPTFLAT`。
+iCE40 的一个 LUT 能装下什么？ :: 任意一个 4 输入、1 输出的函数。
+:::
+
+选择和译码都有了，下一章轮到算术。加法器的第一种做法也是一条链，进位一位一位往上传，和这一章的 `if` 链是同一个毛病。怎样把它改成一棵树，是整个计算机算术里最漂亮的一段。

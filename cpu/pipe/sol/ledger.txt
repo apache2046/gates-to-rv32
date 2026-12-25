@@ -1,0 +1,14 @@
+# call：三次调用、三次返回。
+# 没有取数后马上使用：lw ra 和 ret 之间隔着 addi sp
+call 执行的指令 = 15
+call stall       = 0
+call 改向       = 6
+call 周期       = 31
+# max：开头 la 占两条，一共 4 条；每圈 5 条；
+#      找到更大的数时多一条 mv（两次）；最后 ebreak
+# 每圈 lw 后面紧跟着 ble 要用它：stall 5 次
+# ble 成立 3 次（2、9、7 不比当前的大），圈尾的 bnez 成立 4 次
+max  执行的指令 = 32
+max  stall       = 5
+max  改向       = 7
+max  周期       = 55

@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习指南：一个人怎样学完这本书 · SystemVerilog × RV32 自学教程</title>
+<script>(function(){try{var t=localStorage.getItem('svrv.theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* SystemVerilog × RV32：页面样式。
+   颜色全部走变量，浅色 / 深色各一套。界面用“硅蓝”和“铜色”两个主色；图里的角色色（组合、时序、控制、存储、外部、警示、数据）只表示含义。 */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f7; --paper: #ffffff; --paper2: #f7f9fb; --ink: #18212c; --ink2: #455365; --ink3: #75839a;
+  --line: #dbe1e8; --line2: #e8ecf1; --shadow: 0 1px 2px rgba(20, 32, 50, .05), 0 6px 20px -12px rgba(20, 32, 50, .18);
+  --brand: #1d4f8c; --accent: #1f5fa8; --accent-ink: #174a85; --accent-bg: #e3edf9; --accent-line: #b5cfec;
+  --copper: #b5531c; --copper-ink: #97420f; --copper-bg: #fbeadf; --copper-line: #ecc3a6;
+  --link: #1760bd;
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fdefd8; --ctl: #7438d8; --ctl-bg: #f0e8fd;
+  --mem: #17803f; --mem-bg: #e0f5e6; --io: #4a586b; --io-bg: #eef1f5; --hot: #c9341a; --hot-bg: #fde6df;
+  --data: #0b7a75; --data-bg: #dcf2f0; --gold: #957000; --gold-bg: #fcf3cd;
+  --fig-ink: #18212c; --fig-ink2: #56647a; --fig-wire: #3b495c; --fig-bg: #ffffff; --fig-grid: #e6ebf0;
+  --code-bg: #fbfcfd; --code-line: #dfe5ec; --term-bg: #121922; --term-ink: #d6dde7; --term-dim: #8494a8; --term-ok: #6fd69a; --term-bad: #ff917c; --term-cmd: #f5cc73;
+  --k: #6d37c4; --t: #0b7285; --n: #a8530a; --s: #17803f; --c: #7c8798; --f: #1f56c9; --p: #b8286c; --o: #455365;
+  --wave-hi: #0b7a75; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #eaf0fd; --wave-x: #c9341a; --wave-x-bg: #fbdcd4; --wave-grid: #e3e8ee; --wave-mark: #b8286c;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", "PingFang SC", "Noto Sans CJK SC", monospace;
+  --side: 280px; --rail: 232px; --top: 52px; --col: 900px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1419; --paper: #171d25; --paper2: #1c232c; --ink: #e3e8ee; --ink2: #aab6c5; --ink3: #7b8a9e;
+  --line: #2b3542; --line2: #232c37; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --brand: #2b67ad; --accent: #7fb2ee; --accent-ink: #a5caf5; --accent-bg: #182b43; --accent-line: #2d4a6e;
+  --copper: #ee9a66; --copper-ink: #f5b78e; --copper-bg: #3a2416; --copper-line: #6b442a;
+  --link: #7db7ff;
+  --comb: #86adff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #38290f; --ctl: #bda1ff; --ctl-bg: #2a2050;
+  --mem: #66d58f; --mem-bg: #12351f; --io: #a9b7ca; --io-bg: #212b37; --hot: #ff8f77; --hot-bg: #46211a;
+  --data: #4fcac2; --data-bg: #0f3332; --gold: #e6c34f; --gold-bg: #373010;
+  --fig-ink: #e3e8ee; --fig-ink2: #a3b0c0; --fig-wire: #b2bfcf; --fig-bg: #171d25; --fig-grid: #242d38;
+  --code-bg: #131920; --code-line: #28323e; --term-bg: #0a0e13; --term-ink: #d6dde7;
+  --k: #c5a3ff; --t: #62cad8; --n: #f3b257; --s: #7dd79f; --c: #7e8b9b; --f: #86adff; --p: #ff92c2; --o: #aab6c5;
+  --wave-hi: #4fcac2; --wave-clk: #f3b257; --wave-bus: #86adff; --wave-bus-bg: #172544; --wave-x: #ff8f77; --wave-x-bg: #46211a; --wave-grid: #242d38; --wave-mark: #ff92c2;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.85 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+a.term { color: inherit; border-bottom: 1.5px dotted var(--accent); cursor: help; }
+a.term:hover { text-decoration: none; background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
+.topbar .crumb i { font-style: normal; margin: 0 8px; opacity: .6; }
+.topbar .spacer { flex: 1; }
+.topbar a.top { color: var(--ink2); font-size: 14px; white-space: nowrap; }
+.topbar a.top:hover { color: var(--accent); }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+.find { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink3); font: 13.5px var(--font); cursor: pointer; white-space: nowrap; }
+.find svg { width: 15px; height: 15px; } .find kbd { margin-left: 18px; }
+.find:hover { border-color: var(--accent-line); color: var(--accent); }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 1px); left: 0; height: 2px; width: 0; background: var(--copper); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 14px 10px 40px 12px; border-right: 1px solid var(--line); background: var(--paper); z-index: 20; scrollbar-width: thin; }
+.side a.home { display: block; padding: 6px 10px; border-radius: 7px; color: var(--ink2); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.side a.home:hover, .side a.ch:hover { background: var(--paper2); text-decoration: none; color: var(--ink); }
+.side a.home.on { color: var(--accent-ink); background: var(--accent-bg); }
+.side details { margin: 2px 0; }
+.side summary { display: flex; align-items: baseline; gap: 9px; padding: 7px 10px; border-radius: 7px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 680; color: var(--ink); }
+.side summary::-webkit-details-marker { display: none; }
+.side summary:hover { background: var(--paper2); }
+.side summary i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--copper); min-width: 1.4em; }
+.side summary small { margin-left: auto; font: 11px var(--mono); color: var(--ink3); font-weight: 500; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 4.5px 10px 4.5px 12px; margin-left: 8px; color: var(--ink2); font-size: 13.8px; line-height: 1.5; border-left: 2px solid var(--line2); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 20px; }
+.side a.ch.on { color: var(--accent-ink); font-weight: 650; border-left-color: var(--copper); background: var(--accent-bg); border-radius: 0 7px 7px 0; }
+.side a.ch.on b { color: var(--copper); }
+.side a.ch.proj b { color: var(--copper); }
+.side a.ch.off { opacity: .42; pointer-events: none; }
+.side a.ch.done::after { content: "✓"; margin-left: auto; color: var(--mem); font-weight: 700; }
+
+/* ───────── 右侧：本页目录 ───────── */
+.rail { position: fixed; top: calc(var(--top) + 30px); right: 0; width: var(--rail); max-height: calc(100vh - var(--top) - 60px); overflow-y: auto; padding: 0 18px 20px 6px; font-size: 13px; line-height: 1.5; scrollbar-width: none; }
+.rail b { display: block; font-size: 12px; color: var(--ink3); font-weight: 650; padding: 0 0 6px 13px; letter-spacing: .06em; }
+.rail a { display: block; color: var(--ink3); padding: 3.5px 0 3.5px 12px; border-left: 1px solid var(--line); }
+.rail a.l2 { padding-left: 24px; font-size: 12.5px; }
+.rail a:hover { color: var(--ink); text-decoration: none; }
+.rail a.on { color: var(--accent-ink); border-left-color: var(--copper); box-shadow: inset 1px 0 0 var(--copper); font-weight: 600; }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); margin-right: var(--rail); padding: calc(var(--top) + 32px) 36px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.hero { margin: 0 0 40px; padding: 0 0 26px; border-bottom: 1px solid var(--line); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; color: var(--ink3); }
+.hero .kicker .no { font-weight: 700; color: #fff; background: var(--brand); padding: 2px 11px; border-radius: 6px; font-size: 13.5px; }
+.hero h1 { margin: 14px 0 10px; font-size: 35px; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17.5px; line-height: 1.8; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 680; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; background: none; border-style: dashed; }
+.chip.lv1 { color: var(--mem); border-color: var(--mem); } .chip.lv2 { color: var(--comb); border-color: var(--comb); } .chip.lv3 { color: var(--ctl); border-color: var(--ctl); }
+.hero .goals { margin: 22px 0 0; padding: 16px 20px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.hero .goals > b, .hero .needs > b { font-size: 14px; }
+.hero .goals ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; margin: 8px 0 0; padding: 0; list-style: none; }
+.hero .goals li { position: relative; padding-left: 22px; margin: 0; font-size: 14.8px; line-height: 1.65; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 10px; height: 5.5px; border-left: 2px solid var(--copper); border-bottom: 2px solid var(--copper); transform: rotate(-45deg); }
+.hero .needs { margin-top: 12px; font-size: 14px; color: var(--ink2); } .hero .needs > b { margin-right: 10px; color: var(--ink); }
+
+.page h2 { margin: 62px 0 14px; font-size: 25px; line-height: 1.4; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 13px; }
+.page h2 .sn { font: 700 15px/1 var(--mono); color: var(--copper); flex: none; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.45; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 6px 0; } .page li > p { margin: 6px 0; }
+.page li::marker { color: var(--ink3); }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--copper-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+:not(pre) > code { font-size: .87em; padding: 1.5px 5px; border-radius: 5px; background: var(--io-bg); color: var(--ink); overflow-wrap: anywhere; }
+kbd { font-size: .78em; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); color: var(--ink2); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--copper); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+.builderr { white-space: pre-wrap; background: var(--hot-bg); border: 1px solid var(--hot); border-radius: 8px; padding: 12px; font-size: 13px; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.6px; line-height: 1.65; }
+.tbl th { text-align: left; padding: 8px 14px; background: var(--paper2); color: var(--ink2); font-size: 13.2px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 8px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { overflow-wrap: normal; }
+.tblcap { margin: -12px 2px 22px; font-size: 13.8px; line-height: 1.65; color: var(--ink2); }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 5px 8px 5px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: var(--paper2); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar a.file:hover { color: var(--link); }
+.code .bar .lang { margin-left: auto; font-size: 11.5px; }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; white-space: nowrap; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 12px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.64; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: var(--gold-bg); box-shadow: -16px 0 0 var(--gold-bg), 16px 0 0 var(--gold-bg); }
+.term .cj { letter-spacing: calc(2ch - 1em); }
+.code .cm { display: inline-block; margin-left: 12px; font: 700 16px/1 var(--font); color: var(--copper); user-select: none; }
+.code .codecap { padding: 8px 16px 9px; border-top: 1px solid var(--code-line); font-size: 13.5px; line-height: 1.6; color: var(--ink2); }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; }
+div.term { border-radius: 10px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; } .term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #39465a; }
+.term .bar .cwd { font-family: var(--mono); } .term .bar .tag { margin-left: auto; font-size: 11.5px; } .term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 11px 16px 13px; font-size: 12.8px; line-height: 1.62; overflow-x: auto; }
+.term .l { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 1.2em; text-indent: -1.2em; min-height: 1.62em; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; padding-left: 2.4em; text-indent: -2.4em; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); } .term .warnl { color: var(--term-cmd); }
+.runcap { margin-top: -8px !important; font-size: 14px; color: var(--ink2); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 12px; background: var(--fig-bg); padding: 16px 16px 11px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig .art > img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 0 auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line2); font-size: 13.8px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font-weight: 700; font-size: 13px; color: var(--copper-ink); }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: var(--fig-bg); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg, .lightbox img { width: min(1700px, 96vw); height: auto; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; } .f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; } .f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; } .sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .art { position: relative; }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .7; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); }
+.wave .w-cur { stroke: var(--fig-ink); stroke-width: 1; pointer-events: none; }
+.wavebox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 10px; font: 12px/1.6 var(--mono); color: var(--ink); }
+.wavebox b { color: var(--copper-ink); } .wavebox table { border-collapse: collapse; } .wavebox td { padding: 0 10px 0 0; } .wavebox td + td { font-weight: 700; padding-right: 0; }
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; } .fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; } .fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+
+/* 数据图：系列色用 dataviz 的校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --c-grid: #e6ebf0; --c-axis: #bcc6d2; --q1: #e6f0fd; --q2: #b6d5f8; --q3: #84b9f3; --q4: #519ced; --q5: #257de0; --q6: #1757ac; --q7: #0e3d7e; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --c-grid: #26303b; --c-axis: #445163; --q1: #16222f; --q2: #0e3d7e; --q3: #1757ac; --q4: #2370cd; --q5: #338ced; --q6: #6aabf1; --q7: #b6d5f8; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; } .chart .c-ref { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); } .c-s5 { stroke: var(--s5); } .c-s6 { stroke: var(--s6); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); } .c-f5 { fill: var(--s5); } .c-f6 { fill: var(--s6); }
+.c-q1 { fill: var(--q1); } .c-q2 { fill: var(--q2); } .c-q3 { fill: var(--q3); } .c-q4 { fill: var(--q4); } .c-q5 { fill: var(--q5); } .c-q6 { fill: var(--q6); } .c-q7 { fill: var(--q7); }
+.c-qt { font: 11px var(--mono); fill: var(--ink); } .c-qt.inv { fill: var(--paper); }
+.tipbox { position: fixed; z-index: 75; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 13px/1.6 var(--font); padding: 6px 11px; border-radius: 7px; max-width: 380px; box-shadow: var(--shadow); }
+details.datatable { margin: -14px 0 26px; font-size: 13.5px; } details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; } details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 13px 18px 13px 19px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--c1); background: var(--paper); --c1: var(--accent); --c2: var(--accent-bg); }
+.box > .hd { font-weight: 680; font-size: 15.5px; margin-bottom: 2px; }
+.box > .hd .tag { font-size: 13px; font-weight: 700; color: var(--c1); margin-right: 9px; }
+.box > :last-child { margin-bottom: 0; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); } .box.tip { --c1: var(--mem); } .box.warn { --c1: var(--hot); } .box.tool { --c1: var(--ctl); }
+.box.hist { --c1: var(--gold); } .box.rule { --c1: var(--copper); background: color-mix(in srgb, var(--copper-bg) 40%, var(--paper)); } .box.real { --c1: var(--io); } .box.ask { --c1: var(--data); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 10px 16px; font-weight: 640; list-style: none; display: flex; align-items: baseline; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); } details.fold[open] > summary::before { content: "▾"; }
+details.fold > summary .tag { font-size: 13px; font-weight: 700; color: var(--copper-ink); } details.fold > summary small { margin-left: auto; font-size: 12.5px; color: var(--ink3); font-weight: 500; }
+details.fold > .in { padding: 2px 18px 12px; border-top: 1px solid var(--line2); }
+details.filefold > .in { padding: 0; border: 0; } details.filefold .code { margin: 0; border-width: 1px 0 0; border-radius: 0 0 10px 10px; }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 12px; padding: 13px 18px; background: color-mix(in srgb, var(--accent-bg) 45%, var(--paper)); }
+.predict > .hd { font-weight: 680; } .predict > .hd .tag { color: var(--accent-ink); font-weight: 700; font-size: 13.5px; margin-right: 9px; }
+.predict details { margin-top: 8px; }
+.predict summary, .ex summary { cursor: pointer; display: inline-block; padding: 3px 12px; border-radius: 7px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.8px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker, .ex summary::-webkit-details-marker { display: none; }
+.predict .datatable > summary, .ex .datatable > summary { display: block; border: 0; background: none; font-weight: 400; }
+.predict .fold > summary, .ex .fold > summary { border: 0; background: none; color: inherit; }
+.predict .ans { margin-top: 8px; }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
+.lab > .hd { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; background: var(--accent-bg); }
+.lab > .hd .no { font-weight: 700; font-size: 14px; color: var(--accent-ink); flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; } .lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 20px 12px; }
+.page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 38px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 2px; width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: #fff; background: var(--brand); }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child, .vs > .col > :first-child { margin-top: 0; } .cols > .col > :last-child, .vs > .col > :last-child { margin-bottom: 0; } .cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+
+/* 章末：要点、自查、自测、练习、常见错误、新词、卡片 */
+.key, .selfcheck, .quiz, .pits, .terms { margin: 30px 0; padding: 18px 22px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.key { margin-top: 54px; border-top: 4px solid var(--brand); }
+.key > .hd, .selfcheck > .hd, .quiz > .hd, .pits > .hd, .terms > .hd { font-weight: 700; font-size: 17.5px; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.key ul { padding-left: 1.2em; margin: 6px 0 2px; } .key li { margin: 7px 0; }
+.selfcheck ul { list-style: none; padding: 0; margin: 4px 0 0; } .selfcheck li { margin: 3px 0; } .selfcheck label { display: flex; gap: 10px; align-items: baseline; cursor: pointer; padding: 3px 0; }
+.selfcheck input { accent-color: var(--mem); width: 15px; height: 15px; position: relative; top: 2px; flex: none; } .selfcheck input:checked + span { color: var(--ink3); }
+.pits .tbl, .terms .tbl { margin: 10px 0 0; } .pits td:first-child { width: 30%; } .terms td:first-child { white-space: nowrap; } .terms td:nth-child(2) { white-space: nowrap; }
+.q { padding: 12px 0; border-top: 1px solid var(--line2); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 5px 12px; margin: 5px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); } .q input[type=radio] { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .fill { display: flex; gap: 8px; } .q .fill input { font: 15px var(--mono); padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); width: 240px; }
+.q .fill button { font: 13.5px var(--font); padding: 4px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; } .q .fill .give { border-color: transparent; color: var(--ink3); }
+.q.right .fill input { border-color: var(--mem); background: var(--mem-bg); } .q.wrong .fill input { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 8px 13px; border-radius: 8px; background: var(--paper2); font-size: 14.6px; color: var(--ink2); }
+.q.right .why, .q.wrong.told .why, .q.wrong:not(.f) .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 18px 0; padding: 14px 20px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { display: flex; gap: 11px; align-items: baseline; font-size: 16.5px; } .ex > .hd .tag { font-size: 14px; font-weight: 700; color: var(--copper-ink); flex: none; } .ex > .hd b { font-weight: 680; }
+.ex .stars { margin-left: auto; color: var(--copper); letter-spacing: 1px; font-size: 14px; } .ex .stars i { font-style: normal; color: var(--line); }
+.ex .exrun { display: flex; gap: 10px; align-items: center; margin: 12px 0; padding: 6px 8px 6px 12px; border-radius: 8px; background: var(--paper2); border: 1px solid var(--line2); }
+.ex .exrun code { background: none; padding: 0; font-size: 13px; } .ex .exrun small { color: var(--ink3); font-size: 12.5px; } .ex .exrun .copy { margin-left: auto; }
+.ex .exrun .st { font-size: 12.5px; color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: var(--paper); } .ex .exrun .st.ok { color: var(--mem); border-color: var(--mem); font-weight: 650; }
+.ex details { margin-top: 8px; } .ex details.hint { display: inline-block; margin-right: 8px; vertical-align: top; } .ex details.hint[open] { display: block; margin-right: 0; }
+.ex details > .in { margin: 8px 0 4px; padding: 2px 16px 4px; border-left: 3px solid var(--accent-line); }
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; padding: 14px 16px 16px !important; }
+.card { min-height: 96px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); font: 14.4px/1.65 var(--font); cursor: pointer; }
+.card .b { display: none; color: var(--ink2); } .card .f { font-weight: 620; } .card.turn { background: var(--accent-bg); border-color: var(--accent-line); } .card.turn .f { display: none; } .card.turn .b { display: block; }
+
+/* 章末导航 */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 44px 0 0; }
+.pager a { display: block; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent); text-decoration: none; }
+.pager a small { display: block; color: var(--ink3); font-size: 13px; } .pager a.next { text-align: right; } .pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 34px; padding: 8px 18px; border-radius: 8px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--mem); color: #fff; border-color: var(--mem); }
+:root[data-theme="dark"] .done-btn[aria-pressed="true"] { color: #08130c; }
+footer.colophon { margin: 44px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.8px; line-height: 1.75; } footer.colophon code { font-size: 11.5px; }
+
+/* 搜索 */
+.finder { position: fixed; inset: 0; z-index: 80; background: rgba(12, 20, 32, .42); display: none; } .finder.on { display: block; }
+.finder .panel { width: min(760px, 92vw); margin: 9vh auto 0; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .5); overflow: hidden; }
+.finder input { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 18px var(--font); padding: 15px 20px; outline: none; }
+.finder .hits { max-height: 62vh; overflow-y: auto; padding: 8px; } .finder .none { padding: 18px; color: var(--ink3); font-size: 14.5px; }
+.finder a { display: block; padding: 8px 13px; border-radius: 9px; color: var(--ink); } .finder a.cur, .finder a:hover { background: var(--accent-bg); text-decoration: none; }
+.finder a small { color: var(--ink3); font-size: 12.8px; } .finder a b { display: block; font-size: 15px; font-weight: 640; line-height: 1.5; } .finder a p { margin: 1px 0 0; font-size: 13.4px; line-height: 1.6; color: var(--ink2); } .finder mark { background: var(--gold-bg); color: inherit; border-radius: 3px; }
+
+/* 汇总页：筛选框、复习卡片 */
+.filter { display: flex; align-items: center; gap: 14px; margin: 18px 0 10px; color: var(--ink3); font-size: 14px; }
+.filter input { flex: 1; font: 16px var(--font); padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.letters { font: 600 14px var(--mono); word-spacing: 8px; } .terms-all td:nth-child(2), .terms-all td:last-child, .pits-all td:last-child { white-space: nowrap; } .terms-all table, .pits-all table { table-layout: fixed; } .terms-all th:first-child { width: 21%; } .terms-all th:nth-child(2) { width: 16%; } .terms-all th:last-child, .pits-all th:last-child { width: 6.6em; }
+.terms-all td:first-child { overflow-wrap: anywhere; } .terms-all td:nth-child(2) { white-space: normal; } .pits-all th:first-child { width: 28%; }
+.terms-all tr:target td { background: var(--gold-bg); }
+.deckface { min-height: 190px; margin: 14px 0; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper2); cursor: pointer; font-size: 18px; line-height: 1.8; }
+.nostore { margin: 0 0 18px; padding: 9px 15px; border: 1px solid var(--line); border-left: 4px solid var(--hot); border-radius: 9px; background: var(--paper); font-size: 14.5px; }
+.deckface .dq { font-weight: 640; } .deckface .da { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink2); } .decksum { font-size: 13.5px; color: var(--ink3); }
+
+/* 学习指南与首页：全书地图、学习计划、摸底测验 */
+.sm-e { fill: none; stroke: var(--accent-line); stroke-width: 1.3; opacity: .55; } .sm-e.near { stroke-width: 2.4; opacity: 1; }
+.pick .sm-e { opacity: .1; } .pick .sm-e.up { stroke: var(--copper); opacity: 1; stroke-width: 2; } .pick .sm-e.dn { stroke: var(--accent); opacity: 1; stroke-width: 2; }
+.sm-no { fill: var(--copper); font: 700 11.5px var(--font); } .sm-part { fill: var(--ink); font: 680 13.5px var(--font); }
+.sm-n { cursor: pointer; outline: none; } .sm-n.off { cursor: default; } .sm-n circle, .sm-n rect { fill: var(--paper); stroke: var(--accent); stroke-width: 1.8; } .sm-n.proj rect { stroke: var(--copper); }
+.sm-id { fill: var(--accent-ink); font: 700 12px var(--mono); text-anchor: middle; } .sm-n.proj .sm-id { fill: var(--copper-ink); } .sm-t { fill: var(--ink2); font: 11.6px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.sm-n.off circle, .sm-n.off rect { stroke: var(--line); } .sm-n.off .sm-id, .sm-n.off .sm-t { fill: var(--ink3); }
+.sm-n.done circle, .sm-n.done rect { fill: var(--mem); stroke: var(--mem); } .sm-n.done .sm-id { fill: var(--paper); }
+.pick .sm-n { opacity: .28; } .pick .sm-n.me, .pick .sm-n.up, .pick .sm-n.dn { opacity: 1; } .sm-n.me circle, .sm-n.me rect { stroke-width: 4; } .sm-n.me .sm-t { fill: var(--ink); font-weight: 680; }
+.sm-n.up:not(.done) circle, .sm-n.up:not(.done) rect { fill: var(--copper-bg); stroke: var(--copper); } .sm-n.dn:not(.done) circle, .sm-n.dn:not(.done) rect { fill: var(--accent-bg); }
+.sm-info { min-height: 3.7em; margin: 0 0 6px; } .sm-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; } .sm-key span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); margin-left: 12px; } .sm-key span:first-child { margin-left: 0; }
+.sm-key .k1 { border-radius: 4px; border-color: var(--copper); } .sm-key .k2 { background: var(--copper-bg); border-color: var(--copper); } .sm-key .k3 { background: var(--accent-bg); } .sm-key .k4 { background: var(--mem); border-color: var(--mem); }
+.widget input[type=range] { accent-color: var(--accent); width: 190px; } .widget input[type=date] { font: 13.5px var(--mono); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); }
+.plan { max-height: 430px; overflow-y: auto; } .plan td { vertical-align: top; } .plan td:nth-child(2), .plan td:last-child { white-space: nowrap; } .plan thead th { position: sticky; top: 0; background: var(--paper); }
+.opts { display: grid; gap: 8px; margin: 10px 0; } .widget button.opt { text-align: left; font-size: 15px; padding: 9px 16px; } .widget button.opt.dim { color: var(--ink3); border-style: dashed; } .widget .qt { font-weight: 620; }
+.place td { vertical-align: top; } .place td:first-child { white-space: nowrap; font-weight: 700; } .place td:last-child { min-width: 9em; } .place .yes { color: var(--mem); } .place .no { color: var(--hot); }
+
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; } .cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 10px 10px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 13px; color: var(--copper-ink); } .cheat .made span { padding: 1px 9px; border-radius: 6px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; } .cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; } .sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 5px; padding-bottom: 5px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--mem); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.half { color: var(--gold); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup tr.grp td { text-align: left; font-size: 12.5px; font-weight: 700; color: var(--ink3); background: var(--paper2); }
+.nldm table { font: 12.5px var(--mono); } .nldm td, .nldm th { padding: 6px 9px; } .nldm tbody th { background: var(--paper2); color: var(--ink2); }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 14px 18px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { font-weight: 680; margin-bottom: 10px; } .widget > .hd .tag { color: var(--data); font-weight: 700; font-size: 13.5px; margin-right: 9px; }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text], .widget input[type=number], .widget textarea { font: 13.5px var(--font); padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text], .widget input[type=number], .widget textarea { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); } .widget button.b.primary { background: var(--brand); border-color: var(--brand); color: #fff; } .widget button.b:disabled { opacity: .45; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 13.5px var(--mono); padding: 4px 12px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; } .seg button:first-child { border-left: 0; } .seg button.on { background: var(--brand); color: #fff; }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); } .vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 8px 0; } .wrow label { font: 600 13.5px var(--font); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; } .wtable td, .wtable th { padding: 5px 12px 5px 0; border-top: 1px solid var(--line2); vertical-align: middle; text-align: left; } .wtable th { color: var(--ink3); font-size: 12.8px; font-weight: 600; }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; } .bitcell { display: grid; justify-items: center; gap: 3px; } .bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 42px; height: 44px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 19px var(--mono); cursor: pointer; } .bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); } .bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; } .readout { border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; background: var(--paper2); } .readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 19px var(--mono); }
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; } .dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; } .dp-live .dp-w.on path { stroke-width: 2.6; }
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); } .ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; } .ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); } .ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; } .ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); } .ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); } .ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); } .wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+@media (min-width: 1680px) { :root { --side: 310px; --rail: 270px; --col: 980px; } body { font-size: 16.5px; } }
+@media (max-width: 1240px) { :root { --rail: 0px; } .rail { display: none; } }
+@media (max-width: 980px) {
+  :root { --side: 0px; } #menu-btn { display: inline-grid; } .side { width: 300px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); } body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; } .hero h1 { font-size: 27px; } .hero .goals ul, .cols, .vs, .pager { grid-template-columns: minmax(0, 1fr); }
+  .topbar .crumb, .topbar a.top, .find span, .find kbd { display: none; }
+}
+@media print { .topbar, .side, .rail, .readbar, .copy, .done-btn, .pager { display: none !important; } main { margin: 0; padding: 0; } body { background: #fff; } details > * { display: block !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body data-page="guide" data-base="">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="var(--brand)"/><path d="M7 22V10h5.2a3.6 3.6 0 0 1 0 7.2H7m5 0 4 4.8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 20.5h2.6v-9h3v9h2.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/></svg><span>SystemVerilog × RV32 自学教程</span></a>
+<span class="crumb">学习工具<i>/</i>学习指南</span><span class="spacer"></span>
+<a class="top" href="guide.html">学习指南</a><a class="top" href="playground.html">RV32 实验台</a><a class="top" href="cards.html">复习卡片</a>
+<button type="button" class="find" id="find-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>搜索全书</span><kbd>/</kbd></button>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><a class="home" href="../index.html">教程首页</a><details><summary><i>一</i>起步<small data-part="start"></small></summary><a class="ch" data-ch="toolbox" href="01-toolbox.html"><b>1</b><span>装好工具，第一个电路</span></a><a class="ch" data-ch="gates" href="02-gates.html"><b>2</b><span>从晶体管到逻辑门</span></a><a class="ch" data-ch="latchff" href="03-latchff.html"><b>3</b><span>锁存器与触发器</span></a><a class="ch" data-ch="bits" href="04-bits.html"><b>4</b><span>位、向量与数</span></a></details><details><summary><i>二</i>组合逻辑<small data-part="comb"></small></summary><a class="ch" data-ch="comb" href="05-comb.html"><b>5</b><span>选择与译码</span></a><a class="ch" data-ch="adders" href="06-adders.html"><b>6</b><span>加法器一家</span></a><a class="ch" data-ch="alu" href="07-alu.html"><b>7</b><span>比较、移位与 ALU</span></a><a class="ch" data-ch="muldiv" href="08-muldiv.html"><b>8</b><span>乘、除与小数</span></a><a class="ch proj" data-ch="calc" href="p1-calc.html"><b>P1</b><span>七段显示计算器</span></a></details><details><summary><i>三</i>时序逻辑<small data-part="seq"></small></summary><a class="ch" data-ch="clocked" href="09-clocked.html"><b>9</b><span>时钟、寄存器与 &lt;=</span></a><a class="ch" data-ch="timing" href="10-timing.html"><b>10</b><span>时钟能跑多快</span></a><a class="ch" data-ch="fsm" href="11-fsm.html"><b>11</b><span>状态机</span></a><a class="ch" data-ch="fsmd" href="12-fsmd.html"><b>12</b><span>状态机加数据通路</span></a><a class="ch" data-ch="debug" href="13-debug.html"><b>13</b><span>出了错怎么追</span></a><a class="ch" data-ch="mem" href="14-mem.html"><b>14</b><span>存储器与寄存器堆</span></a><a class="ch" data-ch="tinycpu" href="15-tinycpu.html"><b>15</b><span>四条指令的处理器</span></a><a class="ch" data-ch="stream" href="16-stream.html"><b>16</b><span>握手、FIFO 与仲裁</span></a><a class="ch" data-ch="compose" href="17-compose.html"><b>17</b><span>把设计写大</span></a><a class="ch proj" data-ch="uartcalc" href="p2-uartcalc.html"><b>P2</b><span>串口计算器</span></a></details><details><summary><i>四</i>验证<small data-part="verif"></small></summary><a class="ch" data-ch="simulator" href="18-simulator.html"><b>18</b><span>仿真器是怎么工作的</span></a><a class="ch" data-ch="testbench" href="19-testbench.html"><b>19</b><span>自检、随机与覆盖率</span></a><a class="ch" data-ch="sva" href="20-sva.html"><b>20</b><span>断言</span></a><a class="ch" data-ch="formal" href="21-formal.html"><b>21</b><span>形式验证</span></a><a class="ch" data-ch="oop" href="22-oop.html"><b>22</b><span>面向对象的测试台</span></a><a class="ch" data-ch="uvm" href="23-uvm.html"><b>23</b><span>UVM</span></a><a class="ch" data-ch="cocotb" href="24-cocotb.html"><b>24</b><span>用 Python 写测试台</span></a><a class="ch proj" data-ch="bughunt" href="p3-bughunt.html"><b>P3</b><span>抓虫大赛</span></a></details><details><summary><i>五</i>RV32I 处理器<small data-part="cpu"></small></summary><a class="ch" data-ch="isa" href="25-isa.html"><b>25</b><span>RV32I 指令集</span></a><a class="ch" data-ch="iss" href="26-iss.html"><b>26</b><span>指令集模拟器与工具链</span></a><a class="ch" data-ch="single" href="27-single.html"><b>27</b><span>单周期处理器</span></a><a class="ch" data-ch="multi" href="28-multi.html"><b>28</b><span>多周期处理器</span></a><a class="ch" data-ch="cpuverif" href="29-cpuverif.html"><b>29</b><span>把处理器测到放心</span></a><a class="ch" data-ch="pipe1" href="30-pipe1.html"><b>30</b><span>五级流水（上）</span></a><a class="ch" data-ch="pipe2" href="31-pipe2.html"><b>31</b><span>五级流水（下）</span></a><a class="ch" data-ch="trap" href="32-trap.html"><b>32</b><span>异常、中断与特权级</span></a><a class="ch proj" data-ch="newinsn" href="p4-newinsn.html"><b>P4</b><span>给处理器加指令</span></a></details><details><summary><i>六</i>让处理器更快<small data-part="uarch"></small></summary><a class="ch" data-ch="mext" href="33-mext.html"><b>33</b><span>乘除法与多周期部件</span></a><a class="ch" data-ch="cext" href="34-cext.html"><b>34</b><span>压缩指令</span></a><a class="ch" data-ch="bpred" href="35-bpred.html"><b>35</b><span>分支预测</span></a><a class="ch" data-ch="cache1" href="36-cache1.html"><b>36</b><span>cache（上）</span></a><a class="ch" data-ch="cache2" href="37-cache2.html"><b>37</b><span>cache（下）</span></a><a class="ch" data-ch="dual" href="38-dual.html"><b>38</b><span>双发射</span></a><a class="ch" data-ch="ooo" href="39-ooo.html"><b>39</b><span>乱序执行</span></a><a class="ch" data-ch="perf" href="40-perf.html"><b>40</b><span>性能分析</span></a></details><details><summary><i>七</i>从核到系统<small data-part="soc"></small></summary><a class="ch" data-ch="bus" href="41-bus.html"><b>41</b><span>总线与互连</span></a><a class="ch" data-ch="soc" href="42-soc.html"><b>42</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="periph" href="43-periph.html"><b>43</b><span>外设、DMA 与中断控制器</span></a><a class="ch" data-ch="kernel" href="44-kernel.html"><b>44</b><span>写一个小内核</span></a><a class="ch" data-ch="gdb" href="45-gdb.html"><b>45</b><span>用 GDB 调试处理器</span></a><a class="ch" data-ch="accel" href="46-accel.html"><b>46</b><span>自定义指令与矩阵加速器</span></a><a class="ch" data-ch="linux" href="47-linux.html"><b>47</b><span>启动 Linux</span></a><a class="ch proj" data-ch="game" href="p5-game.html"><b>P5</b><span>做一台游戏机</span></a></details><details><summary><i>八</i>FPGA<small data-part="fpga"></small></summary><a class="ch" data-ch="fpga" href="48-fpga.html"><b>48</b><span>FPGA 里有什么</span></a><a class="ch" data-ch="closure" href="49-closure.html"><b>49</b><span>布局布线与时序收敛</span></a><a class="ch" data-ch="board" href="50-board.html"><b>50</b><span>上板与板上调试</span></a></details><details><summary><i>九</i>走向芯片<small data-part="chip"></small></summary><a class="ch" data-ch="tapeout" href="51-tapeout.html"><b>51</b><span>芯片的一生与工艺库</span></a><a class="ch" data-ch="spice" href="52-spice.html"><b>52</b><span>晶体管级仿真</span></a><a class="ch" data-ch="stdcell" href="53-stdcell.html"><b>53</b><span>综合到标准单元</span></a><a class="ch" data-ch="sta" href="54-sta.html"><b>54</b><span>静态时序分析</span></a><a class="ch" data-ch="cdc" href="55-cdc.html"><b>55</b><span>跨时钟域与复位</span></a><a class="ch" data-ch="power" href="56-power.html"><b>56</b><span>功耗</span></a><a class="ch" data-ch="dft" href="57-dft.html"><b>57</b><span>可测性设计</span></a><a class="ch" data-ch="gds" href="58-gds.html"><b>58</b><span>从网表到版图</span></a><a class="ch" data-ch="signoff" href="59-signoff.html"><b>59</b><span>签核与开源流片</span></a><a class="ch proj" data-ch="tinychip" href="p6-tinychip.html"><b>P6</b><span>一颗自己的小芯片</span></a></details><details><summary><i>十</i>再往前<small data-part="next"></small></summary><a class="ch" data-ch="readcores" href="60-readcores.html"><b>60</b><span>读懂开源处理器</span></a><a class="ch" data-ch="capstone" href="61-capstone.html"><b>61</b><span>毕业设计</span></a></details><details><summary><i>附</i>附录与速查<small data-part="ref"></small></summary><a class="ch" data-ch="cheat_rtl" href="a1-cheat_rtl.html"><b>A1</b><span>可综合写法速查</span></a><a class="ch" data-ch="cheat_verif" href="a2-cheat_verif.html"><b>A2</b><span>验证写法速查</span></a><a class="ch" data-ch="toolref" href="a3-toolref.html"><b>A3</b><span>工具命令与支持矩阵</span></a><a class="ch" data-ch="rv32ref" href="a4-rv32ref.html"><b>A4</b><span>RV32 指令卡</span></a><a class="ch" data-ch="trouble" href="a5-trouble.html"><b>A5</b><span>排错手册</span></a><a class="ch" data-ch="glossary" href="a6-glossary.html"><b>A6</b><span>术语表</span></a><a class="ch" data-ch="formulas" href="a7-formulas.html"><b>A7</b><span>公式与数量级</span></a><a class="ch" data-ch="interview" href="a8-interview.html"><b>A8</b><span>自测 128 题</span></a><a class="ch" data-ch="resources" href="a9-resources.html"><b>A9</b><span>资料与标准</span></a></details><details open><summary><i></i>学习工具<small data-part="tools"></small></summary><a class="ch on" data-ch="guide" href="guide.html"><b>·</b><span>学习指南</span></a><a class="ch" data-ch="cards" href="cards.html"><b>·</b><span>复习卡片</span></a><a class="ch" data-ch="playground" href="playground.html"><b>·</b><span>RV32 实验台</span></a></details></nav>
+<main>
+<article class="page"><header class="hero"><div class="kicker"><span class="no">学习工具</span></div><h1>学习指南：一个人怎样学完这本书</h1><p class="lead">先花十分钟读这一页：测一测从哪里开始，选一条路线，排出时间，知道卡住了怎么办。</p></header><p>这本书是给一个人自学用的：没有老师，没有助教，也不需要开发板。书本身替你做了一部分老师的事：实验的结果都写在页面上，练习有自动检查，卡住了有分层的提示。剩下的一部分要你自己来，这一页就讲怎么做。</p>
+<h2 id="start"><span class="sn">1</span><span>从哪里开始</span></h2>
+<p>会一门编程语言、知道二进制和十六进制，就够了。如果你学过一点数字电路或者写过 Verilog，先测一测：</p>
+<script type="application/json" id="placement-data">[{"ch":"gates","lb":"第 2 章","t":"从晶体管到逻辑门","h":"02-gates.html","q":"两输入与非门（NAND）的输入是 1 和 0，输出是？","o":["1","0","不确定的值 x"],"w":"与非是“与”再取反。1 与 0 得 0，取反得 1。"},{"ch":"latchff","lb":"第 3 章","t":"锁存器与触发器","h":"03-latchff.html","q":"上升沿触发的 D 触发器，\u003ccode>D\u003c/code> 在一个时钟上升沿之后 5 ns 才变化。\u003ccode>Q\u003c/code> 什么时候跟着变？","o":["下一个上升沿","马上","5 ns 之后"],"w":"触发器只在时钟沿看一眼输入。这一次变化要等下一个上升沿才被看到。"},{"ch":"bits","lb":"第 4 章","t":"位、向量与数","h":"04-bits.html","q":"\u003ccode>logic [3:0] a = 4&#x27;b1010;\u003c/code> 把 \u003ccode>a\u003c/code> 当成补码表示的有符号数，它是多少？","o":["−6","10","−2"],"w":"最高位的权是 −8：−8 + 2 = −6。同样四位，当无符号数看才是 10。"},{"ch":"comb","lb":"第 5 章","t":"选择与译码","h":"05-comb.html","q":"\u003ccode>always_comb if (en) y = d;\u003c/code> 综合出来是什么？","o":["锁存器","选择器","触发器"],"w":"\u003ccode>en\u003c/code> 为 0 时没有说 \u003ccode>y\u003c/code> 该是什么，只好“保持原来的值”，这就是锁存器。多半不是你想要的。"},{"ch":"clocked","lb":"第 9 章","t":"时钟、寄存器与 \u003c=","h":"09-clocked.html","q":"\u003ccode>always_ff @(posedge clk) begin b &lt;= a; c &lt;= b; end\u003c/code>，一个上升沿过后，\u003ccode>c\u003c/code> 得到的是？","o":["这个沿之前的 \u003ccode>b\u003c/code>","这个沿之前的 \u003ccode>a\u003c/code>","这个沿之后的 \u003ccode>b\u003c/code>"],"w":"\u003ccode>&lt;=\u003c/code> 先把右边全部按旧值算好，再一起更新。所以这是两级移位，不是一条直通线。"},{"ch":"timing","lb":"第 10 章","t":"时钟能跑多快","h":"10-timing.html","q":"布局布线报告了保持时间（hold）违例。把时钟频率降低一半，能解决吗？","o":["不能，保持时间和时钟周期无关","能","要降到四分之一才行"],"w":"保持时间要求数据在时钟沿之后再稳定一小会儿，路径太短才会违例。放慢时钟并不会让路径变长。"},{"ch":"stream","lb":"第 16 章","t":"握手、FIFO 与仲裁","h":"16-stream.html","q":"valid / ready 握手，哪种做法会让两个模块互相等死？","o":["发送方看到 ready 才拉高 valid，接收方看到 valid 才拉高 ready","发送方先拉高 valid，再等 ready","接收方平时就把 ready 拉高"],"w":"两边都在等对方先动。规矩是：发送方有数据就拉高 valid，不许等 ready。"},{"ch":"formal","lb":"第 21 章","t":"形式验证","h":"21-formal.html","q":"有界检查（BMC）深度 20，没有找到反例。这说明什么？","o":["从复位出发 20 个周期之内不会出错","这个设计在任何时候都是对的","随机试了 20 组输入都通过了"],"w":"它确实试遍了所有输入，但只走了 20 步。第 21 步会不会错，要靠归纳证明。"},{"ch":"pipe2","lb":"第 31 章","t":"五级流水（下）","h":"31-pipe2.html","q":"五级流水，forwarding 齐全。\u003ccode>lw x1, 0(x2)\u003c/code> 后面紧跟 \u003ccode>add x3, x1, x4\u003c/code>，还要停几个周期？","o":["1","0","2"],"w":"load 的数据在 MEM 级结束才拿到，而 add 在同一个周期就要用，来不及，只能停一个周期。"},{"ch":"trap","lb":"第 32 章","t":"异常、中断与特权级","h":"32-trap.html","q":"定时器中断到来，\u003ccode>mepc\u003c/code> 里存的是什么？","o":["还没有执行、回来以后要从它继续的那条指令的地址","中断处理程序的地址","定时器的比较值"],"w":"处理程序的地址在 \u003ccode>mtvec\u003c/code>。\u003ccode>mret\u003c/code> 靠 \u003ccode>mepc\u003c/code> 回到被打断的地方。"},{"ch":"cache1","lb":"第 36 章","t":"cache（上）","h":"36-cache1.html","q":"两路组相联的 cache，每路 2 KB，一行 16 字节。index 有几位？","o":["7","8","11"],"w":"每路 2048 ÷ 16 = 128 行，也就是 128 个 set，log2(128) = 7。"},{"ch":"sta","lb":"第 54 章","t":"静态时序分析","h":"54-sta.html","q":"静态时序分析报告某条路径 slack = −0.3 ns，意思是？","o":["数据比要求的时刻晚到了 0.3 ns","还有 0.3 ns 的余量","时钟偏斜是 0.3 ns"],"w":"slack 是要求时间减去到达时间。负数就是迟到了，要把这条路改快，或者放慢时钟。"}]</script><div class="widget" data-w="placement" data-args="{}"><div class="hd"><span class="tag">动手试</span>摸底测验</div><div class="w-body"><noscript>这个部件需要浏览器开启 JavaScript。</noscript></div></div>
+<h2 id="map"><span class="sn">2</span><span>全书地图</span></h2>
+<p>每一个圆点是一章，方块是项目。横着看是一篇，连线表示“要先学”。不必从头到尾读：选一个目标，把通向它的那条路走完就行。</p>
+<script type="application/json" id="course-data">{"parts":[{"id":"start","no":"一","t":"起步"},{"id":"comb","no":"二","t":"组合逻辑"},{"id":"seq","no":"三","t":"时序逻辑"},{"id":"verif","no":"四","t":"验证"},{"id":"cpu","no":"五","t":"RV32I 处理器"},{"id":"uarch","no":"六","t":"让处理器更快"},{"id":"soc","no":"七","t":"从核到系统"},{"id":"fpga","no":"八","t":"FPGA"},{"id":"chip","no":"九","t":"走向芯片"},{"id":"next","no":"十","t":"再往前"}],"ch":[{"id":"toolbox","no":"1","lb":"第 1 章","t":"装好工具，第一个电路","s":["装好工具，","第一个电路"],"p":"start","k":"chapter","m":80,"x":180,"h":"01-toolbox.html","n":[]},{"id":"gates","no":"2","lb":"第 2 章","t":"从晶体管到逻辑门","s":["从晶体管","到逻辑门"],"p":"start","k":"chapter","m":100,"x":180,"h":"02-gates.html","n":["toolbox"]},{"id":"latchff","no":"3","lb":"第 3 章","t":"锁存器与触发器","s":["锁存器","与触发器"],"p":"start","k":"chapter","m":120,"x":180,"h":"03-latchff.html","n":["gates"]},{"id":"bits","no":"4","lb":"第 4 章","t":"位、向量与数","s":["位、向量","与数"],"p":"start","k":"chapter","m":100,"x":180,"h":"04-bits.html","n":["toolbox"]},{"id":"comb","no":"5","lb":"第 5 章","t":"选择与译码","s":["选择与译码"],"p":"comb","k":"chapter","m":180,"x":210,"h":"05-comb.html","n":["bits"]},{"id":"adders","no":"6","lb":"第 6 章","t":"加法器一家","s":["加法器一家"],"p":"comb","k":"chapter","m":130,"x":180,"h":"06-adders.html","n":["comb"]},{"id":"alu","no":"7","lb":"第 7 章","t":"比较、移位与 ALU","s":["比较、移位","与 ALU"],"p":"comb","k":"chapter","m":100,"x":210,"h":"07-alu.html","n":["adders"]},{"id":"muldiv","no":"8","lb":"第 8 章","t":"乘、除与小数","s":["乘、除","与小数"],"p":"comb","k":"chapter","m":120,"x":210,"h":"08-muldiv.html","n":["alu"]},{"id":"calc","no":"P1","lb":"项目 1","t":"七段显示计算器","s":["七段显示","计算器"],"p":"comb","k":"project","m":150,"x":0,"h":"p1-calc.html","n":["muldiv"]},{"id":"clocked","no":"9","lb":"第 9 章","t":"时钟、寄存器与 \u003c=","s":["时钟、寄存器","与 \u003c="],"p":"seq","k":"chapter","m":170,"x":210,"h":"09-clocked.html","n":["latchff","comb"]},{"id":"timing","no":"10","lb":"第 10 章","t":"时钟能跑多快","s":["时钟能","跑多快"],"p":"seq","k":"chapter","m":130,"x":210,"h":"10-timing.html","n":["clocked","adders"]},{"id":"fsm","no":"11","lb":"第 11 章","t":"状态机","s":["状态机"],"p":"seq","k":"chapter","m":150,"x":210,"h":"11-fsm.html","n":["clocked"]},{"id":"fsmd","no":"12","lb":"第 12 章","t":"状态机加数据通路","s":["状态机","加数据通路"],"p":"seq","k":"chapter","m":90,"x":160,"h":"12-fsmd.html","n":["fsm","timing","muldiv"]},{"id":"debug","no":"13","lb":"第 13 章","t":"出了错怎么追","s":["出了错","怎么追"],"p":"seq","k":"chapter","m":100,"x":160,"h":"13-debug.html","n":["fsmd"]},{"id":"mem","no":"14","lb":"第 14 章","t":"存储器与寄存器堆","s":["存储器","与寄存器堆"],"p":"seq","k":"chapter","m":170,"x":210,"h":"14-mem.html","n":["clocked"]},{"id":"tinycpu","no":"15","lb":"第 15 章","t":"四条指令的处理器","s":["四条指令","的处理器"],"p":"seq","k":"chapter","m":130,"x":210,"h":"15-tinycpu.html","n":["mem","fsm"]},{"id":"stream","no":"16","lb":"第 16 章","t":"握手、FIFO 与仲裁","s":["握手、FIFO","与仲裁"],"p":"seq","k":"chapter","m":170,"x":230,"h":"16-stream.html","n":["fsm","mem"]},{"id":"compose","no":"17","lb":"第 17 章","t":"把设计写大","s":["把设计写大"],"p":"seq","k":"chapter","m":160,"x":180,"h":"17-compose.html","n":["stream"]},{"id":"uartcalc","no":"P2","lb":"项目 2","t":"串口计算器","s":["串口计算器"],"p":"seq","k":"project","m":300,"x":0,"h":"p2-uartcalc.html","n":["compose","fsmd"]},{"id":"simulator","no":"18","lb":"第 18 章","t":"仿真器是怎么工作的","s":["仿真器","怎么工作"],"p":"verif","k":"chapter","m":170,"x":200,"h":"18-simulator.html","n":["clocked"]},{"id":"testbench","no":"19","lb":"第 19 章","t":"自检、随机与覆盖率","s":["自检、随机","与覆盖率"],"p":"verif","k":"chapter","m":130,"x":180,"h":"19-testbench.html","n":["stream","simulator"]},{"id":"sva","no":"20","lb":"第 20 章","t":"断言","s":["断言"],"p":"verif","k":"chapter","m":140,"x":160,"h":"20-sva.html","n":["testbench"]},{"id":"formal","no":"21","lb":"第 21 章","t":"形式验证","s":["形式验证"],"p":"verif","k":"chapter","m":120,"x":180,"h":"21-formal.html","n":["sva"]},{"id":"oop","no":"22","lb":"第 22 章","t":"面向对象的测试台","s":["面向对象","的测试台"],"p":"verif","k":"chapter","m":160,"x":210,"h":"22-oop.html","n":["testbench"]},{"id":"uvm","no":"23","lb":"第 23 章","t":"UVM","s":["UVM"],"p":"verif","k":"chapter","m":100,"x":160,"h":"23-uvm.html","n":["oop"]},{"id":"cocotb","no":"24","lb":"第 24 章","t":"用 Python 写测试台","s":["用 Python","写测试台"],"p":"verif","k":"chapter","m":80,"x":160,"h":"24-cocotb.html","n":["testbench"]},{"id":"bughunt","no":"P3","lb":"项目 3","t":"抓虫大赛","s":["抓虫大赛"],"p":"verif","k":"project","m":300,"x":0,"h":"p3-bughunt.html","n":["formal","sva"]},{"id":"isa","no":"25","lb":"第 25 章","t":"RV32I 指令集","s":["RV32I","指令集"],"p":"cpu","k":"chapter","m":140,"x":220,"h":"25-isa.html","n":["bits","tinycpu"]},{"id":"iss","no":"26","lb":"第 26 章","t":"指令集模拟器与工具链","s":["指令集模拟器","与工具链"],"p":"cpu","k":"chapter","m":110,"x":280,"h":"26-iss.html","n":["isa"]},{"id":"single","no":"27","lb":"第 27 章","t":"单周期处理器","s":["单周期","处理器"],"p":"cpu","k":"chapter","m":140,"x":210,"h":"27-single.html","n":["isa","alu","mem","compose"]},{"id":"multi","no":"28","lb":"第 28 章","t":"多周期处理器","s":["多周期","处理器"],"p":"cpu","k":"chapter","m":90,"x":180,"h":"28-multi.html","n":["single","fsmd"]},{"id":"cpuverif","no":"29","lb":"第 29 章","t":"把处理器测到放心","s":["把处理器","测到放心"],"p":"cpu","k":"chapter","m":120,"x":180,"h":"29-cpuverif.html","n":["single","formal","iss"]},{"id":"pipe1","no":"30","lb":"第 30 章","t":"五级流水（上）","s":["五级流水","（上）"],"p":"cpu","k":"chapter","m":100,"x":180,"h":"30-pipe1.html","n":["cpuverif","timing"]},{"id":"pipe2","no":"31","lb":"第 31 章","t":"五级流水（下）","s":["五级流水","（下）"],"p":"cpu","k":"chapter","m":140,"x":210,"h":"31-pipe2.html","n":["pipe1"]},{"id":"trap","no":"32","lb":"第 32 章","t":"异常、中断与特权级","s":["异常、中断","与特权级"],"p":"cpu","k":"chapter","m":140,"x":210,"h":"32-trap.html","n":["pipe2"]},{"id":"newinsn","no":"P4","lb":"项目 4","t":"给处理器加指令","s":["给处理器","加指令"],"p":"cpu","k":"project","m":300,"x":0,"h":"p4-newinsn.html","n":["trap"]},{"id":"mext","no":"33","lb":"第 33 章","t":"乘除法与多周期部件","s":["乘除法与","多周期部件"],"p":"uarch","k":"chapter","m":140,"x":210,"h":"33-mext.html","n":["trap","muldiv","stream"]},{"id":"cext","no":"34","lb":"第 34 章","t":"压缩指令","s":["压缩指令"],"p":"uarch","k":"chapter","m":70,"x":210,"h":"34-cext.html","n":["mext"]},{"id":"bpred","no":"35","lb":"第 35 章","t":"分支预测","s":["分支预测"],"p":"uarch","k":"chapter","m":90,"x":250,"h":"35-bpred.html","n":["mext"]},{"id":"cache1","no":"36","lb":"第 36 章","t":"cache（上）","s":["cache","（上）"],"p":"uarch","k":"chapter","m":140,"x":210,"h":"36-cache1.html","n":["mext","mem"]},{"id":"cache2","no":"37","lb":"第 37 章","t":"cache（下）","s":["cache","（下）"],"p":"uarch","k":"chapter","m":110,"x":210,"h":"37-cache2.html","n":["cache1"]},{"id":"dual","no":"38","lb":"第 38 章","t":"双发射","s":["双发射"],"p":"uarch","k":"chapter","m":140,"x":210,"h":"38-dual.html","n":["bpred"]},{"id":"ooo","no":"39","lb":"第 39 章","t":"乱序执行","s":["乱序执行"],"p":"uarch","k":"chapter","m":150,"x":210,"h":"39-ooo.html","n":["dual","cache1"]},{"id":"perf","no":"40","lb":"第 40 章","t":"性能分析","s":["性能分析"],"p":"uarch","k":"chapter","m":120,"x":210,"h":"40-perf.html","n":["ooo","cache2"]},{"id":"bus","no":"41","lb":"第 41 章","t":"总线与互连","s":["总线","与互连"],"p":"soc","k":"chapter","m":160,"x":210,"h":"41-bus.html","n":["stream","sva"]},{"id":"soc","no":"42","lb":"第 42 章","t":"SoC 与 C 程序","s":["SoC","与 C 程序"],"p":"soc","k":"chapter","m":120,"x":230,"h":"42-soc.html","n":["trap","bus","iss"]},{"id":"periph","no":"43","lb":"第 43 章","t":"外设、DMA 与中断控制器","s":["外设、DMA","与中断控制器"],"p":"soc","k":"chapter","m":150,"x":210,"h":"43-periph.html","n":["soc"]},{"id":"kernel","no":"44","lb":"第 44 章","t":"写一个小内核","s":["写一个","小内核"],"p":"soc","k":"chapter","m":160,"x":250,"h":"44-kernel.html","n":["soc","trap"]},{"id":"gdb","no":"45","lb":"第 45 章","t":"用 GDB 调试处理器","s":["用 GDB","调试处理器"],"p":"soc","k":"chapter","m":100,"x":280,"h":"45-gdb.html","n":["soc"]},{"id":"accel","no":"46","lb":"第 46 章","t":"自定义指令与矩阵加速器","s":["自定义指令与","矩阵加速器"],"p":"soc","k":"chapter","m":120,"x":300,"h":"46-accel.html","n":["periph","cache2","newinsn"]},{"id":"linux","no":"47","lb":"第 47 章","t":"启动 Linux","s":["启动 Linux"],"p":"soc","k":"chapter","m":130,"x":280,"h":"47-linux.html","n":["periph","cache2","kernel"]},{"id":"game","no":"P5","lb":"项目 5","t":"做一台游戏机","s":["做一台","游戏机"],"p":"soc","k":"project","m":360,"x":0,"h":"p5-game.html","n":["periph"]},{"id":"fpga","no":"48","lb":"第 48 章","t":"FPGA 里有什么","s":["FPGA","里有什么"],"p":"fpga","k":"chapter","m":130,"x":240,"h":"48-fpga.html","n":["soc"]},{"id":"closure","no":"49","lb":"第 49 章","t":"布局布线与时序收敛","s":["布局布线","与时序收敛"],"p":"fpga","k":"chapter","m":80,"x":180,"h":"49-closure.html","n":["fpga","timing"]},{"id":"board","no":"50","lb":"第 50 章","t":"上板与板上调试","s":["上板","与板上调试"],"p":"fpga","k":"chapter","m":90,"x":180,"h":"50-board.html","n":["closure"]},{"id":"tapeout","no":"51","lb":"第 51 章","t":"芯片的一生与工艺库","s":["芯片的一生","与工艺库"],"p":"chip","k":"chapter","m":100,"x":180,"h":"51-tapeout.html","n":["latchff","timing"]},{"id":"spice","no":"52","lb":"第 52 章","t":"晶体管级仿真","s":["晶体管级","仿真"],"p":"chip","k":"chapter","m":160,"x":240,"h":"52-spice.html","n":["tapeout"]},{"id":"stdcell","no":"53","lb":"第 53 章","t":"综合到标准单元","s":["综合到","标准单元"],"p":"chip","k":"chapter","m":110,"x":230,"h":"53-stdcell.html","n":["tapeout","pipe2"]},{"id":"sta","no":"54","lb":"第 54 章","t":"静态时序分析","s":["静态","时序分析"],"p":"chip","k":"chapter","m":140,"x":240,"h":"54-sta.html","n":["stdcell"]},{"id":"cdc","no":"55","lb":"第 55 章","t":"跨时钟域与复位","s":["跨时钟域","与复位"],"p":"chip","k":"chapter","m":220,"x":240,"h":"55-cdc.html","n":["stream","sta"]},{"id":"power","no":"56","lb":"第 56 章","t":"功耗","s":["功耗"],"p":"chip","k":"chapter","m":130,"x":210,"h":"56-power.html","n":["sta","spice"]},{"id":"dft","no":"57","lb":"第 57 章","t":"可测性设计","s":["可测性设计"],"p":"chip","k":"chapter","m":160,"x":240,"h":"57-dft.html","n":["stdcell"]},{"id":"gds","no":"58","lb":"第 58 章","t":"从网表到版图","s":["从网表","到版图"],"p":"chip","k":"chapter","m":150,"x":200,"h":"58-gds.html","n":["sta"]},{"id":"signoff","no":"59","lb":"第 59 章","t":"签核与开源流片","s":["签核与","开源流片"],"p":"chip","k":"chapter","m":110,"x":180,"h":"59-signoff.html","n":["gds","cdc","dft"]},{"id":"tinychip","no":"P6","lb":"项目 6","t":"一颗自己的小芯片","s":["一颗自己的","小芯片"],"p":"chip","k":"project","m":420,"x":0,"h":"p6-tinychip.html","n":["signoff"]},{"id":"readcores","no":"60","lb":"第 60 章","t":"读懂开源处理器","s":["读懂","开源处理器"],"p":"next","k":"chapter","m":90,"x":210,"h":"60-readcores.html","n":["perf"]},{"id":"capstone","no":"61","lb":"第 61 章","t":"毕业设计","s":["毕业设计"],"p":"next","k":"chapter","m":40,"x":50,"h":"61-capstone.html","n":["signoff","linux"]}]}</script><div class="widget" data-w="skillmap" data-args="{}"><div class="hd"><span class="tag">动手试</span>把鼠标放在一章上，看它需要先学什么</div><div class="w-body"><noscript>这个部件需要浏览器开启 JavaScript。</noscript></div></div>
+<h2 id="plan"><span class="sn">3</span><span>排一个计划</span></h2>
+<p>选一个目标，填上每周真正能拿出来的时间，下面就是一份按周排好的计划。时间按书稿的长短、图和实验的个数估算，练习按星级另加；每章页面顶上也写着。</p>
+<div class="widget" data-w="planner" data-args="{}"><div class="hd"><span class="tag">动手试</span>我的学习计划</div><div class="w-body"><noscript>这个部件需要浏览器开启 JavaScript。</noscript></div></div>
+<div class="box tip"><div class="hd"><span class="tag">技巧</span>计划怎样才坚持得下来</div><ul><li><strong>固定时间，不固定进度。</strong> 每周二、四晚上和周六上午，比“这周学完两章”可靠得多。</li><li><strong>一次不少于一小时。</strong> 装着半个波形的脑子，十五分钟后又得从头来。</li><li><strong>落后了就改计划，不要跳练习。</strong> 跳过的练习会在两章之后变成看不懂的正文。</li><li>一篇的末尾有项目的，学完停一周，只做那个项目；没有项目的，用这一周把<a href="#exit">这一篇的标准</a>做一遍，补上跳过的练习。</li></ul></div>
+<h2 id="how"><span class="sn">4</span><span>一章怎么学</span></h2>
+<ol><li><strong>先看开头的“学完这一章，你能”，再直接翻到章末的“学完自查”。</strong> 先知道要去哪里，再出发。</li><li><strong>一节一节地读，命令一条一条地敲。</strong> 页面上的输出是实测的，你的应当一样；不一样就停下来弄清楚为什么，这时候学到的最多。开头有“第一遍可以怎么读”的章，照它写的跳过几节，用到时再回来。</li><li><strong>看到“先猜后看”，真的先猜。</strong> 写下你的预计再展开。猜错不丢人，猜错的地方正是你和电路想得不一样的地方。</li><li><strong>故意弄坏它。</strong> 每个实验都改动一处再跑一次：少写一个复位，换一个位宽，把 <code>&lt;=</code> 写成 <code>=</code>。先说出会看到什么，再看。</li><li><strong>做练习。</strong> 至少做完所有一颗星和两颗星的。先做二十分钟，做不出再看第一层提示；看了参考解答的练习，第二天关上页面重做一遍。</li><li><strong>关上书重写。</strong> 这一章最重要的那个电路，对着空文件从头写出来，用随课的测试台检查。写得出来才算会。</li><li><strong>标记“已学完”，把卡片交给<a href="cards.html">《复习卡片》</a>。</strong> 以后每天花十分钟过一遍到期的卡片。</li></ol>
+<div class="box rule"><div class="hd"><span class="tag">规则</span>三件不要做的事</div><ol><li>不要只读不敲。读懂别人的电路和自己写出来是两种本事，后一种只能靠写练出来。</li><li>不要复制粘贴练习的参考解答来换一个 PASS。那个标记是给你自己看的。</li><li>不要在一个地方卡三天。标记下来，走下一步，隔几天回来常常就通了。</li></ol></div>
+<h2 id="stuck"><span class="sn">5</span><span>卡住了怎么办</span></h2>
+<p>按这个次序来，每一步给自己十五分钟：</p>
+<ol><li>查<a href="a5-trouble.html">附录 A5《排错手册》</a>：把报错里的几个词粘进去。</li><li>用右上角的搜索（按 <kbd>/</kbd>）找相关的词，看看是不是漏读了哪一节。</li><li>把问题变小：删掉一半代码，问题还在吗？删到最小还能重现的样子，多半自己就看出来了。<a href="13-debug.html">第 13 章《出了错怎么追》</a>专讲怎样一步一步追。</li><li>把问题写下来，写成能发给陌生人看的样子：我想做什么、我运行了什么、我看到了什么、我本来预计看到什么、我已经试过什么。写到一半想通了，是很常见的事。</li><li>还不行，就把写好的问题发到社区。去哪里问，见<a href="a9-resources.html">附录 A9《资料与标准》</a>。</li></ol>
+<details class="fold"><summary>一个提问的例子</summary><div class="in"><p><strong>不好的问法</strong>：我的 FIFO 不工作，谁能帮我看看？（附一张手机拍的屏幕）</p>
+<p><strong>好的问法</strong>：我写了一个深度 4 的同步 FIFO（代码 40 行，见附件）。连续写入 4 个数之后，<code>full</code> 应当变成 1，我的在写第 3 个之后就变成 1 了。波形见附件，60 ns 处 <code>wptr</code> = 3、<code>rptr</code> = 0。我试过把指针加宽一位，结果 <code>full</code> 变成一直是 0。我用的是 Icarus 14。请问判断满的条件错在哪里？</p>
+<p>第二种问法里，提问的人已经把答案逼到了一行代码上。</p></div></details>
+<h2 id="ai"><span class="sn">6</span><span>和 AI 助手一起学</span></h2>
+<p>让 AI 直接写出练习的答案，等于请人替你去健身房。但它可以是很好的陪练，关键在怎么问：</p>
+<div class="tbl"><table><thead><tr><th>你想要的</th><th>这样问</th><th>不要这样问</th></tr></thead><tbody><tr><td>弄懂一个概念</td><td>“我来解释非阻塞赋值，你指出我说错的地方：……”</td><td>“解释非阻塞赋值”</td></tr><tr><td>找出错误</td><td>“这是我的代码和波形上的现象。不要给我改好的代码，只问我三个能让我自己找到它的问题”</td><td>“帮我改好这段代码”</td></tr><tr><td>检查理解</td><td>“根据这一段，出三道判断波形对错的题，等我答完再讲”</td><td>“总结这一章”</td></tr><tr><td>看看别的写法</td><td>“这是我通过了测试的版本，还有哪些写法？各自综合出来差在哪里？”</td><td>“写一个 FIFO”</td></tr></tbody></table></div>
+<p>AI 给出的 RTL 常常<em>看上去</em>很对。对待它要像对待任何人的代码：放进测试台，过 lint，看综合结果，必要时用形式验证。这本书教的恰好就是判断对错的办法。</p>
+<h2 id="exit"><span class="sn">7</span><span>学完一篇的标准</span></h2>
+<p>不看书，下面的事能做出来，就可以放心往后走；做不出来，回到括号里的那一章。</p>
+<div class="tbl"><table><thead><tr><th>篇</th><th>关上书，做到这些</th></tr></thead><tbody><tr><td>一　起步</td><td>画出 CMOS 与非门（<a href="02-gates.html">第 2 章《从晶体管到逻辑门》</a>）；画出 D 触发器的一段波形，标出建立时间和保持时间（<a href="03-latchff.html">第 3 章《锁存器与触发器》</a>）；说出 <code>4&#x27;b1100</code> 当有符号数和无符号数各是多少（<a href="04-bits.html">第 4 章《位、向量与数》</a>）</td></tr><tr><td>二　组合逻辑</td><td>对着空文件写出一个 8 位的加减法器，给出进位和溢出（<a href="06-adders.html">第 6 章《加法器一家》</a>）；说出一段 <code>always_comb</code> 会不会产生锁存器（<a href="05-comb.html">第 5 章《选择与译码》</a>）；做完<a href="p1-calc.html">项目 1《七段显示计算器》</a></td></tr><tr><td>三　时序逻辑</td><td>把一段文字需求画成状态图再写成代码（<a href="11-fsm.html">第 11 章《状态机》</a>）；从一行 <code>FAIL</code> 追到错的那一行代码（<a href="13-debug.html">第 13 章《出了错怎么追》</a>）；写出一个 FIFO 并说清空和满怎样区分（<a href="16-stream.html">第 16 章《握手、FIFO 与仲裁》</a>）；做完<a href="p2-uartcalc.html">项目 2《串口计算器》</a></td></tr><tr><td>四　验证</td><td>给一个没见过的模块写自检测试台，抓住别人藏进去的错误（<a href="19-testbench.html">第 19 章《自检、随机与覆盖率》</a>）；写出三条断言并用形式验证证明（<a href="21-formal.html">第 21 章《形式验证》</a>）；做完<a href="p3-bughunt.html">项目 3《抓虫大赛》</a></td></tr><tr><td>五　RV32I 处理器</td><td>手工译码一条 <code>sw</code>（<a href="25-isa.html">第 25 章《RV32I 指令集》</a>）；画出五级流水，标出每一条 forwarding（<a href="31-pipe2.html">第 31 章《五级流水（下）》</a>）；说出一次中断里硬件做的每一步（<a href="32-trap.html">第 32 章《异常、中断与特权级》</a>）；做完<a href="p4-newinsn.html">项目 4《给处理器加指令》</a></td></tr><tr><td>六　让处理器更快</td><td>给出一段循环，算出两位饱和计数器猜错几次（<a href="35-bpred.html">第 35 章《分支预测》</a>）；给出 cache 的参数和一串地址，说出每次是 hit 还是 miss（<a href="36-cache1.html">第 36 章《cache（上）》</a>）；用 CPI、频率、面积比较两颗核（<a href="40-perf.html">第 40 章《性能分析》</a>）</td></tr><tr><td>七　从核到系统</td><td>写出启动代码和链接脚本，让 C 程序跑起来（<a href="42-soc.html">第 42 章《SoC 与 C 程序》</a>）；说出一次任务切换要保存什么（<a href="44-kernel.html">第 44 章《写一个小内核》</a>）；做完<a href="p5-game.html">项目 5《做一台游戏机》</a></td></tr><tr><td>八　FPGA</td><td>读懂一份时序报告，找到关键路径在代码里的位置（<a href="49-closure.html">第 49 章《布局布线与时序收敛》</a>）；说出仿真对而板子上不对的五种可能（<a href="50-board.html">第 50 章《上板与板上调试》</a>）</td></tr><tr><td>九　走向芯片</td><td>手算一条路径的 slack（<a href="54-sta.html">第 54 章《静态时序分析》</a>）；给一个跨时钟域的信号选对接法（<a href="55-cdc.html">第 55 章《跨时钟域与复位》</a>）；说出签核要过哪些关（<a href="59-signoff.html">第 59 章《签核与开源流片》</a>）；做完<a href="p6-tinychip.html">项目 6《一颗自己的小芯片》</a></td></tr></tbody></table></div>
+<h2 id="marks"><span class="sn">8</span><span>这本书的几个约定</span></h2>
+<ul><li><strong>实测输出</strong>：黑底方框右上角的绿字，表示这段输出是构建网页时真的运行出来的。波形、原理图、版图和数据图也一样。</li><li><strong>自动检查</strong>：练习下面灰底的那一行就是检查命令，在写着的那个目录里运行，结果会记到网页上。在课程的根目录里运行 <code>python3 tools/grade.py</code>，列出全书的进度。</li><li><strong>波形图</strong>：鼠标放上去可以读出那一刻每根线的值。<strong>图</strong>点一下放大。</li><li><strong>带虚线下划线的词</strong>：放上去有一句话的解释，点进去是<a href="a6-glossary.html">附录 A6《术语表》</a>。</li><li><strong>快捷键</strong>：<kbd>/</kbd> 搜索全书，<kbd>N</kbd> 下一章，<kbd>P</kbd> 上一章。</li><li>学习进度、自查的勾和卡片都存在这个浏览器里，不会发到任何地方。</li></ul>
+<h2 id="keep"><span class="sn">9</span><span>进度不见了</span></h2>
+<p>网页直接双击打开就能用，在 Chrome 里试过，进度换一页也还在。有的浏览器不一样：给每个本地文件单独存一份，或者干脆不让存，于是换一页，“已学完”的标记和卡片就没有了。遇到这种情形，在课程的根目录里运行</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="tag">开一个只给自己用的网页服务，按 Ctrl-C 停</span><button type="button" class="copy" data-copy="python3 -m http.server 8000 --bind 127.0.0.1">复制命令</button></div><pre><span class="l cmd">python3 -m http.server 8000 --bind 127.0.0.1</span></pre></div>
+<p>以后都从 <code>http://127.0.0.1:8000/</code> 打开。清除浏览器数据、换一台电脑，进度不会跟着走；练习的结果另外记在 <code>book/progress.js</code> 里，跟着课程文件夹走。</p><footer class="colophon">这一页的终端输出、波形、原理图和数据图，是构建网页时运行随课代码得到的；你在自己的电脑上敲同样的命令，应当看到同样的结果。<br>构建所用工具：<code>iverilog 14.0</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby 0.71-7-gb21f778</code> · 构建日期 2026-12-25</footer></article>
+</main>
+<aside class="rail"><b>本页</b><a class="l1" href="#start">从哪里开始</a><a class="l1" href="#map">全书地图</a><a class="l1" href="#plan">排一个计划</a><a class="l1" href="#how">一章怎么学</a><a class="l1" href="#stuck">卡住了怎么办</a><a class="l1" href="#ai">和 AI 助手一起学</a><a class="l1" href="#exit">学完一篇的标准</a><a class="l1" href="#marks">这本书的几个约定</a><a class="l1" href="#keep">进度不见了</a></aside>
+<script>
+window.LAB = window.LAB || {}; window.LAB_WIDGETS = window.LAB_WIDGETS || {};
+/* 摸底测验：十二道题按书里的先后排，答完给出从哪一章开始。每题都有“不确定”：不确定就当不会，比猜对有用。
+   数据在 #placement-data：[{ch, lb, t, h, q, o:[正确答案在第一个], w}]。选项的次序按题号固定打乱，刷新不变。 */
+LAB_WIDGETS.placement = function (el) {
+  'use strict';
+  var h = LAB.h, Q = JSON.parse(document.getElementById('placement-data').textContent), ans = {}, i = 0;
+  var ORDER = [[1, 0, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1], [2, 0, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0], [0, 1, 2], [1, 0, 2], [2, 0, 1], [1, 2, 0]];
+  var box = h('div'); el.appendChild(box);
+  function link(q) { var t = q.lb + '《' + q.t + '》'; return q.h ? h('a', { href: q.h, text: t }) : h('span', { text: t }); }
+  function ask() {
+    box.innerHTML = '';
+    if (i >= Q.length) return done();
+    var q = Q[i], p = h('p', { class: 'qt' });
+    p.innerHTML = (i + 1) + ' / ' + Q.length + '　' + q.q;
+    var opts = ORDER[i % ORDER.length].filter(function (k) { return k < q.o.length; }).map(function (k) {
+      var b = h('button', { class: 'b opt', type: 'button', onclick: function () { pick(k === 0 ? 1 : 0); } }); b.innerHTML = q.o[k]; return b;
+    });
+    opts.push(h('button', { class: 'b opt dim', type: 'button', text: '不确定', onclick: function () { pick(0); } }));
+    box.appendChild(p); box.appendChild(h('div', { class: 'opts' }, opts));
+    if (i) box.appendChild(h('p', { class: 'hint' }, [h('button', { class: 'b', type: 'button', text: '← 上一题', onclick: function () { i--; ask(); } })]));
+  }
+  function pick(ok) { ans[i] = ok; i++; ask(); }
+  function done() {
+    var miss = Q.filter(function (q, k) { return !ans[k]; }), n = Q.length - miss.length, p = h('p', { class: 'qt' });
+    p.appendChild(document.createTextNode('答对 ' + n + ' / ' + Q.length + '。'));
+    if (!miss.length) p.appendChild(document.createTextNode('前六篇的主线你都熟。先花一小时做第 1 章把工具装好，再把每一篇末尾的项目做出来：做得出来的篇可以跳过，做不出来的回去补。'));
+    else { p.appendChild(document.createTextNode('建议先做第 1 章装好工具，然后从')); p.appendChild(link(miss[0])); p.appendChild(document.createTextNode('开始细读。')); }
+    box.appendChild(p);
+    var tb = h('tbody');
+    Q.forEach(function (q, k) {
+      var c = h('td'), w = h('td'); c.innerHTML = q.o[0]; w.innerHTML = q.w;
+      tb.appendChild(h('tr', {}, [h('td', { class: ans[k] ? 'yes' : 'no', text: (ans[k] ? '✓ ' : '✗ ') + (k + 1) }), c, w, h('td', {}, [link(q)])]));
+    });
+    box.appendChild(h('table', { class: 'wtable place' }, [h('thead', {}, [h('tr', {}, [h('th', { text: '题' }), h('th', { text: '答案' }), h('th', { text: '为什么' }), h('th', { text: '在哪讲' })])]), tb]));
+    box.appendChild(h('p', {}, [h('button', { class: 'b', type: 'button', text: '重新测一次', onclick: function () { i = 0; ans = {}; ask(); } })]));
+  }
+  box.appendChild(h('p', { text: '十二道题，按书里的先后从易到难，大约五分钟。拿不准就选“不确定”，猜对了反而会跳过该学的东西。' }));
+  box.appendChild(h('button', { class: 'b primary', type: 'button', text: '开始', onclick: ask }));
+};
+
+/* 学习计划：选目标和每周能花的时间，把要学的章（含全部先修，去掉已学完的）按周排开。数据同 skillmap 的 #course-data。 */
+LAB_WIDGETS.planner = function (el) {
+  'use strict';
+  var h = LAB.h, D = JSON.parse(document.getElementById('course-data').textContent), by = {};
+  D.ch.forEach(function (c) { by[c.id] = c; });
+  var GOALS = [
+    ['write', '能写能验：独立写出并验证一个模块', ['uartcalc', 'bughunt']],
+    ['cpu', '做出自己的 RV32I 处理器', ['uartcalc', 'newinsn']],
+    ['sys', '让自己的片上系统运行 C 程序，放进 FPGA', ['newinsn', 'game', 'board']],
+    ['linux', '让自己的处理器启动 Linux', ['newinsn', 'perf', 'linux']],
+    ['chip', '把处理器做成一张可以流片的版图', ['newinsn', 'tinychip']],
+    ['all', '全书', D.ch.map(function (c) { return c.id; })]
+  ];
+  var st = { goal: LAB.store.get('plan.goal', 'write'), hours: +LAB.store.get('plan.hours', '6') || 6, ex: LAB.store.get('plan.x', '1'), from: LAB.store.get('plan.from', '') };
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  if (!/^\d{4}-\d\d-\d\d$/.test(st.from)) st.from = iso(new Date());
+  function closure(ids) { var s = {}, todo = ids.slice(); while (todo.length) { var x = todo.pop(); if (!s[x]) { s[x] = 1; todo = todo.concat(by[x].n); } } return s; }
+  function select(value, opts, fn) { var s = h('select', { onchange: function () { fn(s.value); draw(); } }, opts.map(function (o) { var x = h('option', { value: o[0], text: o[1] }); if (o[0] === value) x.selected = true; return x; })); return s; }
+  var hrs = h('input', { type: 'range', min: '2', max: '30', step: '1', value: String(st.hours), 'aria-label': '每周小时数' }), hv = h('b', { class: 'mono' });
+  hrs.addEventListener('input', function () { st.hours = +hrs.value; LAB.store.set('plan.hours', hrs.value); draw(); });
+  var from = h('input', { type: 'date', value: st.from, onchange: function () { if (from.value) { st.from = from.value; LAB.store.set('plan.from', from.value); draw(); } } });
+  el.appendChild(h('div', { class: 'wrow' }, [h('label', {}, ['目标', select(st.goal, GOALS, function (v) { st.goal = v; LAB.store.set('plan.goal', v); })])]));
+  el.appendChild(h('div', { class: 'wrow' }, [h('label', {}, ['每周', hrs, hv]), h('label', {}, ['从哪天开始', from]),
+    h('label', {}, ['练习', select(st.ex, [['1', '每道都做'], ['0.5', '做一半'], ['0', '只做正文里的实验']], function (v) { st.ex = v; LAB.store.set('plan.x', v); })])]));
+  var sum = h('div', { class: 'wnote' }), box = h('div', { class: 'plan' });
+  el.appendChild(sum); el.appendChild(box);
+  function day(d) { return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; }
+  function draw() {
+    hv.textContent = st.hours + ' 小时';
+    var need = closure(GOALS.filter(function (g) { return g[0] === st.goal; })[0][2]);
+    var list = D.ch.filter(function (c) { return need[c.id] && !LAB.done[c.id]; }), cap = st.hours * 60, weeks = [], cur = { items: [], used: 0 }, total = 0;
+    list.forEach(function (c) {
+      var need1 = c.m + c.x * +st.ex, left = need1; total += left;
+      while (left > 0.5) {
+        var room = cap - cur.used;
+        if (room < 10) { weeks.push(cur); cur = { items: [], used: 0 }; continue; }
+        var take = Math.min(room, left), whole = take === left;
+        cur.items.push({ c: c, more: left < need1 - 0.5, part: !whole, m: take }); cur.used += take; left -= take;
+      }
+    });
+    if (cur.items.length) weeks.push(cur);
+    box.innerHTML = '';
+    if (!list.length) { sum.textContent = '这条路线上的章都标记为已学完了。换一个目标吧。'; return; }
+    var start = new Date(st.from + 'T12:00:00'), end = new Date(start); end.setDate(end.getDate() + weeks.length * 7 - 1);
+    sum.innerHTML = '要学 <b>' + list.length + '</b> 章，约 <b>' + Math.round(total / 60) + '</b> 小时，<b>' + weeks.length + '</b> 周，' + end.getFullYear() + ' 年 ' + day(end) + '前后学完。已学完的章不再计入。';
+    var tb = h('tbody'), t = h('table', { class: 'wtable' }, [h('thead', {}, [h('tr', {}, [h('th', { text: '周' }), h('th', { text: '起始' }), h('th', { text: '学什么' }), h('th', { text: '小时' })])]), tb]);
+    weeks.forEach(function (w, i) {
+      var d = new Date(start); d.setDate(d.getDate() + i * 7);
+      var cell = h('td');
+      w.items.forEach(function (it, k) {
+        if (k) cell.appendChild(document.createTextNode('；'));
+        var label = it.c.lb + ' ' + it.c.t;
+        cell.appendChild(it.c.h ? h('a', { href: it.c.h, text: label }) : h('span', { text: label }));
+        if (it.more && !it.part) cell.appendChild(document.createTextNode('（学完）')); else if (it.part) cell.appendChild(document.createTextNode(it.more ? '（继续）' : '（开始）'));
+      });
+      tb.appendChild(h('tr', {}, [h('td', { class: 'mono', text: String(i + 1) }), h('td', { text: day(d) }), cell, h('td', { class: 'mono', text: (w.used / 60).toFixed(1) })]));
+    });
+    box.appendChild(t);
+  }
+  document.addEventListener('lab-progress', draw); draw();
+};
+
+/* 全书地图：每一篇一行，每一章一个圆点。悬停或用键盘选中一章：要先学的变成铜色，学完它就能开始的描蓝边；已学完的是绿色。
+   数据在 #course-data：{parts:[{id,no,t}], ch:[{id,no,lb,t,p,k,m,h,n:[先修]}]}。 */
+LAB_WIDGETS.skillmap = function (el) {
+  'use strict';
+  var h = LAB.h, D = JSON.parse(document.getElementById('course-data').textContent), by = {}, next = {};
+  D.ch.forEach(function (c) { by[c.id] = c; next[c.id] = []; });
+  D.ch.forEach(function (c) { c.n.forEach(function (x) { next[x].push(c.id); }); });
+  var W = 860, L = 108, STEP = 76, ROW = 92, R = 15, rows = D.parts.map(function (p) { return D.ch.filter(function (c) { return c.p === p.id; }); });
+  var svg = h('svg', { viewBox: '0 0 ' + W + ' ' + (rows.length * ROW + 6), width: '100%', role: 'group', 'aria-label': '全书地图' });
+  rows.forEach(function (r, i) { r.forEach(function (c, k) { c.x = L + 26 + k * STEP; c.y = 30 + i * ROW; c.row = i; c.col = k; }); });
+
+  var edges = [], nodes = {};
+  var gE = h('g'), gN = h('g');
+  D.ch.forEach(function (c) {
+    c.n.forEach(function (x) {
+      var a = by[x], dx = c.x - a.x, d;
+      if (a.row === c.row && c.col === a.col + 1) d = 'M' + (a.x + R) + ' ' + a.y + 'H' + (c.x - R);
+      else if (a.row === c.row) d = 'M' + a.x + ' ' + (a.y - R) + 'C' + (a.x + dx * 0.2) + ' ' + (a.y - 34) + ' ' + (c.x - dx * 0.2) + ' ' + (c.y - 34) + ' ' + c.x + ' ' + (c.y - R);
+      else d = 'M' + a.x + ' ' + (a.y + R) + 'C' + a.x + ' ' + (a.y + 60) + ' ' + c.x + ' ' + (c.y - 60) + ' ' + c.x + ' ' + (c.y - R);
+      var p = h('path', { d: d, class: 'sm-e' + (a.row === c.row && c.col === a.col + 1 ? ' near' : '') });
+      gE.appendChild(p); edges.push({ a: x, b: c.id, el: p });
+    });
+  });
+  D.parts.forEach(function (p, i) {
+    gN.appendChild(h('text', { x: 0, y: 26 + i * ROW, class: 'sm-no', text: '第' + p.no + '篇' }));
+    gN.appendChild(h('text', { x: 0, y: 44 + i * ROW, class: 'sm-part', text: p.t }));
+  });
+  D.ch.forEach(function (c) {
+    var g = h(c.h ? 'a' : 'g', {}), box = h('g', { class: 'sm-n' + (c.k === 'project' ? ' proj' : '') + (c.h ? '' : ' off'), tabindex: c.h ? '0' : null, role: c.h ? 'link' : null, 'aria-label': c.lb + ' ' + c.t });
+    if (c.k === 'project') box.appendChild(h('rect', { x: c.x - R, y: c.y - R, width: 2 * R, height: 2 * R, rx: 7 })); else box.appendChild(h('circle', { cx: c.x, cy: c.y, r: R }));
+    box.appendChild(h('text', { x: c.x, y: c.y + 4.5, class: 'sm-id', text: c.no }));
+    c.s.forEach(function (t, k) { box.appendChild(h('text', { x: c.x, y: c.y + R + 15 + k * 14, class: 'sm-t', text: t })); });
+    function on() { show(c.id); }
+    box.addEventListener('mouseenter', on); box.addEventListener('focus', on);
+    box.addEventListener('mouseleave', off); box.addEventListener('blur', off);
+    if (c.h) { box.addEventListener('click', function () { location.href = c.h; }); box.addEventListener('keydown', function (e) { if (e.key === 'Enter') location.href = c.h; }); }
+    nodes[c.id] = box; gN.appendChild(box);
+  });
+  function above(id) { var seen = {}, todo = [id]; while (todo.length) by[todo.pop()].n.forEach(function (x) { if (!seen[x]) { seen[x] = 1; todo.push(x); } }); return seen; }
+  function hours(m) { return m >= 600 ? String(Math.round(m / 60)) : (m / 60).toFixed(1).replace('.0', ''); }
+  function show(id) {
+    var up = above(id), ids = Object.keys(up), left = ids.filter(function (x) { return !LAB.done[x]; }), m = 0;
+    left.forEach(function (x) { m += by[x].m; });
+    svg.classList.add('pick');
+    Object.keys(nodes).forEach(function (k) { nodes[k].classList.toggle('me', k === id); nodes[k].classList.toggle('up', !!up[k]); nodes[k].classList.toggle('dn', next[id].indexOf(k) >= 0); });
+    edges.forEach(function (e) { e.el.classList.toggle('up', !!up[e.a] && (!!up[e.b] || e.b === id)); e.el.classList.toggle('dn', e.a === id); });
+    var c = by[id];
+    info.innerHTML = '';
+    info.appendChild(h('b', { text: c.lb + '　' + c.t }));
+    info.appendChild(document.createTextNode('　约 ' + hours(c.m) + ' 小时。' + (!ids.length ? '不需要任何基础。' :
+      left.length ? '直接先修：' + c.n.map(function (x) { return by[x].t; }).join('、') + '。从现在算起，前面还有 ' + left.length + ' 章，约 ' + hours(m) + ' 小时。' : '要先学的都学完了，可以开始。')));
+  }
+  function off() {
+    svg.classList.remove('pick');
+    Object.keys(nodes).forEach(function (k) { nodes[k].classList.remove('me', 'up', 'dn'); }); edges.forEach(function (e) { e.el.classList.remove('up', 'dn'); });
+    idle();
+  }
+  function idle() {
+    var n = D.ch.filter(function (c) { return LAB.done[c.id]; }).length, m = 0, left = 0;
+    D.ch.forEach(function (c) { m += c.m; if (!LAB.done[c.id]) left += c.m; });
+    var ready = D.ch.filter(function (c) { return !LAB.done[c.id] && c.h && c.n.every(function (x) { return LAB.done[x]; }); }).slice(0, 4);
+    info.textContent = (n ? '已学完 ' + n + ' / ' + D.ch.length + '，还剩约 ' + hours(left) + ' 小时。' : '共 ' + D.ch.length + ' 站，读加做实验约 ' + hours(m) + ' 小时。') +
+      (n && ready.length ? '现在可以学：' + ready.map(function (c) { return c.t; }).join('、') + '。' : '把鼠标放在一章上，看它需要先学什么。');
+  }
+  function paint() { D.ch.forEach(function (c) { nodes[c.id].classList.toggle('done', !!LAB.done[c.id]); }); idle(); }
+  svg.appendChild(gE); svg.appendChild(gN);
+  var info = h('div', { class: 'wnote sm-info', 'aria-live': 'polite' });
+  el.appendChild(info); el.appendChild(svg);
+  el.appendChild(h('div', { class: 'sm-key hint' }, [h('span', { class: 'k0' }), '一章', h('span', { class: 'k1' }), '项目', h('span', { class: 'k2' }), '要先学的', h('span', { class: 'k3' }), '学完它就能开始的', h('span', { class: 'k4' }), '已学完']));
+  document.addEventListener('lab-progress', paint); paint();
+};
+
+/* SystemVerilog × RV32：页面行为。主题、目录、复制、自测、放大、波形光标、搜索、学习进度、交互部件。
+   没有外部依赖，file:// 打开也能用。部件写在 src/widgets/<名字>.js：
+     LAB_WIDGETS.名字 = function (el, args) { ... };   el 是空的容器，args 是书稿里写的参数；LAB.h 用来造节点。 */
+(function () {
+  'use strict';
+  var root = document.documentElement, LAB = window.LAB = window.LAB || {};
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svrv.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svrv.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  LAB.store = store;
+  var kept = true;                                    /* 浏览器让不让这一页存东西 */
+  try { localStorage.setItem('svrv.try', '1'); localStorage.removeItem('svrv.try'); } catch (e) { kept = false; }
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  LAB.$ = $; LAB.$$ = $$;
+  /* LAB.h('div', {class: 'x', onclick: fn, text: '…'}, [子节点或字符串]) */
+  LAB.h = function (tag, attrs, kids) {
+    var svg = /^(svg|g|path|rect|circle|line|text|polyline|polygon|tspan)$/.test(tag);
+    var el = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+  var h = LAB.h;
+  function setOf(key) { var o = {}; store.get(key, '').split(',').forEach(function (k) { if (k) o[k] = 1; }); return o; }
+  LAB.done = setOf('done');
+
+  function ready() {
+    var page = document.body.getAttribute('data-page'), base = document.body.getAttribute('data-base') || '';
+
+    /* 主题 */
+    $('#theme-btn').addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', t); store.set('theme', t);
+    });
+    $('#menu-btn').addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = $('pre', b.closest('.code')).cloneNode(true);
+          $$('.ln,.cm', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var old = b.textContent, done = function () { b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+        function fallback() { var ta = h('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* 忽略 */ } ta.remove(); done(); }
+      });
+    });
+
+    /* 自测：选择题与填空题 */
+    $$('.q').forEach(function (q) {
+      $$('input[type=radio]', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1'); q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+      var box = $('.fill', q);
+      if (!box) return;
+      var inp = $('input', box), norm = function (s) { return s.toLowerCase().replace(/[\s,，_]/g, '').replace(/[。．]$/, ''); };
+      function judge() {
+        if (!inp.value.trim()) return;
+        var ok = inp.getAttribute('data-a').split('|').some(function (a) { return norm(a) === norm(inp.value); });
+        q.classList.add('f'); q.classList.toggle('right', ok); q.classList.toggle('wrong', !ok);
+      }
+      $('button', box).addEventListener('click', judge);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') judge(); });
+      inp.addEventListener('input', function () { q.classList.remove('right', 'wrong', 'told'); });
+      $('.give', box).addEventListener('click', function () { q.classList.add('f', 'wrong', 'told'); q.classList.remove('right'); });
+    });
+
+    /* 复习卡片、学完自查 */
+    $$('.card').forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('turn'); }); });
+    var checks = setOf('check');
+    $$('.selfcheck input').forEach(function (i) {
+      var k = i.getAttribute('data-k'); i.checked = !!checks[k];
+      i.addEventListener('change', function () { if (i.checked) checks[k] = 1; else delete checks[k]; store.set('check', Object.keys(checks).join(',')); });
+    });
+
+    /* 图放大 */
+    var lb = h('div', { class: 'lightbox' }); document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var g = $('svg,img', art); if (!g) return;
+        var wrap = h('div', { class: art.parentNode.className.replace(/zoomable|wide|\bfig\b/g, '') }), c = g.cloneNode(true);
+        if (c.tagName === 'svg') { c.removeAttribute('width'); c.removeAttribute('height'); } else c.removeAttribute('style');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 悬停提示：任何带 data-tip 的元素（数据图、术语） */
+    var tip = h('div', { class: 'tipbox' }); document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip'); tip.style.display = 'block';
+      var w = tip.offsetWidth, hh = tip.offsetHeight;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, innerWidth - w - 6)) + 'px';
+      tip.style.top = (y - hh - 14 < 60 ? y + 20 : y - hh - 14) + 'px';
+    }
+    function hideTip() { tip.style.display = 'none'; }
+    LAB.tip = showTip; LAB.untip = hideTip;
+    document.addEventListener('mousemove', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t, e.clientX, e.clientY); else if (tip.style.display === 'block') hideTip(); });
+    document.addEventListener('focusin', function (e) { var t = e.target.closest('[data-tip]'); if (t) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top); } });
+    document.addEventListener('focusout', hideTip);
+
+    /* 波形光标：鼠标放在波形上，显示那一刻每一行的值 */
+    var wb = h('div', { class: 'wavebox' }); document.body.appendChild(wb);
+    $$('.fig.wave[data-wave]').forEach(function (f) {
+      var d, svg = $('svg', f), cur;
+      svg.addEventListener('mousemove', function (e) {
+        d = d || JSON.parse(f.getAttribute('data-wave'));
+        var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * d.W / r.width;
+        if (x < d.g || x > d.g + d.w) return leave();
+        if (!cur) { cur = h('line', { class: 'w-cur', y1: d.t, y2: d.e }); svg.appendChild(cur); }
+        cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.style.display = '';
+        var t = d.a + (x - d.g) / d.w * (d.b - d.a), rows = d.r.map(function (row) {
+          var v = ''; for (var i = 0; i < row.s.length && row.s[i][0] <= x + 0.05; i++) v = row.s[i][1];
+          return '<tr><td>' + esc(row.n) + '</td><td>' + esc(v) + '</td></tr>';
+        }).join('');
+        wb.innerHTML = (d.u ? '<b>' + (Math.round(t * 10) / 10) + ' ' + d.u + '</b>' : '') + '<table>' + rows + '</table>';
+        wb.style.display = 'block';
+        wb.style.left = (e.clientX + 18 + wb.offsetWidth > innerWidth ? e.clientX - 18 - wb.offsetWidth : e.clientX + 18) + 'px';
+        wb.style.top = Math.max(60, Math.min(e.clientY - wb.offsetHeight / 2, innerHeight - wb.offsetHeight - 8)) + 'px';
+      });
+      function leave() { wb.style.display = 'none'; if (cur) cur.style.display = 'none'; }
+      svg.addEventListener('mouseleave', leave);
+    });
+
+    /* 阅读进度、本页目录高亮、侧栏定位 */
+    var bar = $('.readbar'), links = $$('.rail a'), heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var max = root.scrollHeight - root.clientHeight, cur = -1;
+      bar.style.width = (max > 0 ? root.scrollTop / max * 100 : 0) + '%';
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 130) cur = i;
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    var on = $('.side a.ch.on'), side = $('.side');
+    if (on) side.scrollTop = Math.max(0, on.offsetTop - side.clientHeight / 2);
+
+    /* 学习进度：网页里手动标记的，加上 tools/grade.py 写进 progress.js 的练习结果 */
+    LAB.paint = function () {
+      var P = window.LAB_PROGRESS || {};
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!LAB.done[el.getAttribute('data-ch')]); });
+      $$('[data-part]').forEach(function (el) {
+        var all = $$('.ch:not(.off)', el.closest('details')), n = all.filter(function (a) { return LAB.done[a.getAttribute('data-ch')]; }).length;
+        el.textContent = n ? n + '/' + all.length : '';
+      });
+      var btn = $('.done-btn');
+      if (btn) { var d = !!LAB.done[btn.getAttribute('data-id')]; btn.setAttribute('aria-pressed', d ? 'true' : 'false'); $('span', btn).textContent = d ? '已学完' : '标记为已学完'; }
+      $$('.st[data-ex]').forEach(function (s) { var r = P[s.getAttribute('data-ex')]; s.className = 'st' + (r === 'ok' ? ' ok' : ''); s.textContent = r === 'ok' ? '已通过' : r === 'bad' ? '还没通过' : '未做'; });
+      document.dispatchEvent(new Event('lab-progress'));
+    };
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (LAB.done[id]) delete LAB.done[id]; else LAB.done[id] = 1;
+      store.set('done', Object.keys(LAB.done).join(',')); LAB.paint();
+    });
+    LAB.paint(); addEventListener('load', LAB.paint);
+    if (db) store.set('last', page);                  /* 首页的“接着看”：只记章和项目，查一下附录、翻几张卡片不算 */
+    if (!kept) $('.page').insertBefore(h('p', { class: 'nostore' }, ['这个浏览器不让本地的网页保存东西，学习进度、自查的勾和卡片换一页就没有了。', h('a', { href: base + 'guide.html#keep', text: '怎么办' })]), $('.page').firstChild);
+
+    /* 全文搜索：第一次打开时才载入索引 */
+    var finder = h('div', { class: 'finder' }, [h('div', { class: 'panel' }, [h('input', { type: 'text', placeholder: '搜概念、信号名、命令、报错信息……', spellcheck: 'false' }), h('div', { class: 'hits' })])]);
+    document.body.appendChild(finder);
+    var fin = $('input', finder), hits = $('.hits', finder), sel = 0, timer;
+    function openFind() { finder.classList.add('on'); fin.focus(); fin.select(); if (!window.LAB_SEARCH) { hits.innerHTML = '<div class="none">正在载入索引……</div>'; var s = h('script', { src: base + 'search.js' }); s.onload = search; s.onerror = function () { hits.innerHTML = '<div class="none">没有找到 book/search.js</div>'; }; document.body.appendChild(s); } }
+    function closeFind() { finder.classList.remove('on'); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function search() {
+      var words = fin.value.trim().toLowerCase().split(/\s+/).filter(Boolean), out = [];
+      if (!words.length) { hits.innerHTML = '<div class="none">输入一个或几个词。空格隔开表示都要出现。</div>'; return; }
+      (window.LAB_SEARCH || []).forEach(function (p, pi) {
+        p.s.forEach(function (sec) {
+          var title = (p.n + ' ' + p.t + ' ' + sec[1]).toLowerCase(), body = sec[2].toLowerCase(), score = 0;
+          for (var i = 0; i < words.length; i++) { var inT = title.indexOf(words[i]) >= 0, at = body.indexOf(words[i]); if (!inT && at < 0) return; score += (inT ? 60 : 0) + (at >= 0 ? 10 + Math.min(12, body.split(words[i]).length) : 0); }
+          out.push([score - pi * 0.01, p, sec]);
+        });
+      });
+      out.sort(function (a, b) { return b[0] - a[0]; }); sel = 0;
+      if (!out.length) { hits.innerHTML = '<div class="none">没有找到。换个说法，或者试试英文名。</div>'; return; }
+      hits.innerHTML = out.slice(0, 40).map(function (r, i) {
+        var p = r[1], s = r[2], at = Math.max(0, s[2].toLowerCase().indexOf(words[0]) - 28), txt = (at ? '…' : '') + s[2].slice(at, at + 120) + '…';
+        words.forEach(function (w) { txt = mark(txt, w); });
+        return '<a href="' + base + p.f + (s[0] ? '#' + s[0] : '') + '"' + (i ? '' : ' class="cur"') + '><small>' + esc((p.n ? p.n + '　' : '') + p.t) + '</small><b>' + esc(s[1] || '开头') + '</b><p>' + esc(txt).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>') + '</p></a>';
+      }).join('');
+    }
+    function mark(t, w) { var out = '', low = t.toLowerCase(), i = 0, j; while ((j = low.indexOf(w, i)) >= 0) { out += t.slice(i, j) + '\u0001' + t.slice(j, j + w.length) + '\u0002'; i = j + w.length; } return out + t.slice(i); }
+    fin.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 90); });
+    finder.addEventListener('mousedown', function (e) { if (e.target === finder) closeFind(); });
+    $('#find-btn').addEventListener('click', openFind);
+    document.addEventListener('keydown', function (e) {
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+      if (e.key === 'Escape') { closeFind(); lb.click(); }
+      else if (finder.classList.contains('on')) {
+        var as = $$('a', hits);
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && as.length) { e.preventDefault(); as[sel] && as[sel].classList.remove('cur'); sel = (sel + (e.key === 'ArrowDown' ? 1 : as.length - 1)) % as.length; as[sel].classList.add('cur'); as[sel].scrollIntoView({ block: 'nearest' }); }
+        else if (e.key === 'Enter' && as[sel]) location.href = as[sel].href;
+      }
+      else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === '/') { e.preventDefault(); openFind(); }
+        else if (e.key === 'n' || e.key === 'p') { var a = $('.pager a[rel=' + (e.key === 'n' ? 'next' : 'prev') + ']'); if (a) location.href = a.href; }
+      }
+    });
+
+    /* 交互部件 */
+    var W = window.LAB_WIDGETS || {};
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')], box = $('.w-body', el), args = {};
+      if (!fn) return;
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) { /* 用默认参数 */ }
+      box.innerHTML = '';
+      try { fn(box, args); } catch (e) { box.textContent = '部件加载失败：' + e.message; }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
+</script>
+<script src="progress.js" onerror="this.remove()"></script>
+</body>
+</html>

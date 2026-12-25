@@ -1,0 +1,13 @@
+# 练习 find：在 VexRiscv 生成的那四千行 Verilog 里找出担当这三个角色的信号。
+# 源代码：.tools/cores/vexriscv/pythondata_cpu_vexriscv/verilog/VexRiscv_Min.v
+# 名字从 u_core 写起，例如 u_core.decode_PC 。判题的办法是跑 ex/find.s，看你写的信号在波形里是不是做了它该做的事，
+# 所以有几个信号都对的时候，写哪一个都行。lastStage 开头的几个是留给仿真看的出口，不算。
+
+# 每执行完一条指令，它为 1，恰好一个周期
+commit     =
+
+# 执行级里那条指令的地址
+pc_execute =
+
+# 程序每改一次方向（分支成立、jal、jalr），它为 1 一次
+jump       =

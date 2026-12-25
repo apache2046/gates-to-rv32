@@ -1,0 +1,28 @@
+# 对 2^32 个数据、39 种错一位、741 种错两位，一次证完。make formal-secded
+# bug 用同一组断言去查 bugs/secded_eager.sv，必须查得出来
+[tasks]
+prove good
+seen  good
+bug   broken
+
+[options]
+prove: mode bmc
+seen:  mode cover
+bug:   mode bmc
+depth 1
+timeout 20
+bug: expect fail
+
+[engines]
+smtbmc yices
+
+[script]
+good:   read_verilog -sv secded.sv
+broken: read_verilog -sv secded_eager.sv
+read_verilog -sv -formal secded_fv.sv
+prep -top secded_fv
+
+[files]
+good:   secded.sv
+broken: bugs/secded_eager.sv
+secded_fv.sv

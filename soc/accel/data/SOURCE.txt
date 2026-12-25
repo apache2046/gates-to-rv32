@@ -1,0 +1,16 @@
+这个目录里的东西从哪里来
+========================
+
+images.bin、labels.bin
+    数据集 Optical Recognition of Handwritten Digits 的测试部分（optdigits.tes）的前 100 个样本。
+    每个样本原来是一行文字：64 个 0 – 16 的整数，最后是答案。这里把像素和答案分开，每个数存成一个字节，数值没有改。
+    出处    Alpaydin, E. & Kaynak, C. (1998). Optical Recognition of Handwritten Digits [Dataset].
+            UCI Machine Learning Repository. https://doi.org/10.24432/C50P49
+    许可证  Creative Commons Attribution 4.0 International（CC BY 4.0），https://creativecommons.org/licenses/by/4.0/
+    下载    2026-12-25，https://archive.ics.uci.edu/ml/machine-learning-databases/optdigits/
+            optdigits.tra  SHA-256 e1b683cc211604fe8fd8c4417e6a69f31380e0c61d4af22e93cc21e9257ffedd（3823 个样本，训练用）
+            optdigits.tes  SHA-256 6ebb3d2fee246a4e99363262ddf8a00a3c41bee6014c373ed9d9216ba7f651b8（1797 个样本，考试用）
+
+float.json、w1.bin、w2.bin、net.h
+    本课程自己训练、量化出来的网络：train.py 用上面的训练部分训练，quantize.py 换成整数。
+    重新做一遍：在 soc/accel 里 make train。

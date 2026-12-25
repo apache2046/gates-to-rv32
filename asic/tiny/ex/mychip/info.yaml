@@ -1,0 +1,50 @@
+# Tiny Tapeout project information
+project:
+  title:        "Music box"
+  author:       "Your Name"      # 换成你的名字
+  discord:      ""
+  description:  "Plays a tune and breathes with an LED"
+  language:     "SystemVerilog"
+  clock_hz:     100000
+
+  # 一格大约 161 x 112 微米
+  tiles: "1x1"
+
+  # 顶层模块名必须以 tt_um_ 开头，带上你自己的名字，免得和别人重复
+  top_module:  "tt_um_yourname_music"
+
+  # src/ 里的源文件，一行一个；test/Makefile 里的 PROJECT_SOURCES 也要跟着改
+  source_files:
+    - "project.v"
+
+# 每个引脚是什么。没有用到的留空，不要删行
+pinout:
+  ui[0]: "play"
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
+
+  uo[0]: "LED (PWM)"
+  uo[1]: ""
+  uo[2]: ""
+  uo[3]: ""
+  uo[4]: ""
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: ""
+
+  uio[0]: ""
+  uio[1]: ""
+  uio[2]: ""
+  uio[3]: ""
+  uio[4]: ""
+  uio[5]: ""
+  uio[6]: ""
+  uio[7]: "audio"
+
+# Do not change!
+yaml_version: 6

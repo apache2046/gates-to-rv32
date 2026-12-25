@@ -1,0 +1,144 @@
+40007033  andn zero, zero, zero
+41ffffb3  andn t6, t6, t6
+4069f7b3  andn a5, s3, t1
+409f7cb3  andn s9, t5, s1
+401272b3  andn t0, tp, ra
+40397cb3  andn s9, s2, gp
+411bf733  andn a4, s7, a7
+410375b3  andn a1, t1, a6
+40006033  orn zero, zero, zero
+41ffefb3  orn t6, t6, t6
+4100e6b3  orn a3, ra, a6
+40a668b3  orn a7, a2, a0
+417969b3  orn s3, s2, s7
+418ae2b3  orn t0, s5, s8
+40f5e7b3  orn a5, a1, a5
+4058ef33  orn t5, a7, t0
+40004033  xnor zero, zero, zero
+41ffcfb3  xnor t6, t6, t6
+412049b3  xnor s3, zero, s2
+41a649b3  xnor s3, a2, s10
+41b94db3  xnor s11, s2, s11
+40e54e33  xnor t3, a0, a4
+402849b3  xnor s3, a6, sp
+41d142b3  xnor t0, sp, t4
+0a006033  max zero, zero, zero
+0bffefb3  max t6, t6, t6
+0b5f68b3  max a7, t5, s5
+0a4664b3  max s1, a2, tp
+0bc66d33  max s10, a2, t3
+0b65e8b3  max a7, a1, s6
+0aca6db3  max s11, s4, a2
+0a336a33  max s4, t1, gp
+0a007033  maxu zero, zero, zero
+0bffffb3  maxu t6, t6, t6
+0af8f733  maxu a4, a7, a5
+0abaf3b3  maxu t2, s5, a1
+0a1ef933  maxu s2, t4, ra
+0a5b7133  maxu sp, s6, t0
+0a1a7933  maxu s2, s4, ra
+0b497a33  maxu s4, s2, s4
+0a004033  min zero, zero, zero
+0bffcfb3  min t6, t6, t6
+0a4d44b3  min s1, s10, tp
+0bc64933  min s2, a2, t3
+0b044933  min s2, s0, a6
+0b554c33  min s8, a0, s5
+0a2bc033  min zero, s7, sp
+0b754eb3  min t4, a0, s7
+0a005033  minu zero, zero, zero
+0bffdfb3  minu t6, t6, t6
+0a695bb3  minu s7, s2, t1
+0bb6de33  minu t3, a3, s11
+0a33d6b3  minu a3, t2, gp
+0aa1d1b3  minu gp, gp, a0
+0bf154b3  minu s1, sp, t6
+0a2a57b3  minu a5, s4, sp
+60001033  rol zero, zero, zero
+61ff9fb3  rol t6, t6, t6
+61a913b3  rol t2, s2, s10
+60cf1633  rol a2, t5, a2
+61ae17b3  rol a5, t3, s10
+60e11fb3  rol t6, sp, a4
+60fe1d33  rol s10, t3, a5
+61f69db3  rol s11, a3, t6
+60005033  ror zero, zero, zero
+61ffdfb3  ror t6, t6, t6
+60215633  ror a2, sp, sp
+60f85833  ror a6, a6, a5
+61a756b3  ror a3, a4, s10
+6144d833  ror a6, s1, s4
+607a51b3  ror gp, s4, t2
+61f15cb3  ror s9, sp, t6
+60001013  clz zero, zero
+600f9f93  clz t6, t6
+60029c13  clz s8, t0
+60069d93  clz s11, a3
+600a9513  clz a0, s5
+600f1913  clz s2, t5
+600d1a13  clz s4, s10
+60089693  clz a3, a7
+60101013  ctz zero, zero
+601f9f93  ctz t6, t6
+601c9a93  ctz s5, s9
+60121f93  ctz t6, tp
+60161893  ctz a7, a2
+601c9113  ctz sp, s9
+60189413  ctz s0, a7
+60151193  ctz gp, a0
+60201013  cpop zero, zero
+602f9f93  cpop t6, t6
+602f1e93  cpop t4, t5
+602c1c93  cpop s9, s8
+60201693  cpop a3, zero
+60251693  cpop a3, a0
+60281013  cpop zero, a6
+602c9393  cpop t2, s9
+60401013  sext.b zero, zero
+604f9f93  sext.b t6, t6
+60471c13  sext.b s8, a4
+60461193  sext.b gp, a2
+604a9513  sext.b a0, s5
+604e1f13  sext.b t5, t3
+60429093  sext.b ra, t0
+60439113  sext.b sp, t2
+60501013  sext.h zero, zero
+605f9f93  sext.h t6, t6
+60581f93  sext.h t6, a6
+60511413  sext.h s0, sp
+60529b93  sext.h s7, t0
+60599013  sext.h zero, s3
+60521b13  sext.h s6, tp
+605e9293  sext.h t0, t4
+08004033  zext.h zero, zero
+080fcfb3  zext.h t6, t6
+0806cc33  zext.h s8, a3
+080c49b3  zext.h s3, s8
+080fc733  zext.h a4, t6
+08034cb3  zext.h s9, t1
+0803c233  zext.h tp, t2
+080dcbb3  zext.h s7, s11
+28705013  orc.b zero, zero
+287fdf93  orc.b t6, t6
+287e5d13  orc.b s10, t3
+28765213  orc.b tp, a2
+287f5993  orc.b s3, t5
+2873dd93  orc.b s11, t2
+287bd513  orc.b a0, s7
+2875d513  orc.b a0, a1
+69805013  rev8 zero, zero
+698fdf93  rev8 t6, t6
+698a5493  rev8 s1, s4
+698adf93  rev8 t6, s5
+69805813  rev8 a6, zero
+69805513  rev8 a0, zero
+6983d993  rev8 s3, t2
+698fd393  rev8 t2, t6
+60025f13  rori t5, tp, 0
+601d5793  rori a5, s10, 1
+61fb5913  rori s2, s6, 31
+6105d713  rori a4, a1, 16
+6081d013  rori zero, gp, 8
+618eda13  rori s4, t4, 24
+605e5993  rori s3, t3, 5
+61bcde13  rori t3, s9, 27

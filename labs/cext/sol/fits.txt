@@ -1,0 +1,14 @@
+# 答案
+addi a0, a0, 31      : y    # 6 位有符号数，最大就是 31
+addi a0, a0, 32      : n    # 立即数放不下
+addi a0, a1, 4       : n    # 结果写到第三个寄存器，没有这种写法
+addi a0, sp, 16      : y    # c.addi4spn 专门给栈上的变量算地址
+addi t0, sp, 16      : n    # c.addi4spn 的 rd 只有 3 位，够不着 t0
+lw a0, 124(s0)       : y    # 偏移 5 位，乘 4，最大 124
+lw a0, 128(s0)       : n    # 偏移放不下
+lw t0, 252(sp)       : y    # 从栈上取有专门的格式：偏移 6 位，寄存器随便用
+lbu a0, 0(a1)        : n    # 取一个字节，没有对应的 16 位指令
+add t1, t1, s2       : y    # c.add 的寄存器号有 5 位
+sub t1, t1, s2       : n    # c.sub 只认 x8 – x15
+bne a0, a1, .+8      : n    # 要比较两个寄存器
+bne a0, zero, .+8    : y    # c.bnez：和 0 比

@@ -1,0 +1,7 @@
+* ngspice 启动时会读当前目录里的这个文件。前两行是读 sky130 模型必需的，其余只为了快一点、安静一点
+set ngbehavior=hsa      ; 按 HSPICE 的语法读网表（模型库是照它写的）
+set skywaterpdk         ; 读这套 PDK 时跳过几项很慢的检查
+set ng_nomodcheck       ; 不逐条检查模型参数
+set num_threads=1       ; 电路很小，多线程反而慢
+option noinit           ; 不打印每个节点的初始电压
+option klu              ; 解方程用 KLU，比默认的快

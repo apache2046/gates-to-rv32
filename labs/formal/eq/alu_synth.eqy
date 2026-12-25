@@ -1,0 +1,12 @@
+# 综合前后：左边是 RTL，右边是同一份 RTL 综合成门之后的网表
+[gold]
+read_verilog -sv alu.sv
+prep -top alu
+
+[gate]
+read_verilog -sv alu.sv
+synth -top alu -flatten
+
+[strategy smt]
+use sby
+engine smtbmc bitwuzla

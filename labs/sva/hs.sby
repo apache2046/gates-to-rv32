@@ -1,0 +1,36 @@
+# 用同一个 hs_checker 查三个设计的输出端，再查它们的错误版本
+[tasks]
+fifo      good
+skid      good
+arb       good
+skid_free bug
+drop      bug
+reload    bug
+nolock    bug
+
+[options]
+mode bmc
+depth 14
+
+[engines]
+smtbmc yices
+
+[script]
+fifo:      read_slang -D FORMAL --no-synthesis-define --top fifo   fifo.sv skid.sv arb_rr.sv hs_checker.sv bind_fv.sv
+skid:      read_slang -D FORMAL --no-synthesis-define --top skid   fifo.sv skid.sv arb_rr.sv hs_checker.sv bind_fv.sv
+arb:       read_slang -D FORMAL --no-synthesis-define --top arb_rr fifo.sv skid.sv arb_rr.sv hs_checker.sv bind_fv.sv
+skid_free: read_slang -D FORMAL -D NO_CONTRACT --no-synthesis-define --top skid fifo.sv skid.sv arb_rr.sv hs_checker.sv bind_fv.sv
+drop:      read_slang -D FORMAL --no-synthesis-define --top skid   fifo.sv skid_drop.sv arb_rr.sv hs_checker.sv bind_fv.sv
+reload:    read_slang -D FORMAL --no-synthesis-define --top skid   fifo.sv skid_reload.sv arb_rr.sv hs_checker.sv bind_fv.sv
+nolock:    read_slang -D FORMAL --no-synthesis-define --top arb_rr fifo.sv skid.sv arb_nolock.sv hs_checker.sv bind_fv.sv
+prep
+
+[files]
+fifo.sv
+skid.sv
+arb_rr.sv
+hs_checker.sv
+bind_fv.sv
+bugs/skid_drop.sv
+bugs/skid_reload.sv
+bugs/arb_nolock.sv

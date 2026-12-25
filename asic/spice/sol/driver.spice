@@ -1,0 +1,8 @@
+* 四级，每一级大约是前一级的两到四倍：1 → 2 → 4 → 8+8。最后一级用两个 inv_8 并联（输入接一起，输出接一起）。
+.subckt driver a y vdd
+x1  0 vdd a  vdd n1 0 sky130_fd_sc_hd__inv_1
+x2  0 vdd n1 vdd n2 0 sky130_fd_sc_hd__inv_2
+x3  0 vdd n2 vdd n3 0 sky130_fd_sc_hd__inv_4
+x4a 0 vdd n3 vdd y  0 sky130_fd_sc_hd__inv_8
+x4b 0 vdd n3 vdd y  0 sky130_fd_sc_hd__inv_8
+.ends

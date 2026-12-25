@@ -1,0 +1,34 @@
+# 形式验证的预告：good 证明正确的 fifo 对任何输入都守约；另外四个任务让求解器去找错误版本的反例
+[tasks]
+good
+lap
+full32
+push
+elseif
+
+[options]
+good: mode prove
+~good: mode bmc
+~good: expect fail
+depth 20
+
+[engines]
+good: abc pdr
+~good: smtbmc yices
+
+[script]
+good: read -formal fifo.sv
+lap: read -formal fifo_lap.sv
+full32: read -formal fifo_full32.sv
+push: read -formal fifo_push.sv
+elseif: read -formal fifo_elseif.sv
+read -formal fifo_fv.sv
+prep -top fifo_fv
+
+[files]
+fifo.sv
+fifo_fv.sv
+bugs/fifo_lap.sv
+bugs/fifo_full32.sv
+bugs/fifo_push.sv
+bugs/fifo_elseif.sv

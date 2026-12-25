@@ -1,0 +1,96 @@
+[    0.000000] Linux version 6.1.14 (cnlohr@cnlohr-1520) (riscv32-buildroot-linux-uclibc-gcc.br_real (Buildroot 2023.02-145-gf6c5488ad2) 12.2.0, GNU ld (GNU Binutils) 2.38) #4 Sat Mar 25 09:20:08 EDT 2023
+[    0.000000] Machine model: course RV32 platform
+[    0.000000] earlycon: uart8250 at MMIO 0x10000000 (options '')
+[    0.000000] printk: bootconsole [uart8250] enabled
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x0000000083ffffff]
+[    0.000000] riscv: base ISA extensions aim
+[    0.000000] riscv: ELF capabilities aim
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 16256
+[    0.000000] Kernel command line: earlycon=uart8250,mmio,0x10000000 console=ttyS0
+[    0.000000] Dentry cache hash table entries: 8192 (order: 3, 32768 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Sorting __ex_table...
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] Memory: 61388K/65536K available (1487K kernel code, 281K rwdata, 157K rodata, 1464K init, 145K bss, 4148K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] riscv-intc: 32 local interrupts mapped
+[    0.000000] plic: plic@c000000: mapped 31 interrupts with 1 handlers for 1 contexts.
+[    0.000000] clint: clint@2000000: timer running at 10000000 Hz
+[    0.000000] clocksource: clint_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000145] sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
+[    0.022107] Console: colour dummy device 80x25
+[    0.028532] Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=100000)
+[    0.032926] pid_max: default: 4096 minimum: 301
+[    0.060595] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.065175] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.278730] devtmpfs: initialized
+[    0.440563] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.444923] futex hash table entries: 16 (order: -5, 192 bytes, linear)
+[    0.959520] clocksource: Switched to clocksource clint_clocksource
+[    2.452993] workingset: timestamp_bits=30 max_order=14 bucket_order=0
+[    9.817545] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[    9.915030] printk: console [ttyS0] disabled
+[    9.920901] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 1, base_baud = 230400) is a 16550A
+[    9.926195] printk: console [ttyS0] enabled
+[    9.926195] printk: console [ttyS0] enabled
+[    9.931815] printk: bootconsole [uart8250] disabled
+[    9.931815] printk: bootconsole [uart8250] disabled
+[   10.463337] Freeing unused kernel image (initmem) memory: 1464K
+[   10.466126] This architecture does not have kernel memory protection.
+[   10.468943] Run /init as init process
+
+
+Welcome to Buildroot
+
+buildroot login: root
+Jan  1 00:00:19 login[29]: root login on 'console'
+
+~ # uname -a
+Linux buildroot 6.1.14 #4 Sat Mar 25 09:20:08 EDT 2023 riscv32 GNU/Linux
+~ # cat /proc/cpuinfo
+processor	: 0
+hart		: 0
+isa		: rv32ima
+mmu		: none
+mvendorid	: 0x0
+marchid		: 0x0
+mimpid		: 0x0
+
+~ # cat /proc/interrupts
+           CPU0       
+  1:         94  SiFive PLIC  10 Edge      ttyS0
+  7:       2222  RISC-V INTC   7 Edge      clint-timer
+~ # echo $((6 * 7)) > /tmp/x; cat /tmp/x
+42
+~ # poweroff
+~ # ls: /etc/init.d/S??*: No such file or directory
+umount: devtmpfs busy - remounted read-only
+umount: can't unmount /: Invalid argument
+
+The system is going down NOW!
+
+Sent SIGTERM to all processes
+~ # 
+Sent SIGKILL to all processes
+
+Requesting system poweroff
+[   28.487766] reboot: Power down
+剧本：等到“login:”，第 199622656 个周期，49896072 条指令
+剧本：等到“~ # ”，第 213016576 个周期，52893302 条指令
+剧本：等到“~ # ”，第 218701824 个周期，54106821 条指令
+剧本：等到“~ # ”，第 224940032 个周期，55440829 条指令
+剧本：等到“~ # ”，第 231149568 个周期，56776652 条指令
+剧本：等到“~ # ”，第 238018560 个周期，58234384 条指令
+剧本：改写之后没有 fence.i 就执行的指令有 0 条
+PASS  build/linux/linux.bin：66720390 条指令，292073931 个周期
+  292073931 个周期，66718776 条指令，CPI = 4.378
+  CPI 的去向：执行 1.000  前端 0.079  取指 1.156  猜错 0.136  序列化 0.287  等操作数 0.026  乘除 0.001  D-cache 1.681  设备与总线 0.010
+  分支猜错 1154045 / 5661868（20.38%）  跳转猜错 877398 / 2095325（41.87%）  返回猜错 559339 / 1298697（43.07%）
+  I-cache miss 8428837 / 72612287（11.61%）  D-cache miss 5232453 / 33108790（15.80%）  写回 3522900 行
+PASS  1 个程序，66720390 条指令全部一致，292073931 个周期（异常 1614 次，中断 3003 次），处理器时间 74.3 秒，每秒 3.93 百万周期

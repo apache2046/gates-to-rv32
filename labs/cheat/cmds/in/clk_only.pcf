@@ -1,0 +1,2 @@
+# 忘了写 led 接到哪个引脚
+set_io clk J3

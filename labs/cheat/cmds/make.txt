@@ -1,0 +1,20 @@
+$ make -n bench
+| 只打印命令，不执行。想知道 `make` 背后到底敲了什么，就看它。
+= iverilog -g2012
+> iverilog|vvp
+$ make -s bench
+| 不打印命令，只看结果。
+= PASS
+> PASS
+$ make bench DUT=bugs/counter_wrap_ignores_en.sv
+! 2
+| 命令行上的 `名字=值` 盖过 Makefile 里的。失败时 `make` 的退出码是 2。
+= Error 1
+> Error 1
+$ make -C ../toolbox -n check
+| `-C` 先进那个目录再做。
+$ make nosuch
+! 2
+| 目标的名字打错了是这样说的。
+= No rule to make target
+> No rule

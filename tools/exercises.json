@@ -1,0 +1,2722 @@
+[
+ {
+  "ch": "toolbox",
+  "name": "maj3",
+  "no": "1.1",
+  "title": "三人表决",
+  "stars": 1,
+  "dir": "labs/toolbox"
+ },
+ {
+  "ch": "toolbox",
+  "name": "mux2_gates",
+  "no": "1.2",
+  "title": "不用问号写二选一",
+  "stars": 1,
+  "dir": "labs/toolbox"
+ },
+ {
+  "ch": "toolbox",
+  "name": "swap2",
+  "no": "1.3",
+  "title": "对调开关",
+  "stars": 2,
+  "dir": "labs/toolbox"
+ },
+ {
+  "ch": "toolbox",
+  "name": "findbug",
+  "no": "1.4",
+  "title": "太弱的测试台",
+  "stars": 2,
+  "dir": "labs/toolbox"
+ },
+ {
+  "ch": "toolbox",
+  "name": "mystery",
+  "no": "1.5",
+  "title": "看图写代码",
+  "stars": 3,
+  "dir": "labs/toolbox"
+ },
+ {
+  "ch": "gates",
+  "name": "demorgan",
+  "no": "2.1",
+  "title": "把取反推到输入上",
+  "stars": 1,
+  "dir": "labs/gates"
+ },
+ {
+  "ch": "gates",
+  "name": "stairs",
+  "no": "2.2",
+  "title": "三个开关一盏灯",
+  "stars": 1,
+  "dir": "labs/gates"
+ },
+ {
+  "ch": "gates",
+  "name": "xor_nand",
+  "no": "2.3",
+  "title": "只用与非门搭异或",
+  "stars": 2,
+  "dir": "labs/gates"
+ },
+ {
+  "ch": "gates",
+  "name": "segb",
+  "no": "2.4",
+  "title": "数码管的 b 段",
+  "stars": 2,
+  "dir": "labs/gates"
+ },
+ {
+  "ch": "gates",
+  "name": "aoi21_sw",
+  "no": "2.5",
+  "title": "六个晶体管的复合门",
+  "stars": 3,
+  "dir": "labs/gates"
+ },
+ {
+  "ch": "latchff",
+  "name": "sr_nand",
+  "no": "3.1",
+  "title": "与非门版的 SR 锁存器",
+  "stars": 1,
+  "dir": "labs/latchff"
+ },
+ {
+  "ch": "latchff",
+  "name": "t_from_d",
+  "no": "3.2",
+  "title": "用 D 触发器搭 T 触发器",
+  "stars": 1,
+  "dir": "labs/latchff"
+ },
+ {
+  "ch": "latchff",
+  "name": "ff_rst_en",
+  "no": "3.3",
+  "title": "复位和使能，谁说了算",
+  "stars": 2,
+  "dir": "labs/latchff"
+ },
+ {
+  "ch": "latchff",
+  "name": "count3",
+  "no": "3.4",
+  "title": "三只 T 触发器数到七",
+  "stars": 2,
+  "dir": "labs/latchff"
+ },
+ {
+  "ch": "latchff",
+  "name": "dffn_clr",
+  "no": "3.5",
+  "title": "下降沿触发，还能随时清零",
+  "stars": 3,
+  "dir": "labs/latchff"
+ },
+ {
+  "ch": "bits",
+  "name": "sext12",
+  "no": "4.1",
+  "title": "12 位扩展成 32 位",
+  "stars": 1,
+  "dir": "labs/bits"
+ },
+ {
+  "ch": "bits",
+  "name": "bswap32",
+  "no": "4.2",
+  "title": "四个字节倒过来",
+  "stars": 1,
+  "dir": "labs/bits"
+ },
+ {
+  "ch": "bits",
+  "name": "avg",
+  "no": "4.3",
+  "title": "修好平均值",
+  "stars": 2,
+  "dir": "labs/bits"
+ },
+ {
+  "ch": "bits",
+  "name": "satadd",
+  "no": "4.4",
+  "title": "饱和加法",
+  "stars": 2,
+  "dir": "labs/bits"
+ },
+ {
+  "ch": "bits",
+  "name": "field",
+  "no": "4.5",
+  "title": "取出任意一段，带着符号",
+  "stars": 3,
+  "dir": "labs/bits"
+ },
+ {
+  "ch": "comb",
+  "name": "hex7seg",
+  "no": "5.1",
+  "title": "十六进制七段译码",
+  "stars": 1,
+  "dir": "labs/comb"
+ },
+ {
+  "ch": "comb",
+  "name": "nolatch",
+  "no": "5.2",
+  "title": "把锁存器赶出去",
+  "stars": 1,
+  "dir": "labs/comb"
+ },
+ {
+  "ch": "comb",
+  "name": "byteen",
+  "no": "5.3",
+  "title": "把需求翻译成电路：字节使能",
+  "stars": 2,
+  "dir": "labs/comb"
+ },
+ {
+  "ch": "comb",
+  "name": "gray",
+  "no": "5.4",
+  "title": "格雷码，来回各一次",
+  "stars": 2,
+  "dir": "labs/comb"
+ },
+ {
+  "ch": "comb",
+  "name": "onehot",
+  "no": "5.5",
+  "title": "编号和独热码互转",
+  "stars": 2,
+  "dir": "labs/comb"
+ },
+ {
+  "ch": "comb",
+  "name": "prienc",
+  "no": "5.6",
+  "title": "任意宽度的优先编码器",
+  "stars": 3,
+  "dir": "labs/comb"
+ },
+ {
+  "ch": "adders",
+  "name": "fulladd2ha",
+  "no": "6.1",
+  "title": "两个半加器拼一个全加器",
+  "stars": 1,
+  "dir": "labs/adders"
+ },
+ {
+  "ch": "adders",
+  "name": "addsub",
+  "no": "6.2",
+  "title": "加减法器和四个标志",
+  "stars": 1,
+  "dir": "labs/adders"
+ },
+ {
+  "ch": "adders",
+  "name": "csel16",
+  "no": "6.3",
+  "title": "自己分组的选择进位",
+  "stars": 2,
+  "dir": "labs/adders"
+ },
+ {
+  "ch": "adders",
+  "name": "add3",
+  "no": "6.4",
+  "title": "三个数相加，只用一个加法器",
+  "stars": 2,
+  "dir": "labs/adders"
+ },
+ {
+  "ch": "adders",
+  "name": "brentkung",
+  "no": "6.5",
+  "title": "32 位 Brent-Kung",
+  "stars": 3,
+  "dir": "labs/adders"
+ },
+ {
+  "ch": "alu",
+  "name": "cmp8",
+  "no": "7.1",
+  "title": "六种分支条件，一次减法",
+  "stars": 1,
+  "dir": "labs/alu"
+ },
+ {
+  "ch": "alu",
+  "name": "abs8",
+  "no": "7.2",
+  "title": "绝对值",
+  "stars": 1,
+  "dir": "labs/alu"
+ },
+ {
+  "ch": "alu",
+  "name": "clz32",
+  "no": "7.3",
+  "title": "数前导零",
+  "stars": 2,
+  "dir": "labs/alu"
+ },
+ {
+  "ch": "alu",
+  "name": "shift4",
+  "no": "7.4",
+  "title": "四合一的移位器",
+  "stars": 2,
+  "dir": "labs/alu"
+ },
+ {
+  "ch": "alu",
+  "name": "vectors",
+  "no": "7.5",
+  "title": "用最少的向量抓住七个错误",
+  "stars": 2,
+  "dir": "labs/alu"
+ },
+ {
+  "ch": "alu",
+  "name": "alu1",
+  "no": "7.6",
+  "title": "只准用一个加法器",
+  "stars": 3,
+  "dir": "labs/alu"
+ },
+ {
+  "ch": "muldiv",
+  "name": "sdiv4",
+  "no": "8.1",
+  "title": "不用除法的除以 4",
+  "stars": 1,
+  "dir": "labs/muldiv"
+ },
+ {
+  "ch": "muldiv",
+  "name": "qmul",
+  "no": "8.2",
+  "title": "有符号的定点乘法",
+  "stars": 1,
+  "dir": "labs/muldiv"
+ },
+ {
+  "ch": "muldiv",
+  "name": "booth",
+  "no": "8.3",
+  "title": "Booth 乘法器",
+  "stars": 2,
+  "dir": "labs/muldiv"
+ },
+ {
+  "ch": "muldiv",
+  "name": "div10",
+  "no": "8.4",
+  "title": "除以 10",
+  "stars": 2,
+  "dir": "labs/muldiv"
+ },
+ {
+  "ch": "muldiv",
+  "name": "fp16add",
+  "no": "8.5",
+  "title": "浮点加法，同号的一半",
+  "stars": 3,
+  "dir": "labs/muldiv"
+ },
+ {
+  "ch": "calc",
+  "name": "calc",
+  "no": "P1.1",
+  "title": "做出这台计算器",
+  "stars": 3,
+  "dir": "labs/calc"
+ },
+ {
+  "ch": "clocked",
+  "name": "edges",
+  "no": "9.1",
+  "title": "把变化变成脉冲",
+  "stars": 1,
+  "dir": "labs/clocked"
+ },
+ {
+  "ch": "clocked",
+  "name": "bcd",
+  "no": "9.2",
+  "title": "一位十进制",
+  "stars": 1,
+  "dir": "labs/clocked"
+ },
+ {
+  "ch": "clocked",
+  "name": "lfsr8",
+  "no": "9.3",
+  "title": "用移位寄存器造“随机数”",
+  "stars": 2,
+  "dir": "labs/clocked"
+ },
+ {
+  "ch": "clocked",
+  "name": "dice",
+  "no": "9.4",
+  "title": "修好一颗电子骰子",
+  "stars": 2,
+  "dir": "labs/clocked"
+ },
+ {
+  "ch": "clocked",
+  "name": "breathe",
+  "no": "9.5",
+  "title": "呼吸灯",
+  "stars": 2,
+  "dir": "labs/clocked"
+ },
+ {
+  "ch": "clocked",
+  "name": "swatch",
+  "no": "9.6",
+  "title": "能用的秒表",
+  "stars": 3,
+  "dir": "labs/clocked"
+ },
+ {
+  "ch": "timing",
+  "name": "slack4",
+  "no": "10.1",
+  "title": "四条路的账",
+  "stars": 1,
+  "dir": "labs/timing"
+ },
+ {
+  "ch": "timing",
+  "name": "readpath",
+  "no": "10.2",
+  "title": "读一份没见过的报告",
+  "stars": 1,
+  "dir": "labs/timing"
+ },
+ {
+  "ch": "timing",
+  "name": "valid3",
+  "no": "10.3",
+  "title": "给三级流水线补上标志",
+  "stars": 2,
+  "dir": "labs/timing"
+ },
+ {
+  "ch": "timing",
+  "name": "cut3",
+  "no": "10.4",
+  "title": "能不能再切一刀",
+  "stars": 2,
+  "dir": "labs/timing"
+ },
+ {
+  "ch": "timing",
+  "name": "addtree",
+  "no": "10.5",
+  "title": "八个数的加法树",
+  "stars": 2,
+  "dir": "labs/timing"
+ },
+ {
+  "ch": "timing",
+  "name": "balance",
+  "no": "10.6",
+  "title": "一段长，一段短",
+  "stars": 3,
+  "dir": "labs/timing"
+ },
+ {
+  "ch": "fsm",
+  "name": "mealy101",
+  "no": "11.1",
+  "title": "换成 Mealy 型",
+  "stars": 1,
+  "dir": "labs/fsm"
+ },
+ {
+  "ch": "fsm",
+  "name": "refund",
+  "no": "11.2",
+  "title": "加一个退币键",
+  "stars": 1,
+  "dir": "labs/fsm"
+ },
+ {
+  "ch": "fsm",
+  "name": "traffic",
+  "no": "11.3",
+  "title": "红绿灯",
+  "stars": 2,
+  "dir": "labs/fsm"
+ },
+ {
+  "ch": "fsm",
+  "name": "det1011",
+  "no": "11.4",
+  "title": "重叠与不重叠",
+  "stars": 2,
+  "dir": "labs/fsm"
+ },
+ {
+  "ch": "fsm",
+  "name": "uart_tx_par",
+  "no": "11.5",
+  "title": "带奇偶校验的发送器",
+  "stars": 2,
+  "dir": "labs/fsm"
+ },
+ {
+  "ch": "fsm",
+  "name": "i2c_wr",
+  "no": "11.6",
+  "title": "用 I2C 写一个字节",
+  "stars": 3,
+  "dir": "labs/fsm"
+ },
+ {
+  "ch": "fsmd",
+  "name": "popcount",
+  "no": "12.1",
+  "title": "照着微操作表写",
+  "stars": 1,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "fsmd",
+  "name": "smul",
+  "no": "12.2",
+  "title": "有符号的乘法",
+  "stars": 2,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "fsmd",
+  "name": "uart_rx_par",
+  "no": "12.3",
+  "title": "带奇偶校验的接收器",
+  "stars": 2,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "fsmd",
+  "name": "sdiv",
+  "no": "12.4",
+  "title": "有符号除法器：你来写控制器",
+  "stars": 3,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "debug",
+  "name": "hunt1",
+  "no": "13.1",
+  "title": "找错之一：第二组起不对",
+  "stars": 1,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "debug",
+  "name": "hunt2",
+  "no": "13.2",
+  "title": "找错之二：忙一下就丢半个字节",
+  "stars": 2,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "debug",
+  "name": "hunt3",
+  "no": "13.3",
+  "title": "找错之三：前十个都对",
+  "stars": 2,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "debug",
+  "name": "hunt4",
+  "no": "13.4",
+  "title": "找错之四：几十万个周期里错六个",
+  "stars": 3,
+  "dir": "labs/fsmd"
+ },
+ {
+  "ch": "mem",
+  "name": "sine",
+  "no": "14.1",
+  "title": "正弦发生器",
+  "stars": 1,
+  "dir": "labs/mem"
+ },
+ {
+  "ch": "mem",
+  "name": "ram_be",
+  "no": "14.2",
+  "title": "带字节写使能的 RAM",
+  "stars": 1,
+  "dir": "labs/mem"
+ },
+ {
+  "ch": "mem",
+  "name": "delay",
+  "no": "14.3",
+  "title": "可调的延迟线",
+  "stars": 2,
+  "dir": "labs/mem"
+ },
+ {
+  "ch": "mem",
+  "name": "rfirst",
+  "no": "14.4",
+  "title": "写优先改成读优先",
+  "stars": 2,
+  "dir": "labs/mem"
+ },
+ {
+  "ch": "mem",
+  "name": "onerw",
+  "no": "14.5",
+  "title": "用单口 RAM 搭一读一写",
+  "stars": 3,
+  "dir": "labs/mem"
+ },
+ {
+  "ch": "mem",
+  "name": "ram_ecc",
+  "no": "14.6",
+  "title": "有了纠错码，怎样只写一个字节",
+  "stars": 2,
+  "dir": "labs/mem"
+ },
+ {
+  "ch": "tinycpu",
+  "name": "decode",
+  "no": "15.1",
+  "title": "手工译码",
+  "stars": 1,
+  "dir": "labs/tinycpu"
+ },
+ {
+  "ch": "tinycpu",
+  "name": "mul",
+  "no": "15.2",
+  "title": "12 × 13",
+  "stars": 1,
+  "dir": "labs/tinycpu"
+ },
+ {
+  "ch": "tinycpu",
+  "name": "replay",
+  "no": "15.3",
+  "title": "看波形，写程序",
+  "stars": 2,
+  "dir": "labs/tinycpu"
+ },
+ {
+  "ch": "tinycpu",
+  "name": "sub",
+  "no": "15.4",
+  "title": "加一条减法",
+  "stars": 2,
+  "dir": "labs/tinycpu"
+ },
+ {
+  "ch": "tinycpu",
+  "name": "hunt",
+  "no": "15.5",
+  "title": "三颗坏处理器",
+  "stars": 2,
+  "dir": "labs/tinycpu"
+ },
+ {
+  "ch": "tinycpu",
+  "name": "twostep",
+  "no": "15.6",
+  "title": "存储器慢一个周期",
+  "stars": 3,
+  "dir": "labs/tinycpu"
+ },
+ {
+  "ch": "stream",
+  "name": "evens",
+  "no": "16.1",
+  "title": "挑选器",
+  "stars": 1,
+  "dir": "labs/stream"
+ },
+ {
+  "ch": "stream",
+  "name": "wrap",
+  "no": "16.2",
+  "title": "给 start / done 套上握手",
+  "stars": 2,
+  "dir": "labs/stream"
+ },
+ {
+  "ch": "stream",
+  "name": "afull",
+  "no": "16.3",
+  "title": "近满标志",
+  "stars": 2,
+  "dir": "labs/stream"
+ },
+ {
+  "ch": "stream",
+  "name": "depth",
+  "no": "16.4",
+  "title": "算三个深度",
+  "stars": 2,
+  "dir": "labs/stream"
+ },
+ {
+  "ch": "stream",
+  "name": "pktmerge",
+  "no": "16.5",
+  "title": "一包数据，不许插队",
+  "stars": 2,
+  "dir": "labs/stream"
+ },
+ {
+  "ch": "stream",
+  "name": "pktfifo",
+  "no": "16.6",
+  "title": "按包存取的 FIFO",
+  "stars": 3,
+  "dir": "labs/stream"
+ },
+ {
+  "ch": "compose",
+  "name": "review",
+  "no": "17.1",
+  "title": "评审一份代码",
+  "stars": 1,
+  "dir": "labs/compose"
+ },
+ {
+  "ch": "compose",
+  "name": "regmap",
+  "no": "17.2",
+  "title": "把手册写成结构体",
+  "stars": 1,
+  "dir": "labs/compose"
+ },
+ {
+  "ch": "compose",
+  "name": "timer",
+  "no": "17.3",
+  "title": "N 是几都对的定时器",
+  "stars": 2,
+  "dir": "labs/compose"
+ },
+ {
+  "ch": "compose",
+  "name": "delay",
+  "no": "17.4",
+  "title": "推迟几个周期，由参数定",
+  "stars": 2,
+  "dir": "labs/compose"
+ },
+ {
+  "ch": "compose",
+  "name": "refactor",
+  "no": "17.5",
+  "title": "两百行，改到一条警告也没有",
+  "stars": 3,
+  "dir": "labs/compose"
+ },
+ {
+  "ch": "uartcalc",
+  "name": "m1",
+  "no": "P2.1",
+  "title": "里程碑 1：回声",
+  "stars": 1,
+  "dir": "labs/uartcalc"
+ },
+ {
+  "ch": "uartcalc",
+  "name": "m2",
+  "no": "P2.2",
+  "title": "里程碑 2：解析",
+  "stars": 2,
+  "dir": "labs/uartcalc"
+ },
+ {
+  "ch": "uartcalc",
+  "name": "m3",
+  "no": "P2.3",
+  "title": "里程碑 3：计算",
+  "stars": 2,
+  "dir": "labs/uartcalc"
+ },
+ {
+  "ch": "uartcalc",
+  "name": "m4",
+  "no": "P2.4",
+  "title": "里程碑 4：写成字符",
+  "stars": 2,
+  "dir": "labs/uartcalc"
+ },
+ {
+  "ch": "uartcalc",
+  "name": "uartcalc",
+  "no": "P2.5",
+  "title": "接起来，全部通过",
+  "stars": 3,
+  "dir": "labs/uartcalc"
+ },
+ {
+  "ch": "simulator",
+  "name": "order",
+  "no": "18.1",
+  "title": "预判打印次序",
+  "stars": 1,
+  "dir": "labs/simulator"
+ },
+ {
+  "ch": "simulator",
+  "name": "racetb",
+  "no": "18.2",
+  "title": "修好有竞争的测试台",
+  "stars": 2,
+  "dir": "labs/simulator"
+ },
+ {
+  "ch": "simulator",
+  "name": "tristate",
+  "no": "18.3",
+  "title": "给 minisim 加上三态线",
+  "stars": 2,
+  "dir": "labs/simulator"
+ },
+ {
+  "ch": "simulator",
+  "name": "xhunt",
+  "no": "18.4",
+  "title": "找出没复位的寄存器",
+  "stars": 2,
+  "dir": "labs/simulator"
+ },
+ {
+  "ch": "simulator",
+  "name": "vcdout",
+  "no": "18.5",
+  "title": "让 minisim 写出波形文件",
+  "stars": 3,
+  "dir": "labs/simulator"
+ },
+ {
+  "ch": "testbench",
+  "name": "updown",
+  "no": "19.2",
+  "title": "给计数器写自检测试台",
+  "stars": 1,
+  "dir": "labs/testbench"
+ },
+ {
+  "ch": "testbench",
+  "name": "skidtb",
+  "no": "19.3",
+  "title": "给 skid buffer 写随机测试台",
+  "stars": 2,
+  "dir": "labs/testbench"
+ },
+ {
+  "ch": "testbench",
+  "name": "cover",
+  "no": "19.4",
+  "title": "150 个周期，20 个仓",
+  "stars": 2,
+  "dir": "labs/testbench"
+ },
+ {
+  "ch": "testbench",
+  "name": "mutscore",
+  "no": "19.5",
+  "title": "变异得分到 95 %",
+  "stars": 3,
+  "dir": "labs/testbench"
+ },
+ {
+  "ch": "sva",
+  "name": "rules3",
+  "no": "20.1",
+  "title": "翻译三条规矩",
+  "stars": 1,
+  "dir": "labs/sva"
+ },
+ {
+  "ch": "sva",
+  "name": "vacfix",
+  "no": "20.2",
+  "title": "找出空洞的断言",
+  "stars": 2,
+  "dir": "labs/sva"
+ },
+ {
+  "ch": "sva",
+  "name": "arb_chk",
+  "no": "20.3",
+  "title": "给仲裁器写检查器",
+  "stars": 2,
+  "dir": "labs/sva"
+ },
+ {
+  "ch": "sva",
+  "name": "uart_chk",
+  "no": "20.4",
+  "title": "给串口发送器写一组断言",
+  "stars": 3,
+  "dir": "labs/sva"
+ },
+ {
+  "ch": "formal",
+  "name": "cex2tb",
+  "no": "21.1",
+  "title": "把反例变成测试",
+  "stars": 1,
+  "dir": "labs/formal"
+ },
+ {
+  "ch": "formal",
+  "name": "seq101_fv",
+  "no": "21.2",
+  "title": "证明一个序列检测器",
+  "stars": 1,
+  "dir": "labs/formal"
+ },
+ {
+  "ch": "formal",
+  "name": "mutant",
+  "no": "21.3",
+  "title": "造一个随机测试发现不了的错",
+  "stars": 2,
+  "dir": "labs/formal"
+ },
+ {
+  "ch": "formal",
+  "name": "rr_fair",
+  "no": "21.4",
+  "title": "证明仲裁器不会饿死谁",
+  "stars": 2,
+  "dir": "labs/formal"
+ },
+ {
+  "ch": "formal",
+  "name": "skid_fv",
+  "no": "21.5",
+  "title": "用归纳法证明 skid buffer",
+  "stars": 3,
+  "dir": "labs/formal"
+ },
+ {
+  "ch": "oop",
+  "name": "copies",
+  "no": "22.1",
+  "title": "两处都出在 handle 上",
+  "stars": 1,
+  "dir": "labs/oop"
+ },
+ {
+  "ch": "oop",
+  "name": "incr",
+  "no": "22.2",
+  "title": "写一个数数的子类",
+  "stars": 1,
+  "dir": "labs/oop"
+ },
+ {
+  "ch": "oop",
+  "name": "burst",
+  "no": "22.3",
+  "title": "四条规矩，一个分布",
+  "stars": 2,
+  "dir": "labs/oop"
+ },
+ {
+  "ch": "oop",
+  "name": "monitor",
+  "no": "22.4",
+  "title": "只看，不动",
+  "stars": 2,
+  "dir": "labs/oop"
+ },
+ {
+  "ch": "oop",
+  "name": "cover",
+  "no": "22.5",
+  "title": "给仲裁器写覆盖",
+  "stars": 2,
+  "dir": "labs/oop"
+ },
+ {
+  "ch": "oop",
+  "name": "pressure",
+  "no": "22.6",
+  "title": "三百笔，一个都不许漏",
+  "stars": 3,
+  "dir": "labs/oop"
+ },
+ {
+  "ch": "uvm",
+  "name": "factory",
+  "no": "23.1",
+  "title": "换一种 item，抓住错误 E",
+  "stars": 1,
+  "dir": "labs/uvm"
+ },
+ {
+  "ch": "uvm",
+  "name": "stall",
+  "no": "23.2",
+  "title": "指挥两侧，抓住错误 F",
+  "stars": 2,
+  "dir": "labs/uvm"
+ },
+ {
+  "ch": "uvm",
+  "name": "latency",
+  "no": "23.3",
+  "title": "再来一个听众",
+  "stars": 2,
+  "dir": "labs/uvm"
+ },
+ {
+  "ch": "uvm",
+  "name": "regs",
+  "no": "23.4",
+  "title": "照着规格表写寄存器模型",
+  "stars": 3,
+  "dir": "labs/uvm"
+ },
+ {
+  "ch": "cocotb",
+  "name": "drive",
+  "no": "24.1",
+  "title": "送一个，取一个",
+  "stars": 1,
+  "dir": "labs/cocotb"
+ },
+ {
+  "ch": "cocotb",
+  "name": "model",
+  "no": "24.2",
+  "title": "写一个参考模型",
+  "stars": 2,
+  "dir": "labs/cocotb"
+ },
+ {
+  "ch": "cocotb",
+  "name": "packet",
+  "no": "24.3",
+  "title": "从字节到包",
+  "stars": 2,
+  "dir": "labs/cocotb"
+ },
+ {
+  "ch": "cocotb",
+  "name": "closing",
+  "no": "24.4",
+  "title": "会看覆盖率的激励",
+  "stars": 3,
+  "dir": "labs/cocotb"
+ },
+ {
+  "ch": "bughunt",
+  "name": "bughunt",
+  "no": "P3.1",
+  "title": "抓住至少 10 个错误版本",
+  "stars": 3,
+  "dir": "labs/bughunt"
+ },
+ {
+  "ch": "isa",
+  "name": "encode",
+  "no": "25.1",
+  "title": "手工编码",
+  "stars": 1,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "isa",
+  "name": "max",
+  "no": "25.2",
+  "title": "数组里的最大值",
+  "stars": 1,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "isa",
+  "name": "strlen",
+  "no": "25.3",
+  "title": "字符串的长度",
+  "stars": 1,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "isa",
+  "name": "sort",
+  "no": "25.4",
+  "title": "冒泡排序",
+  "stars": 2,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "isa",
+  "name": "puthex",
+  "no": "25.5",
+  "title": "十六进制打印",
+  "stars": 2,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "isa",
+  "name": "map",
+  "no": "25.6",
+  "title": "对每个元素调用一次函数",
+  "stars": 2,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "isa",
+  "name": "memcpy",
+  "no": "25.7",
+  "title": "又对又快的 memcpy",
+  "stars": 3,
+  "dir": "labs/isa"
+ },
+ {
+  "ch": "iss",
+  "name": "step1",
+  "no": "26.1",
+  "title": "取指和译码",
+  "stars": 1,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "step2",
+  "no": "26.2",
+  "title": "十种运算",
+  "stars": 1,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "step3",
+  "no": "26.3",
+  "title": "会跳的指令",
+  "stars": 1,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "step4",
+  "no": "26.4",
+  "title": "和存储器打交道",
+  "stars": 2,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "step5",
+  "no": "26.5",
+  "title": "会说不的模拟器",
+  "stars": 2,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "step6",
+  "no": "26.6",
+  "title": "41 个官方测试",
+  "stars": 1,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "stats",
+  "no": "26.7",
+  "title": "数一数指令",
+  "stars": 2,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "guess",
+  "no": "26.8",
+  "title": "从汇编猜回 C",
+  "stars": 2,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "iss",
+  "name": "mext",
+  "no": "26.9",
+  "title": "加上乘除法",
+  "stars": 3,
+  "dir": "labs/iss"
+ },
+ {
+  "ch": "single",
+  "name": "gcd",
+  "no": "27.1",
+  "title": "在自己的处理器上跑自己的程序",
+  "stars": 1,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "single",
+  "name": "decoder",
+  "no": "27.2",
+  "title": "补全译码器",
+  "stars": 1,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "single",
+  "name": "lsu",
+  "no": "27.3",
+  "title": "访存对齐",
+  "stars": 2,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "single",
+  "name": "fixdec",
+  "no": "27.4",
+  "title": "三处错误",
+  "stars": 2,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "single",
+  "name": "twonew",
+  "no": "27.5",
+  "title": "两条自己的指令",
+  "stars": 2,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "single",
+  "name": "shorter",
+  "no": "27.6",
+  "title": "把最长的路缩短",
+  "stars": 3,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "multi",
+  "name": "table",
+  "no": "28.1",
+  "title": "补全微操作表",
+  "stars": 1,
+  "dir": "cpu/multi"
+ },
+ {
+  "ch": "multi",
+  "name": "count",
+  "no": "28.2",
+  "title": "不运行，算出周期数",
+  "stars": 1,
+  "dir": "cpu/multi"
+ },
+ {
+  "ch": "multi",
+  "name": "fixwait",
+  "no": "28.3",
+  "title": "只在存储器慢的时候才错",
+  "stars": 2,
+  "dir": "cpu/multi"
+ },
+ {
+  "ch": "multi",
+  "name": "merge",
+  "no": "28.4",
+  "title": "合并 EXEC 和 MEM",
+  "stars": 2,
+  "dir": "cpu/multi"
+ },
+ {
+  "ch": "multi",
+  "name": "serial",
+  "no": "28.5",
+  "title": "一个周期只算一位的 ALU",
+  "stars": 3,
+  "dir": "cpu/multi"
+ },
+ {
+  "ch": "cpuverif",
+  "name": "mystery",
+  "no": "29.2",
+  "title": "找出 lsu 里的错误",
+  "stars": 1,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "cpuverif",
+  "name": "hole",
+  "no": "29.3",
+  "title": "补上一个覆盖洞",
+  "stars": 2,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "cpuverif",
+  "name": "assume",
+  "no": "29.4",
+  "title": "一个什么都放行的证明",
+  "stars": 2,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "cpuverif",
+  "name": "trio",
+  "no": "29.5",
+  "title": "三颗神秘处理器",
+  "stars": 3,
+  "dir": "cpu/single"
+ },
+ {
+  "ch": "pipe1",
+  "name": "chart",
+  "no": "30.1",
+  "title": "画一张时空图",
+  "stars": 1,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe1",
+  "name": "nops",
+  "no": "30.2",
+  "title": "垫最少的 nop",
+  "stars": 1,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe1",
+  "name": "carry",
+  "no": "30.4",
+  "title": "三个没有跟着走的信号",
+  "stars": 2,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe1",
+  "name": "nopper",
+  "no": "30.5",
+  "title": "写一个垫 nop 的程序",
+  "stars": 3,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe2",
+  "name": "ledger",
+  "no": "31.1",
+  "title": "先算再量",
+  "stars": 1,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe2",
+  "name": "slow",
+  "no": "31.2",
+  "title": "两份变慢的处理器",
+  "stars": 1,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe2",
+  "name": "sched",
+  "no": "31.3",
+  "title": "重新排队，消掉 stall",
+  "stars": 2,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe2",
+  "name": "knobs",
+  "no": "31.4",
+  "title": "拧旋钮，抓住 G",
+  "stars": 2,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "pipe2",
+  "name": "memfwd",
+  "no": "31.6",
+  "title": "存数可以晚一点再拿",
+  "stars": 3,
+  "dir": "cpu/pipe"
+ },
+ {
+  "ch": "trap",
+  "name": "syscall",
+  "no": "32.1",
+  "title": "最小的系统调用",
+  "stars": 1,
+  "dir": "cpu/trap"
+ },
+ {
+  "ch": "trap",
+  "name": "storm",
+  "no": "32.2",
+  "title": "中断来得太快",
+  "stars": 1,
+  "dir": "cpu/trap"
+ },
+ {
+  "ch": "trap",
+  "name": "clobber",
+  "no": "32.3",
+  "title": "偶尔算错的程序",
+  "stars": 2,
+  "dir": "cpu/trap"
+ },
+ {
+  "ch": "trap",
+  "name": "wake",
+  "no": "32.4",
+  "title": "把慢活往后推",
+  "stars": 2,
+  "dir": "cpu/trap"
+ },
+ {
+  "ch": "trap",
+  "name": "fencei",
+  "no": "32.5",
+  "title": "给处理器加一条 fence.i",
+  "stars": 2,
+  "dir": "cpu/trap"
+ },
+ {
+  "ch": "trap",
+  "name": "mulemu",
+  "no": "32.6",
+  "title": "用软件补一条指令",
+  "stars": 3,
+  "dir": "cpu/trap"
+ },
+ {
+  "ch": "newinsn",
+  "name": "isa",
+  "no": "P4.1",
+  "title": "填一张 18 行的表",
+  "stars": 1,
+  "dir": "cpu/zbb"
+ },
+ {
+  "ch": "newinsn",
+  "name": "rtl",
+  "no": "P4.2",
+  "title": "译码器和 ALU",
+  "stars": 2,
+  "dir": "cpu/zbb"
+ },
+ {
+  "ch": "newinsn",
+  "name": "prove",
+  "no": "P4.3",
+  "title": "写一份规范",
+  "stars": 2,
+  "dir": "cpu/zbb"
+ },
+ {
+  "ch": "newinsn",
+  "name": "fast",
+  "no": "P4.4",
+  "title": "改写四个函数",
+  "stars": 2,
+  "dir": "cpu/zbb"
+ },
+ {
+  "ch": "newinsn",
+  "name": "small",
+  "no": "P4.5",
+  "title": "又小又不拖慢",
+  "stars": 3,
+  "dir": "cpu/zbb"
+ },
+ {
+  "ch": "mext",
+  "name": "edges",
+  "no": "33.1",
+  "title": "十二个边角",
+  "stars": 1,
+  "dir": "labs/mext"
+ },
+ {
+  "ch": "mext",
+  "name": "ledger",
+  "no": "33.2",
+  "title": "先算账，再开机",
+  "stars": 1,
+  "dir": "labs/mext"
+ },
+ {
+  "ch": "mext",
+  "name": "stage",
+  "no": "33.3",
+  "title": "三个信号",
+  "stars": 2,
+  "dir": "labs/mext"
+ },
+ {
+  "ch": "mext",
+  "name": "skip",
+  "no": "33.4",
+  "title": "让小的被除数更快",
+  "stars": 2,
+  "dir": "labs/mext"
+ },
+ {
+  "ch": "mext",
+  "name": "hunt",
+  "no": "33.5",
+  "title": "一个程序，四个错误",
+  "stars": 2,
+  "dir": "labs/mext"
+ },
+ {
+  "ch": "mext",
+  "name": "fuse",
+  "no": "33.6",
+  "title": "商和余数只算一次",
+  "stars": 3,
+  "dir": "labs/mext"
+ },
+ {
+  "ch": "cext",
+  "name": "hand",
+  "no": "34.1",
+  "title": "认出六条短指令",
+  "stars": 1,
+  "dir": "labs/cext"
+ },
+ {
+  "ch": "cext",
+  "name": "fits",
+  "no": "34.2",
+  "title": "能不能写短",
+  "stars": 1,
+  "dir": "labs/cext"
+ },
+ {
+  "ch": "cext",
+  "name": "rvc",
+  "no": "34.3",
+  "title": "补完展开器",
+  "stars": 2,
+  "dir": "labs/cext"
+ },
+ {
+  "ch": "cext",
+  "name": "align",
+  "no": "34.4",
+  "title": "省掉那个白等的周期",
+  "stars": 2,
+  "dir": "labs/cext"
+ },
+ {
+  "ch": "cext",
+  "name": "hunt",
+  "no": "34.5",
+  "title": "一个程序，四个错误",
+  "stars": 2,
+  "dir": "labs/cext"
+ },
+ {
+  "ch": "cext",
+  "name": "zcb",
+  "no": "34.6",
+  "title": "再加八条",
+  "stars": 3,
+  "dir": "labs/cext"
+ },
+ {
+  "ch": "bpred",
+  "name": "hand",
+  "no": "35.1",
+  "title": "手算七个数",
+  "stars": 1,
+  "dir": "labs/bpred"
+ },
+ {
+  "ch": "bpred",
+  "name": "fool",
+  "no": "35.2",
+  "title": "骗过它",
+  "stars": 1,
+  "dir": "labs/bpred"
+ },
+ {
+  "ch": "bpred",
+  "name": "gshare",
+  "no": "35.3",
+  "title": "给计数器加上前文",
+  "stars": 2,
+  "dir": "labs/bpred"
+ },
+ {
+  "ch": "bpred",
+  "name": "slow",
+  "no": "35.4",
+  "title": "每条指令都对，就是慢",
+  "stars": 2,
+  "dir": "labs/bpred"
+ },
+ {
+  "ch": "bpred",
+  "name": "mix",
+  "no": "35.5",
+  "title": "两个都要",
+  "stars": 3,
+  "dir": "labs/bpred"
+ },
+ {
+  "ch": "bpred",
+  "name": "early",
+  "no": "35.6",
+  "title": "让 jal 早点改向",
+  "stars": 3,
+  "dir": "labs/bpred"
+ },
+ {
+  "ch": "cache1",
+  "name": "split",
+  "no": "36.1",
+  "title": "拆地址",
+  "stars": 1,
+  "dir": "labs/cache1"
+ },
+ {
+  "ch": "cache1",
+  "name": "fifo",
+  "no": "36.2",
+  "title": "换一种替换策略",
+  "stars": 1,
+  "dir": "labs/cache1"
+ },
+ {
+  "ch": "cache1",
+  "name": "prefetch",
+  "no": "36.3",
+  "title": "下一行预取",
+  "stars": 2,
+  "dir": "labs/cache1"
+ },
+ {
+  "ch": "cache1",
+  "name": "tagbits",
+  "no": "36.4",
+  "title": "抓住少比一位的 cache",
+  "stars": 2,
+  "dir": "labs/cache1"
+ },
+ {
+  "ch": "cache1",
+  "name": "stream",
+  "no": "36.6",
+  "title": "边取边交货",
+  "stars": 3,
+  "dir": "labs/cache1"
+ },
+ {
+  "ch": "cache2",
+  "name": "mesi",
+  "no": "37.1",
+  "title": "MESI 的状态表",
+  "stars": 1,
+  "dir": "labs/cache2"
+ },
+ {
+  "ch": "cache2",
+  "name": "combine",
+  "no": "37.2",
+  "title": "会合并的写缓冲",
+  "stars": 1,
+  "dir": "labs/cache2"
+ },
+ {
+  "ch": "cache2",
+  "name": "transpose",
+  "no": "37.4",
+  "title": "改程序：矩阵转置",
+  "stars": 2,
+  "dir": "labs/cache2"
+ },
+ {
+  "ch": "cache2",
+  "name": "hunt",
+  "no": "37.5",
+  "title": "找出写坏别处的那处错",
+  "stars": 2,
+  "dir": "labs/cache2"
+ },
+ {
+  "ch": "cache2",
+  "name": "evict",
+  "no": "37.6",
+  "title": "先取新的，再写回旧的",
+  "stars": 3,
+  "dir": "labs/cache2"
+ },
+ {
+  "ch": "dual",
+  "name": "pairs",
+  "no": "38.1",
+  "title": "八对指令",
+  "stars": 1,
+  "dir": "cpu/dual"
+ },
+ {
+  "ch": "dual",
+  "name": "loop",
+  "no": "38.2",
+  "title": "每圈四个周期",
+  "stars": 1,
+  "dir": "cpu/dual"
+ },
+ {
+  "ch": "dual",
+  "name": "rule",
+  "no": "38.3",
+  "title": "把配对规则写出来",
+  "stars": 2,
+  "dir": "cpu/dual"
+ },
+ {
+  "ch": "dual",
+  "name": "hunt",
+  "no": "38.4",
+  "title": "藏着的错误",
+  "stars": 2,
+  "dir": "cpu/dual"
+ },
+ {
+  "ch": "dual",
+  "name": "storedata",
+  "no": "38.5",
+  "title": "让存数晚一步拿数据",
+  "stars": 2,
+  "dir": "cpu/dual"
+ },
+ {
+  "ch": "dual",
+  "name": "sched",
+  "no": "38.6",
+  "title": "写一个排指令的程序",
+  "stars": 3,
+  "dir": "cpu/dual"
+ },
+ {
+  "ch": "ooo",
+  "name": "hand",
+  "no": "39.1",
+  "title": "十八个数",
+  "stars": 1,
+  "dir": "cpu/ooo"
+ },
+ {
+  "ch": "ooo",
+  "name": "window",
+  "no": "39.2",
+  "title": "让大窗口派上用场",
+  "stars": 1,
+  "dir": "cpu/ooo"
+ },
+ {
+  "ch": "ooo",
+  "name": "lose",
+  "no": "39.3",
+  "title": "让乱序吃亏",
+  "stars": 2,
+  "dir": "cpu/ooo"
+ },
+ {
+  "ch": "ooo",
+  "name": "listen",
+  "no": "39.4",
+  "title": "听和挑",
+  "stars": 2,
+  "dir": "cpu/ooo"
+ },
+ {
+  "ch": "ooo",
+  "name": "hunt",
+  "no": "39.5",
+  "title": "藏着的错误",
+  "stars": 2,
+  "dir": "cpu/ooo"
+ },
+ {
+  "ch": "ooo",
+  "name": "early",
+  "no": "39.6",
+  "title": "不等提交就改道",
+  "stars": 3,
+  "dir": "cpu/ooo"
+ },
+ {
+  "ch": "perf",
+  "name": "iron",
+  "no": "40.1",
+  "title": "三个数算时间",
+  "stars": 1,
+  "dir": "cpu/perf"
+ },
+ {
+  "ch": "perf",
+  "name": "stopwatch",
+  "no": "40.2",
+  "title": "读 64 位的秒表",
+  "stars": 1,
+  "dir": "cpu/perf"
+ },
+ {
+  "ch": "perf",
+  "name": "layout",
+  "no": "40.3",
+  "title": "换一种存法",
+  "stars": 2,
+  "dir": "cpu/perf"
+ },
+ {
+  "ch": "perf",
+  "name": "hunt",
+  "no": "40.4",
+  "title": "一颗变慢了的核",
+  "stars": 2,
+  "dir": "cpu/perf"
+ },
+ {
+  "ch": "perf",
+  "name": "faster",
+  "no": "40.6",
+  "title": "让五级流水快百分之五",
+  "stars": 3,
+  "dir": "cpu/perf"
+ },
+ {
+  "ch": "bus",
+  "name": "mapfix",
+  "no": "41.1",
+  "title": "三个写错的掩码",
+  "stars": 1,
+  "dir": "soc/bus"
+ },
+ {
+  "ch": "bus",
+  "name": "split4k",
+  "no": "41.3",
+  "title": "这一次取几拍",
+  "stars": 2,
+  "dir": "soc/bus"
+ },
+ {
+  "ch": "bus",
+  "name": "axil_gpio",
+  "no": "41.4",
+  "title": "AXI4-Lite 上的 GPIO",
+  "stars": 2,
+  "dir": "soc/bus"
+ },
+ {
+  "ch": "bus",
+  "name": "axil_fix",
+  "no": "41.5",
+  "title": "三个协议错误",
+  "stars": 2,
+  "dir": "soc/bus"
+ },
+ {
+  "ch": "bus",
+  "name": "axi_writer",
+  "no": "41.6",
+  "title": "会写的 AXI4 主设备",
+  "stars": 3,
+  "dir": "soc/bus"
+ },
+ {
+  "ch": "soc",
+  "name": "binary",
+  "no": "42.1",
+  "title": "给 printf 加上 %b",
+  "stars": 1,
+  "dir": "soc"
+ },
+ {
+  "ch": "soc",
+  "name": "hexdump",
+  "no": "42.2",
+  "title": "十六进制转储",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "soc",
+  "name": "crash",
+  "no": "42.3",
+  "title": "从 mepc 找到那一行",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "soc",
+  "name": "badlink",
+  "no": "42.4",
+  "title": "三处写错的链接脚本",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "soc",
+  "name": "adapter",
+  "no": "42.6",
+  "title": "给另一颗核配插头",
+  "stars": 3,
+  "dir": "soc"
+ },
+ {
+  "ch": "periph",
+  "name": "ring",
+  "no": "43.1",
+  "title": "环形缓冲的三个函数",
+  "stars": 1,
+  "dir": "soc"
+ },
+ {
+  "ch": "periph",
+  "name": "wdt",
+  "no": "43.3",
+  "title": "看门狗",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "periph",
+  "name": "blit",
+  "no": "43.4",
+  "title": "用描述符贴一张图",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "periph",
+  "name": "wordbuf",
+  "no": "43.5",
+  "title": "窗口记得上一个字",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "periph",
+  "name": "align",
+  "no": "43.6",
+  "title": "不对齐也要快",
+  "stars": 3,
+  "dir": "soc"
+ },
+ {
+  "ch": "kernel",
+  "name": "stackuse",
+  "no": "44.1",
+  "title": "栈最深用到过哪里",
+  "stars": 1,
+  "dir": "soc"
+ },
+ {
+  "ch": "kernel",
+  "name": "drift",
+  "no": "44.2",
+  "title": "每 10 个节拍一次，不许漂",
+  "stars": 1,
+  "dir": "soc"
+ },
+ {
+  "ch": "kernel",
+  "name": "swtch",
+  "no": "44.3",
+  "title": "换一种存法",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "kernel",
+  "name": "deadlock",
+  "no": "44.4",
+  "title": "偶尔才发作的死锁",
+  "stars": 2,
+  "dir": "soc"
+ },
+ {
+  "ch": "kernel",
+  "name": "timeout",
+  "no": "44.5",
+  "title": "只等这么久",
+  "stars": 3,
+  "dir": "soc"
+ },
+ {
+  "ch": "kernel",
+  "name": "pmpmatch",
+  "no": "44.6",
+  "title": "PMP 的匹配电路",
+  "stars": 3,
+  "dir": "soc"
+ },
+ {
+  "ch": "gdb",
+  "name": "tap",
+  "no": "45.1",
+  "title": "补上另一列",
+  "stars": 1,
+  "dir": "soc/debug"
+ },
+ {
+  "ch": "gdb",
+  "name": "stops",
+  "no": "45.2",
+  "title": "教 GDB 一条新命令",
+  "stars": 1,
+  "dir": "soc/debug"
+ },
+ {
+  "ch": "gdb",
+  "name": "stuck",
+  "no": "45.3",
+  "title": "程序不动了",
+  "stars": 2,
+  "dir": "soc/debug"
+ },
+ {
+  "ch": "gdb",
+  "name": "peek",
+  "no": "45.4",
+  "title": "自己写扫描",
+  "stars": 2,
+  "dir": "soc/debug"
+ },
+ {
+  "ch": "gdb",
+  "name": "bridge",
+  "no": "45.5",
+  "title": "把桥的另一半写出来",
+  "stars": 2,
+  "dir": "soc/debug"
+ },
+ {
+  "ch": "gdb",
+  "name": "unwind",
+  "no": "45.6",
+  "title": "让 backtrace 穿过 trap",
+  "stars": 3,
+  "dir": "soc/debug"
+ },
+ {
+  "ch": "accel",
+  "name": "skew",
+  "no": "46.1",
+  "title": "错开进场",
+  "stars": 1,
+  "dir": "soc/accel"
+ },
+ {
+  "ch": "accel",
+  "name": "rne",
+  "no": "46.2",
+  "title": "正好一半时取偶数",
+  "stars": 2,
+  "dir": "soc/accel"
+ },
+ {
+  "ch": "accel",
+  "name": "dot4u",
+  "no": "46.3",
+  "title": "无符号乘有符号",
+  "stars": 2,
+  "dir": "soc/accel"
+ },
+ {
+  "ch": "accel",
+  "name": "chain",
+  "no": "46.4",
+  "title": "用中断把两层接起来",
+  "stars": 2,
+  "dir": "soc/accel"
+ },
+ {
+  "ch": "accel",
+  "name": "wspe",
+  "no": "46.6",
+  "title": "换权重不停顿",
+  "stars": 3,
+  "dir": "soc/accel"
+ },
+ {
+  "ch": "linux",
+  "name": "firmware",
+  "no": "47.1",
+  "title": "写固件",
+  "stars": 1,
+  "dir": "soc/linux"
+ },
+ {
+  "ch": "linux",
+  "name": "fixtree",
+  "no": "47.2",
+  "title": "修好一份设备树",
+  "stars": 1,
+  "dir": "soc/linux"
+ },
+ {
+  "ch": "linux",
+  "name": "addunless",
+  "no": "47.3",
+  "title": "还有就拿一个",
+  "stars": 2,
+  "dir": "soc/linux"
+ },
+ {
+  "ch": "linux",
+  "name": "stalecheck",
+  "no": "47.4",
+  "title": "自己查出内核的那个错",
+  "stars": 2,
+  "dir": "soc/linux"
+ },
+ {
+  "ch": "linux",
+  "name": "lines",
+  "no": "47.5",
+  "title": "不用标准库数行数",
+  "stars": 2,
+  "dir": "soc/linux"
+ },
+ {
+  "ch": "linux",
+  "name": "sv32",
+  "no": "47.6",
+  "title": "走一遍 Sv32 页表",
+  "stars": 3,
+  "dir": "soc/linux"
+ },
+ {
+  "ch": "game",
+  "name": "snake",
+  "no": "P5.1",
+  "title": "贪吃蛇",
+  "stars": 3,
+  "dir": "soc"
+ },
+ {
+  "ch": "fpga",
+  "name": "lutinit",
+  "no": "48.1",
+  "title": "手填三张真值表",
+  "stars": 1,
+  "dir": "fpga"
+ },
+ {
+  "ch": "fpga",
+  "name": "brams",
+  "no": "48.2",
+  "title": "数一数块 RAM",
+  "stars": 1,
+  "dir": "fpga"
+ },
+ {
+  "ch": "fpga",
+  "name": "mystery",
+  "no": "48.3",
+  "title": "读懂一份没有名字的网表",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "fpga",
+  "name": "onemul",
+  "no": "48.4",
+  "title": "四次乘法，一个乘法器",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "fpga",
+  "name": "carrycell",
+  "no": "48.5",
+  "title": "给小 FPGA 加一条进位链",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "fpga",
+  "name": "firsym",
+  "no": "48.6",
+  "title": "十六个抽头，八个乘法器",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "fpga",
+  "name": "histogram",
+  "no": "48.7",
+  "title": "把直方图请进块 RAM",
+  "stars": 3,
+  "dir": "fpga"
+ },
+ {
+  "ch": "closure",
+  "name": "readpnr",
+  "no": "49.1",
+  "title": "读一份没见过的报告",
+  "stars": 1,
+  "dir": "fpga"
+ },
+ {
+  "ch": "closure",
+  "name": "verdict",
+  "no": "49.2",
+  "title": "三次改动，哪一次是真的",
+  "stars": 1,
+  "dir": "fpga"
+ },
+ {
+  "ch": "closure",
+  "name": "perm",
+  "no": "49.3",
+  "title": "自己写一个置换检验",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "closure",
+  "name": "halfcycle",
+  "no": "49.4",
+  "title": "告别下降沿",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "closure",
+  "name": "queue4",
+  "no": "49.5",
+  "title": "内容不动，只动指针",
+  "stars": 3,
+  "dir": "fpga"
+ },
+ {
+  "ch": "board",
+  "name": "pins",
+  "no": "50.1",
+  "title": "改对一份引脚文件",
+  "stars": 1,
+  "dir": "fpga"
+ },
+ {
+  "ch": "board",
+  "name": "diagnose",
+  "no": "50.2",
+  "title": "七块不听话的板子",
+  "stars": 1,
+  "dir": "fpga"
+ },
+ {
+  "ch": "board",
+  "name": "baud",
+  "no": "50.3",
+  "title": "凑得出来吗",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "board",
+  "name": "nthtrig",
+  "no": "50.4",
+  "title": "第一百次才触发",
+  "stars": 2,
+  "dir": "fpga"
+ },
+ {
+  "ch": "board",
+  "name": "rlecap",
+  "no": "50.5",
+  "title": "只记变化",
+  "stars": 3,
+  "dir": "fpga"
+ },
+ {
+  "ch": "tapeout",
+  "name": "nor2",
+  "no": "51.2",
+  "title": "用四个晶体管接出或非门",
+  "stars": 1,
+  "dir": "asic"
+ },
+ {
+  "ch": "tapeout",
+  "name": "prd",
+  "no": "51.3",
+  "title": "把含糊的需求改得能检查",
+  "stars": 2,
+  "dir": "asic"
+ },
+ {
+  "ch": "tapeout",
+  "name": "nldm",
+  "no": "51.4",
+  "title": "自己写查表函数",
+  "stars": 2,
+  "dir": "asic"
+ },
+ {
+  "ch": "tapeout",
+  "name": "dpw",
+  "no": "51.5",
+  "title": "一片晶圆值多少颗",
+  "stars": 3,
+  "dir": "asic"
+ },
+ {
+  "ch": "spice",
+  "name": "aoi21",
+  "no": "52.1",
+  "title": "补上复合门的三只 P 管",
+  "stars": 1,
+  "dir": "asic/spice"
+ },
+ {
+  "ch": "spice",
+  "name": "measure",
+  "no": "52.2",
+  "title": "量法不对，数就对不上",
+  "stars": 1,
+  "dir": "asic/spice"
+ },
+ {
+  "ch": "spice",
+  "name": "bulk",
+  "no": "52.3",
+  "title": "一通电就 25 mA",
+  "stars": 2,
+  "dir": "asic/spice"
+ },
+ {
+  "ch": "spice",
+  "name": "vm",
+  "no": "52.4",
+  "title": "把翻转点搬到正中间",
+  "stars": 2,
+  "dir": "asic/spice"
+ },
+ {
+  "ch": "spice",
+  "name": "driver",
+  "no": "52.5",
+  "title": "用小反相器推大负载",
+  "stars": 2,
+  "dir": "asic/spice"
+ },
+ {
+  "ch": "spice",
+  "name": "bitcell",
+  "no": "52.6",
+  "title": "给位元选尺寸",
+  "stars": 3,
+  "dir": "asic/spice"
+ },
+ {
+  "ch": "stdcell",
+  "name": "leanpipe",
+  "no": "53.3",
+  "title": "给三级寄存器瘦身",
+  "stars": 2,
+  "dir": "asic"
+ },
+ {
+  "ch": "stdcell",
+  "name": "absdiff",
+  "no": "53.4",
+  "title": "差的绝对值，只用一个减法器",
+  "stars": 2,
+  "dir": "asic"
+ },
+ {
+  "ch": "stdcell",
+  "name": "slimalu",
+  "no": "53.6",
+  "title": "给 ALU 瘦身",
+  "stars": 3,
+  "dir": "asic"
+ },
+ {
+  "ch": "sta",
+  "name": "slack",
+  "no": "54.1",
+  "title": "自己写一遍这笔账",
+  "stars": 1,
+  "dir": "asic/sta"
+ },
+ {
+  "ch": "sta",
+  "name": "constrain",
+  "no": "54.3",
+  "title": "给乘法器写约束",
+  "stars": 2,
+  "dir": "asic/sta"
+ },
+ {
+  "ch": "sta",
+  "name": "holdfix",
+  "no": "54.4",
+  "title": "垫多少才合适",
+  "stars": 2,
+  "dir": "asic/sta"
+ },
+ {
+  "ch": "sta",
+  "name": "max8",
+  "no": "54.5",
+  "title": "把活分匀",
+  "stars": 2,
+  "dir": "asic/sta"
+ },
+ {
+  "ch": "sta",
+  "name": "cnt64",
+  "no": "54.7",
+  "title": "64 位计数器再快一点",
+  "stars": 3,
+  "dir": "asic/sta"
+ },
+ {
+  "ch": "cdc",
+  "name": "syncn",
+  "no": "55.1",
+  "title": "级数可以选的同步器",
+  "stars": 1,
+  "dir": "labs/cdc"
+ },
+ {
+  "ch": "cdc",
+  "name": "pick",
+  "no": "55.2",
+  "title": "八种情形，各选一种",
+  "stars": 1,
+  "dir": "labs/cdc"
+ },
+ {
+  "ch": "cdc",
+  "name": "cdcbad",
+  "no": "55.3",
+  "title": "四处都写错了",
+  "stars": 2,
+  "dir": "labs/cdc"
+ },
+ {
+  "ch": "cdc",
+  "name": "stages",
+  "no": "55.4",
+  "title": "几级才够",
+  "stars": 2,
+  "dir": "labs/cdc"
+ },
+ {
+  "ch": "cdc",
+  "name": "space",
+  "no": "55.5",
+  "title": "还能连着写几个",
+  "stars": 2,
+  "dir": "labs/cdc"
+ },
+ {
+  "ch": "cdc",
+  "name": "clkmux3",
+  "no": "55.6",
+  "title": "三个时钟之间切换",
+  "stars": 3,
+  "dir": "labs/cdc"
+ },
+ {
+  "ch": "power",
+  "name": "ledger",
+  "no": "56.1",
+  "title": "四道算术题",
+  "stars": 1,
+  "dir": "asic/power"
+ },
+ {
+  "ch": "power",
+  "name": "gate",
+  "no": "56.3",
+  "title": "亲手放一个门控单元",
+  "stars": 2,
+  "dir": "asic/power"
+ },
+ {
+  "ch": "power",
+  "name": "graybus",
+  "no": "56.4",
+  "title": "让长总线少翻几根",
+  "stars": 2,
+  "dir": "asic/power"
+ },
+ {
+  "ch": "power",
+  "name": "slowcnt",
+  "no": "56.6",
+  "title": "一直在走的计数器",
+  "stars": 3,
+  "dir": "asic/power"
+ },
+ {
+  "ch": "dft",
+  "name": "pick",
+  "no": "57.1",
+  "title": "三人表决，挑六组输入",
+  "stars": 1,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "dft",
+  "name": "scanreg",
+  "no": "57.2",
+  "title": "能上链的寄存器",
+  "stars": 1,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "dft",
+  "name": "slowwdt",
+  "no": "57.3",
+  "title": "时钟只能有一个",
+  "stars": 2,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "dft",
+  "name": "myfsim",
+  "no": "57.4",
+  "title": "自己写一个最朴素的故障仿真",
+  "stars": 2,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "dft",
+  "name": "marchx",
+  "no": "57.5",
+  "title": "每个格子只许读写六次",
+  "stars": 2,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "dft",
+  "name": "regs31",
+  "no": "57.6",
+  "title": "去掉白做的 32 个触发器",
+  "stars": 2,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "dft",
+  "name": "testpoint",
+  "no": "57.7",
+  "title": "给比较器装上观测点",
+  "stars": 3,
+  "dir": "asic/dft"
+ },
+ {
+  "ch": "gds",
+  "name": "floorplan",
+  "no": "58.1",
+  "title": "给一个设计划地",
+  "stars": 1,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "gds",
+  "name": "wirelen",
+  "no": "58.2",
+  "title": "半周长差多少",
+  "stars": 2,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "gds",
+  "name": "placer",
+  "no": "58.3",
+  "title": "自己写一个 placement",
+  "stars": 3,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "signoff",
+  "name": "drcfix",
+  "no": "59.1",
+  "title": "四条规则都犯了",
+  "stars": 1,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "signoff",
+  "name": "lvs",
+  "no": "59.2",
+  "title": "读一份真的 LVS 报告",
+  "stars": 1,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "signoff",
+  "name": "por",
+  "no": "59.3",
+  "title": "给芯片写复位",
+  "stars": 2,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "signoff",
+  "name": "initials",
+  "no": "59.4",
+  "title": "在硅片上签名",
+  "stars": 2,
+  "dir": "asic/gds"
+ },
+ {
+  "ch": "tinychip",
+  "name": "mychip",
+  "no": "P6.1",
+  "title": "一格属于你的芯片",
+  "stars": 3,
+  "dir": "asic/tiny"
+ },
+ {
+  "ch": "readcores",
+  "name": "find",
+  "no": "60.1",
+  "title": "在生成的代码里找三个信号",
+  "stars": 1,
+  "dir": "cpu/others"
+ },
+ {
+  "ch": "readcores",
+  "name": "cycles",
+  "no": "60.2",
+  "title": "先算，再跑",
+  "stars": 1,
+  "dir": "cpu/others"
+ },
+ {
+  "ch": "readcores",
+  "name": "adapter",
+  "no": "60.3",
+  "title": "给 FemtoRV32 写转接头",
+  "stars": 2,
+  "dir": "cpu/others"
+ },
+ {
+  "ch": "readcores",
+  "name": "tune",
+  "no": "60.4",
+  "title": "只动参数",
+  "stars": 2,
+  "dir": "cpu/others"
+ },
+ {
+  "ch": "readcores",
+  "name": "hunt",
+  "no": "60.5",
+  "title": "改坏了一行的 Hazard3",
+  "stars": 3,
+  "dir": "cpu/others"
+ },
+ {
+  "ch": "capstone",
+  "name": "spec",
+  "no": "61.1",
+  "title": "写你自己的那一页",
+  "stars": 1,
+  "dir": "labs/capstone"
+ },
+ {
+  "ch": "interview",
+  "name": "s2p",
+  "no": "A8.1",
+  "title": "串转并",
+  "stars": 1,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "rst_sync",
+  "no": "A8.2",
+  "title": "异步复位，同步撤销",
+  "stars": 1,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "clkgate",
+  "no": "A8.3",
+  "title": "时钟门控单元",
+  "stars": 1,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "sfifo",
+  "no": "A8.4",
+  "title": "同步 FIFO",
+  "stars": 2,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "arb",
+  "no": "A8.5",
+  "title": "仲裁器：固定优先级和 round-robin",
+  "stars": 2,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "clkdiv",
+  "no": "A8.6",
+  "title": "任意整数分频",
+  "stars": 2,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "psync",
+  "no": "A8.7",
+  "title": "把一个脉冲送过时钟域",
+  "stars": 2,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "sdpram",
+  "no": "A8.8",
+  "title": "能用的双口 RAM",
+  "stars": 2,
+  "dir": "labs/interview"
+ },
+ {
+  "ch": "interview",
+  "name": "afifo",
+  "no": "A8.9",
+  "title": "异步 FIFO",
+  "stars": 3,
+  "dir": "labs/interview"
+ }
+]

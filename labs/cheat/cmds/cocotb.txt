@@ -1,0 +1,18 @@
+# cocotb：没有自己的命令，测试是一段 Python，由你写的 run.py 编译和启动
+$ tabbypy3 -B verif/py/run.py rtl/fifo.sv
+| `tabbypy3` 是工具合集自带的 Python，cocotb 装在它里面。[[cheat_verif#cocotb|run.py 和测试的写法]]在上一页。
+= PASS  fifo
+> 通过|PASS
+$ COCOTB_TEST_FILTER=stream tabbypy3 -B verif/py/run.py rtl/fifo.sv verilator
+| `COCOTB_TEST_FILTER` 是一个正则，只跑名字匹配的测试。后面的 `verilator` 是这份 `run.py` 自己的参数，换一个仿真器。
+= PASS  fifo：跑了 1 个测试
+> 通过|PASS
+$ COCOTB_TEST_FILTER=strem tabbypy3 -B verif/py/run.py rtl/fifo.sv
+! 1
+| 名字打错，一个测试也没有选中。cocotb 自己只在日志里警告一句，结果文件里把它们记成 `skipped`；`run.py` 要把“一个都没有跑”算作失败。
+= FAIL  fifo：跑了 0 个测试
+> FAIL
+$ grep "supplied seed" build/py_icarus_fifo/run.log
+| 日志里有随机种子。换种子：不在 `run.py` 里写死 `seed=`，改用环境变量 `COCOTB_RANDOM_SEED`。
+= supplied seed 1
+> supplied seed

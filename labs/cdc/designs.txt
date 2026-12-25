@@ -1,0 +1,4 @@
+# 要综合成 sky130 标准单元再做时序分析的设计，格式和 asic/designs.txt 一样：名字 | 顶层模块 | 源文件 | 宏和参数 | 说明
+cdc_afifo     | afifo    | labs/cdc/sync2.sv labs/cdc/gray_cnt.sv labs/cdc/afifo.sv                              | WIDTH=8 DEPTH=8 | 异步 FIFO，8 个 8 位的字
+cdc_ring      | ring_top | labs/cdc/cells.sv labs/cdc/rst_sync.sv labs/cdc/ring.sv labs/cdc/ring_top.sv          |                 | 环形计数器，复位过同步器
+cdc_ring_raw  | ring_top | labs/cdc/cells.sv labs/cdc/ring.sv labs/cdc/bugs/ring_raw.sv                          |                 | 环形计数器，复位直接来自引脚

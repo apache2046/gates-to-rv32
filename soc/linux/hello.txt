@@ -1,0 +1,6 @@
+< login:
+> root
+< ~ #
+> /root/hello
+< ~ #
+> poweroff -f

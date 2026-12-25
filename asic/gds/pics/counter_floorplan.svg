@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 656" width="960" height="656"><title>计数器：floorplan 和电源网格</title><rect width="960" height="656" fill="#10151c"/>
+<rect x="94.24" y="464.80" width="463.68" height="32.64" fill="#212b38"/>
+<rect x="94.24" y="432.16" width="463.68" height="32.64" fill="#1a222d"/>
+<rect x="94.24" y="399.52" width="463.68" height="32.64" fill="#212b38"/>
+<rect x="94.24" y="366.88" width="463.68" height="32.64" fill="#1a222d"/>
+<rect x="94.24" y="334.24" width="463.68" height="32.64" fill="#212b38"/>
+<rect x="94.24" y="301.60" width="463.68" height="32.64" fill="#1a222d"/>
+<rect x="94.24" y="268.96" width="463.68" height="32.64" fill="#212b38"/>
+<rect x="94.24" y="236.32" width="463.68" height="32.64" fill="#1a222d"/>
+<rect x="94.24" y="203.68" width="463.68" height="32.64" fill="#212b38"/>
+<rect x="94.24" y="171.04" width="463.68" height="32.64" fill="#1a222d"/>
+<rect x="94.24" y="464.80" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_0_Left_10（decap_3）</title></rect>
+<rect x="541.36" y="464.80" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_0_Right_0（decap_3）</title></rect>
+<rect x="94.24" y="432.16" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_1_Left_11（decap_3）</title></rect>
+<rect x="541.36" y="432.16" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_1_Right_1（decap_3）</title></rect>
+<rect x="94.24" y="399.52" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_2_Left_12（decap_3）</title></rect>
+<rect x="541.36" y="399.52" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_2_Right_2（decap_3）</title></rect>
+<rect x="94.24" y="366.88" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_3_Left_13（decap_3）</title></rect>
+<rect x="541.36" y="366.88" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_3_Right_3（decap_3）</title></rect>
+<rect x="94.24" y="334.24" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_4_Left_14（decap_3）</title></rect>
+<rect x="541.36" y="334.24" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_4_Right_4（decap_3）</title></rect>
+<rect x="94.24" y="301.60" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_5_Left_15（decap_3）</title></rect>
+<rect x="541.36" y="301.60" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_5_Right_5（decap_3）</title></rect>
+<rect x="94.24" y="268.96" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_6_Left_16（decap_3）</title></rect>
+<rect x="541.36" y="268.96" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_6_Right_6（decap_3）</title></rect>
+<rect x="94.24" y="236.32" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_7_Left_17（decap_3）</title></rect>
+<rect x="541.36" y="236.32" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_7_Right_7（decap_3）</title></rect>
+<rect x="94.24" y="203.68" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_8_Left_18（decap_3）</title></rect>
+<rect x="541.36" y="203.68" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_8_Right_8（decap_3）</title></rect>
+<rect x="94.24" y="171.04" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_9_Left_19（decap_3）</title></rect>
+<rect x="541.36" y="171.04" width="16.56" height="32.64" fill="#5d6b80" opacity="0.9"><title>PHY_EDGE_ROW_9_Right_9（decap_3）</title></rect>
+<rect x="248.80" y="464.80" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_0_20（tapvpwrvgnd_1）</title></rect>
+<rect x="403.36" y="464.80" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_0_21（tapvpwrvgnd_1）</title></rect>
+<rect x="403.36" y="432.16" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_1_22（tapvpwrvgnd_1）</title></rect>
+<rect x="248.80" y="399.52" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_2_23（tapvpwrvgnd_1）</title></rect>
+<rect x="403.36" y="366.88" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_3_24（tapvpwrvgnd_1）</title></rect>
+<rect x="248.80" y="334.24" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_4_25（tapvpwrvgnd_1）</title></rect>
+<rect x="403.36" y="301.60" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_5_26（tapvpwrvgnd_1）</title></rect>
+<rect x="248.80" y="268.96" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_6_27（tapvpwrvgnd_1）</title></rect>
+<rect x="403.36" y="236.32" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_7_28（tapvpwrvgnd_1）</title></rect>
+<rect x="248.80" y="203.68" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_8_29（tapvpwrvgnd_1）</title></rect>
+<rect x="248.80" y="171.04" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_9_30（tapvpwrvgnd_1）</title></rect>
+<rect x="403.36" y="171.04" width="5.52" height="32.64" fill="#7a6bb8" opacity="0.9"><title>TAP_TAPCELL_ROW_9_31（tapvpwrvgnd_1）</title></rect>
+<rect x="91.36" y="168.16" width="469.44" height="5.76" fill="#338ced" opacity="0.75"/>
+<rect x="91.36" y="233.44" width="469.44" height="5.76" fill="#338ced" opacity="0.75"/>
+<rect x="91.36" y="298.72" width="469.44" height="5.76" fill="#338ced" opacity="0.75"/>
+<rect x="91.36" y="364.00" width="469.44" height="5.76" fill="#338ced" opacity="0.75"/>
+<rect x="91.36" y="429.28" width="469.44" height="5.76" fill="#338ced" opacity="0.75"/>
+<rect x="91.36" y="494.56" width="469.44" height="5.76" fill="#338ced" opacity="0.75"/>
+<rect x="84.64" y="388.24" width="482.88" height="19.20" fill="#338ced" stroke="#338ced" stroke-width="1" opacity="0.42"/>
+<rect x="484.24" y="158.56" width="19.20" height="351.36" fill="#338ced" stroke="#338ced" stroke-width="1" opacity="0.42"/>
+<rect x="184.24" y="158.56" width="19.20" height="351.36" fill="#338ced" stroke="#338ced" stroke-width="1" opacity="0.42"/>
+<rect x="91.36" y="200.80" width="469.44" height="5.76" fill="#eb6263" opacity="0.75"/>
+<rect x="91.36" y="266.08" width="469.44" height="5.76" fill="#eb6263" opacity="0.75"/>
+<rect x="91.36" y="331.36" width="469.44" height="5.76" fill="#eb6263" opacity="0.75"/>
+<rect x="91.36" y="396.64" width="469.44" height="5.76" fill="#eb6263" opacity="0.75"/>
+<rect x="91.36" y="461.92" width="469.44" height="5.76" fill="#eb6263" opacity="0.75"/>
+<rect x="84.64" y="427.84" width="482.88" height="19.20" fill="#eb6263" stroke="#eb6263" stroke-width="1" opacity="0.42"/>
+<rect x="444.64" y="158.56" width="19.20" height="351.36" fill="#eb6263" stroke="#eb6263" stroke-width="1" opacity="0.42"/>
+<rect x="144.64" y="158.56" width="19.20" height="351.36" fill="#eb6263" stroke="#eb6263" stroke-width="1" opacity="0.42"/>
+<rect x="28.00" y="28.00" width="600.00" height="600.00" fill="none" stroke="#9aa7b8" stroke-width="1.5"/>
+<rect x="28.00" y="522.40" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="41.2" y="531.0" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">clk</text>
+<rect x="28.00" y="130.72" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="41.2" y="139.3" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">en</text>
+<rect x="620.80" y="555.04" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="563.6" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[0]</text>
+<rect x="620.80" y="489.76" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="498.4" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[1]</text>
+<rect x="620.80" y="424.48" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="433.1" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[2]</text>
+<rect x="620.80" y="359.20" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="367.8" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[3]</text>
+<rect x="620.80" y="293.92" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="302.5" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[4]</text>
+<rect x="620.80" y="228.64" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="237.2" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[5]</text>
+<rect x="620.80" y="163.36" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="172.0" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[6]</text>
+<rect x="620.80" y="98.08" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="614.8" y="106.7" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">q[7]</text>
+<rect x="28.00" y="326.56" width="7.20" height="7.20" fill="#ffd866"/>
+<text x="41.2" y="335.2" font-size="14" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" stroke="#10151c" stroke-width="3.9" paint-order="stroke" stroke-linejoin="round">rst</text>
+<text x="652.0" y="48.0" font-size="20" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">floorplan 做完</text>
+<text x="652.0" y="80.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">芯片 50 × 50 µm</text>
+<text x="652.0" y="104.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">摆单元的区域 38.6 × 27.2 µm</text>
+<text x="652.0" y="128.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">10 行，每行高 2.72 µm、84 格</text>
+<rect x="652.00" y="168.00" width="13.00" height="13.00" fill="#eb6263"/>
+<text x="673.0" y="179.5" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">电源 VPWR（1.8 V）</text>
+<rect x="652.00" y="192.00" width="13.00" height="13.00" fill="#338ced"/>
+<text x="673.0" y="203.5" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">地 VGND</text>
+<text x="673.0" y="226.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">细横线：第 1 层，每行上下各一条</text>
+<text x="673.0" y="249.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">竖条：第 4 层金属</text>
+<text x="673.0" y="272.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">宽横条：第 5 层金属</text>
+<text x="673.0" y="295.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">同一种电源在交叉处打通孔相连</text>
+<rect x="652.00" y="326.00" width="13.00" height="13.00" fill="#7a6bb8"/>
+<text x="673.0" y="337.5" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">阱接触单元</text>
+<rect x="652.00" y="350.00" width="13.00" height="13.00" fill="#5d6b80"/>
+<text x="673.0" y="361.5" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">行首行尾的单元</text>
+<rect x="652.00" y="374.00" width="13.00" height="13.00" fill="#ffd866"/>
+<text x="673.0" y="385.5" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">引脚</text>
+<text x="652.0" y="424.0" font-size="14" fill="#e6ebf2" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">逻辑单元还一个都没有放</text>
+<rect x="32.00" y="590.00" width="132.00" height="34.00" fill="#10151c" opacity="0.8"/>
+<path d="M38.0 609.0V614.0H158.0V609.0" fill="none" stroke="#dfe6f0" stroke-width="2" />
+<text x="98.0" y="606.0" font-size="13" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="middle">10 µm</text></svg>

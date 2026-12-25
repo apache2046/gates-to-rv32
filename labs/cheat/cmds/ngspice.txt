@@ -1,0 +1,4 @@
+$ ngspice -b cmds/in/rc.cir
+| `-b` 批处理：跑完就退出，不开窗口。`.measure` 的结果直接打印。
+= t_half +=  6\.9\d+e-10
+> t_half

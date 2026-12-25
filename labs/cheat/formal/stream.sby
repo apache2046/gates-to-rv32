@@ -1,0 +1,27 @@
+# 在 labs/cheat 里运行：sby -f --prefix build/stream formal/stream.sby     最后加上任务名，就只跑那一个
+[tasks]
+bmc
+prove
+cover
+
+[options]
+bmc:   mode bmc
+bmc:   depth 12
+prove: mode prove
+cover: mode cover
+cover: depth 25
+
+[engines]
+bmc:   smtbmc bitwuzla
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -DDUT=fifo fifo.sv fv_stream.sv
+# 把 FIFO 改小：4 格和 16 格是同一份代码，状态少得多，证明快得多
+chparam -set DEPTH 4 fifo fv_stream
+prep -top fv_stream
+
+[files]
+rtl/fifo.sv
+formal/fv_stream.sv

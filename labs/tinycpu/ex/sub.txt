@@ -1,0 +1,6 @@
+# 写法           | 机器码      | 做什么
+set rd, imm      | 00 dd iiii  | rd = imm（imm 是 0 到 15）
+add rd, ra, rb   | 01 dd aa bb | rd = ra + rb（只留低 8 位）
+out rb           | 10 00 00 bb | 把 rb 送到输出口
+jne rb, target   | 11 tttt bb  | rb 和 r0 不相等，就跳到 target；相等，就往下走
+# 在下面加上 sub 的一行：写法是 sub rd, rb，机器码是 10 dd 01 bb，做的事是 rd = rd - rb

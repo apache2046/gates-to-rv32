@@ -1,0 +1,28 @@
+# prove：归纳证明写回 cache 对任何读写、任何存储器快慢，读到的都是最后写进去的
+# seen：确认要查的情形真的走得到；bug：dirty 位读早了一个周期的那一版，必须给出反例
+[tasks]
+prove main
+seen main
+bug
+
+[options]
+prove: mode prove
+seen:  mode cover
+bug:   mode bmc
+bug:   expect fail
+prove: depth 4
+seen:  depth 16
+bug:   depth 11
+
+[engines]
+smtbmc yices
+
+[script]
+main: read_slang --top dcache_fv dcache_wb.sv dcache_fv.sv
+bug:  read_slang --top dcache_fv wb_dirtyearly.sv dcache_fv.sv
+prep -top dcache_fv
+
+[files]
+dcache_wb.sv
+dcache_fv.sv
+bugs/wb_dirtyearly.sv

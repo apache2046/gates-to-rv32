@@ -1,0 +1,64 @@
+编号   文件                         官方测试 | 官方测试，随机时序 | 随机程序，无中断 | 随机程序 | 调试口 | 定向程序 | 错在哪
+L1   core_sys__pcnext           add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 该用 pc 的地方用了下一条的 pc：auipc、jal 大了 4
+L2   fetch__resetpc             add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 复位地址和程序链接的地址不同
+L3   fetch__halforder           rvc | rvc | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 拼指令时两个半字的次序弄错
+L4   decode__writex0            add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 写 x0 的指令也带着写使能，会被 forwarding
+L5   decode__bit25              add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 区分普通运算和乘除的那一位判断反了
+L6   core_sys__jalbranch        add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 把 jal 当成要看条件的分支
+L7   decode__lui                and | and | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | lui 的结果取自加法，而不是立即数本身
+L8   core_sys__storedata        add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | store 写出去的是 rs1
+L9   decode__storeimm           add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | store 的偏移用错了立即数格式
+L10  core_sys__ramaddr          lb | lb | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | D-cache 的地址晚了一个周期才送进 RAM
+L11  core_sys__killedstore      — | — | — | 第 2 个 | 第 1 个 | 第 2 个 | 被中断取消的 store 照样写了存储器
+L12  core_sys__loadready        lb | lb | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | load 没有告诉后面“结果还没好”，后一条不等
+L13  fetch__pcruns              add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | D 段被卡住时 pc 照样往前走
+L14  fetch__latejump            rvc | ma_fetch | 第 25 个 | 第 1 个 | 第 16 个 | — | 已经作废的跳转还能改向
+L15  muldiv__stuck              mul | mul | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 乘法算完之后，等待的状态没有解除
+L16  muldiv__stale              div | div | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 第二次乘法从上一次剩下的状态开始
+L17  muldiv__mulh               mulh | mulh | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | mulh、mulhsu 返回了低 32 位
+L18  muldiv__hsu                mulhsu | mulhsu | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | mulhu 和 mulhsu 弄反
+L19  muldiv__onemore            div | div | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 多算了一步
+L20  core_sys__mulready         mul | mul | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 乘法还没出结果就允许 forwarding
+L21  muldiv__midsign            mulh | mulh | 第 3 个 | 第 3 个 | 第 3 个 | 第 1 个 | 部分积是负数时，符号没有扩展
+L22  muldiv__negquot            div | div | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 商是负数时少减了 1
+L23  decode__csrsrc             add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 写进 CSR 的不是 rs1，而是 ALU 顺手算出来的数
+L24  alu__sllones               add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 左移补进来的是 1
+C1   core_sys__refresh          lh-misaligned | lw-misaligned | 第 1 个 | 第 1 个 | 第 1 个 | 第 4 个 | X 等待时没有收下已经离开的那条指令的结果
+C2   core_sys__fwdorder         add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 4 个 | forwarding 的先后弄反：拿到的是更老的值
+C3   muldiv__nokill             — | — | 第 83 个 | 第 68 个 | 第 68 个 | — | flush 时没有停掉算到一半的除法
+C4   core_sys__onlycf           — | — | 第 1 个 | 第 1 个 | 第 1 个 | — | 只核对分支指令：普通指令被当成分支猜走了，没有人发现
+C5   core_sys__replayexc        — | — | 第 19 个 | 第 32 个 | 第 32 个 | — | replay 的半条指令被当成非法指令，BTB 的记录没有抹掉：原地打转
+C6   fetch__faulthi             — | — | 第 25 个 | 第 9 个 | 第 9 个 | — | 第二个半字取指出错时，mtval 少了 2
+C7   icache__victim             — | — | — | 第 175 个 | — | — | 换行时没有先把旧 tag 作废：填到一半的行会命中
+C8   icache__errline            — | — | 第 13 个 | 第 13 个 | 第 13 个 | — | 取错了的行也标成有效
+C9   icache__lookok             sw | bgeu | 第 1 个 | 第 6 个 | 第 1 个 | 第 4 个 | 读写撞上同一个地址时，把作废的数据当真
+C10  icache__specdev            — | — | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 猜错的路径上也去读设备区
+C11  dcache__nodirty            — | — | 第 1 个 | 第 1 个 | 第 1 个 | — | 拿最低的字节使能当作“写了没有”：只写高位字节的 sb、sh 没有把行标成脏的，换出时改动就丢了
+C12  dcache__copylate           — | — | 第 7 个 | 第 7 个 | 第 3 个 | 第 7 个 | 换出的行抄得太晚：存储器快的时候，refill 的字先到
+C13  dcache__lookok             ld_st | ld_st | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | store 之后马上读同一个字，读到作废的数据
+C14  dcache__norder             fence | fence | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 读存储器没有等写缓冲排空：读到旧值
+C15  dcache__errtag             — | — | 第 12 个 | 第 12 个 | 第 16 个 | — | refill 出错以后，那一行仍然算有效
+C16  dcache__bootdirty          add | add | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | 复位后把 RAM 里的随机内容当成脏行写了出去
+C17  core_sys__synctorder       csr_map | csr_map | 第 20 个 | 第 20 个 | 第 20 个 | — | fence.i 先作废 I-cache、后写回 D-cache：中间又把旧指令取了进来
+C18  core_sys__irqmid           irq_clint | irq_clint | — | 第 1 个 | 第 1 个 | 第 4 个 | 指令在 M 段做到一半也响应中断：设备读了两次
+C19  lsu__resvkeep              atomics | atomics | 第 7 个 | 第 7 个 | 第 2 个 | 第 2 个 | 进 trap 时没有作废预约
+C20  lsu__amominu               amomaxu_w | amomaxu_w | 第 2 个 | 第 2 个 | 第 2 个 | 第 1 个 | amominu、amomaxu 按有符号比较
+C21  csr__mpie                  irq_clint | irq_clint | 第 3 个 | 第 2 个 | 第 2 个 | 第 1 个 | 进 trap 时没有记下中断开关原来的状态
+C22  csr__mprv                  — | — | 第 7 个 | 第 7 个 | 第 7 个 | — | mret 回 U 态时没有清 MPRV
+C23  core_sys__trapcount        csr_map | csr_map | 第 3 个 | 第 3 个 | 第 2 个 | — | 引发异常的指令也算进了 minstret
+C24  core_sys__wfiirq           — | — | — | 第 34 个 | — | 第 31 个 | 中断算在 wfi 头上：回来以后又等一次
+C25  csr__uirq                  irq_clint | irq_clint | — | 第 1 个 | — | — | U 态里也要看 MIE：该响应的中断没有响应
+C28  csr__priority              irq_clint | irq_clint | — | 第 2 个 | 第 3 个 | 第 1 个 | 软件中断和定时器中断同时来时，先响应了定时器
+C29  csr__mipread               — | — | — | 第 5 个 | 第 5 个 | — | mip 读出来的是“打开了而且在请求”，不是“在请求”
+C30  csr__cyclestall            csr_map | csr_map | 第 5 个 | 第 5 个 | 第 5 个 | — | mcycle 只在提交指令的周期加 1
+C33  csr__lines                 irq_clint | irq_clint | — | 第 1 个 | 第 1 个 | 第 1 个 | 软件中断和定时器中断的两根线接反了
+C34  csr__sticky                irq_clint | irq_clint | — | 第 1 个 | 第 1 个 | 第 1 个 | 请求被锁存了下来：handler 已经撤掉，mret 之后还要再响应一次
+C37  fetch__nonspec             — | — | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | uncached 区里跨两个字的指令：后半条永远不去取，处理器停住（真的发生过）
+C38  fetch__speculate           — | — | 第 1 个 | 第 1 个 | 第 1 个 | 第 1 个 | D 段还有完整的指令没有执行，就去取设备区的下一个字
+C35  csr__cyclecarry            — | — | 第 13 个 | 第 13 个 | 第 13 个 | — | mcycle 的低半满了，没有向高半进位
+C36  csr__timeh                 — | — | 第 5 个 | 第 5 个 | 第 5 个 | — | timeh 总是读出 0
+C31  core_sys__customkill       — | — | — | 第 12 个 | 第 3 个 | — | 被中断取消的自定义指令也给了 start：累加器多加了一次
+C32  core_sys__customready      — | — | 第 3 个 | 第 3 个 | 第 3 个 | — | 自定义指令还没有结果就允许 forwarding
+C26  debug__stepcause           — | — | — | — | 第 1 个 | — | 单步停在断点地址上时，报成了触发器
+C27  core_sys__resumeflush      — | — | — | — | 第 1 个 | — | 从调试态恢复时没有同步 I-cache：刚写进去的断点不起作用
+PASS  植入 62 个错误，62 个被抓住

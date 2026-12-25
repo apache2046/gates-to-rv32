@@ -1,0 +1,30 @@
+# SymbiYosys 的典型的话
+$ sby -f --prefix build/cmds/cnt10 cmds/in/cnt10.sby right
+= DONE \(PASS, rc=0\)
+> DONE
+| 没有找到反例。在 `bmc` 模式里，它只说明从复位起 12 步之内没有
+| 想要“永远没有”，用 `prove` 模式。再换一份有错的电路，确认它会说 FAIL
+$ sby -f --prefix build/cmds/cnt10 cmds/in/cnt10.sby wrong
+! 2
+= counterexample trace|DONE \(FAIL, rc=2\)
+> counterexample trace:|DONE
+| 找到了一个反例
+| 打开它给出的 `.vcd`，从后往前看
+$ sby -f --prefix build/cmds/cnt10 cmds/in/cnt10.sby prove
+! 4
+= DONE \(UNKNOWN, rc=4\)
+> Temporal induction failed|DONE
+| 归纳没有成功，也没有真的反例。断言很可能是对的，只是单凭它自己证不出来
+| 见[[cheat_verif#tricks|归纳证不出来怎么办]]
+$ sby -f --prefix build/cmds/cnt10 cmds/in/cnt10.sby cover
+! 2
+= Unreached cover statement
+> Unreached cover statement at|DONE
+| 这个覆盖目标在给定的步数里到不了
+| 步数加大再试；还是到不了，要么它本来就不会发生，要么是 `assume` 写得太紧，把所有情况都排除了
+$ sby -f --prefix build/cmds/cnt10 cmds/in/cnt10.sby typo
+! 16
+= DONE \(ERROR, rc=16\)
+> ERROR: |DONE
+| 还没有开始证，准备工作就失败了。往上找第一个 `ERROR`
+| 这里是源文件里少一个分号。文件没有写进 `[files]`，也是这一种

@@ -1,0 +1,9 @@
+* 复合门 y = ~((a & b) | c)。下半边 a、b 串联再和 c 并联；上半边正好反过来：a、b 并联再和 c 串联。
+.subckt aoi21 a b c y vdd
+xna y a m 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15
+xnb m b 0 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15
+xnc y c 0 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15
+xpa n a vdd vdd sky130_fd_pr__pfet_01v8_hvt w=1.0 l=0.15
+xpb n b vdd vdd sky130_fd_pr__pfet_01v8_hvt w=1.0 l=0.15
+xpc y c n   vdd sky130_fd_pr__pfet_01v8_hvt w=1.0 l=0.15
+.ends

@@ -1,0 +1,330 @@
+{
+ "inst": "core_sys",
+ "module": "core_sys",
+ "own": 28208.303999999313,
+ "own_seq": 11250.790400000056,
+ "kids": [
+  {
+   "inst": "g_muldiv.u_muldiv",
+   "module": "muldiv",
+   "own": 53677.73119999757,
+   "own_seq": 4824.627200000005,
+   "kids": [],
+   "area": 53677.73119999757,
+   "seq": 4824.627200000005
+  },
+  {
+   "inst": "u_regs",
+   "module": "regfile",
+   "own": 50284.47680000171,
+   "own_seq": 20499.660799999976,
+   "kids": [],
+   "area": 50284.47680000171,
+   "seq": 20499.660799999976
+  },
+  {
+   "inst": "u_fetch",
+   "module": "fetch",
+   "own": 19113.331199999993,
+   "own_seq": 7827.5071999999645,
+   "kids": [
+    {
+     "inst": "u_bpred",
+     "module": "bpred",
+     "own": 12747.225600000103,
+     "own_seq": 5805.567999999992,
+     "kids": [
+      {
+       "inst": "g_table.u_btb",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_table.u_btb.mem",
+         "words": 256,
+         "width": 57,
+         "bits": 14592,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_table.u_pht",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_table.u_pht.mem",
+         "words": 1024,
+         "width": 2,
+         "bits": 2048,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      }
+     ],
+     "area": 12762.240000000103,
+     "seq": 5805.567999999992
+    },
+    {
+     "inst": "u_icache",
+     "module": "icache",
+     "own": 4515.580800000006,
+     "own_seq": 1261.2095999999985,
+     "kids": [
+      {
+       "inst": "g_ram.g_way[0].u_data",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[0].u_data.mem",
+         "words": 512,
+         "width": 32,
+         "bits": 16384,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_ram.g_way[0].u_tag",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[0].u_tag.mem",
+         "words": 128,
+         "width": 22,
+         "bits": 2816,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_ram.g_way[1].u_data",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[1].u_data.mem",
+         "words": 512,
+         "width": 32,
+         "bits": 16384,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_ram.g_way[1].u_tag",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[1].u_tag.mem",
+         "words": 128,
+         "width": 22,
+         "bits": 2816,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      }
+     ],
+     "mems": [
+      {
+       "inst": "u_icache.g_ram.mru",
+       "words": 128,
+       "width": 1,
+       "bits": 128,
+       "ports": "1 读 1 写"
+      }
+     ],
+     "area": 4545.609600000006,
+     "seq": 1261.2095999999985
+    },
+    {
+     "inst": "g_rvc.u_rvc",
+     "module": "rvc",
+     "own": 1071.0272000000007,
+     "own_seq": 0.0,
+     "kids": [],
+     "area": 1071.0272000000007,
+     "seq": 0.0
+    }
+   ],
+   "area": 37492.2080000001,
+   "seq": 14894.284799999954
+  },
+  {
+   "inst": "u_lsu",
+   "module": "lsu",
+   "own": 7522.214399999955,
+   "own_seq": 1281.2287999999985,
+   "kids": [
+    {
+     "inst": "u_dcache",
+     "module": "dcache",
+     "own": 7205.660799999978,
+     "own_seq": 1541.478399999998,
+     "kids": [
+      {
+       "inst": "u_wbuf",
+       "module": "wbuf",
+       "own": 12368.112000000106,
+       "own_seq": 6586.316799999981,
+       "kids": [],
+       "area": 12368.112000000106,
+       "seq": 6586.316799999981
+      },
+      {
+       "inst": "g_ram.g_way[0].u_data",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[0].u_data.mem",
+         "words": 512,
+         "width": 32,
+         "bits": 16384,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_ram.g_way[0].u_tag",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[0].u_tag.mem",
+         "words": 128,
+         "width": 23,
+         "bits": 2944,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_ram.g_way[1].u_data",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[1].u_data.mem",
+         "words": 512,
+         "width": 32,
+         "bits": 16384,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      },
+      {
+       "inst": "g_ram.g_way[1].u_tag",
+       "module": "ram",
+       "own": 7.5072,
+       "own_seq": 0.0,
+       "kids": [],
+       "mems": [
+        {
+         "inst": "g_ram.g_way[1].u_tag.mem",
+         "words": 128,
+         "width": 23,
+         "bits": 2944,
+         "ports": "1 读 1 写"
+        }
+       ],
+       "area": 7.5072,
+       "seq": 0.0
+      }
+     ],
+     "mems": [
+      {
+       "inst": "u_dcache.g_ram.mru",
+       "words": 128,
+       "width": 1,
+       "bits": 128,
+       "ports": "1 读 1 写"
+      }
+     ],
+     "area": 19603.801600000086,
+     "seq": 8127.79519999998
+    }
+   ],
+   "area": 27126.01600000004,
+   "seq": 9409.023999999978
+  },
+  {
+   "inst": "u_csr",
+   "module": "csr",
+   "own": 17090.140800000147,
+   "own_seq": 6065.8175999999885,
+   "kids": [],
+   "area": 17090.140800000147,
+   "seq": 6065.8175999999885
+  },
+  {
+   "inst": "g_debug.u_debug",
+   "module": "debug",
+   "own": 7518.460799999968,
+   "own_seq": 3022.8992000000057,
+   "kids": [],
+   "area": 7518.460799999968,
+   "seq": 3022.8992000000057
+  },
+  {
+   "inst": "u_alu",
+   "module": "alu",
+   "own": 5788.051199999997,
+   "own_seq": 0.0,
+   "kids": [],
+   "area": 5788.051199999997,
+   "seq": 0.0
+  },
+  {
+   "inst": "u_decode",
+   "module": "decode",
+   "own": 1056.0128000000004,
+   "own_seq": 0.0,
+   "kids": [],
+   "area": 1056.0128000000004,
+   "seq": 0.0
+  }
+ ],
+ "area": 228241.40159999885,
+ "seq": 69967.10399999996
+}

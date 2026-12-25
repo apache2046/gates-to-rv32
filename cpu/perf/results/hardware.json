@@ -1,0 +1,238 @@
+{
+ "single": {
+  "key": "ca993e1f313753301ced478e",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 38.2,
+    "all": [
+     36.0,
+     38.2,
+     39.1
+    ],
+    "lut": 2495,
+    "ff": 38,
+    "from": "cpu/pipe/speed.py"
+   },
+   "sky130": {
+    "kge": 20.5,
+    "area": 76963,
+    "ff": 1056,
+    "verilog": "asic/build/core_single__sky130_tt_speed.v",
+    "period": {
+     "2": 8.464,
+     "1": 6.464,
+     "4": 12.464
+    },
+    "mhz": 118.14744801512286
+   }
+  }
+ },
+ "multi": {
+  "key": "eb84e8cfe674b2a2e9251308",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 60.4,
+    "all": [
+     59.1,
+     60.4,
+     60.6
+    ],
+    "lut": 2337,
+    "ff": 135,
+    "from": "cpu/pipe/speed.py"
+   },
+   "sky130": {
+    "kge": 16.13,
+    "area": 60537,
+    "ff": 1159,
+    "verilog": "asic/build/core_multi__sky130_tt_speed.v",
+    "period": {
+     "2": 4.678,
+     "1": 3.678,
+     "4": 6.678
+    },
+    "mhz": 213.76656690893546
+   }
+  }
+ },
+ "pipe": {
+  "key": "61189d000eb19ba333bb364c",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 50.8,
+    "all": [
+     50.1,
+     50.8,
+     51.9
+    ],
+    "lut": 2403,
+    "ff": 468,
+    "from": "cpu/pipe/speed.py"
+   },
+   "sky130": {
+    "kge": 20.03,
+    "area": 75195,
+    "ff": 1407,
+    "verilog": "asic/build/core_pipe__sky130_tt_speed.v",
+    "period": {
+     "2": 3.59,
+     "1": 3.125,
+     "4": 5.59
+    },
+    "mhz": 278.5515320334262
+   }
+  }
+ },
+ "trap": {
+  "key": "a1589bed377cccc329395763",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 54.5,
+    "all": [
+     49.5,
+     54.5,
+     55.0
+    ],
+    "lut": 3727,
+    "ff": 864,
+    "bram": 2,
+    "dsp": 0
+   },
+   "sky130": {
+    "kge": 26.06,
+    "area": 97811,
+    "ff": 1802,
+    "verilog": "asic/build/core_trap__sky130_tt_speed.v",
+    "period": {
+     "2": 3.805,
+     "1": 3.209,
+     "4": 5.805
+    },
+    "mhz": 262.8120893561104
+   }
+  }
+ },
+ "sys": {
+  "key": "f52aaab1d4fa9fc9fb8f6517",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 47.34,
+    "all": [
+     44.82,
+     47.34,
+     48.62
+    ],
+    "lut": 7367,
+    "ff": 1847,
+    "bram": 11,
+    "dsp": 4,
+    "from": "cpu/sys/results/hardware.json"
+   },
+   "sky130": {
+    "kge": 67.15,
+    "area": 264116,
+    "ff": 3756,
+    "verilog": "asic/build/core_sys_macro__sky130_tt_speed.v",
+    "period": {
+     "2": 5.203,
+     "1": 4.239,
+     "4": 7.203
+    },
+    "mhz": 192.19680953296174
+   }
+  }
+ },
+ "dual": {
+  "key": "7483d44b43f1eafa5a9375f9",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 29.2,
+    "all": [
+     28.4,
+     28.7,
+     29.2,
+     29.5,
+     29.9
+    ],
+    "lut": 15316,
+    "ff": 2976,
+    "from": "cpu/dual/cost.py"
+   },
+   "sky130": {
+    "kge": 111.43,
+    "area": 418259,
+    "ff": 6659,
+    "verilog": "asic/build/core_dual__sky130_tt_speed.v",
+    "period": {
+     "2": 6.742,
+     "1": 5.968,
+     "4": 8.742
+    },
+    "mhz": 148.3239394838327
+   },
+   "ecp5_85": {
+    "mhz": 31.2,
+    "all": [
+     30.6,
+     31.2,
+     31.5
+    ],
+    "lut": 15316,
+    "ff": 2976,
+    "from": "cpu/ooo/cost.py"
+   }
+  }
+ },
+ "ooo": {
+  "key": "40827de97092e2d28e971532",
+  "tools": "20261124",
+  "data": {
+   "ecp5": {
+    "mhz": 11.8,
+    "all": [
+     11.7,
+     11.8,
+     12.2
+    ],
+    "lut": 56921,
+    "ff": 8254,
+    "paths": [
+     {
+      "mhz": 11.71,
+      "ns": 85.38,
+      "pick": 50.72
+     },
+     {
+      "mhz": 11.76,
+      "ns": 85.0,
+      "pick": 47.14
+     },
+     {
+      "mhz": 12.16,
+      "ns": 82.24,
+      "pick": 45.28
+     }
+    ],
+    "from": "cpu/ooo/cost.py"
+   },
+   "sky130": {
+    "kge": 231.21,
+    "area": 867855,
+    "ff": 11908,
+    "verilog": "asic/build/ooo_perf__sky130_tt_speed.v",
+    "period": {
+     "2": 13.083,
+     "1": 13.083,
+     "4": 14.221
+    },
+    "mhz": 76.43506840938622
+   }
+  }
+ }
+}

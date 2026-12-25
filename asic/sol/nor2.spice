@@ -1,0 +1,7 @@
+* 两输入或非门，Y = !(A | B)：和与非门正好反过来，P 管串联在上，N 管并联在下
+.subckt nor2 A B Y VPWR VGND VPB VNB
+X0  mid   A  VPWR  VPB  pfet  w=1.00 l=0.15
+X1  Y     B  mid   VPB  pfet  w=1.00 l=0.15
+X2  Y     A  VGND  VNB  nfet  w=0.65 l=0.15
+X3  Y     B  VGND  VNB  nfet  w=0.65 l=0.15
+.ends

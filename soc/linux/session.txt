@@ -1,0 +1,12 @@
+< login:
+> root
+< ~ #
+> uname -a
+< ~ #
+> cat /proc/cpuinfo
+< ~ #
+> cat /proc/interrupts
+< ~ #
+> echo $((6 * 7)) > /tmp/x; cat /tmp/x
+< ~ #
+> poweroff

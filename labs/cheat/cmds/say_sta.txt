@@ -1,0 +1,17 @@
+# OpenSTA 的典型的话
+$ yosys -q -s cmds/in/sky130.ys
+$ sta -no_splash -exit cmds/in/noclock.tcl
+= No paths found
+> No paths found
+| 没有时钟，就没有路径可查。它不报错，也没有负的 slack，粗看像是全过了
+| 写 `create_clock`。再用 `check_setup` 查一遍有没有漏掉约束的端口
+$ sta -no_splash -exit cmds/in/toofast.tcl
+= slack \(VIOLATED\)
+> slack
+| 数据来得比要求的晚，晚了这么多 ns
+| 从上往下读这条路径，看时间花在哪几级，见[[sta]]
+$ sta -no_splash -exit cmds/in/nolib.tcl
+= Creating black box for _12_
+> black box for _12_
+| 网表里的单元在工艺库里找不到，当成没有延迟的黑盒子。它只警告，退出码还是 0
+| `read_liberty` 漏了，或者读的不是综合时用的那一份库

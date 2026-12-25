@@ -1,0 +1,14 @@
+# GitHub Actions 的配置。放到仓库的 .github/workflows/ci.yml 才会起作用。
+# 它做的事只有三步：取代码，装工具，运行 make ci。要检查什么，全写在 Makefile 里，在自己电脑上也能跑。
+name: ci
+on: [push, pull_request]
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: '2026-11-24'          # 钉住版本：工具换了，结果可能跟着变
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: make -C labs/compose/panel ci

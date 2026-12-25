@@ -1,0 +1,11 @@
+[gold]
+read_verilog -sv alu.sv
+prep -top alu
+
+[gate]
+read_verilog -sv alu_new.sv
+prep -top alu
+
+[strategy smt]
+use sby
+engine smtbmc bitwuzla

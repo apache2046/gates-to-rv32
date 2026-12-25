@@ -1,0 +1,80 @@
+正文里带虚线下划线的词，把鼠标放上去就能看到解释；第一节是全部的汇总。每条只用一句话说清它是什么，要弄懂它，点最右边一列回到讲它的那一章。做芯片的公司里还有一批行话，做实验时用不到，单独列在[[#trade|后面]]。
+
+# 全部术语 {#all}
+
+@gen all_terms
+
+# 芯片公司里的行话 {#trade}
+
+和做芯片的人一起开会，看招聘启事，读流片的新闻，会听到下面这些词。按一颗芯片走过的次序排。各家公司的叫法不完全一样，整条流程见[[tapeout#life]]。
+
+## 谁做哪一段 {#trade-who}
+
+| 说法 | 全称 | 一句话 |
+|---|---|---|
+| Fabless | | 只设计芯片，自己没有工厂的公司 |
+| Foundry，代工厂 | | 专门替别人制造芯片的工厂 |
+| IDM | Integrated Device Manufacturer | 设计和制造都自己做的公司 |
+| OSAT，封测厂 | Outsourced Semiconductor Assembly and Test | 专做封装和测试的工厂 |
+| 设计服务 | turnkey | 替别人做完后端、流片和封测的公司；小团队常把这一段整个包出去 |
+| 前端 | front-end | 从规格做到网表：写 RTL、验证、综合 |
+| 后端 | back-end，也叫 PD（Physical Design） | 从网表做到版图，见[[gds]] |
+| DV | Design Verification | 验证这件事，或者做验证的人，见[[testbench]] |
+| IP | Intellectual Property | 买来或者借来的现成模块。交给你 RTL 的叫*软核*，交给你版图的叫*硬核* |
+
+## 从立项到流片 {#trade-before}
+
+| 说法 | 全称 | 一句话 |
+|---|---|---|
+| Kick-off | | 项目正式开始的那次会 |
+| MRD、PRD | Market / Product Requirements Document | 市场需求和产品需求：为什么做，做成什么样，见[[tapeout#prd]] |
+| 架构、微架构 | architecture、microarchitecture | 软件看得见的样子；一块里面怎么做，见[[tapeout#prd]] |
+| vPlan，验证计划 | Verification Plan | 要验哪些功能，各用什么办法，怎样算验完，见[[tapeout#prd]] |
+| HDL | Hardware Description Language | 硬件描述语言的总称：Verilog、SystemVerilog、VHDL，见[[compose#family]] |
+| HLS，高层次综合 | High-Level Synthesis | 从 C++ 一类的语言写的算法产生 RTL，见[[compose#family]] |
+| NoC，片上网络 | Network on Chip | 核和存储器多了，总线连不过来，就在芯片里铺一张小网络，数据包一站一站转发过去 |
+| SerDes | Serializer / Deserializer | 把许多根线上的数据排成一串，用一对差分线高速送出去；PCIe、以太网、HDMI 都靠它 |
+| AMS | Analog / Mixed-Signal | 模拟和混合信号电路，例如 PLL、ADC、SerDes 的收发端。由另一批人用 SPICE 设计，见[[spice]] |
+| 功能安全 | functional safety | 坏了一处也不能出危险。汽车芯片照 ISO 26262 做：存储器带[[mem#ecc|纠错]]，两颗核锁步、互相比对，开机先自检 |
+| RTL 冻结 | RTL freeze | 从这一天起 RTL 只许改错，每改一处都要评审 |
+| FPGA 原型 | FPGA prototyping | 流片之前先把设计放进 FPGA，让软件早点跑起来，见[[tapeout#fpga-asic]] |
+| 硬件仿真 | emulation | 把设计装进专用的大型机器里跑，比软件仿真快得多 |
+| 对拍 | lockstep、co-simulation | 设计和参考模型跑同一个程序，每条指令的结果逐项比，见[[cpuverif#cosim]] |
+| 验证签核 | verification sign-off | 覆盖率够了，新找到的错误越来越少，剩下的问题都有结论，才算验完 |
+| 工艺节点 | node | 一代工艺的名字，例如 130 nm。它只是一个代号，见[[stdcell#shrink]] |
+| 工艺库 | library | 一套标准单元，加上描述它们的各种文件，见[[tapeout#pdk]] |
+| HVT、SVT、LVT | high / standard / low threshold voltage | 同一套单元做成几种开启电压：高的漏电少、速度慢，低的反过来，可以混着用 |
+| 线负载模型 | wire load model | 布局之前，按一根线接了几个输入来猜它有多长、电容多大，见[[sta#sta-fpga]] |
+| PEX，寄生提取 | parasitic extraction | 从版图算出每根线的电阻和电容，见[[gds#extract]] |
+| 时序优化 | timing optimization | 为了让最慢的路变快而改电路：换结构、提前算、加一级流水，各种手段见[[sta#tricks]] |
+| ECO | Engineering Change Order | 后期的小改动：只动几个单元、几根线，不把整个流程重跑一遍 |
+
+## 流片以后 {#trade-after}
+
+| 说法 | 全称 | 一句话 |
+|---|---|---|
+| Full mask | | 整套掩膜只做自己的芯片。和别人拼车的叫 MPW，见[[tapeout#cost]] |
+| 裸片 | die | 从晶圆上切下来的一小块，还没有外壳的芯片 |
+| CP，晶圆测试 | Chip Probing | 切开以前，用探针把每一颗测一遍，先挑出坏的 |
+| 封装 | package | 把裸片装进带引脚的外壳；QFN、BGA 是外壳的样式 |
+| FT，成品测试 | Final Test | 封装以后再测一遍。两次测试靠的向量从哪里来，见[[dft]] |
+| 回片 | silicon back | 第一批芯片寄回来 |
+| 硅后验证 | post-silicon validation | 在真的芯片上再验一遍功能和性能；第一步叫点亮，见[[signoff#bringup]] |
+| ES、CS | Engineering / Customer Sample | 工程样片，自己先试；客户样片，送给买家试 |
+| 改版 | respin | 发现错误，重新流片。只改几层金属、不动晶体管的叫 metal ECO，便宜一些 |
+| MP | Mass Production | 量产 |
+| FA | Failure Analysis | 失效分析：把坏了的芯片拆开，找出坏在哪里 |
+
+## 开源的工艺和工具 {#trade-open}
+
+| 名字 | 是什么 |
+|---|---|
+| SKY130 | SkyWater 的 130 nm 工艺，开源的工艺库从它开始。做芯片的那几章主要用它，见[[tapeout#pdk]] |
+| GF180MCU、IHP SG13G2、ICsprout55、ASAP7 | 另外四套：180 nm；130 nm，带很快的双极晶体管；55 nm；只供研究的 7 nm 假想工艺。哪些能真的流片，见[[stdcell#ics55]] |
+| Yosys | 综合，从 RTL 做到网表，见[[toolref#yosys]] |
+| OpenROAD | 布局、时钟树、布线，见[[gds#flow]] |
+| OpenSTA | 静态时序分析，见[[sta#sdc]] |
+| Magic、KLayout | 看版图、查设计规则，见[[signoff#drc]] |
+| Netgen | 比对两份网表，做 LVS，见[[gds#flow]] |
+| OpenLane、LibreLane | 把上面这些工具串成一条从 RTL 到 GDS 的流程。LibreLane 是接着 OpenLane 2 做的，这本书用它 |
+| Tiny Tapeout | 几百个小设计合用一颗芯片的流片项目，见[[signoff#open]] |

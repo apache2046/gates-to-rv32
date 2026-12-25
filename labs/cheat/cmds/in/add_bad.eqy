@@ -1,0 +1,19 @@
+# 行波进位和并行前缀，是不是同一个加法器
+[options]
+splitnets on
+
+[gold]
+read_verilog -sv rtl/add_rca.sv
+chparam -set N 8 add_rca
+prep -top add_rca
+rename add_rca add
+
+[gate]
+read_verilog -sv bugs/add_ks_p_frozen.sv
+chparam -set W 8 add_ks
+prep -top add_ks
+rename add_ks add
+
+[strategy simple]
+use sat
+depth 1

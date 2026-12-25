@@ -1,0 +1,113 @@
+算得出来的事，就不要猜。这一页有两样东西：一张“心里有数”的表，告诉你一个结果大概应该是多少；一组公式，告诉你怎样从手里的数算出想要的数。每条公式都写了什么时候成立，配了一个算好的例子；格子里的数可以换成你自己的，结果马上跟着变。
+
+标着“实测”的，来自这本书各章的实验，每次生成网页时重新取一遍。其余的都注明了出处，2026 年 12 月 25 日打开看过。
+
+# 值得背下来的几个数 {#ten}
+
+看到一个结果，先和它们比一比。差十倍，多半是哪里错了；差一两倍，才值得去找原因。
+
+@gen formulas_ten
+
+# 数量级：从皮秒到几个月 {#scale}
+
+@gen formulas_ruler :: 一把对数尺，每往右一格慢十倍。同样是“一次操作”，一级门和一次 DRAM 读差了将近一千倍，所以处理器里才需要一层一层的 cache。
+
+## 时间 {#scale-time}
+
+@gen formulas_scale time
+
+## 面积 {#scale-area}
+
+@gen formulas_scale area
+
+## 在 FPGA 里占多大 {#scale-size}
+
+拿这个数和手里的板子比：iCE40UP5K 有 5280 个查找表，ECP5 的 25F 有 24000 个，85F 有 84000 个，见[[resources#boards|开发板]]那张表。Artix-7 的查找表有六个输入，iCE40 和 ECP5 的只有四个，两边的个数不能直接比。
+
+@gen formulas_scale size
+
+## 能量 {#scale-energy}
+
+@gen formulas_scale energy
+
+## 频率 {#scale-freq}
+
+@gen formulas_scale freq
+
+## 处理器跑得多好 {#scale-perf}
+
+@gen formulas_scale perf
+
+## 猜得多准，miss 多少 {#scale-mem}
+
+真实的大程序才有这样的 miss。教学用的小程序整个装得进 cache，量出来会好看得多，不要拿来当结论。
+
+@gen formulas_scale mem
+
+## 要等很久的事 {#scale-long}
+
+@gen formulas_scale long
+
+# 时序 {#f-timing}
+
+先分清楚查的是哪一种：建立时间看最长的路，保持时间看最短的路。式子里有没有周期，决定了降低频率有没有用。
+
+@gen formulas_group timing
+
+# 性能 {#f-perf}
+
+比快慢只有一个标准：同一件事花了多少时间。其余的指标都是把这个时间拆开来看，拆开是为了找出该改哪里。
+
+@gen formulas_group perf
+
+# cache 与内存 {#f-mem}
+
+看一个 cache 好不好，光看 miss 率不够。换算成每千条指令 miss 几次，乘上每次的代价，才知道它在 CPI 里占多少。
+
+@gen formulas_group mem
+
+# 位数、编码与接口 {#f-data}
+
+这一组最容易差一。算完以后，拿最小和最大的两个数代进去，再试一遍。
+
+@gen formulas_group data
+
+# 功耗 {#f-power}
+
+功率决定要不要散热，能量决定电池用多久。两样常常往相反的方向走，算之前先想清楚要省的是哪一样。
+
+@gen formulas_group power
+
+# 面积与成本 {#f-area}
+
+面积先换成门当量，才能和别的工艺、别人的设计比。成本和良率看的是另一个数：做成版图以后，整颗裸片有多大。
+
+@gen formulas_group area
+
+# 门与连线 {#f-wire}
+
+门为什么有延迟，长线为什么更慢，推大负载为什么要分几级：都从一个电阻给一个电容充电说起。
+
+@gen formulas_group wire
+
+# 验证 {#f-verify}
+
+这几条回答的是同一个问题：测试都过了，我可以有多放心？
+
+@gen formulas_group verify
+
+# 这些公式核对过吗 {#checked}
+
+公式抄错一个字母，看上去还是很像公式。所以每一条都用另一种办法又算了一遍：能模拟的就模拟，能数的就数，能一步一步解的就一步一步解，都不用公式本身。
+
+@run cwd=labs/formulas cmd="make verify" keep="^( +公式  |对上  (pipe |mtbf|fifo|ecc|dies|wire|yield)|PASS)" must="PASS  42 条公式，0 条对不上;;fifo +60 +61 ;;dies +1471 +1488 ;;wire +68\.4 +69"
+
+随机撒点和一步一步解，本来就会差一点。有两行值得多看一眼。晶圆那条，公式给 1471 颗，真的在圆里摆方格，最多摆得下 1488 颗。FIFO 那条，公式给 60，把两个时钟的相位逐个试一遍，最不巧时是 61。那么照着 60 做一个 FIFO，够不够？把[[cdc#afifo|真的异步 FIFO]] 放上去，连写 200 次突发：
+
+@run cwd=labs/formulas cmd="make -s fifo" keep="深度|^PASS|^FAIL" scope="labs/formulas/tb_fifo_depth.sv,labs/formulas/Makefile,labs/cdc/cdc_sim.sv,labs/cdc/sync2.sv,labs/cdc/gray_cnt.sv,labs/cdc/afifo.sv" must="最多同时存着 63 个，写入端一共停了 0 个周期;;PASS"
+
+63 个。多出来的，是写指针穿过同步器的那两三个周期，公式里没有它。深度取 64 刚好够，一个也不多。*公式是用来估的*：它让你一开始就知道答案在 64 附近，不是 16，也不是 1024；够不够，还是要跑一遍才知道。
+
+::: tip 在命令行里用
+`labs/formulas` 里，`make list` 列出全部公式和例子，`make calc F=amat V="m1=2 mem=60"` 换几个数再算。想知道核对本身靠不靠得住，运行 `make check`：它把每条公式故意改动 15%，看能不能全部抓出来；再把 FIFO 的深度改成 32，看写入端是不是真的停。
+:::

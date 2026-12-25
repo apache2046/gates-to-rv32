@@ -1,0 +1,39 @@
+$ yosys -p "read_verilog -sv rtl/fifo.sv; synth -top fifo; stat"
+| `-p` 后面是一串 Yosys 命令，按次序执行。打印很多，要看的 `stat` 在最后。
+= Number of cells|cells$
+$ yosys -q -p "read_verilog -sv rtl/fifo.sv; synth_ice40 -top fifo -json build/cmds/fifo.json; tee -o build/cmds/fifo.stat stat"
+| `-q` 只打印警告和错误，连 `stat` 的结果也不打印，所以用 `tee -o 文件` 把它存下来。`synth_ice40` 综合到 iCE40 真有的单元，别家的叫 `synth_ecp5`、`synth_gowin`、`synth_xilinx`。
+$ grep SB_ build/cmds/fifo.stat
+= SB_LUT4
+> SB_
+| 这个 FIFO 用了哪些单元。
+$ yosys -Q -T -p "read_verilog -sv rtl/fifo.sv; chparam -set DEPTH 64 fifo; hierarchy -top fifo; proc; opt; memory -nomap; stat"
+| `chparam` 改参数；`proc; opt; memory -nomap` 停在加法器、选择器、存储器这一层，看得懂。`-Q -T` 去掉开头的版权和结尾的统计。
+= mem_v2
+> \$mem_v2$
+$ yosys -Q -T -p "read_verilog -sv rtl/popcount.sv; synth -top popcount -noabc; ltp -noff"
+| `ltp -noff`：最长的一条组合路径穿过几级。
+= [Ll]ongest topological path
+> ongest topological path
+$ yosys -q -p "read_verilog -sv bad/count.sv; hierarchy -auto-top; proc; check -assert"
+! 1
+| `check -assert` 查多重驱动、组合环，查到就失败，适合放进脚本。这里给它一份有组合环的。
+= logic loop
+> logic loop|ERROR
+$ yosys -q -p "plugin -i slang; read_slang --top maybe_reg rtl/maybe_reg.sv; synth"
+| 换成 slang 前端读文件。Yosys 自带的 `read_verilog` 不认的写法，它几乎都认。
+$ yosys -Q -T -s cmds/in/fifo.ys
+| `-s` 执行一个脚本文件，超过两三条命令就这样放，可以写注释。
+= Number of cells|cells$
+> cells$
+$ yosys -q -e "implicitly declared" -p "read_verilog -sv msgs/yosys/implicit.sv; hierarchy -auto-top; proc"
+! 1
+| `-e 正则` 把匹配的警告当成错误。这一条值得每次都写：名字打错了，Yosys 平时只警告一句就照做。
+= ERROR: Identifier
+> implicitly declared
+$ yosys -p "help synth_ice40"
+| 每条命令都带说明，不用上网查。
+= synth_ice40 \[options\]
+$ yosys -V
+> Yosys
+= Yosys 0\.

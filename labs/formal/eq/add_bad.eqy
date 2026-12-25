@@ -1,0 +1,12 @@
+[gold]
+read_verilog -sv add.sv
+prep -top adder
+
+[gate]
+read_verilog -sv prefix.sv
+chparam -set BUG 1 adder
+prep -top adder
+
+[strategy smt]
+use sby
+engine smtbmc bitwuzla

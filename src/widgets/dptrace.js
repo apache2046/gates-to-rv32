@@ -1,85 +1,62 @@
-/* 数据通路追踪：选一条指令，在上面那张完整的数据通路图上点亮它用到的连线和部件。
-   每条指令的控制信号来自真实的译码器（构建时运行 make decode-kinds 得到）。 */
-window.SVLAB_WIDGETS.dptrace = function (el) {
-  var h = window.SVLAB_H;
-  var M = window.SVLAB_WIDGETS.dptrace.model;
-  var rows = JSON.parse(document.getElementById('data-dptrace').textContent);
-  var svg = document.querySelector('#fig-c10_datapath svg');
-  var cur = -1;
-  var chips = h('div', { class: 'wrow' });
-  var btns = rows.map(function (r, i) {
-    var b = h('button', { type: 'button', class: 'b', text: r.asm, onclick: function () { cur = i; paint(); } });
+/* 一条指令走过哪些路：在完整的数据通路图上点亮一条指令用到的线，并写出每根线上的数。
+   图和数都由 @gen single_path 在构建时放进页面，数来自 cpu/single/path/path.s 的真实运行，这里只负责显示。 */
+window.LAB_WIDGETS.dptrace = function (el, args) {
+  var h = LAB.h, data = JSON.parse(document.getElementById('single-path').textContent);
+  var tpl = document.getElementById('single-path-svg'), cur = -1;
+  el.appendChild(h('style', { text:
+    '.dpt .art{overflow-x:auto;margin-top:6px}.dpt .art svg{max-width:100%;height:auto;display:block;margin:0 auto}' +
+    '.dpt .dp-v{display:none}.dpt .dp-v.on{display:inline}.dpt .dp-c{transition:opacity .18s}.dpt .dp-live .dp-c{opacity:.3}.dpt .dp-live .dp-c.on{opacity:1}' +
+    '.dpt .hdr{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin-top:10px}.dpt .hdr b{font:700 17px var(--mono)}.dpt .hdr small{color:var(--ink3);font-size:13px}' +
+    '.dpt .ctl{display:flex;flex-wrap:wrap;gap:5px 7px;margin-top:7px}.dpt .ctl span{font:650 12.4px var(--mono);color:var(--ctl);background:var(--ctl-bg);border:1px solid var(--ctl);border-radius:20px;padding:1px 9px}' +
+    '.dpt table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14.4px}.dpt td{padding:5px 10px 5px 0;border-top:1px solid var(--line2);vertical-align:top}.dpt td:first-child{white-space:nowrap;font-weight:650;width:10.5em}' +
+    '.dpt:focus-visible{outline-offset:6px}' }));
+  var root = h('div', { class: 'dpt', tabindex: '0', 'aria-label': '数据通路演示，左右方向键换一条指令' });
+  el.appendChild(root);
+  var chips = h('div', { class: 'wrow', role: 'group', 'aria-label': '选一条指令', style: 'gap:6px 7px' });
+  var btns = data.map(function (d, i) {
+    var b = h('button', { type: 'button', class: 'b', text: d.label, style: 'font-family:var(--mono)', onclick: function () { show(i); } });
     chips.appendChild(b);
     return b;
   });
-  chips.appendChild(h('button', { type: 'button', class: 'b', text: '全部显示', onclick: function () { cur = -1; paint(); } }));
-  var table = h('table', { class: 'wtable' });
-  var note = h('div', { class: 'wnote' });
-  el.appendChild(h('div', { class: 'hint', text: '选一条指令，上面的图里只留下它用到的部分：' }));
-  el.appendChild(chips);
-  el.appendChild(table);
-  el.appendChild(note);
+  var all = h('button', { type: 'button', class: 'b', text: '整张图', onclick: function () { show(-1); } });
+  chips.appendChild(all);
+  var hdr = h('div', { class: 'hdr' }), ctl = h('div', { class: 'ctl' }), art = h('div', { class: 'art' }), steps = h('table', { 'aria-live': 'polite' });
+  [chips, hdr, ctl, art, steps].forEach(function (n) { root.appendChild(n); });
+  art.appendChild(tpl.content.cloneNode(true));
+  var svg = LAB.$('svg', art);
+  root.addEventListener('keydown', function (e) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); show(Math.min(data.length - 1, cur + 1)); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); show(Math.max(0, cur - 1)); }
+  });
 
-  function paint() {
-    btns.forEach(function (b, i) { b.classList.toggle('primary', i === cur); });
-    table.textContent = '';
-    if (!svg) return;
-    if (cur < 0) {
-      svg.classList.remove('dp-live');
-      note.textContent = '现在显示的是完整的数据通路。';
-      return;
-    }
-    var r = rows[cur], a = M.active(r);
-    svg.classList.add('dp-live');
-    Array.prototype.forEach.call(svg.querySelectorAll('.dp-w'), function (g) { g.classList.toggle('on', a.wires.indexOf(g.getAttribute('data-w')) >= 0); });
-    Array.prototype.forEach.call(svg.querySelectorAll('.dp-b'), function (g) { g.classList.toggle('on', a.blocks.indexOf(g.getAttribute('data-b')) >= 0); });
-    M.explain(r).forEach(function (row) {
-      table.appendChild(h('tr', {}, [h('td', {}, [h('b', { text: row[0] })]), h('td', {}, [h('code', { text: row[1] })]), h('td', { text: row[2] })]));
-    });
-    note.textContent = a.note;
+  /* 数值标签：底色块的宽度跟着文字走，免得盖住旁边的线 */
+  function label(g, t) {
+    var text = LAB.$('text', g), rect = LAB.$('rect', g), a = g.getAttribute('data-a'), x = +text.getAttribute('x'), w = 8;
+    for (var i = 0; i < t.length; i++) w += t.charCodeAt(i) > 0x2e80 ? 11.5 : 7;
+    text.textContent = t;
+    rect.setAttribute('width', w);
+    rect.setAttribute('x', a === 'end' ? x - w + 4 : a === 'start' ? x - 4 : x - w / 2);
   }
-  paint();
+
+  function show(i) {
+    var d = data[i];
+    cur = i;
+    btns.forEach(function (b, k) { b.classList.toggle('primary', k === i); b.setAttribute('aria-pressed', k === i); });
+    all.classList.toggle('primary', i < 0);
+    hdr.textContent = ctl.textContent = steps.textContent = '';
+    svg.classList.toggle('dp-live', i >= 0);
+    function mark(cls, attr, has) { LAB.$$(cls, svg).forEach(function (g) { g.classList.toggle('on', has(g.getAttribute(attr), g)); }); }
+    mark('.dp-w', 'data-w', function (n) { return !!d && d.wires.indexOf(n) >= 0; });
+    mark('.dp-b', 'data-b', function (n) { return !!d && d.blocks.indexOf(n) >= 0; });
+    mark('.dp-c', 'data-c', function (n) { return !d || d.ctl.some(function (c) { return c[0] === n; }); });
+    mark('.dp-v', 'data-v', function (n, g) { var t = d ? d.vals[n] || '' : ''; label(g, t); return !!t; });
+    if (!d) { hdr.appendChild(h('small', { text: '完整的数据通路。选一条指令，只留下它用到的线。' })); return; }
+    hdr.appendChild(h('b', { text: d.asm }));
+    hdr.appendChild(h('small', { text: '机器码 ' + d.word + '，译码器给出：' }));
+    d.ctl.forEach(function (c) { ctl.appendChild(h('span', { text: c[0] + ' = ' + c[1] })); });
+    d.steps.forEach(function (s) { steps.appendChild(h('tr', null, [h('td', { text: s[0] }), h('td', { text: s[1] })])); });
+  }
+  var start = data.map(function (d) { return d.asm.split(' ')[0]; }).indexOf(args.start || 'add');
+  show(start < 0 ? 0 : start);
 };
-
-/* 纯函数部分：由控制信号推出用到了哪些连线和部件（用 node 做对照测试）。 */
-window.SVLAB_WIDGETS.dptrace.model = (function () {
-  var A = ['rs1', 'pc', '0'], B = ['rs2', 'imm'], WB = ['alu', 'mem', 'pc+4'];
-  var ALU = { 0: '加', 8: '减', 1: '左移', 2: '有符号比较', 3: '无符号比较', 4: '异或', 5: '逻辑右移', 13: '算术右移', 6: '或', 7: '与' };
-
-  function active(r) {
-    var w = ['pc', 'insn'], b = ['pc', 'imem', 'dec', 'add4', 'pcmux'], note = '';
-    if (r.halt || r.illegal) {
-      return { wires: w, blocks: ['pc', 'imem', 'dec'], note: r.halt ? 'ebreak：译码器认出它之后让处理器停在原地，PC 不再变化，什么也不写。' : '译码器不认识这条指令。' };
-    }
-    w.push('pcnext'); b.push('alu', 'amux', 'bmux'); w.push('alu_a', 'alu_b');
-    if (r.a_sel === 0) w.push('f_rs1', 'rs1');
-    if (r.a_sel === 1) w.push('pc_a');
-    if (r.b_sel === 0) w.push('f_rs2', 'rs2'); else { w.push('imm'); b.push('imm'); }
-    if (r.branch) { w.push('f_rs1', 'f_rs2', 'cmp_in', 'take', 'target', 'pc4_pc'); b.push('cmp'); note = '分支：比较器的结果决定下一个 PC 走“+4”还是走 ALU 算出的目标，所以两条路都亮着。'; }
-    else if (r.jump) { w.push('take', 'target'); note = r.jalr ? 'jalr：目标是 rs1 + 立即数，由 ALU 算出；同时把 PC + 4 写进 rd。' : 'jal：目标是 PC + 立即数，由 ALU 算出；同时把 PC + 4 写进 rd。'; }
-    else w.push('pc4_pc');
-    if (r.mem_re || r.mem_we) { w.push('alu_dmem'); b.push('dmem'); }
-    if (r.mem_we) { w.push('f_rs2', 'rs2_dmem'); note = '存数：ALU 算地址，rs2 的值绕过 ALU 直接送到存储器。没有东西写回寄存器。'; }
-    if (r.reg_we) {
-      w.push('f_rd', 'wb'); b.push('regs', 'wbmux');
-      w.push(['alu_wb', 'dmem_wb', 'pc4_wb'][r.wb_sel]);
-    }
-    if (r.mem_re) note = '取数：ALU 算地址，存储器读出的数据经过写回选择器写进 rd。这是走得最长的一条路。';
-    if (w.indexOf('f_rs1') >= 0 || w.indexOf('f_rs2') >= 0 || r.reg_we) b.push('regs');
-    if (!note) note = r.a_sel === 2 ? 'lui：ALU 的 a 输入选 0，于是结果就是立即数本身。' : r.a_sel === 1 ? 'auipc：ALU 算 PC + 立即数，结果写进 rd。' : '运算结果从 ALU 直接绕回寄存器堆。数据存储器这一拍没有参与。';
-    return { wires: uniq(w), blocks: uniq(b), note: note };
-  }
-  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
-
-  function explain(r) {
-    if (r.halt) return [['halt', '1', '停机']];
-    if (r.illegal) return [['illegal', '1', '非法指令']];
-    var out = [['a_sel / b_sel', A[r.a_sel] + ' / ' + B[r.b_sel], 'ALU 的两个输入'],
-               ['alu_op', String(r.alu_op), 'ALU 做' + (ALU[r.alu_op] || '?')]];
-    out.push(['reg_we', String(r.reg_we), r.reg_we ? '写寄存器 rd，数据来自 ' + WB[r.wb_sel] : '不写寄存器']);
-    if (r.mem_re || r.mem_we) out.push([r.mem_we ? 'mem_we' : 'mem_re', '1', r.mem_we ? '写数据存储器' : '读数据存储器']);
-    if (r.branch || r.jump) out.push([r.branch ? 'branch' : 'jump', '1', r.branch ? '条件成立时 PC = ALU 的结果' : 'PC = ALU 的结果']);
-    return out;
-  }
-  return { active: active, explain: explain };
-})();

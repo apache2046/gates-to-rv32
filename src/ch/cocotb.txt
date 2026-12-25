@@ -1,0 +1,426 @@
+到现在为止，测试台都是用 SystemVerilog 写的。可是测试台不会变成电路，它只是一个程序：给几根线赋值，等一会儿，读几根线，比一比对不对。写程序有更顺手的语言。cocotb 让你用 Python 写测试台，被测电路一个字都不用改。读过[[testbench]]就可以读这一章，[[oop]]和[[uvm]]没看过也不影响。
+
+# Python 指挥，仿真器计算 {#who}
+
+假如被测的是一个缩放图像的电路。你想喂给它一张真的照片，想用现成的图像库算出标准答案，再把两张图的差别画出来。用 SystemVerilog，光是读懂图片文件就得先写一个解码器；在 Python 里，这三件事都有现成的库。
+
+难处只有一个：Python 怎么摸得到仿真里的线？
+
+@fig cocotb_who :: 同一时刻只有一方在做事。Python 说一声 `await`，就把机会让给仿真器；等的事情发生了，再接着往下走。
+
+常见的仿真器都留了一套接口，让外面的程序能读写里面的信号，叫 *VPI*（Verilog Procedural Interface）。cocotb 靠它把 Python 接进来。先看一个完整的测试，被测电路是[[stream#fifo|同步 FIFO]]：写进去一个字节，看它有没有出来。
+
+@code file=labs/cocotb/steps/hello.py from="^async def push_one" to="^    await Timer\(1" noln
+
+没怎么写过 Python 也不要紧，这一章只用到这几样：
+
+| 写法 | 意思 |
+|---|---|
+| `async def f():` | 定义一个*协程*：能在中途停下来等的函数 |
+| `await 某件事` | 停在这里，等那件事发生，再往下走 |
+| `@cocotb.test()` | 写在函数前面，给它贴个标签：这是一个测试 |
+| `dut.rst.value = 1` | 驱动一根线。不带等号就是读它 |
+| `assert 条件, "说明"` | 条件不成立就报错，测试算失败 |
+| `f"读出 {x:02x}"` | 拼一句话，`x` 按两位十六进制填进去 |
+| `yield x` | 交出一个值，下次从这里接着算。激励就是这样一笔一笔产生的 |
+
+::: lab labs/cocotb 第一个 Python 测试 {#hellolab}
+cocotb 装在工具合集自带的 Python 里，不用另外安装。
+
+1. 跑一次：
+
+   @run cmd="make -s step-hello" show="make step-hello" scope="labs/cocotb/run.py,labs/cocotb/steps,labs/oop/fifo.sv" must="out_data = 01011010（十六进制 5a）;;PASS  hello"
+
+2. 把期望值故意写错，看看失败时是什么样子：
+
+   @run cmd="make -s step-hello TEST=wrong" show="make step-hello TEST=wrong" scope="labs/cocotb/run.py,labs/cocotb/steps,labs/oop/fifo.sv" expect=2 drop="^make" must="没通过  wrong：读出 5a，应为 5b;;FAIL"
+
+3. 一个字节都还没写，就去读 `out_data`：
+
+   @run cmd="make -s step-hello TEST=unknown" show="make step-hello TEST=unknown" scope="labs/cocotb/run.py,labs/cocotb/steps,labs/oop/fifo.sv" expect=2 drop="^make" must="out_data = XXXXXXXX;;Can't convert LogicArray to int"
+
+   存储器还没有值，读出来是 `x`。`.value` 能照样打印，`int()` 却不肯转换。这是好事：`x` 不会悄悄变成 0，混进你的计算。
+
+4. 加上 `WAVE=1` 会记下波形，用 `gtkwave build/hello.vcd` 打开：
+
+   @wave vcd=./build/hello.vcd run="make -s step-hello WAVE=1" rows="clk --Python写的 rst in_valid in_data:hex --电路算的 out_valid out_data:hex" t0=0 t1=26 tick=5 edges=clk id=hellowave :: 和 SystemVerilog 测试台跑出来的波形没有两样。Python 在下降沿上改输入，上升沿到来时，输入早已稳定。
+:::
+
+# 沿上读到的是旧值还是新值 {#edge}
+
+上面的测试躲到下降沿去改输入，是为了不和 `always_ff` 抢跑。在上升沿上用 `=` 改输入，电路这一次看到的是旧值还是新值，要看[[simulator|仿真器先执行谁]]。躲是躲开了，可是读和写分在两个沿上，协议一复杂就写不顺。能不能都放在上升沿上？
+
+::: predict 刚到沿上就读 {#edgepredict}
+FIFO 是空的，`in_valid` 已经是 1，下一个上升沿就会收下这个字节，`out_valid` 从 0 变成 1。`await RisingEdge(dut.clk)` 一返回就去读 `out_valid`，是 0 还是 1？
+---
+是 0。`always_ff` 和 Python 在同一个沿上醒来，看到的都是沿之前的值。
+
+@run cwd=labs/cocotb cmd="make -s step-when" show="make step-when" scope="labs/cocotb/run.py,labs/cocotb/steps,labs/oop/fifo.sv" keep="写入的那个" must="刚到沿上读，out_valid = 0；等到稳定以后再读，out_valid = 1"
+:::
+
+@fig cocotb_edge :: 一个上升沿放大了看。Python 醒来得早，写进去的却要到第二步才生效，所以不会和 `always_ff` 抢。
+
+::: rule 在 await RisingEdge 之后
+- 读到的是*沿之前*的值，和 `always_ff` 看到的一模一样。`valid` 和 `ready` 这时都是 1，就说明刚才那个沿上成交了。
+- 写进去的，电路要到*下一个沿*才看得到。
+:::
+
+读和写因此可以放在同一个地方，不用再躲。换一个仿真器也是这样，加上 `SIM=verilator` 再跑一次就能看到。想看沿之后的值，再等一句 `await ReadOnly()`。
+
+# 几件事同时做 {#tasks}
+
+一侧往里写，一侧往外读，旁边还有一个在观察。三件事写成一条线，就得自己算好谁在哪个周期做什么。
+
+`cocotb.start_soon(f())` 把一个协程放到后台，自己马上往下走。两个协程之间传东西，用 `Queue`：满了，放的一方等；空了，取的一方等。
+
+@code file=labs/cocotb/steps/tasks.py from="box = Queue" to="return got" noln
+
+@gen cocotb_queue :: 五件东西各在 Queue 里待了多久。它只容得下两件，第 2 件要等第 0 件被取走才放得进去。
+
+任何时刻都只有一个协程在跑，别的停在自己的 `await` 上。换人*只*发生在 `await` 那里，两个 `await` 之间的几行不会被打断，几个协程改同一个变量也不用加锁。
+
+电路卡死的时候，等它的协程会一直等下去。所以每个测试都要有{t:watchdogtb|看门狗}，套在外面就行：
+
+```python
+await with_timeout(finished(), 100, "us")      # 100 μs 之内没有做完，就算失败
+```
+
+# 测一个 FIFO {#fifo}
+
+拼起来就是一个完整的测试台：
+
+@fig cocotb_bench :: 五个零件，各管一件事。左右两个 `traffic()` 决定送什么、什么时候送，`Source` 和 `Sink` 只管照着协议去做。
+
+`Source` 送一个字节：先空几个周期，升起 `valid`，保持到对方收下为止。
+
+@code file=labs/cocotb/bench/fifo_env.py from="gap, data = await" to="dut.in_valid.value = 0" noln
+
+观察的一方每个沿看一眼，把成交的交给 `Scoreboard`。参考模型是一个 Python 列表：写进去的接在末尾，读出来的和最前面的比。
+
+@code file=labs/cocotb/bench/fifo_env.py from="^    async def _monitor" to="self.cov.sample" noln
+@code file=labs/cocotb/bench/fifo_env.py from="^    def wrote" to="self.matched \+= 1" noln
+
+后台协程里的 `assert` 不成立，整个测试当场失败，不用自己数错误。
+
+## 随机和覆盖率，都是普通的 Python {#rand}
+
+要让 FIFO 有时装满、有时空着，间隔就得成段地变，一阵快、一阵慢。先掷出一个“场景”，再照着它产生数据：
+
+@code file=labs/cocotb/bench/fifo_env.py from="^def scene" to="yield random" noln
+
+`[0] * 4 + [a_little] * 3 + [a_lot] * 3` 列出十个候选：四个不停，三个稍停，三个停很久。随手抽一个，权重就是 4 比 3 比 3。
+
+功能覆盖也不需要专门的语法。一张“仓 → 次数”的表，用 `Counter` 就够了：
+
+@code file=labs/cocotb/bench/fifo_env.py from="for b in \(\(\"cp_level\"" to="\"other\"\)\] \+= 1" noln
+
+@file file=labs/cocotb/bench/fifo_env.py :: 整个测试台
+
+::: lab labs/cocotb 三个测试，七份 FIFO {#fifolab}
+1. 先测正确的那一份：
+
+   @run cmd="make -s fifo" show="make fifo" scope="labs/cocotb/run.py,labs/cocotb/bench,labs/oop/fifo.sv" must="覆盖 40 / 41 个仓，还没碰到：in_out.blocked\+idle;;PASS  test_fifo：3 个测试全部通过"
+
+   没碰到的那个仓不可能出现：写入被挡住，说明装满了，装满了就一定有东西可读。
+
+2. 再测六份写错的：
+
+   @run cmd="make -s hunt" show="make hunt" scope="labs/cocotb/run.py,labs/cocotb/hunt.py,labs/cocotb/bench,labs/oop/fifo.sv,labs/oop/bugs" must="PASS  6 个错误抓住 6 个，正确的设计全部通过"
+:::
+
+::: real 三个测试全绿，深度却是错的 {#depth}
+写这一章时，运行脚本漏传了一个参数，FIFO 用的是自己的默认深度 4，测试台却以为是 16。三个测试全部通过：数据一个没丢，次序也对。
+
+@run cwd=labs/cocotb cmd="make -s fifo DEPTH=4 TEST=base_test" show="make fifo DEPTH=4 TEST=base_test" scope="labs/cocotb/run.py,labs/cocotb/bench,labs/oop/fifo.sv" strip="，还没碰到：[^；]*" must="覆盖 30 / 41 个仓;;按说不可能却出现了：level_in.low\+blocked;;PASS"
+
+说出真相的是覆盖率（没碰到的 11 个仓，名字这里省去了）。“过半”和“装满”一次都没有出现，反倒出现了一个按说不可能的组合：里面才几个，写入就被挡住了。**通过，只说明测到的都对；测到了什么，要看覆盖率。**
+:::
+
+# 测一个带寄存器的外设 {#regs}
+
+处理器通过寄存器指挥外设。下面这个倒计时器有五个寄存器：
+
+@code file=labs/uvm/tmr.sv from="地址   名字" to="LOOP 为 1 就重新装入" noln title="规格就写在 tmr.sv 的开头"
+
+规格书里的表，在 Python 里就是一个字典：
+
+@code file=labs/cocotb/bench/test_tmr.py from="^# 名字: " to="^\}" noln
+
+有了它，常规的检查写成循环就行。下面这个测试把每一位都翻过来写一次、读一次，再翻回去。规格加一个寄存器，字典加一行，测试不用动。
+
+@code file=labs/cocotb/bench/test_tmr.py from="^async def bash_test" to="value = want" noln
+
+字典只说“哪一位能写”，说不出“什么时候变”。COUNT 每个周期都在走，DONE 由硬件置 1，时间上的对错要靠[[testbench#self|参考模型]]：
+
+@code file=labs/cocotb/bench/test_tmr.py from="def advance" to="self.en = self.stopped = 0" noln
+
+它不照着电路一个周期一个周期地数，而是记住“第几个沿上会数到头”，要用的时候再算。换一种思路写，才不容易和电路犯同一个错。
+
+::: lab labs/cocotb 它怎么说出错在哪里 {#bashlab}
+1. 有一份倒计时器，LOAD 的高 8 位写不进去。交给翻转每一位的那个测试：
+
+   @run cmd="make -s tmr TEST=bash_test DUT=tmr_load8" show="make tmr TEST=bash_test DUT=tmr_load8" scope="labs/cocotb/run.py,labs/cocotb/bench,labs/uvm/tmr.sv,labs/uvm/bugs" expect=2 drop="^make" must="第 \d+ 个周期读 04 得到 000000ff，应为 000001ff;;FAIL"
+
+   应为 `1ff`，读回来是 `0ff`，少的正是第 8 位。
+
+2. 另一份在“硬件置 1”和“软件清零”撞到同一个沿上时，把事件弄丢了。单看每一位，它都没有错，要按时间来查：
+
+   @run cmd="make -s tmr TEST=race_test DUT=tmr_lost" show="make tmr TEST=race_test DUT=tmr_lost" scope="labs/cocotb/run.py,labs/cocotb/bench,labs/uvm/tmr.sv,labs/uvm/bugs" expect=2 drop="^make" must="读 0c 得到 00000000，应为 00000001;;FAIL"
+:::
+
+五份写错的倒计时器，每份交给六个测试：
+
+@gen cocotb_hunt
+
+- 前五个测试各有各的目标，**抓得住的几乎都是自己冲着去的那一类**。
+- `bash_test` 顺带抓住了错误 1。它往 EN 写 1 时，倒计时真的走了起来，LOAD 不对，参考模型马上就发现了。
+- `random_test` 抓到的种类最多，可是没有参考模型，它一个也抓不住：只是在乱读乱写，什么也没查。
+- 错误 2 它从来抓不住。激励自己规定 LOAD 不超过 15，好让倒计时快点数完，高 8 位从来没有写过 1。跑多久都没有用，**路是自己堵死的**。
+
+@code file=labs/cocotb/bench/test_tmr.py from="data = random.getrandbits" to="data = random.getrandbits" noln
+
+# 别人写好的零件 {#parts}
+
+FIFO 的 `Source` 只有十来行，自己写不费事。换成 [[bus#axi4|AXI]] 就不一样了：五个通道，一个地址带一串数据，应答还可以乱序。这样的零件早就有人写好，叫 *VIP*（verification IP），拿来就能接。
+
+开源的 [cocotbext-axi](https://github.com/alexforencich/cocotbext-axi) 里有 AXI、AXI-Lite、AXI-Stream 和 APB 的模型。FIFO 两侧的 `valid`、`ready`、`data`，正是 AXI-Stream 最核心的三根线，只是名字不同。说清名字怎么对应，就能用了：
+
+@code file=labs/cocotb/bench/test_axis.py from="^class HsBus" to="_optional_signals" noln
+@code file=labs/cocotb/bench/test_axis.py from="source = AxiStreamSource" to="sink = AxiStreamSink" noln
+
+::: lab labs/cocotb 借一个现成的 driver {#axislab}
+1. 先下载一次，在书的根目录里运行：
+
+   ```sh
+   python3 tools/setup.py --cocotb
+   ```
+
+2. 送一千个字节。送的一方随机停，收的一方停得更多：
+
+   @run cmd="make -s axis" show="make axis" scope="labs/cocotb/run.py,labs/cocotb/bench,labs/oop/fifo.sv" must="1000 个字节原样送到;;PASS  test_axis"
+:::
+
+有了“一次一个字节”，就能在上面再搭一层，变成“一次一个包”：
+
+@fig cocotb_layers :: 每一层只和下一层说话。测试写的是最上面一层，线上每个周期的起落由最下面一层去管。
+
+# 边跑边看覆盖率 {#closed}
+
+均匀随机跑到后来，新碰到的情形越来越少，[[testbench#converge|曲线变平了]]。原因是激励不看结果，碰过一百次的地方照样去。
+
+这里的激励和覆盖率在同一个程序里。每送一笔之前，可以先看一眼*还差什么*，再决定这一笔怎么送。这叫闭环：输出反过来影响输入。
+
+@gen cocotb_converge :: 四种激励，各十个种子。横轴不是均匀的。
+
+均匀随机的十个种子里，运气差的那个要一千多笔。“两侧配合”和“看着覆盖率走”一样快，花的功夫却不同：前一种要你先想明白，写得快、读得慢才装得满；后一种不用想，把还没碰到的仓列出来，挨个去碰。仓越多，后一种越划算。
+
+::: warn 碰齐了，不等于没有错误
+覆盖率只说每种情形都出现过，不说你关心的情形都写进了表里。[[oop#holes]]里有一次测量：仓碰齐的那些运行没有漏过错误，差几个仓的就开始漏。反过来的保证，谁也给不了。
+:::
+
+# 同一个 FIFO，五种测法 {#choose}
+
+到这里，同一个 FIFO 已经有四种测试台：[[testbench]]里那样的一个 `module`，[[oop]]里分层的 `class`，[[uvm]]，和这一章的 Python。激励的分布一样，检查的内容一样，覆盖的仓也一样：
+
+@gen cocotb_compare
+
+- 一个 `module` 的代码最少，跑得也最快。
+- cocotb 的代码只多两三成，也不用等编译。跑起来慢一个数量级上下：每个周期都要叫醒 Python 一次。
+- `class` 和 UVM 要等编译。UVM 等得最久，四万行的库也在里面。
+
+抓错误的本事呢？六份写错的 FIFO，每种测试台各跑十个种子：
+
+@gen cocotb_bugs :: 横条是十个种子里最早到最晚，圆点是中位数。
+
+一个都没有漏。同一种测试台换个种子，早晚能差上百倍；四种测试台之间的差别，全在这个起伏的范围里。**抓错误靠的是激励和检查，不是框架。**
+
+第五种办法不用写激励，[[formal|让求解器去找]]。旁边再放上什么都不用写的静态检查：
+
+@gen cocotb_formal
+
+形式验证六个都找到了，每个都给出最短的反例。代价是设计要先缩小：深度从 16 缩到 4，数据从 8 位缩到 4 位；而且这张表只保证“从复位开始 20 步之内”。要说“永远”，得再下[[formal#induction|归纳]]的功夫。
+
+## 什么时候用哪一种 {#when}
+
+@fig cocotb_choose :: 从上往下问自己四个问题。
+
+| 办法 | 什么时候划算 | 什么时候不划算 |
+|---|---|---|
+| 一个 `module` | 模块小，接口简单，写完马上要跑 | 又要随机、又要比对、又要覆盖，一个文件越写越乱 |
+| 分层的 `class` | 零件要在几个测试之间换，又要留在 SystemVerilog 里 | 只有一两个测试 |
+| UVM | 团队里都在用；要接别人的零件；寄存器很多 | 一两个人的小项目 |
+| cocotb | 标准答案用 Python 更好算；要读文件、拼包、画图 | 要跑几亿个周期 |
+| 形式验证 | 仲裁、协议、控制：情形多，状态少 | 宽乘法器、大存储器：状态太多，跑不完 |
+
+它们查的东西不一样，可以一起用。一个常见的搭配是：控制逻辑用形式验证，数据通路用随机测试加参考模型，静态检查一直开着。
+
+## 谁来检查检查者 {#checker}
+
+写这本书时，要查清 Verilator 对每种断言写法支持得对不对。`first_match` 那一条，起初是手工挑几段波形去试的：该报的报了，不该报的没报，于是记成“正确”。
+
+后来换了一种查法：随机造 3000 段波形，另用 Python 写一份独立的参考模型，逐个周期对账。
+
+@code file=labs/sv_features/sva_forms.txt from="first_match" to="first_match" noln lang=txt
+
+2210 段里应当报告，它漏了 1529 段，手挑的那几段恰好都不在里面。把 54 种写法全部这样查过一遍，能编译的 49 种里有 14 种结论不对，名单在[[sva#trust]]。
+
+这一章讲的道理，对检查者自己同样成立：
+
+- 手挑的输入，只碰得到你想得到的情形。
+- **每个检查都要先证明自己会失败。** 一个从不报错的检查，比没有检查更糟：它让你放心。
+
+::: key
+- cocotb 用 Python 写测试台，通过 VPI 读写仿真里的信号，电路不用改。
+- Python 做事的时候仿真时间停着，`await` 才让它往前走。
+- `await RisingEdge` 之后读到的是沿之前的值，写进去的下一个沿才被看到，没有竞争。
+- `start_soon` 放到后台，`Queue` 传东西，`with_timeout` 当看门狗。
+- 寄存器表是字典，覆盖率是 `Counter`，参考模型是普通的类。
+- 测试全部通过，也要看覆盖率：它说得出“测的不是你以为的那个电路”。
+- 激励能看见覆盖率，就能自己去补还差的仓。
+- 抓错误靠激励和检查，框架只管零件怎么接、写起来顺不顺手。
+:::
+
+::: pits
+| `Can't convert LogicArray to int` | 读到了 `x`：还没复位，或者存储器还没写过 | `valid` 是 1 的时候才去读数据；对着波形看它从什么时候起不是 `x` |
+| 调用了协程，却什么也没发生 | 忘了写 `await`。光写 `f()` 只造出一个对象，不会执行 | 要等它就 `await f()`，要放到后台就 `cocotb.start_soon(f())` |
+| 刚写进去就读，还是旧值 | 写要到这一刻的末尾才生效 | 等到下一个沿再读，或者先 `await ReadOnly()` |
+| 测试一直不结束 | 某个 `await` 等的事不会发生 | 外面套 `with_timeout`；打印每个协程停在哪里 |
+| 说“没有任何测试真正运行过” | 测试模块没有加载：名字写错，或者 `import` 失败 | 看 `build/` 里那次运行的 `run.log` |
+| 测试都通过了，仿真器退出时却崩溃 | 最后一步在写信号，Python 已经收摊了 | 结尾加一句 `await Timer(1, unit="ns")` |
+| 覆盖率总差几个仓 | 参数没有传进去，或者那几个仓不可能出现 | 先确认测的是哪个设计、什么参数，再判断仓该不该去掉 |
+:::
+
+::: check
+- 我能说出 `await` 的时候谁在做事，仿真时间走不走
+- 我能说出 `await RisingEdge` 之后读到什么、写的什么时候生效
+- 我能写一对协程，按 valid / ready 的规矩送进、取出数据
+- 我能用列表或者普通的类写出参考模型
+- 我能用 `Counter` 记录覆盖率，并从没碰到的仓里看出问题
+- 给我一个模块，我能说出打算用哪几种办法测它，为什么
+:::
+
+::: quiz
+? cocotb 的测试里，仿真时间什么时候往前走？
+- 每执行一行 Python 就走一点
++ 所有协程都停在 `await` 上的时候
+- 每次给 `.value` 赋值的时候
+! Python 做事的时候仿真器停着。所有协程都在等了，仿真器才接着算。
+? `await RisingEdge(dut.clk)` 之后，读到 `in_valid` 和 `in_ready` 都是 1。这说明？
++ 刚才这个沿上，数据已经被收下了
+- 下一个沿上，数据才会被收下
+- 说不准，要再等 `ReadOnly()`
+! 读到的是沿之前的值，和电路在这个沿上看到的一样。两个都是 1，就成交了。
+? 正文里的 Queue 最多放两件，取的一方每 10 ns 拿走一件。第 3 件（从 0 数起）是第几 ns 放进去的？（填数字）
+= 20
+! 第 0 件在 10 ns 取走，第 2 件才放得进去；第 1 件在 20 ns 取走，轮到第 3 件。
+? `f()` 是一个协程。`await f()` 和 `cocotb.start_soon(f())` 差在哪里？
+- 没有差别
++ 前面的等它做完才往下走，后面的放到后台，自己马上往下走
+- 前面的跑得更快
+! 想拿到返回值，或者要等它完成，用 `await`。要同时做几件事，用 `start_soon`。
+? 三个测试都通过了，覆盖率却说“装满”一次都没有出现。最先该做什么？
+- 多跑几个种子
+- 把“装满”这个仓删掉
++ 确认被测的电路和参数是不是你以为的那个
+! 可能真的没碰上，也可能测错了对象。先查对象，花的时间最少。
+? 一个仲裁器有四个请求，要保证任何时候最多只有一个得到许可。哪种办法最合适？
+- cocotb 随机一万笔
++ 形式验证
+- UVM 加寄存器模型
+! 状态少，输入的次序却有无数种。让求解器去穷举，比随机去碰可靠。
+? cocotb 跑一万笔比一个 `module` 的测试台慢，主要因为？
+- Python 的随机数很慢
+- 它要重新编译
++ 每个周期都要停下来，把 Python 叫醒一次
+! 仿真器和 Python 之间来回换人，要付代价。所以很长的测试不适合它。
+:::
+
+# 练习 {#ex}
+
+在 `labs/cocotb/` 里做，改 `ex/` 下的文件，用 `make grade-名字` 检查。
+
+::: ex drive ★ 送一个，取一个
+补全 `ex/drive.py` 的两个协程：`send` 送进一个字节，对方收下才返回；`recv` 取出一个字节，真的取到才返回。被测的 FIFO 只有 4 格，会满，也会空。
++++ 提示
+规矩只有一条：`valid` 和 `ready` 在同一个沿上都是 1，这个字节才算过去了。
++++ 提示
+`await RisingEdge` 之后读到的是沿之前的值，正好回答“刚才那个沿上成交了没有”。没有成交，就保持不动，再等一个沿。
++++ 解答
+@code file=./sol/drive.py from="^async def send" to="return byte" noln
+
+`recv` 要在成交之后马上读 `out_data`，这时读到的还是沿之前摆着的那个字节。晚一个周期，就换成下一个了。
+:::
+
+::: ex model ★★ 写一个参考模型
+`satacc.sv` 是一个饱和累加器，规格写在文件开头：
+
+@code file=./satacc.sv from="rst 或 clr 为 1" to="sat 为 1 表示" noln
+
+补全 `ex/model.py`，*不要看电路*，只照着规格写。裁判用它去测正确的电路和三份写错的：正确的要通过，写错的都要抓住。
++++ 提示
+Python 的整数没有位宽，先算出不受限制的准确结果，再夹到 -128 和 127 之间。
++++ 提示
+`sat` 怎么算？夹过之后和准确结果不一样，就是饱和了。`en` 为 0 时，`y` 和 `sat` 都保持。
++++ 解答
+@code file=./sol/model.py from="def step" to="return self.y" noln
+
+电路要多留一位来判断有没有越界，模型不用。两边的写法不同，同时犯同一个错的机会就小。
+:::
+
+::: ex packet ★★ 从字节到包
+在 `ex/packet.py` 里再搭一层：发一个包，先发长度，再发内容，最后发校验（内容加起来取低 8 位）；收一个包，校验不对就 `raise BadPacket`。
++++ 提示
+发送方把要送的字节一个个放进 `env.source.todo`，每个都写成 `(间隔, 字节)`。
++++ 提示
+接收方先取一个字节，知道长度了，再取那么多个，最后取校验。取一个字节是 `await env.take()`。
++++ 解答
+@code file=./sol/packet.py from="^async def send_packet" to="return payload" noln
+
+长度、内容、校验都只是字节，下面那一层不用知道谁是谁。
+:::
+
+::: ex closing ★★★ 会看覆盖率的激励
+补全 `ex/closing.py`：80 笔之内碰齐 40 个仓，五个种子都要做到。每送一笔之前，`missing(env)` 告诉你还差哪些仓，`env.cov.level` 是队列里现在有几个。
++++ 提示
+先补数据那几个仓：还没送过 `00`，这一笔就送 `00`。
++++ 提示
+和“装了多少”有关的仓，要两侧配合。先决定现在该往满里推，还是往空里放，再让两个生成器照着同一个决定去定间隔。
++++ 提示
+`cp_stall.huge` 要队首等 12 个周期以上。队列里有东西的时候，专门让读的一侧停一次。
++++ 解答
+@code file=./sol/closing.py from="^def filling" to="yield gap, 0" noln
+
+它没有什么聪明的地方：看看还差什么，就往那边走。难的是把“差什么”翻译成“该怎么送”。
+:::
+
+::: terms
+cocotb | cocotb | cocotb | 用 Python 写测试台的开源工具，通过仿真器的接口读写电路里的信号
+coroutine | coroutine | 协程 | 能在中途停下来等、过后从原处继续的函数
+vpi | Verilog Procedural Interface | VPI | 仿真器留给外部程序的接口，可以读写信号、在某个时刻被叫醒
+trigger | trigger | trigger | cocotb 里可以 await 的东西：一个时钟沿、一段时间、另一个协程做完
+vip | verification IP | VIP | 写好的、可以直接接上的总线模型，免得每个人都写一遍
+closed_loop | closed-loop stimulus | 闭环激励 | 一边跑一边看覆盖率，按还差什么来决定下一笔怎么送
+:::
+
+::: cards
+cocotb 是什么？ :: 用 Python 写测试台的工具，通过 VPI 读写仿真里的信号，电路不用改。
+仿真时间什么时候往前走？ :: 所有协程都停在 `await` 上的时候。
+`await RisingEdge` 之后读到的是什么？ :: 沿之前的值，和 `always_ff` 看到的一样。
+这时写进去的什么时候被电路看到？ :: 下一个沿。
+怎样让几个协程同时做事？ :: `cocotb.start_soon(f())`。
+协程之间怎样传东西？ :: 用 `Queue`：满了放的等，空了取的等。
+光写 `f()` 不写 `await` 会怎样？ :: 只造出一个对象，里面的代码不会执行。
+读到 `x` 再用 `int()` 转换会怎样？ :: 报错，不会悄悄变成 0。
+测试全部通过，为什么还要看覆盖率？ :: 通过只说明测到的都对，覆盖率才说测到了什么。
+什么是闭环激励？ :: 一边跑一边看覆盖率，还差什么就往哪里送。
+形式验证最适合哪类设计？ :: 情形多、状态少的：仲裁、协议、控制。
+cocotb 什么时候不合适？ :: 要跑非常多的周期时，每个周期叫醒 Python 太慢。
+从不报错的检查为什么更糟？ :: 它让你放心，却什么也没有查。
+:::
+
+::: deep 延伸阅读
+- [cocotb 的文档](https://docs.cocotb.org/en/stable/)：先看入门部分的例子，再查有哪些 trigger 可以等。
+- [cocotbext-axi](https://github.com/alexforencich/cocotbext-axi)：AXI 一族的模型。读一读 `axis.py`，看别人怎样把同一件事写得更通用。
+:::
+
+激励、检查、覆盖、断言、证明，五样工具都齐了。下一个是项目[[bughunt]]：一批藏了错误的设计摆在面前，用哪一样、先查哪里，由你来定。

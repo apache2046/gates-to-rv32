@@ -1,0 +1,615 @@
+这本书里的处理器，每一行都是陪着你写出来的。别人的处理器不会这样待你：几千行代码摆在那里，没有人告诉你从哪一行看起。
+
+读 RTL 有固定的走法，和读小说相反，不从第一页开始。这一章拿四颗性格完全不同的开源核练一遍，再把它们接到随课的测试台上，和你自己写的几颗放在一起量。
+
+# 固定的六个步骤 {#steps}
+
+拿到一颗陌生的核，先别急着点开最大的那个文件。按下面的次序走，每一步只回答一个问题。
+
+@fig readcores_steps :: 六个步骤标在一颗“随便什么处理器”上。先看外壳，再从 pc 倒着往回找，最后让它跑起来，检验前面猜的对不对。
+
+| 步 | 找什么 | 找到以后能回答 |
+|---|---|---|
+| ① | 端口和参数 | 它怎样和外面说话？哪些代码在你的配置里根本不存在？ |
+| ② | 下一条 pc 从哪来 | 谁能改变方向？几个来源碰在一起，听谁的？ |
+| ③ | 装着 pc 或机器码的寄存器 | 一条指令依次住在哪几个地方？那就是流水级 |
+| ④ | 停和冲 | 什么时候原地等？跟错了路怎样作废？ |
+| ⑤ | 提交点 | 从哪个周期起，这条指令不能反悔了？ |
+| ⑥ | 跑起来的波形 | 前五步猜的，对不对？ |
+
+为什么第二步是 pc，不是译码器？译码器最长，却也最像：RV32I 的译码，谁写都差不多。pc 只有一个寄存器，分支、跳转、异常、中断、复位全都要经过它。*沿着 pc 倒推一遍，控制逻辑的骨架就出来了。*
+
+第二步到第五步是同一个动作：盯住一个信号，倒着找谁给它赋的值。手工做要在几个文件之间来回翻。`cpu/others` 里有个小工具替你翻：它让 Yosys 把代码读成{t:netlist|网表}，再从触发器往回走，把每一种来源和条件列出来，附上行号。它不能代替你读，只告诉你该读哪几行。
+
+::: lab cpu/others 把它们请来 {#facts}
+1. 下载。六个仓库都钉在固定的提交上，逐个核对校验和，放进 `.tools/cores/`，约 16 MB。在书的根目录里运行：
+
+   ```sh
+   python3 tools/setup.py --cores
+   ```
+2. 先看个头。`vex` 是生成出来的代码，后面单独说。
+
+   @run cmd="make -s facts" must="pico +1 +2664;;serv +17 +2474;;ibex +22 +10156"
+3. 再看骨架。`tree` 列出模块的层次，以及每个模块里有几位触发器：
+
+   @run cmd="make -s tree CORE=hazard3" must="frontend : hazard3_frontend +191;;触发器合计 +603"
+:::
+
+第一张表就很有意思。SERV 和 PicoRV32 的行数差不多，综合出来却差了六倍。Ibex 每 80 行就有一条断言，每 4 行代码配一行注释；PicoRV32 几乎没有注释。这些数字不说明谁好谁坏，它们说明*这份代码打算给谁看、由几个人改*。
+
+第二张表是第三步的捷径。触发器最多的地方，就是值得先看的地方：取指的 `frontend` 有 191 位，比流水线的主体还多。
+
+# 先让它跑起来 {#run}
+
+步骤里“跑起来”排在最后，动手时却要最先准备好。能跑的核是一台会回答问题的机器：哪一行看不懂，就改掉它，看哪个测试变红。
+
+四颗核有四种总线。给每颗写一个转接头，对外都变成同一组端口，测试台只认这一组：
+
+@fig readcores_socket :: 转接头只翻译总线。测试台只看两样：总线上真正发生过的读写，和退休口报告的五个信号。它们每退休一条指令，就和 ISS 核对一次。
+
+@code file=cpu/others/adapters/ports.svh noln :: 取指口和访存口的规矩一样：`req` 和 `gnt` 同时为 1，请求被收下；之后 `rvalid` 为 1 的那个周期，应答到了。
+
+| 核 | 它自己的总线 | 转接头要补什么 |
+|---|---|---|
+| PicoRV32 | 只有一个口，`mem_valid` 举到 `mem_ready` 为止 | 记住“已经交出去了”，免得同一个请求发两次 |
+| SERV | 两个 {t:wishbone|Wishbone} 口 | 同上，另外把复位的极性对齐 |
+| Hazard3 | 两个 {t:ahb|AHB-Lite} 口，地址和数据分在两拍 | 写数据比地址晚一拍；没有 `gnt`，由 `hready` 兼任 |
+| Ibex | 和我们的端口一样 | 总线不用补。它从启动地址加 `0x80` 开始执行，在那里放一条跳回 0 的 `jal` |
+
+还有一样东西四颗核都自带：只给仿真用的 {t:rvfi|RVFI} 出口。每执行完一条指令，它报告 pc、机器码、写了哪个寄存器、写进去什么。有了它，[[cpuverif]]里的{t:lockstep|逐条对照}一行不改就能用。
+
+::: lab cpu/others 四颗核，同一套测试 {#tests}
+1. 41 个官方指令测试，每退休一条就和 ISS 核对一次：
+
+   @run cmd="make -s tests CORE=\"pico serv hazard3 ibex\"" must="pico +PASS  40 个;;已知的不一致：fence;;ibex +PASS  41 个;;PASS  4 颗核"
+2. 换成自己写的程序也行，`cpu/bench` 里的 C 程序也行：
+
+   @run cmd="make -s run CORE=ibex PROG=sort" must="PASS  sort：两个记号之间 49322 条指令"
+:::
+
+PicoRV32 只过了 40 个，剩下那个叫 `fence`。这不是转接头接错了，值得停下来看一看。
+
+## 一个字段，四种错法 {#fence}
+
+`fence` 是给多核和外设用的指令。单独一颗核执行它，什么也不用做。它的编码里有一个 `rd` 字段，眼下没有用处，规范是这样写的：“为了向前兼容，基本的实现应当忽略这些字段”（shall ignore these fields）。
+
+::: predict 猜一猜：`rd` 写着 `a4` 的 `fence`，执行完 `a4` 会怎样？
+`a4` 原来是 `0x77`。把一条 `fence` 的 `rd` 字段填成 `a4`，机器码是 `0ff0070f`，交给 PicoRV32 执行。
+
+- 不变，还是 `0x77`
+- 变成 0
+- 变成一个说不清来历的数
+---
+@run cmd="make -s run CORE=pico PROG=prog/fence.s" expect=2 cwd=cpu/others must="fence iorw, iorw;;rd +00000000 ≠ 0000000e;;第 7 条指令和模拟器不一致" keep="出错的|模拟器 |处理器 |rd|FAIL  fence"
+
+`a4` 变成了一个乱七八糟的数。译码器认得 `fence`，可是在执行状态里，不是分支的指令一律 `latched_store <= 1`：把 ALU 的结果写进 `rd`。`fence` 没有让 ALU 做任何事，ALU 的输出这时是默认值 `'bx`，寄存器号却照常生效。芯片里没有 `x`，写进去的是那一刻恰好在线上的数。
+:::
+
+正常的编译器会把 `rd` 填成 0，所以这个毛病平时碰不到。那为什么要管它？这个字段是给将来的指令留的。将来的程序带着新含义的 `fence` 跑到老芯片上，应当还是一条普通的 `fence`，而不是冲掉一个寄存器。
+
+::: real 同一个字段，别的核也绊倒过
+- 官方测试集里的 `fence` 这一项，2026 年 12 月 2 日才加进去（[riscv-tests 的 PR #677](https://github.com/riscv-software-src/riscv-tests/pull/677)）。提交的人附了证据：把自己的核故意改坏一份，让 `fence` 去写 `rd`，别的测试全过，只有这一项变红。改坏的样子，正好就是 PicoRV32 现在的样子。
+- **Hazard3 v1.1.1** 打开 trap 之后，会把这样的 `fence` 当成非法指令。开发分支 2026 年 8 月 22 日已经改好，提交说明写着：“跑新版的一致性测试时发现的，它覆盖了这些编码。”
+- **FemtoRV32-Quark** 的译码只看一位，于是把 `fence` 当成了 `jal`，跳走了。
+- **SERV** 的结果是对的，可是每执行一条 `fence`，数据总线上就多出一次没有来由的读，地址是译码器里剩下的几位拼成的。如果那个地址恰好是读一次就少一个字节的串口，数据就丢了。
+
+写这些核的人都不是新手。*规范里的“保留”两个字，最容易读过去，也最少有人测。*
+:::
+
+SERV 多读的那一次，自己看一眼。这个程序有三条 `fence`，只有一条 `lw`：
+
+@run cmd="make -s run CORE=serv PROG=prog/fence.s OPTS=--bus" cwd=cpu/others must="读   00000400;;3 条 fence 各多读了一次存储器" keep="读 |fence"
+
+## 测试台自己可信吗 {#bugs}
+
+接别人的核，最怕的是测试台太宽容：其实接错了，还说全对。办法和[[testbench]]里一样，故意弄坏一份，看它抓不抓得住。
+
+PicoRV32 的作者替你做了一半。源代码里埋着五个错误，用宏打开，平时不起作用：
+
+@gen readcores_quote core=picorv32 file=picorv32.v lines=1337-1346 has="PICORV32_TESTBUG_001;;latched_rd ^ 1" hl="TESTBUG" :: 打开 `TESTBUG_001`，写回时寄存器号的最低位就翻了。留着它们，是为了随时确认验证环境还抓得住错。
+
+::: lab cpu/others 九份改坏的 {#buglab}
+@run cmd="make -s bugs" must="PASS  pico_001;;PASS  pico_005 +latency 1：没有抓住，随机快慢：没有抓住;;PASS  gnt +latency 1：没有抓住，随机快慢：抓住了"
+:::
+
+最值得看的是两个“没有抓住”。`pico_005` 只在退休口报错了下一条的 pc，而测试台从后一条记录里看下一条的 pc，根本不读那一项：没有看的东西，就检查不出来。`gnt` 是转接头的错：请求发出去，没有看对方收没收。存储器随时肯收的时候，它一直是对的。
+
+# PicoRV32：一个状态机管到底 {#pico}
+
+作者 Claire Xenia Wolf，2015 年的代码，整颗核一个文件。仓库在 2026 年 9 月 8 日归档，不再更新，但是它仍然最适合第一个读：没有流水线，手里永远只有一条指令。
+
+**端口。** 只有一个存储器口，取指和访存轮着用。26 个参数，把乘除法、中断、压缩指令一样一样地开关。
+
+**下一条 pc。** 让工具从 `reg_next_pc` 倒着找：
+
+@run cmd="make -s next CORE=pico SIGNAL=reg_next_pc" cwd=cpu/others must="instr_jal;;latched_branch;;32'h0"
+
+从上往下，谁先满足就听谁的。`jal` 在取指状态里当场跳走，因为目标只要 pc 加立即数。别的指令先按 pc 加 4 准备着。分支和 `jalr` 要等 ALU 算完，结果记在 `latched_branch` 里，回到取指状态时才改。
+
+**指令住在哪里。** 没有级间寄存器，只有一个状态机：
+
+@fig readcores_pico :: PicoRV32 的主状态机。一条指令走三四步回到 `fetch`，写回就发生在那里。两个读口的配置里没有 `ld_rs2` 这一步。
+
+**提交点。** 找寄存器堆的写使能，看它在哪个状态里拉高：
+
+@gen readcores_quote core=picorv32 file=picorv32.v lines=1313-1323 has="cpu_state == cpu_state_fetch;;latched_stalu ? alu_out_q : reg_out" hl="cpu_state_fetch|cpuregs_write = 1" :: 写回不占单独的一步。它发生在下一条指令的 `fetch` 里，和译码挤在同一个周期。
+
+**跑起来看。** 猜想有了：一条加法应当是 `ld_rs1`、`exec`、`fetch` 三步，写回在最后一步。
+
+@wave vcd=cpu/others/build/demo_pico.vcd run="make -s wave CORE=pico PROG=prog/demo.s VCD=build/demo_pico.vcd" cwd=cpu/others rows="clk u_core.cpu_state=状态:enum=/ldmem/stmem//shift////exec////////ld_rs2////////////////ld_rs1////////////////////////////////fetch mem_valid mem_instr=在取指 mem_addr reg_pc=pc cpuregs_write=写寄存器 cpuregs_wrdata=写什么" t0=235 t1=365 tick=10 edges=clk cycles bands="235-265:add a2, a0, a1;265-315:sw a2, 0(a3);315-365:lw a4, 0(a3)" id=picowave :: `add` 走三步，第三步把 8 写进 `a2`，和猜的一样。`sw`、`lw` 各五步：先把后面那条指令取回来，再用同一个口访存。
+
+图里的状态写成了字。源代码里它只是一个独热码，在波形软件里看是 `40`、`20`、`08`。作者也嫌难认，专门为看波形的人写了一段：
+
+@gen readcores_quote core=picorv32 file=picorv32.v lines=1184-1196 has="dbg_ascii_state" :: 一个只给人看的信号，把状态翻成 ASCII，在波形软件里选“按 ASCII 显示”就行。综合时没有人用它，会被删掉，不花一个查找表。今天可以用 `enum`，波形软件自己会显示名字；这份代码只用 Verilog，没有 `enum`。
+
+::: ask 要是我来写，会有哪里不一样？
+主状态机是一个将近 570 行的 `always` 块，状态、跳转、计数器、中断都在里面。改一处，要把所有的分支过一遍。你会像[[multi#fsm]]那样，把“下一个状态”单独写成组合逻辑，每组数据寄存器各写一段。
+
+代价是多起几十个名字，代码更长，还要在文件之间跳来跳去。作者选了另一头：整颗核可以从上到下一口气读完。
+:::
+
+# SERV：每个周期一位 {#serv}
+
+[[multi]]的练习里，你把 ALU 改成过一位一位地算。Olof Kindgren 的 SERV 把整颗处理器都做成这样：一个 1 位的加法器，数据排着队从它面前走过，32 个周期算完一个 32 位的数。
+
+@fig readcores_serv :: SERV 的主干。寄存器堆、立即数、pc、结果，都是一位一位移进移出的队列。
+
+这种核，第二步就能看出全部性格。pc 在哪里？
+
+@gen readcores_quote core=serv file=rtl/serv_ctrl.v lines=108-113 has="new_pc, o_ibus_adr[31:W]" hl="new_pc" :: `W` 是 1。最低位移出去，加好 4 的那一位从最高位进来，转完一圈，pc 就更新了。这个移位寄存器同时又是取指的地址。
+
+想象一下 5 加 3：最低位先走，每个周期吐出一位结果，进位存在一只触发器里，留给下一位。
+
+@wave vcd=cpu/others/build/demo_serv.vcd run="make -s wave CORE=serv PROG=prog/demo.s VCD=build/demo_serv.vcd" cwd=cpu/others rows="clk cnt_en=在算 i_rs1=rs1 i_op_b=rs2 add_cy_r=进位 alu.o_rd=结果 o_ibus_adr=pc" t0=1535 t1=1645 tick=10 edges=clk cycles bands="1555-1565:第 0 位;1565-1575:第 1 位;1575-1585:第 2 位;1585-1595:第 3 位" id=servwave :: `add a2, a0, a1` 的头几位。`rs1` 依次是 1、0、1，`rs2` 依次是 1、1、0，结果从最低位开始是 0、0、0、1，也就是 8。同时 pc 也在移位，此刻的值没有意义。
+
+省下来的不只是加法器。没有 32 位宽的选择器，也没有 32 位宽的连线从这头拉到那头，每根“数据线”都只有一根。
+
+SERV 的另一个看点是注释。作者把每一个查找表为什么省得下来，都写在了旁边：
+
+@gen readcores_quote core=serv file=rtl/serv_state.v lines=169-190 has="We only need to check four bits instead of five;;saves an extra FF" hl="four bits|extra FF" :: 从 0 数到 31，一般写一个 5 位计数器。这里把低两位换成了 4 位的移位寄存器：判断“现在是不是第 n 位”只要看 4 个输入，正好装进一个 4 输入的查找表；“在不在数”也不用另存一位。
+
+还有这一段，字里行间都是无奈：
+
+@gen readcores_quote core=serv file=rtl/serv_bufreg2.v lines=39-52 has="hideous expression below;;i_lsb + i_bytecnt < 4" hl="hideous|< 4" :: 本来一句“`i_lsb + i_bytecnt < 4`”就说完了，可是综合工具化简得不够小，只好手工展开。好在原来的式子留在了注释里。*写了难看的代码，就把好看的那一份写在旁边。*
+
+::: ask 要是我来写，会有哪里不一样？
+`serv_decode.v` 里的控制信号大多直接写成操作码的某几位，例如“要不要访问数据总线”是 `~opcode[2] & ~opcode[4]`。这样最省，可是读的人要自己把条件翻译回“取数和存数”。`fence` 的编码恰好也满足这个式子，那次多余的读就是这么来的。
+
+更稳妥的写法：先给每类指令起名字，再用断言把省下来的假设写明，比如“访问数据总线的，只能是取数和存数”。
+:::
+
+# Hazard3：把一个周期用满 {#hazard3}
+
+作者 Luke Wren，树莓派的 RP2350 芯片用的就是它。三级流水，目标很明确：访存和分支都尽量不多花周期。
+
+@fig readcores_hazard3 :: Hazard3 的三级：取指，译码加执行，访存加写回。AHB 的一次访问分两拍，正好压在后两级上。
+
+先看下一条取指的地址。它跑在 pc 前面：
+
+@run cmd="make -s next CORE=hazard3 SIGNAL=frontend.fetch_addr" cwd=cpu/others must="jump_now;;jump_target_post_increment;;fetch_addr \+ 32'h4"
+
+注意跳转那一行，装进寄存器的不是目标，是*目标的下一个*（`post_increment`）。目标自己呢？在判定跳转的同一个周期里，它已经直接上了总线。省下的这一个周期，每次跳转都用得上。
+
+再看它的 forwarding。[[pipe2]]里的做法是在 EX 段先比较寄存器号，再选操作数，比较和选择都排在 ALU 前面。Hazard3 提前一个周期就把比较做完：
+
+@gen readcores_quote core=hazard3 file=hdl/hazard3_core.v lines=528-545 has="xm_rd_nxt == d_rs1_predecoded_nxt;;3'b100" hl="rd_nxt == d_rs1" :: 带 `_nxt` 的都是“下个周期会装进来的值”。比较的结果先存进三位触发器，每位对应一个来源：寄存器堆、上一条、上上条。
+
+等指令到了执行级，选择已经定好，只剩一层与、一层或：
+
+@gen readcores_quote core=hazard3 file=hdl/hazard3_core.v lines=574-577 has="{W_DATA{x_rs1_select_regs_xm_mw[2]}}" :: 三位里最多一位是 1，所以不用真正的选择器：各自与上自己的那一位，再或起来。
+
+::: lab cpu/others 看 AHB 的两拍 {#ahblab}
+存一个数，马上读回来，读到的数马上又要用：
+
+@run cmd="make -s run CORE=hazard3 PROG=prog/demo.s OPTS=--trace" must="sw a2, 0\(a3\);;lw a4, 0\(a3\);;PASS  demo：共 11 条指令，18 个周期"
+
+@wave vcd=./build/demo_hazard3.vcd run="make -s wave CORE=hazard3 PROG=prog/demo.s VCD=build/demo_hazard3.vcd" rows="clk d_pc=执行级的pc x_stall=停 --地址拍 d_htrans=有请求:enum=－/－/有 d_hwrite=是写 d_haddr --数据拍 d_hwdata=写数据 d_hrdata=读数据 mw_result=写回" t0=145 t1=215 tick=10 edges=clk cycles bands="155-165:sw 的地址;165-175:lw 的地址" marks="175:add 等一拍" id=ahbwave :: `sw` 的地址和它的数据隔了一拍，`lw` 的地址就排在 `sw` 的数据旁边，总线一拍也没有空。`add` 要用 `lw` 的结果，停一拍。测试台在下降沿才放出读数据，没有数据的时候填 `deadbeef`；`停` 在第 3 个周期那半拍毛刺也是这样来的，上升沿之前就稳定了。
+:::
+
+一次访问分成两拍，听起来慢，其实是给流水线量身做的：地址拍在执行级，数据拍在下一级，中间不用再加寄存器。
+
+最后一段只有几行，道理却要翻两章才讲得清：
+
+@gen readcores_quote core=hazard3 file=hdl/hazard3_core.v lines=754-761 has="This adder is used for both branch targets;;almost free" hl="almost free" :: 分支的目标和访存的地址，用的是同一个加法器。它要在 pc 和 `rs1` 之间选，还要在几种立即数之间选。能这样省，是因为 B 型和 S 型的立即数几乎处处同位，[[isa#fields|当初]]就是为此排成那样的。
+
+::: ask 要是我来写，会有哪里不一样？
+译码的结果是六十来根单独的线，在模块之间一根一根地接；参数写在头文件里，每一层都 `include` 一遍。加一个控制信号要改五六处。用 `package` 里的 `struct` 收成一束，像[[compose]]里那样，就只改一处。
+
+这样写也有道理：只用 Verilog-2005，几乎任何工具都读得进去。
+:::
+
+# Ibex：一支团队写的代码 {#ibex}
+
+前三颗核都主要出自一个人。Ibex 最早是 PULP 项目里的 zero-riscy，后来由 lowRISC 维护，流过好几次片。代码有一万行，风格从头到尾一致：什么都有名字，什么规矩都写成断言。
+
+@fig readcores_ibex :: Ibex 默认两级：取指，译码加执行。第三级是个参数，打开它，写回就单独占一级。
+
+pc 的来源在这里不用猜，枚举名就是答案：
+
+@run cmd="make -s next CORE=ibex SIGNAL=if_stage_i.fetch_addr_n" cwd=cpu/others must="PC_JUMP;;PC_EXC;;PC_ERET"
+
+停的理由也收在一处：
+
+@gen readcores_quote core=ibex file=rtl/ibex_id_stage.sv lines=891-902 has="stall_ld_hz | stall_mem | stall_multdiv;;IllegalInsnStallMustBeMemStall" hl="assign" :: 六种停，每种一个名字，或在一起就是“停”。注释里有一句话值得抄下来：改这里，就要改下面的断言。
+
+断言不放在单独的验证文件里，而是紧挨着它看守的那几行。下面这一段是写回：
+
+@gen readcores_quote core=ibex file=rtl/ibex_wb_stage.sv lines=243-251 has="rf_wdata_wb_mux_we[0];;$onehot0(rf_wdata_wb_mux_we)" hl="ASSERT" :: 又是与、或代替选择器，前提是两个使能不能同时为 1。Hazard3 靠读的人自己看出这个前提，Ibex 把它写成了断言，仿真和形式验证都会检查。
+
+129 条断言，大多是这个样子：*哪里借了一个假设，哪里就写一条断言。*
+
+::: ask 要是我来写，会有哪里不一样？
+有些信号在某种配置里用不到，lint 会抱怨。Ibex 的规矩是接到一根 `unused_` 开头的线上，这样的行有上百处，读的时候要学会跳过。
+
+其中一行还写错了：`logic unused_scramble_inputs = …`。变量声明后面的等号是*初始值*，只在仿真开头算一次，不是连线；该写 `wire`，或者另起一行 `assign`。Verilator 放过了它，Yosys 的 slang 前端不肯。这里量面积的时候，在拷贝里换了这一个词。
+:::
+
+# 生成出来的 Verilog {#generated}
+
+`make facts` 里那个只有 3 行注释的 `vex` 是 VexRiscv。它的源代码是 Scala，用 SpinalHDL 写成；Verilog 是跑一遍程序生成的，给综合工具看，不是给人看的。香山和 BOOM 用的 Chisel 也是这一类{t:hwgen|硬件生成器}。
+
+要懂设计，去读 Scala。但你手里常常只有 Verilog，这时靠名字也走得动：
+
+@gen readcores_quote core=vexriscv file=pythondata_cpu_vexriscv/verilog/VexRiscv_Min.v lines=3621-3629 has="when_Pipeline_l124;;execute_to_memory_PC" hl="_to_" :: 级间寄存器一律叫 `甲_to_乙_内容`，搜 `_to_` 就找齐了第三步。
+
+- `IBusSimplePlugin_fetchPc_pcReg`：最前面是插件名，它告诉你该去读哪个 Scala 文件。
+- `when_Pipeline_l124`：`Pipeline.scala` 第 124 行的那个 `when`。源代码的行号就写在名字里。
+- `_zz_` 开头的是中间结果，没有人起过名字，不用想它的含义，看它接到哪里。
+
+{ex:find}就在这份代码里找三个信号。
+
+# 放在一起量 {#measure}
+
+同样的程序，各要多少周期，多大面积？先把条件说清楚，数字才有意义：
+
+- **程序**：同一个 ELF 文件，RV32I，`-O2`，不用 CSR 指令。只数两个记号之间的部分，启动代码不算。
+- **存储器**：请求收下之后的下一个周期给数据，也就是 latency 1，和 FPGA 的块 RAM 一样。取指口和访存口各一个；PicoRV32 和 `core_multi` 只有一个口，两样事轮着用。
+- **配置**：能关的都关掉：乘除法、压缩指令、CSR、trap、中断。有三颗关不干净，面积上吃亏：Ibex 总带着压缩指令、CSR 和 trap，VexRiscv 的这份配置带着 CSR 和 trap，`core_sys` 带着 CSR、trap 和特权级。
+- **两颗教学核**：`core_single` 和 `core_pipe` 要的是当拍就给数据的理想存储器，真实的 RAM 做不到，只当参照。
+
+## 每种指令几个周期 {#cost}
+
+@gen readcores_cost :: 一百条同样的指令排成一排，量出每条几个周期，存储器 latency 1。`core_sys` 每次取指要走完一个来回才取下一条，没有 cache 就是这个样子。
+
+不看代码，从这张图里就能反推出结构：
+
+- SERV 有两种指令：36 个周期和 70 个左右。要算两遍的（分支先比较再改 pc，访存先算地址再搬数）正好多一圈 32。
+- PicoRV32 移 31 位要 14 个周期：它没有桶形移位器，一次移 4 位，剩下的一次移 1 位。VexRiscv 的 Min 配置更省，一次只移 1 位。
+- Hazard3 除了 load-use 和跳转，全是 1。
+- Ibex 的取数、存数是 2，跳转的分支是 3。打开第三级和分支专用的加法器（`ibex_wb`），41 个官方测试从 15196 个周期降到 14088 个。
+
+## 真实的程序 {#cpi}
+
+@gen readcores_cycles :: 平均每条指令几个周期。最右一列是几何平均。`core_sys + cache` 带两个 4 KiB 的 cache 和分支预测。
+
+这些数字自己可信吗？拿作者公布的对一下。PicoRV32 的说明书写着，Dhrystone 的 CPI 是 4.100，不用 {t:lookaheadif|look-ahead 接口}是 5.232；这里量到 3.94 和 5.24。编译器和选项不完全一样，差得不多，说明测试台没有偏心。
+
+厂商爱用的指标是 CoreMark / MHz。它要用到乘法，所以把乘除法和换速度的选项都打开，再量一次：
+
+@gen readcores_m :: 同一个 ELF，RV32IM，`-O2`，存储器 latency 1。最右一列是作者自己公布的。
+
+Hazard3 的作者量到 4.15，这里只有 3.05，核却是同一颗。那边多开了位操作扩展，编译选项是 `-O3`，还告诉编译器分支要花几个周期。*比较两个跑分之前，先比较两行编译命令。*
+
+Hazard3 平均 1.20，比理想存储器上的 `core_pipe` 还少。`core_pipe` 的分支要到 EX 段才知道跳不跳，跟错了浪费两个周期；Hazard3 流水线短，只浪费一个。*级数少，猜错了浪费得就少；反过来，一级里要塞进更多的事，时钟更难快。*
+
+## 存储器慢下来 {#latency}
+
+latency 1 是最理想的情形。换成慢一些的存储器，名次就变了：
+
+@gen readcores_latency :: 同一个程序，存储器的 latency 从 1 加到 8。SERV 几乎不在乎，它的时间都花在算上。Hazard3 慢得最多。
+
+latency 8 的时候，Hazard3 的 CPI 是 9.72，Ibex 只要 6.42，而在 latency 1 时赢的是 Hazard3。差别在总线的规矩：AHB-Lite 的上一次访问没有完成，下一次的地址就不能算数，每条指令都要等足八个周期。Ibex 的总线允许上一个应答没回来就送出下一个请求，路上可以同时有两个。
+
+带 cache 的 `core_sys` 一条直线。程序都在 cache 里，外面多慢都和它无关。
+
+*拿到一个性能数字，先问存储器是什么样的。*
+
+## 面积 {#size}
+
+@gen readcores_size :: 用 Yosys 综合到 ECP5，只算逻辑，外壳已经减掉。SERV 把寄存器堆放进块 RAM，VexRiscv 也是；别的核用查找表改成的小 RAM，算在查找表里。
+
+@gen readcores_map :: 横轴是面积，纵轴是平均每个周期完成几条指令。越往左上越好。
+
+SERV 只有 255 个查找表，是最小的一颗；看最右边那一栏，每个查找表干多少活，它在别人的几颗里却排在最后。一颗处理器总有些东西省不掉：译码、控制、pc。数据通路缩到一位，这些还是那么大。
+
+它的意义不在这一栏。*用不完的速度没有价值，用不完的面积却要花钱。* 一颗芯片里管电源、管时钟的小控制器，一秒钟只干几百件事，SERV 正合适。
+
+## 频率 {#mhz}
+
+CPI 只说了一半：一条指令几个周期。一秒能做多少事，还要乘上一秒有几个周期。
+
+@gen readcores_mhz :: 在 ECP5-25 上布局布线，三个种子取中间的一次。处理器的每条路两头都接着触发器，存储器不在里面，所以这是处理器自己的上限，不是整个系统的。“每秒百万条”是频率除以平均 CPI。
+
+换一颗种子，结果会差几个百分点，[[closure#luck]]讲过怎样判断差别是不是真的。相差不到一成的两颗，不必分先后。
+
+# 更大的核 {#big}
+
+能跑 Linux 的高性能核，代码量又大了一个层次，不要指望从第一行读到最后一行。先读设计文档里的流水线图，找到自己认识的部分，再看多出来的部分。
+
+@fig readcores_big :: 四颗核画在同一把尺子上。顺序核的几步，在乱序核里一个不少；多出来的是改名、分派、发射、读寄存器。
+
+- **CVA6**（顺序发射，6 级，SystemVerilog）。文档把六级列得很清楚：生成 pc、取指、译码、发射、执行、提交。发射级里有一张{t:scoreboardhw|记分板}，记着谁的结果还没有回来；执行可以先后不一，提交仍然按次序。读过 `core_sys` 再读它最顺。
+- **BOOM**（乱序，Chisel）。概念上十步，实现时并成七级。它的文档一章讲一个部件，配着图，适合和[[ooo]]对照着看。它自己说得很明白：这不是一颗核，是一族核的生成器。
+- **香山**（乱序，Chisel，中文文档）。迭代了三代，每代都流片。2021 年 7 月的雁栖湖，28 nm，1.3 GHz，SPECint2006 每 GHz 约 7 分；后来的南湖是 14 nm、2 GHz、每 GHz 约 10 分。设计文档有中文版，按前端、后端、访存一块一块地讲。
+
+那六个步骤还用得上，只有第三步要改：乱序核里，指令不再排着队往前走。改成*跟着一条指令*，看它在改名表、发射队列、重排序缓冲里各留下什么记录。
+
+# 第一次做贡献 {#contribute}
+
+读懂了，多半会想改点什么。先学会一件更有用的事：把一个问题说清楚。
+
+比较两份真实的报告，说的恰好是同一个毛病，就是前面那条 `fence`：
+
+::: vs
+**PicoRV32 #293**（2026-05-30）
+
+附了一张波形图，圈出调试用的 `dbg_insn_rd` 不是 0，引用了规范。没有写版本，没有程序，也没有说哪个寄存器被改错了。
+
+回答是：“忽略的意思是，它的值不应该被使用。”三周后关闭，代码没有动。
+
+可是那个值确实被使用了，前面的实验里 `a4` 变了。报告的人是对的，只是没有拿出能说明问题的那一步。
++++
+**Hazard3 #60**（2026-11-08）
+
+第一段写明版本和配置。然后是一张表：四条保留字段不为 0 的指令，加一条全是 0 的作*对照*，各自的结果。再是规范原文和链接、工具的版本、三条能照抄的命令，附上程序。最后一句：只在仿真里确认过，没有在真的 RP2350 上试。
+
+照着它，谁都能重现，不用再问一个问题。
+:::
+
+第二份报告也有一处可以更好：它测的是稳定版，而开发分支上的修正已经在那里两个多月了。*写报告之前，先在最新的开发分支上再跑一遍。*
+
+::: rule 动手之前先看规矩
+每个项目想要什么，差别大得出人意料。规矩通常写在 `CONTRIBUTING.md` 里。
+
+| 项目 | 他们怎么说（2026-12-25 看到的） |
+|---|---|
+| PicoRV32 | 仓库已经归档，只读。想改，自己另开一份 |
+| Hazard3 | **不收对 `hdl/` 的任何改动，看都不看就关掉**。文档、测试、SoC 示例、新板子的移植都欢迎，提到 `develop` 分支 |
+| Ibex | 收。提交说明的标题 50 个字符以内，用祈使句，正文写为什么；新手可以从标着 Good First Issue 的开始 |
+:::
+
+Hazard3 的规矩不是不近人情。作者的解释是：芯片公司的雇员贡献了代码，雇主将来可能来追究，连累拿这颗核去流片的人。原话很妙：“流出去的片，收不回来。”（what is taped out cannot be taped back in）
+
+第一次贡献，按从易到难：
+
+1. **修文档**。照着说明一步步做，走不通的那一步就是你的机会。不熟悉的人才看得出来哪里没写清楚。
+2. **补一个测试**。`fence` 那个测试只有几十行，却让好几颗核现了形。记得像它的作者那样，附上“改坏了会变红”的证据。
+3. **改一行**。例如 Ibex 里那个该是 `wire` 的 `logic`。先开一个 issue 问一声，他们也许有别的打算。
+4. **加功能**。先讨论，后写代码。
+
+::: tip 礼数，其实是替对方省时间
+- 一次只改一件事。顺手调整的缩进，单独提，或者不提。
+- 搜一遍已有的 issue，包括关掉的。
+- 说你做了什么、看到了什么，不评价写代码的人。
+- 对方没有回音，过一两周再礼貌地问一次。很多维护者用的是业余时间。
+- 用 AI 助手帮忙可以，提交之前自己要能逐行讲清楚；项目另有规定的，按它的来。
+- 先看许可证：你的改动会按项目的许可证发布，如果在公司写的，先问公司。
+:::
+
+# 离工业级还差什么 {#gap}
+
+量过一遍，你会发现自己的 `core_sys` 并不寒酸：带上 cache 以后，CPI 和 Hazard3 同一档。那“工业级”三个字，差在哪里？多半不在流水线里。
+
+| 他们有 | 你在哪里见过 |
+|---|---|
+| 一份讲清楚接口时序和每个参数的手册，和代码一起更新 | [[soc]]的寄存器说明，是个开头 |
+| 每次提交自动跑几千个测试，结果公开 | [[cpuverif]]的回归，差的是每天自动跑 |
+| 覆盖率计划：哪些情形必须碰到过 | [[oop]]的覆盖组 |
+| 断言和代码写在一起 | [[sva]] |
+| 换工具、换工艺只动一个文件：时钟门控、RAM、触发器都包一层 | [[stdcell]]和[[dft]] |
+| 出了问题能查：调试模块、版本号、已知问题清单 | [[gdb]] |
+
+*流水线是一个人几个月能写完的，剩下这些要很多人做很多年。* 所以值得读的不只是 RTL，也包括它们的 `doc/`、`dv/` 和 issue 列表。
+
+::: key
+- 读陌生的核按固定次序：端口和参数、下一条 pc、级间寄存器、停和冲、提交点、跑起来看波形。
+- 从 pc 倒着找最省力：分支、跳转、trap、复位都要经过它。
+- 先把核跑起来，再开始读。能跑的核可以用改坏一行的办法来提问。
+- 提交点找寄存器堆的写使能，流水级找装着 pc 的寄存器，停的理由找那个或在一起的信号。
+- 性能数字离不开条件：同一个程序、同样的存储器、写明配置。存储器一慢，名次就会变。
+- 最小的核不一定最划算：译码、控制和 pc 省不掉，数据通路缩得再窄也一样。
+- 规范里的保留字段要按规范处理，也要专门测。
+- 好的报告有版本、程序、预期、实际、对照和能照抄的命令。
+:::
+
+::: pits
+| 从最大的文件第一行读起，两个小时还在译码器里 | 没有带着问题读 | 回到六个步骤，先找 pc |
+| 接好以后第一条指令就不对，机器码全是 0 | 复位的极性反了，或者启动地址不是 0 | 看端口的说明；Ibex 从启动地址加 `0x80` 开始 |
+| 存储器 latency 1 全过，一慢就错 | 转接头把同一个请求发了两次，或者没有看 `gnt` | 每颗核都加跑 `make stress` |
+| Hazard3 存进去的数总是上一次的 | AHB 的写数据比地址晚一拍 | 在数据拍里取写数据 |
+| 量出来的 CPI 比作者公布的差一大截 | 接口没用对（如 PicoRV32 的 look-ahead），或者程序用了别的指令集 | 先用和作者一样的配置，把数字对上再比较 |
+| 综合出来小得不像话 | 有的模块没有接上，被当成没用的删了；或者 RAM 被当成黑盒 | 看 `make tree` 里触发器的数目对不对 |
+| 改了生成出来的 Verilog，下次又没了 | 它是程序的输出 | 去改 Scala 源代码，或者改生成时的参数 |
+:::
+
+::: check
+- 我能在一颗没见过的核里，十分钟之内指出 pc 寄存器和它的几个来源。
+- 我能说出 PicoRV32、SERV、Hazard3、Ibex 各在哪个周期写回。
+- 我能照 `ports.svh` 给一颗新的核写转接头，并且让 `make stress` 通过。
+- 我能从“每种指令几个周期”的表里反推出有没有桶形移位器、分支在哪一级判定。
+- 我能解释为什么 Hazard3 在慢存储器上输给了 Ibex。
+- 我能写一份别人照抄命令就能重现的错误报告。
+:::
+
+::: quiz
+? 拿到一颗陌生的核，为什么先找 pc，而不是先读译码器？
+- pc 寄存器最宽
++ 分支、跳转、trap、复位都会改它，顺着它能找到整个控制逻辑
+- 译码器通常写在另一个文件里
+! 译码器各家差不多，读完也不知道指令怎样流动。pc 的几个来源直接对应控制逻辑的几件大事。
+? 按正文量出来的表，PicoRV32 跑一圈“`lw`、`add`、`addi`、`bne`（跳）”要几个周期？
+= 16
+! 取数 5，两条加法各 3，跳的分支 5：5 + 3 + 3 + 5 = 16。
+? SERV 的加法要 36 个周期，取数要 70 个。为什么差了一倍？
+- 取数要等两次存储器
++ 取数要转两圈：先算地址，再把读到的数搬进寄存器堆
+- 取数的指令编码更长
+! 每圈 32 个周期。存储器只多花一两个周期，latency 从 1 到 8 时 SERV 只慢了一成多，也说明时间不花在等上。
+? 存储器的 latency 从 1 变成 8，Hazard3 从领先变成落后于 Ibex。主要原因是？
+- Hazard3 的流水线更长
+- Ibex 有 cache
++ AHB-Lite 的上一次访问没完成，下一次就不能开始；Ibex 的总线允许两个请求同时在路上
+! 两颗核都没有 cache，级数也差不多。差别在能不能让几次访问的等待重叠。
+? PicoRV32 的源代码里有 `PICORV32_TESTBUG_001` 这样的宏。它们是做什么用的？
+- 已知的错误，等以后修
++ 用来确认验证环境抓得住这类错误
+- 给某些芯片绕开硬件的毛病
+! 打开宏，核就坏在一个已知的地方。测试没有变红，说明有问题的是测试。
+? 波形里看到 `when_Pipeline_l124_1` 这样的名字，多半说明什么？
+- 作者起名很随便
++ 这份 Verilog 是从 Scala 生成的，名字里带着源代码的文件和行号
+- 这是综合之后的网表
+! `Pipeline.scala` 第 124 行的 `when`。综合后的网表里连 `always` 都没有了。
+? 你发现 Hazard3 的 `hdl/` 里有一处错误，也想好了怎么改。应当怎么做？
+- 直接提一个改好 RTL 的 PR
+- 在 issue 里贴出改好的代码
++ 开一个 issue，讲清现象、预期、版本和重现的命令，不附改法
+! 它的规矩写明不收 RTL 的改动，issue 里贴改法等同于提 PR，也会被关掉。每个项目的规矩不同，动手前先读 `CONTRIBUTING.md`。
+:::
+
+# 练习 {#ex}
+
+做之前先跑一遍 `python3 tools/setup.py --cores`，把核下载好。在 `cpu/others` 里运行 `make grade-名字` 交作业。
+
+::: ex find ★ 在生成的代码里找三个信号
+打开 VexRiscv 生成的 Verilog，找出担当这三个角色的信号，填进 `cpu/others/ex/find.txt`：一条指令执行完、执行级的 pc、改变方向。判题的办法是跑一个小程序，看你写的信号在波形里做的事对不对，所以答案不止一个。
++++ 提示
+级间寄存器叫 `甲_to_乙_内容`。执行级左边的那个寄存器装着什么？
++++ 提示
+在文件里搜 `arbitration_is`，每一级都有几个这样的信号。哪一级的哪一个，表示“这条指令走完了最后一级”？
++++ 提示
+分支由 `BranchPlugin` 负责。它要告诉取指部分两件事：要不要跳、跳到哪里。前一件是一位的。
++++ 解答
+@code file=cpu/others/sol/find.txt noln
+
+`isFiring` 是 SpinalHDL 的习惯说法：这一级有指令，而且这个周期能走。最后一级的 `isFiring` 就是提交。`decode_to_execute_PC` 填在第二行也对，它和 `execute_PC` 是同一根线。
+:::
+
+::: ex cycles ★ 先算，再跑
+`cpu/others/ex/cycles.s` 里有一个循环，七条指令转 20 圈。只用[[#cost|正文那张图]]，算出它在 PicoRV32、SERV、Ibex、Hazard3 上各要多少个周期，填进 `ex/cycles.txt`。差 2 % 以内算对。
++++ 提示
+先算一圈：每条指令查一个数，加起来，乘以 20。最后一圈的 `bne` 不跳，单独减掉差价。
++++ 提示
+注意 `lw` 的结果隔了一条才用，不算“下一条马上用”。`slli` 只移 1 位。
++++ 解答
+@code file=cpu/others/sol/cycles.txt noln
+
+@run cmd="make -s ex-cycles SOL=1" cwd=cpu/others must="PASS  cycles"
+
+SERV 算出来少 32 个周期，差不到半个百分点。表里的数是同一种指令排成一排量的，不同的指令挨在一起，偶尔会多等一圈。
+:::
+
+::: ex adapter ★★ 给 FemtoRV32 写转接头
+FemtoRV32-Quark 是另一颗很适合初学者的核，去掉注释大约两百行。`cpu/others/ex/adapter.sv` 里它已经例化好，退休口也写好了，差的是把它的存储器接口翻译成 `ports.svh` 里的样子。要求存储器快慢随机时也通过 40 个官方测试。
++++ 提示
+读它的状态机：`mem_rstrb` 和 `mem_wmask` 只举一个周期，之后它就在 `WAIT` 状态里看 `mem_rbusy`、`mem_wbusy`。所以存储器没有马上收下的请求，要由你继续举着。
++++ 提示
+要一只触发器记“请求还没有被收下”，另一只记“已经发出去，应答没回来”。`busy` 就是第二只触发器减去应答到达的那个周期。
++++ 提示
+存储器收下请求可能是几个周期以后，那时 `mem_wmask` 早就变回 0 了。地址和数据呢？查一查它们出自哪里，会不会变。
++++ 解答
+@code file=cpu/others/sol/adapter.sv from="logic +start" to="assign mem_rdata" noln
+
+@run cmd="make -s ex-adapter SOL=1" cwd=cpu/others must="PASS  adapter" keep="ok|PASS"
+
+它过不了的那一个也是 `fence`：译码只看一位，把 `fence` 认成了 `jal`。
+:::
+
+::: ex tune ★★ 只动参数
+不改 PicoRV32 的一行代码，只调 `cpu/others/ex/tune.txt` 里的七个参数。要求 `crc` 和 `sort` 合起来的 CPI 不超过 4.05，ECP5 的查找表不超过 1850 个。
++++ 提示
+先把两头量出来：全开最快，多大？全关最小，多慢？`make cost CORE="pico pico_barrel pico_small"` 能看到每个开关省了哪种指令。
++++ 提示
+`crc` 的内循环在做什么？哪一种指令多，就把面积花在哪一种上。
++++ 提示
+桶形移位器和寄存器堆的第二个读口，两样加起来超了。留哪一样？
++++ 解答
+@code file=cpu/others/sol/tune.txt noln
+
+@run cmd="make -s ex-tune SOL=1" cwd=cpu/others must="PASS  tune"
+
+两样都留，1935 个查找表，超了。只留第二个读口（也就是默认配置），1611 个，CPI 4.12，慢了一点点。只留桶形移位器，1828 个，CPI 4.03，正好两头都过。
+
+论每个查找表换来的好处，其实是读口更划算：它让 CPI 少 0.40，移位器让 CPI 少 0.49，却要多花一倍以上的面积。可是题目卡的是 CPI，只好选贵的那个。*先看清楚卡在哪一头，再谈划不划算。* 换一组移位少的程序，答案又会不同。
+:::
+
+::: ex hunt ★★★ 改坏了一行的 Hazard3
+这颗 Hazard3 被改坏了一行。41 个官方测试，存储器快慢都通过；跑 `sort`，latency 1 也对，latency 3 就错了：
+
+@run cmd="make -s hunt" cwd=cpu/others must="官方测试，latency 3;;PASS  sort;;第 15092 条指令，insn（机器码）不一致" drop="rs1|rs2|M 态|^ +150(79|8[0-7])"
+
+改坏的源代码在 `build/hunt/src/`。找到那一行，填进 `ex/hunt.txt`。
++++ 提示
+出错的那条，pc 对，机器码不对。处理器执行的机器码属于哪个地址？看看它前面那条分支的后面本来是什么指令。
++++ 提示
+也就是说，pc 跳过去了，取指的地址没有跟着跳。用第二步的办法：`make next CORE=hazard3 SIGNAL=frontend.fetch_addr`。跳转在哪一个条件下生效？
++++ 提示
+跳转是一次{t:handshake|握手}。执行级说“要跳”，取指部分说“收下了”。总线上已经举着一个地址，对方还没有收，这时候能不能说“收下了”？
++++ 解答
+@code file=cpu/others/sol/hunt.txt noln
+
+AHB 规定，地址举出去、对方还没有收下的时候，不许换。`mem_addr_hold` 为 1，说明正处在这种时候，跳转必须等一等。改坏的版本永远说“收下了”：pc 改了，总线上还是旧地址，取回来的机器码就安到了新的 pc 头上。
+
+latency 1 时对方每个周期都收，`hold` 从来不会是 1。官方测试里的分支又几乎都不跳，或者不紧跟在取数后面。*握手的错，要用慢的对方才试得出来；真实的程序，常常能试出测试集试不出的事。*
+
+@run cmd="make -s ex-hunt SOL=1" cwd=cpu/others must="PASS  hunt"
+:::
+
+::: ex - ★★ 写一份能用的报告
+PicoRV32 的仓库已经归档，收不到新报告，正好拿来练手。就写它的 `fence`：改写了 `rd`。写完对照 Hazard3 那份报告，看缺了哪一样。别人只看你的报告，能不能在半小时里重现？
++++ 提示
+最短的程序只要三四条指令。对照那一条是什么？
++++ 解答
+**标题**：FENCE with nonzero rd overwrites the register
+
+**版本**：提交 `ef203c2b`，默认参数。Verilator 仿真；没有在 FPGA 上试。
+
+**程序**（附 ELF 和反汇编）：`li a4, 0x77`，然后 `.word 0x0ff0070f`（`fence`，`rd` 字段是 `a4`），然后 `mv a6, a4`。
+
+| 指令 | 预期 | 实际 |
+|---|---|---|
+| `0ff0070f`，`rd` = `a4` | `a4` 仍是 `0x77` | `a4` 被改写，值取决于 ALU 当时的输出 |
+| 对照：`0ff0000f`，`rd` = `x0` | 没有寄存器变化 | 没有寄存器变化 |
+
+**依据**：规范 v20260120，Memory Ordering Instructions 一节，“base implementations shall ignore these fields”。
+
+**怎样重现**：三条命令，从编译到运行。
+
+**看过的已有报告**：#293 说的是同一件事，当时只给了调试信号的波形。
+:::
+
+::: terms
+ahb | AHB-Lite | AHB-Lite 总线 | Arm 定义的片上总线：地址和数据分在相邻的两拍，上一次没有完成，下一次的地址就不算数
+hwgen | hardware generator | 硬件生成器 | 用程序（多半是 Scala）描述硬件，跑一遍产生 Verilog；同一份源代码能生成一族设计
+scoreboardhw | scoreboard (hardware) | 记分板 | 处理器里的一张表，记着哪些指令的结果还没有出来，用来决定下一条能不能发射。和测试台里的 scoreboard 不是一回事
+upstream | upstream | 上游 | 你引用或修改的那份代码的原始仓库，以及维护它的人
+lookaheadif | look-ahead interface | look-ahead 接口 | 从组合逻辑提前一个周期给出下一次访问的地址，接同步 RAM 时可以少等一拍
+:::
+
+::: cards
+读陌生处理器的六个步骤？ :: 端口和参数、下一条 pc、级间寄存器、停和冲、提交点、跑起来看波形。
+为什么先找 pc？ :: 分支、跳转、trap、复位都要经过它，一个信号串起整个控制逻辑。
+怎样找到提交点？ :: 找寄存器堆的写使能，看它在哪个状态或哪一级、什么条件下拉高。
+怎样数出流水级？ :: 找依次装着同一条指令的 pc 或机器码的寄存器，有几个就分几级。
+PicoRV32 在什么时候写回？ :: 下一条指令的 `fetch` 状态里，和译码同一个周期。
+SERV 的一条加法为什么要三十多个周期？ :: 每个周期只算一位，32 位要 32 个周期，加上开头结尾的几个。
+Hazard3 怎样缩短 forwarding 的路径？ :: 提前一个周期比较寄存器号，把选择结果存进触发器；执行级里只剩一层与、一层或。
+什么时候可以用与、或代替选择器？ :: 选择信号里最多一位是 1 的时候。最好用断言把这个前提写下来。
+AHB-Lite 的地址和写数据是什么关系？ :: 地址在前一拍，写数据在后一拍。
+比较两颗核的 CPI，先要对齐什么？ :: 同一个程序、同一套编译选项、同样的存储器 latency，并写明各自的配置。
+为什么存储器变慢后 Ibex 比 Hazard3 快？ :: Ibex 的总线能让两个请求同时在路上，AHB-Lite 不能。
+一份好的错误报告有什么？ :: 版本和配置、最短的程序、预期、实际、对照、能照抄的命令。
+:::
+
+接下来是最后一站：[[capstone|毕业设计]]。那里有十个题目，起点都是你手里的代码。
+
+::: deep 延伸阅读
+下面的链接在 2026 年 12 月 25 日打开过。
+
+- [Hazard3 的手册](https://github.com/Wren6991/Hazard3)：发布页里有 PDF。流水线和总线两章，是把设计讲给别人听的范本。
+- [Ibex 的参考指南](https://ibex-core.readthedocs.io/)：流水线那一章列出每种停要几个周期，拿它和你量的对一对。
+- [SERV 的仓库](https://github.com/olofk/serv)：`doc/` 里每个模块都有门级的图。
+- [learn-fpga](https://github.com/BrunoLevy/learn-fpga)：FemtoRV32 的家，附一套从点灯到处理器的教程。
+- [CVA6 的设计文档](https://docs.openhwgroup.org/projects/cva6-user-manual/)、[BOOM 的文档](https://docs.boom-core.org/)、[香山的文档](https://docs.xiangshan.cc/zh-cn/latest/)。
+- [RISC-V 规范 v20260120，RV32I 一章](https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html)：`fence` 的保留字段在 Memory Ordering Instructions 一节。
+:::

@@ -1,0 +1,27 @@
+# prove：证明 fifo 对任何输入都守约；seen：确认断言查的那些情形真的走得到；bug：同一组断言，必须抓住一个写错的版本
+[tasks]
+prove
+seen
+bug
+
+[options]
+prove: mode prove
+seen:  mode cover
+bug:   mode bmc
+bug:   expect fail
+depth 20
+
+[engines]
+prove: abc pdr
+~prove: smtbmc yices
+
+[script]
+~bug: read -formal fifo.sv
+bug:  read -formal fifo_lap.sv
+read -formal fifo_fv.sv
+prep -top fifo_fv
+
+[files]
+fifo.sv
+fifo_fv.sv
+bugs/fifo_lap.sv

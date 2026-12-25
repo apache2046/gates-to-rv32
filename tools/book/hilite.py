@@ -20,7 +20,7 @@ defparam specify endspecify primitive endprimitive table endtable timeunit timep
 SV_TYPES = "logic wire reg bit byte shortint int longint integer real realtime time string void signed unsigned tri supply0 supply1 event var const ref".split()
 C_KEYWORDS = "if else for while do switch case default break continue return sizeof typedef struct union enum static const volatile extern inline goto asm __asm__ __attribute__".split()
 C_TYPES = "void char short int long unsigned signed float double uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t size_t bool".split()
-PY_KEYWORDS = "def class return if elif else for while in not and or is import from as with try except finally raise pass break continue lambda yield assert global nonlocal None True False".split()
+PY_KEYWORDS = "def class return if elif else for while in not and or is import from as with try except finally raise pass break continue lambda yield assert async await global nonlocal None True False".split()
 SH_COMMANDS = """make gmake iverilog vvp verilator yosys netlistsvg sby gtkwave surfer nextpnr-ice40 nextpnr-ecp5 icepack icetime iceprog ecppack python3 python
 git cd ls cat mkdir cp mv rm echo export source eval brew apt sudo tar curl wget which open code diff grep head tail riscv64-elf-gcc riscv64-elf-objdump
 riscv64-elf-objcopy riscv64-unknown-elf-gcc riscv64-elf-as riscv64-elf-ld xdg-open""".split()
@@ -116,8 +116,10 @@ TERM_WARN = re.compile(r"%Warning|\bwarning:|Warning:")
 
 
 def term_line(line: str) -> str:
-    """Colour one line of captured tool output."""
+    """Colour one line of captured tool output.  In lines laid out in columns every Chinese character takes exactly two cells."""
     text = escape(line)
+    if re.search(r"\S {2,}\S", line) and not re.match(r"\s*(PASS|FAIL) ", line) and re.search(r"[\u2e80-\uffef]", line):
+        text = re.sub(r"[\u2e80-\uffef]+", lambda m: f'<span class="cj">{m.group()}</span>', text)
     if TERM_BAD.search(line):
         return f'<span class="bad">{text}</span>'
     if TERM_OK.search(line):

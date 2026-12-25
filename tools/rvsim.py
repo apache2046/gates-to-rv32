@@ -1,55 +1,44 @@
 #!/usr/bin/env python3
-"""rvsim —— 教学用的 RV32I 指令集模拟器（ISS）。
+"""rvsim —— 教学用的 RV32 指令集模拟器（ISS），用 Python 写，图的是好读。
 
-它不模拟任何电路，只按指令集手册的定义，一条一条地执行指令：取出一条，改寄存器 / 存储器 / PC，
-再取下一条。后面各章的 CPU 都以它的结果为标准答案。
+它不模拟任何电路，只按指令集手册的定义，一条一条地执行指令：取出一条，改寄存器 / 存储器 / pc，再取下一条。
+后面各章的处理器都以它的结果为标准答案。要跑几百万条以上的程序，用 iss/ 里的 C++ 版，两者的结果逐条相同。
 
-用法：python3 tools/rvsim.py prog.hex [--trace] [--regs] [--max N] [--expect a0=55,gp=1]
-                                      [--mem 地址:字数] [--ram 字节数] [--traps] [--m]
-  prog.hex    $readmemh 格式（每行一个 32 位字），装到地址 0，PC 从 0 开始
-  --trace     每执行一条指令打印一行：序号、PC、机器码、反汇编、它改了什么
-  --regs      结束时打印全部 32 个寄存器
-  --expect    结束时检查寄存器的值，不符则退出码为 1（用来给练习判分）
-  --mem       结束时打印一段存储器
-  --traps     打开 CSR 与陷入（第 14 章）；不加时，ecall / CSR 指令 / 非法指令都直接报错停下
-  --m         接受 RV32M 的乘除指令
-停机约定：执行到 ebreak 就结束。
-
-存储映射（和第 15 章的 SoC 相同）：
-  0x0000_0000 起          RAM（默认 64 KiB），程序和数据都在里面
-  0x1000_0000  UART 发送   写入的低 8 位作为一个字符输出；0x1000_0004 读出 1（随时可发）
-  0x2000_0000  定时器      mtime 低 / 高，mtimecmp 低 / 高（各 4 字节）
-  0x3000_0000  GPIO        低 8 位（第 15 章）
+用法：python3 tools/rvsim.py [选项] 程序.hex
+  程序.hex            $readmemh 格式（每行一个 32 位字），从 RAM 的起点放起，pc 也从那里开始
+  --map small         （默认）RAM 从 0 开始，64 KiB；只有 RV32I；执行到 ebreak 就停机
+  --map platform      RAM 从 0x8000_0000 开始，1 MiB；RV32IMAC，有 CSR、trap、M 态和 U 态；写关机口停机
+  --isa 名字          换一套指令集，例如 rv32im、rv32imacu_zicsr_zifencei_zicntr（u 表示有用户态）
+  --ram 字节数        RAM 的大小
+  --trace             每条指令打印一行：第几条（从 1 数起）、pc、机器码、反汇编、它改了什么
+  --regs              结束时打印全部 32 个寄存器
+  --expect a0=55,gp=1 结束时检查寄存器的值，不符则退出码为 1（用来给练习判分）
+  --mem 地址:字数     结束时打印一段存储器
+  --max N             最多执行 N 条指令（默认一百万）
+  --lines 文件        每条指令写一行退休记录，用来和处理器比较（rvcheck.py）
+  --input 文字        放进串口的输入
+两种地图的设备地址相同，见 rv_devices.py。
 
 作为模块：
-    sim = Sim(); sim.load_words(words); r = sim.step()   # r 是一条 Retire 记录
+    sim = Sim(); sim.load_words(words); r = sim.step()      # r 是一份 Retire 记录
     disasm(0x00a00513)  ->  'addi a0, zero, 10'
 """
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rv_rvc  # noqa: E402
+from rv_devices import MEIP, MSIP, MTIP, Devices  # noqa: E402
 
 MASK = 0xFFFF_FFFF
 ABI = ("zero ra sp gp tp t0 t1 t2 s0 s1 a0 a1 a2 a3 a4 a5 a6 a7 "
        "s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 t3 t4 t5 t6").split()
 REG_INDEX = {**{n: i for i, n in enumerate(ABI)}, **{f"x{i}": i for i in range(32)}, "fp": 8}
-
-UART_TX, UART_STATUS = 0x1000_0000, 0x1000_0004
-TIMER = 0x2000_0000                      # +0 mtime, +4 mtimeh, +8 mtimecmp, +12 mtimecmph
-GPIO = 0x3000_0000                       # 低 8 位：输出引脚（第 15 章的 SoC）
-
-CSR_NAMES = {0x300: "mstatus", 0x301: "misa", 0x304: "mie", 0x305: "mtvec", 0x340: "mscratch", 0x341: "mepc",
-             0x342: "mcause", 0x343: "mtval", 0x344: "mip",
-             0xF11: "mvendorid", 0xF12: "marchid", 0xF13: "mimpid", 0xF14: "mhartid"}     # 和 cpu/rtl/csr.sv 实现的一一对应
-# 反汇编时还认得、但这颗处理器没有实现的几个标准 CSR（访问它们会触发非法指令例外）
-CSR_DISASM = {**CSR_NAMES, 0xB00: "mcycle", 0xB02: "minstret", 0xB80: "mcycleh", 0xB82: "minstreth"}
-MSTATUS_MIE, MSTATUS_MPIE, MSTATUS_MPP = 1 << 3, 1 << 7, 3 << 11
-MTI = 7                                  # machine timer interrupt: bit 7 of mie / mip
-CAUSE_NAMES = {0: "取指地址未对齐", 1: "取指访问错误", 2: "非法指令", 3: "断点", 4: "读地址未对齐", 5: "读访问错误",
-               6: "写地址未对齐", 7: "写访问错误", 11: "ecall", 0x8000_0007: "定时器中断"}
 
 
 def sx(value: int, bits: int) -> int:
@@ -58,126 +47,218 @@ def sx(value: int, bits: int) -> int:
     return value - (1 << bits) if value >> (bits - 1) else value
 
 
-# ------------------------------------------------------------------ 译码：把 32 位拆成各个字段
-@dataclass
-class Fields:
-    opcode: int
+# ================================================================== 一、译码
+OP_LUI, OP_AUIPC, OP_JAL, OP_JALR = 0b0110111, 0b0010111, 0b1101111, 0b1100111
+OP_BRANCH, OP_LOAD, OP_STORE = 0b1100011, 0b0000011, 0b0100011
+OP_IMM, OP_REG, OP_AMO, OP_FENCE, OP_SYSTEM = 0b0010011, 0b0110011, 0b0101111, 0b0001111, 0b1110011
+
+# 类型：(机器码里哪些位是固定的, 汇编里操作数的写法)
+KINDS = {
+    "R": (0xFE00_707F, "rd, rs1, rs2"),    "I": (0x0000_707F, "rd, rs1, imm"),
+    "SH": (0xFE00_707F, "rd, rs1, imm"),   "L": (0x0000_707F, "rd, imm(rs1)"),
+    "S": (0x0000_707F, "rs2, imm(rs1)"),   "B": (0x0000_707F, "rs1, rs2, target"),
+    "U": (0x0000_007F, "rd, hi20"),        "J": (0x0000_007F, "rd, target"),
+    "CSR": (0x0000_707F, "rd, csr, rs1"),  "CSRI": (0x0000_707F, "rd, csr, uimm"),
+    "AMO": (0xF800_707F, "rd, rs2, (rs1)"), "LR": (0xF9F0_707F, "rd, (rs1)"),
+    "FENCE": (0x0000_707F, "sets"),        "SYS": (0xFFFF_FFFF, ""),
+    "FENCEI": (0x0000_707F, ""),
+}
+# 指令：名字 → (类型, 固定的那些位的值)
+INSNS: dict[str, tuple[str, int]] = {
+    "lui": ("U", OP_LUI), "auipc": ("U", OP_AUIPC), "jal": ("J", OP_JAL), "jalr": ("L", OP_JALR),
+    "fence": ("FENCE", OP_FENCE), "fence.i": ("FENCEI", 0x100F), "ecall": ("SYS", 0x0000_0073),
+    "ebreak": ("SYS", 0x0010_0073), "mret": ("SYS", 0x3020_0073), "wfi": ("SYS", 0x1050_0073),
+    "lr.w": ("LR", 0x1000_202F),
+}
+
+
+def _family(kind: str, opcode: int, names: str, funct3: str, funct7: int = 0) -> list[str]:
+    """登记一族指令：opcode 相同，只有 funct3 不同。"""
+    for name, f3 in zip(names.split(), funct3):
+        INSNS[name] = (kind, funct7 << 25 | int(f3) << 12 | opcode)
+    return names.split()
+
+
+BRANCHES = _family("B", OP_BRANCH, "beq bne blt bge bltu bgeu", "014567")
+LOADS = _family("L", OP_LOAD, "lb lh lw lbu lhu", "01245")
+STORES = _family("S", OP_STORE, "sb sh sw", "012")
+IMMS = _family("I", OP_IMM, "addi slti sltiu xori ori andi", "023467")
+SHIFTS = _family("SH", OP_IMM, "slli srli", "15") + _family("SH", OP_IMM, "srai", "5", 0x20)
+REGS = (_family("R", OP_REG, "add sll slt sltu xor srl or and", "01234567")
+        + _family("R", OP_REG, "sub sra", "05", 0x20))
+MULDIV = _family("R", OP_REG, "mul mulh mulhsu mulhu div divu rem remu", "01234567", 1)
+CSROPS = (_family("CSR", OP_SYSTEM, "csrrw csrrs csrrc", "123")
+          + _family("CSRI", OP_SYSTEM, "csrrwi csrrsi csrrci", "567"))
+AMOS = {       # 名字 → 机器码的 [31:27] 位
+    "sc.w": 0x03, "amoswap.w": 0x01, "amoadd.w": 0x00, "amoxor.w": 0x04, "amoand.w": 0x0C,
+    "amoor.w": 0x08, "amomin.w": 0x10, "amomax.w": 0x14, "amominu.w": 0x18, "amomaxu.w": 0x1C,
+}
+for _name, _f5 in AMOS.items():
+    INSNS[_name] = ("AMO", _f5 << 27 | 2 << 12 | OP_AMO)
+
+BY_OPCODE: dict[int, list] = {}
+for _name, (_kind, _match) in INSNS.items():
+    BY_OPCODE.setdefault(_match & 0x7F, []).append((KINDS[_kind][0], _match, _name))
+
+
+@dataclass(frozen=True)
+class Insn:
+    """一条指令拆开之后的样子。压缩指令和等价的 32 位指令只有 size、alias 不同。"""
+    name: str
     rd: int
-    funct3: int
     rs1: int
     rs2: int
-    funct7: int
-    imm_i: int
-    imm_s: int
-    imm_b: int
-    imm_u: int
-    imm_j: int
+    imm: int                   # 已经做过符号扩展；移位指令是移位量，CSR 指令是 CSR 的编号
+    size: int = 4              # 占几个字节
+    alias: str = ""            # 压缩指令自己的名字，例如 c.addi
+    operands: str = ""         # 汇编里操作数的写法
 
 
-def fields(insn: int) -> Fields:
-    return Fields(
-        opcode=insn & 0x7F, rd=(insn >> 7) & 31, funct3=(insn >> 12) & 7, rs1=(insn >> 15) & 31,
-        rs2=(insn >> 20) & 31, funct7=insn >> 25,
-        imm_i=sx(insn >> 20, 12),
-        imm_s=sx(((insn >> 25) << 5) | ((insn >> 7) & 31), 12),
-        imm_b=sx(((insn >> 31) << 12) | (((insn >> 7) & 1) << 11) | (((insn >> 25) & 0x3F) << 5) | (((insn >> 8) & 15) << 1), 13),
-        imm_u=insn & 0xFFFF_F000,
-        imm_j=sx(((insn >> 31) << 20) | (((insn >> 12) & 0xFF) << 12) | (((insn >> 20) & 1) << 11) | (((insn >> 21) & 0x3FF) << 1), 21),
-    )
+def immediate(kind: str, i: int) -> int:
+    """五种格式的立即数：每一位在机器码里的位置见手册第一卷第 2 章。"""
+    if kind == "S":
+        return sx(i >> 25 << 5 | i >> 7 & 0x1F, 12)
+    if kind == "B":
+        return sx(i >> 31 << 12 | (i >> 7 & 1) << 11 | (i >> 25 & 0x3F) << 5
+                  | (i >> 8 & 0xF) << 1, 13)
+    if kind == "U":
+        return sx(i & 0xFFFF_F000, 32)
+    if kind == "J":
+        return sx(i >> 31 << 20 | (i >> 12 & 0xFF) << 12 | (i >> 20 & 1) << 11
+                  | (i >> 21 & 0x3FF) << 1, 21)
+    if kind == "SH":
+        return i >> 20 & 0x1F
+    if kind in ("CSR", "CSRI"):
+        return i >> 20
+    return sx(i >> 20, 12)
 
 
-OP_LUI, OP_AUIPC, OP_JAL, OP_JALR = 0b0110111, 0b0010111, 0b1101111, 0b1100111
-OP_BRANCH, OP_LOAD, OP_STORE, OP_IMM, OP_REG = 0b1100011, 0b0000011, 0b0100011, 0b0010011, 0b0110011
-OP_FENCE, OP_SYSTEM = 0b0001111, 0b1110011
-
-BRANCH = {0: "beq", 1: "bne", 4: "blt", 5: "bge", 6: "bltu", 7: "bgeu"}
-LOAD = {0: "lb", 1: "lh", 2: "lw", 4: "lbu", 5: "lhu"}
-STORE = {0: "sb", 1: "sh", 2: "sw"}
-IMM = {0: "addi", 2: "slti", 3: "sltiu", 4: "xori", 6: "ori", 7: "andi"}
-REG = {(0, 0): "add", (0x20, 0): "sub", (0, 1): "sll", (0, 2): "slt", (0, 3): "sltu", (0, 4): "xor",
-       (0, 5): "srl", (0x20, 5): "sra", (0, 6): "or", (0, 7): "and"}
-MULDIV = {0: "mul", 1: "mulh", 2: "mulhsu", 3: "mulhu", 4: "div", 5: "divu", 6: "rem", 7: "remu"}
-CSROP = {1: "csrrw", 2: "csrrs", 3: "csrrc", 5: "csrrwi", 6: "csrrsi", 7: "csrrci"}
+_decoded: dict[int, Insn | None] = {}
 
 
-def mnemonic(insn: int, m_ext: bool = True) -> str | None:
-    """指令的助记符；不是合法的 RV32I（+M、Zicsr）指令时返回 None。"""
-    f = fields(insn)
-    if insn & 3 != 3:
-        return None
-    op = f.opcode
-    if op == OP_LUI:
-        return "lui"
-    if op == OP_AUIPC:
-        return "auipc"
-    if op == OP_JAL:
-        return "jal"
-    if op == OP_JALR:
-        return "jalr" if f.funct3 == 0 else None
-    if op == OP_BRANCH:
-        return BRANCH.get(f.funct3)
-    if op == OP_LOAD:
-        return LOAD.get(f.funct3)
-    if op == OP_STORE:
-        return STORE.get(f.funct3)
-    if op == OP_IMM:
-        if f.funct3 == 1:
-            return "slli" if f.funct7 == 0 else None
-        if f.funct3 == 5:
-            return {0: "srli", 0x20: "srai"}.get(f.funct7)
-        return IMM[f.funct3]
-    if op == OP_REG:
-        if f.funct7 == 1:
-            return MULDIV[f.funct3] if m_ext else None
-        return REG.get((f.funct7, f.funct3))
-    if op == OP_FENCE:
-        return "fence" if f.funct3 == 0 else None
-    if op == OP_SYSTEM:
-        if f.funct3 == 0:
-            return {0x0000_0073: "ecall", 0x0010_0073: "ebreak", 0x3020_0073: "mret", 0x1050_0073: "wfi"}.get(insn)
-        return CSROP.get(f.funct3)
-    return None
+def decode(raw: int) -> Insn | None:
+    """机器码 → Insn；不认识返回 None。同一个机器码只译一次。"""
+    if raw not in _decoded:
+        insn = None
+        if raw & 3 != 3:
+            c = rv_rvc.expand(raw & 0xFFFF)
+            if c:
+                insn = Insn(c.like, c.rd, c.rs1, c.rs2, c.imm, 2, c.name,
+                            "" if c.name == "c.nop" and not c.imm else c.operands)
+        else:
+            for mask, match, name in BY_OPCODE.get(raw & 0x7F, []):
+                if raw & mask == match:
+                    kind = INSNS[name][0]
+                    insn = Insn(name, raw >> 7 & 31, raw >> 15 & 31, raw >> 20 & 31,
+                                immediate(kind, raw), operands=KINDS[kind][1])
+        _decoded[raw] = insn
+    return _decoded[raw]
 
 
-def disasm(insn: int, pc: int | None = None) -> str:
+def mnemonic(raw: int) -> str | None:
+    """助记符；压缩指令返回等价的 32 位指令的名字。"""
+    insn = decode(raw)
+    return insn.name if insn else None
+
+
+def disasm(raw: int, pc: int | None = None) -> str:
     """反汇编成规范写法（不还原伪指令）。给出 pc 时，分支和 jal 的目标写成绝对地址。"""
-    name = mnemonic(insn)
-    if name is None:
-        return f".word 0x{insn:08x}"
-    f = fields(insn)
-    rd, rs1, rs2 = ABI[f.rd], ABI[f.rs1], ABI[f.rs2]
+    i = decode(raw)
+    if i is None:
+        return f".word 0x{raw:08x}" if raw & 3 == 3 or raw >> 16 else f".half 0x{raw:04x}"
 
-    def target(off: int) -> str:
-        return f"0x{(pc + off) & MASK:x}" if pc is not None else f".{off:+d}"
+    def fence_set(bits: int) -> str:
+        return "".join(c for k, c in enumerate("iorw") if bits >> (3 - k) & 1) or "0"
 
-    if name in ("lui", "auipc"):
-        return f"{name} {rd}, 0x{f.imm_u >> 12:x}"
-    if name == "jal":
-        return f"jal {rd}, {target(f.imm_j)}"
-    if name == "jalr" or name in LOAD.values():
-        return f"{name} {rd}, {f.imm_i}({rs1})"
-    if name in BRANCH.values():
-        return f"{name} {rs1}, {rs2}, {target(f.imm_b)}"
-    if name in STORE.values():
-        return f"{name} {rs2}, {f.imm_s}({rs1})"
-    if name in ("slli", "srli", "srai"):
-        return f"{name} {rd}, {rs1}, {f.rs2}"
-    if name in IMM.values():
-        return f"{name} {rd}, {rs1}, {f.imm_i}"
-    if name in REG.values() or name in MULDIV.values():
-        return f"{name} {rd}, {rs1}, {rs2}"
-    if name in CSROP.values():
-        csr = CSR_DISASM.get(insn >> 20, f"0x{insn >> 20:03x}")
-        return f"{name} {rd}, {csr}, {f.rs1 if f.funct3 >= 5 else rs1}"
-    return name                                           # ecall ebreak mret wfi fence
+    def show(m: re.Match) -> str:
+        word = m.group()
+        if word in ("rd", "rs1", "rs2"):
+            return ABI[getattr(i, word)]
+        if word == "target":
+            return f".{i.imm:+d}" if pc is None else f"0x{(pc + i.imm) & MASK:x}"
+        return {"imm": str(i.imm), "uimm": str(i.rs1), "hi20": f"0x{(i.imm & MASK) >> 12:x}",
+                "sp": "sp",
+                "csr": CSR_NAMES.get(i.imm) or OTHER_CSRS.get(i.imm, f"0x{i.imm & 0xFFF:x}"),
+                "sets": f"{fence_set(raw >> 24 & 15)}, {fence_set(raw >> 20 & 15)}"}[word]
+
+    order = {3: ".aqrl", 2: ".aq", 1: ".rl"}.get(raw >> 25 & 3, "") if raw & 0x7F == OP_AMO else ""
+    if raw in (0x0100_000F, 0x8330_000F):                # fence 的两种特殊写法，有自己的名字
+        return "pause" if raw == 0x0100_000F else "fence.tso"
+    return f"{i.alias or i.name + order} {re.sub(r'[a-z]+[0-9]*', show, i.operands)}".rstrip()
 
 
-# ------------------------------------------------------------------ 执行
+# ================================================================== 二、每条指令做什么
+def _div(a: int, b: int) -> int:                 # a、b 是有符号数；向零取整，除以 0 得 -1
+    return -1 if b == 0 else abs(a) // abs(b) * (1 if (a < 0) == (b < 0) else -1)
+
+
+def _rem(a: int, b: int) -> int:                 # 余数的符号跟着被除数，除以 0 得被除数
+    return a if b == 0 else a - _div(a, b) * b
+
+
+def s32(value: int) -> int:
+    return sx(value, 32)
+
+
+ALU = {        # a、b 是 0 – 2^32-1 的无符号数；结果只留低 32 位
+    "add": lambda a, b: a + b,                      "sub": lambda a, b: a - b,
+    "sll": lambda a, b: a << (b & 31),              "srl": lambda a, b: a >> (b & 31),
+    "sra": lambda a, b: s32(a) >> (b & 31),         "slt": lambda a, b: int(s32(a) < s32(b)),
+    "sltu": lambda a, b: int(a < b),                "xor": lambda a, b: a ^ b,
+    "or": lambda a, b: a | b,                       "and": lambda a, b: a & b,
+    "mul": lambda a, b: a * b,                      "mulh": lambda a, b: s32(a) * s32(b) >> 32,
+    "mulhsu": lambda a, b: s32(a) * b >> 32,        "mulhu": lambda a, b: a * b >> 32,
+    "div": lambda a, b: _div(s32(a), s32(b)),       "divu": lambda a, b: a // b if b else MASK,
+    "rem": lambda a, b: _rem(s32(a), s32(b)),       "remu": lambda a, b: a % b if b else a,
+}
+ALU_IMM = {"addi": "add", "slti": "slt", "sltiu": "sltu", "xori": "xor", "ori": "or", "andi": "and",
+           "slli": "sll", "srli": "srl", "srai": "sra"}
+TAKEN = {      # 分支成立的条件
+    "beq": lambda a, b: a == b,        "bne": lambda a, b: a != b,
+    "blt": lambda a, b: s32(a) < s32(b), "bge": lambda a, b: s32(a) >= s32(b),
+    "bltu": lambda a, b: a < b,        "bgeu": lambda a, b: a >= b,
+}
+AMO = {        # m 是内存里原来的值，b 是 rs2；结果写回内存
+    "amoswap.w": lambda m, b: b,       "amoadd.w": lambda m, b: (m + b) & MASK,
+    "amoxor.w": lambda m, b: m ^ b,    "amoand.w": lambda m, b: m & b,
+    "amoor.w": lambda m, b: m | b,
+    "amomin.w": lambda m, b: min(m, b, key=s32),  "amomax.w": lambda m, b: max(m, b, key=s32),
+    "amominu.w": min,                  "amomaxu.w": max,
+}
+SIZE = {"lb": 1, "lbu": 1, "lh": 2, "lhu": 2, "lw": 4, "sb": 1, "sh": 2, "sw": 4}
+
+# ================================================================== 三、CSR 与 trap
+CSR_NAMES = {      # 前两行可以读写并保存值；接着是写不进去的，除了 mip、misa 都读出 0；最后是计数器
+    0x300: "mstatus", 0x304: "mie", 0x305: "mtvec", 0x306: "mcounteren", 0x340: "mscratch",
+    0x341: "mepc", 0x342: "mcause", 0x343: "mtval",
+    0x344: "mip", 0x301: "misa", 0x30A: "menvcfg", 0x310: "mstatush", 0xF11: "mvendorid",
+    0xF12: "marchid", 0xF13: "mimpid", 0xF14: "mhartid", 0xF15: "mconfigptr",
+    0xB00: "mcycle", 0xB02: "minstret", 0xB80: "mcycleh", 0xB82: "minstreth",
+    0xC00: "cycle", 0xC01: "time", 0xC02: "instret",
+    0xC80: "cycleh", 0xC81: "timeh", 0xC82: "instreth",
+}
+CSR_NUMBERS = {name: num for num, name in CSR_NAMES.items()}
+OTHER_CSRS = {     # 没有实现，访问会引发非法指令异常；列出来只为了反汇编时显示名字
+    0x100: "sstatus", 0x104: "sie", 0x105: "stvec", 0x140: "sscratch", 0x141: "sepc",
+    0x142: "scause", 0x180: "satp", 0x302: "medeleg", 0x303: "mideleg", 0x320: "mcountinhibit",
+    0x3A0: "pmpcfg0", 0x3B0: "pmpaddr0", 0x744: "mnstatus", 0x7A0: "tselect", 0x7B0: "dcsr",
+}
+MSTATUS_MIE, MSTATUS_MPIE, MSTATUS_MPP = 1 << 3, 1 << 7, 3 << 11
+MSTATUS_MPRV, MSTATUS_TW = 1 << 17, 1 << 21
+USER, MACHINE = 0, 3                             # 特权级
+INTERRUPT = 1 << 31                              # mcause 的最高位：1 是中断，0 是异常
+CAUSE_NAMES = {0: "取指地址未对齐", 1: "取指访问错误", 2: "非法指令", 3: "断点", 4: "读地址未对齐",
+               5: "读访问错误", 6: "写地址未对齐", 7: "写访问错误", 8: "U 态的 ecall", 11: "M 态的 ecall",
+               INTERRUPT | 3: "软件中断", INTERRUPT | 7: "定时器中断", INTERRUPT | 11: "外部中断"}
+
+
 class SimError(Exception):
-    """模拟器没法继续：非法指令、访问了不存在的地址……（没有打开 --traps 时）"""
+    """模拟器没法继续：没有 trap 可用的时候，遇到了非法指令、访问了不存在的地址……"""
 
 
 class Trap(Exception):
+    """执行到一半发现异常：原因，以及写进 mtval 的值。"""
+
     def __init__(self, cause: int, tval: int = 0):
         super().__init__(cause, tval)
         self.cause, self.tval = cause, tval
@@ -185,385 +266,460 @@ class Trap(Exception):
 
 @dataclass
 class Retire:
-    """一条指令执行完，对外可见的全部变化。和第 11 章 RTL 的“退休接口”一一对应。"""
-    order: int                 # 第几条（从 0 数）
+    """一条指令执行完，对外可见的全部变化。和 RTL 的退休接口（rv_pkg::retire_t）一一对应。"""
+    order: int                 # 第几条（从 1 数起）
     pc: int
-    insn: int
-    next_pc: int
+    insn: int = 0
+    next_pc: int = 0
     rd: int = 0                # 写了哪个寄存器（0 表示没写）
     rd_val: int = 0
     mem_addr: int = 0
-    mem_rmask: int = 0         # 读了哪几个字节（4 位）
-    mem_wmask: int = 0         # 写了哪几个字节
+    mem_rmask: int = 0         # 读了几个字节：1、3、15
+    mem_wmask: int = 0         # 写了几个字节
     mem_rdata: int = 0
     mem_wdata: int = 0
-    trap: int | None = None    # 发生例外时的 mcause
-    intr: bool = False         # 这条指令是中断处理程序的第一条
-    halt: bool = False         # ebreak：停机
+    trap: int | None = None    # 引发了异常：mcause 的值
+    intr: int | None = None    # 中断 handler 的第一条指令：中断的编号（3 软件、7 定时器、11 外部）
+    halt: bool = False         # ebreak 停机
 
     def line(self) -> str:
-        """对拍用的一行文本：RTL 的测试台打印同样格式，两边逐行比较。"""
-        return (f"{self.pc:08x} {self.insn:08x} x{self.rd:02d} {self.rd_val:08x} "
-                f"{self.mem_addr if self.mem_wmask else 0:08x} {self.mem_wmask:x} {self.mem_wdata if self.mem_wmask else 0:08x}"
-                + (" T" if self.trap is not None else "") + (" I" if self.intr else ""))       # 例外 / 中断入口（第 14 章）
+        """逐条对照用的一行文本：RTL 的 testbench 打印同样格式，两边逐行比较。"""
+        w = self.mem_wmask
+        text = (f"{self.pc:08x} {self.insn:08x} x{self.rd:02d} {self.rd_val:08x} "
+                f"{self.mem_addr if w else 0:08x} {w:x} {self.mem_wdata:08x}")
+        if self.trap is not None:
+            text += f" T{self.trap:x}"
+        if self.intr is not None:
+            text += " I" if self.trap is not None else f" I{self.intr:x}"
+        return text
 
 
 class Sim:
-    def __init__(self, ram_bytes: int = 1 << 16, traps: bool = False, m_ext: bool = False):
-        self.ram = bytearray(ram_bytes)
+    def __init__(self, map: str = "small", isa: str | None = None, ram: int | None = None):
+        platform = map == "platform"
+        default = "rv32imacu_zicsr_zifencei_zicntr" if platform else "rv32i"
+        letters, *names = (isa or default).split("_")
+        unknown = set(letters[5:]) - set("macu") | set(names) - {"zicsr", "zifencei", "zicntr"}
+        if not letters.startswith("rv32i") or unknown:
+            raise ValueError(f"看不懂的指令集名字 {isa}")
+        self.ext = set(letters[5:]) | set(names)
+        self.traps = "zicsr" in self.ext                   # 没有 CSR 就没有 trap：遇到异常直接停下
+        self.ebreak_halts = not platform
+        self.base = 0x8000_0000 if platform else 0
+        self.ram = bytearray(ram or (1 << 20 if platform else 1 << 16))
+        self.dev = Devices()
         self.x = [0] * 32
-        self.pc = 0
-        self.traps, self.m_ext = traps, m_ext
-        self.count = 0                     # 已经执行完的指令数
+        self.pc = self.base
+        self.priv = MACHINE
+        self.csr = dict(mstatus=MSTATUS_MPP, mie=0, mtvec=0, mscratch=0, mepc=0, mcause=0, mtval=0,
+                        mcounteren=0)
+        self.mcycle = self.minstret = 0
+        self.reserved: int | None = None                   # lr.w 预约的地址
+        self.count = 0                                     # 已经执行的指令数（引发异常的也算）
         self.halted = False
-        self.uart = bytearray()            # 写到串口的全部字节
-        self.gpio = 0                      # GPIO 输出寄存器
-        self.mtime, self.mtimecmp = 0, (1 << 64) - 1
-        self.csr = {"mstatus": MSTATUS_MPP, "mie": 0, "mtvec": 0, "mscratch": 0, "mepc": 0, "mcause": 0, "mtval": 0}
-        self.written = {0}                 # 程序写过的寄存器（没写过的在真实硬件里是不确定的值）
-        self.mmio_read = None              # 对拍时可以挂一个函数：fn(addr) -> 值或 None
-        self._mem = (0, 0, 0, 0, 0)        # 本条指令的访存记录
+        self.written = {0}                                 # 程序写过的寄存器（没写过的在硬件里是不确定的值）
+        self._seen: int | None = None                      # 见 step()
+        self._counted: set[str] = set()                    # 这条指令写过哪些计数器
+
+    @property
+    def uart(self) -> bytearray:
+        """写到串口的全部字节。"""
+        return self.dev.tx
 
     # ---- 装载
-    def load_words(self, words: list[int], addr: int = 0) -> None:
+    def load_words(self, words: list[int], addr: int | None = None) -> None:
+        at = (self.base if addr is None else addr) - self.base
         for i, w in enumerate(words):
-            self.ram[addr + 4 * i:addr + 4 * i + 4] = (w & MASK).to_bytes(4, "little")
+            self.ram[at + 4 * i:at + 4 * i + 4] = (w & MASK).to_bytes(4, "little")
 
     def load_hex(self, path: str | Path) -> int:
         words = read_hex(path)
+        if 4 * len(words) > len(self.ram):
+            raise SimError(f"{path} 有 {4 * len(words)} 字节，RAM 只有 {len(self.ram)} 字节")
         self.load_words(words)
         return len(words)
 
-    # ---- 存储器与外设
-    def _fault(self, cause: int, addr: int):
-        raise Trap(cause, addr)
+    # ---- 存储器
+    def in_ram(self, addr: int, size: int) -> bool:
+        return self.base <= addr <= self.base + len(self.ram) - size
 
-    def read(self, addr: int, size: int, cause: int = 5) -> int:
+    def read(self, addr: int, size: int) -> int:
+        """读内存或设备；地址不对就引发异常。"""
         if addr % size:
-            self._fault(cause - 1, addr)
-        if addr + size <= len(self.ram):
-            return int.from_bytes(self.ram[addr:addr + size], "little")
-        if self.mmio_read is not None:
-            hooked = self.mmio_read(addr)
-            if hooked is not None:
-                return hooked & ((1 << 8 * size) - 1)
-        if addr == UART_TX:
-            return 0
-        if addr == UART_STATUS:
-            return 1
-        if TIMER <= addr < TIMER + 16 and size == 4:
-            reg = self.mtime if addr < TIMER + 8 else self.mtimecmp
-            return (reg >> (32 if addr & 4 else 0)) & MASK
-        if addr == GPIO:
-            return self.gpio
-        self._fault(cause, addr)
+            raise Trap(4, addr)
+        if self.in_ram(addr, size):
+            return int.from_bytes(self.ram[addr - self.base:addr - self.base + size], "little")
+        if not self.dev.owns(addr):
+            raise Trap(5, addr)
+        value = self.dev.read(addr) if self._seen is None else self._seen     # 逐条对照时，设备读出什么听处理器的
+        return value & (1 << 8 * size) - 1
 
     def write(self, addr: int, size: int, value: int) -> None:
         if addr % size:
-            self._fault(6, addr)
-        if addr + size <= len(self.ram):
-            self.ram[addr:addr + size] = (value & ((1 << 8 * size) - 1)).to_bytes(size, "little")
-        elif addr == UART_TX:
-            self.uart.append(value & 0xFF)
-        elif TIMER <= addr < TIMER + 16 and size == 4:
-            name = "mtime" if addr < TIMER + 8 else "mtimecmp"
-            old = getattr(self, name)
-            setattr(self, name, (old & 0xFFFF_FFFF) | (value << 32) if addr & 4 else (old & ~0xFFFF_FFFF) | (value & MASK))
-        elif addr == GPIO:
-            self.gpio = value & 0xFF
+            raise Trap(6, addr)
+        if self.in_ram(addr, size):
+            self.ram[addr - self.base:addr - self.base + size] = value.to_bytes(size, "little")
+        elif self.dev.owns(addr):
+            self.dev.write(addr, size, value)
         else:
-            self._fault(7, addr)
+            raise Trap(7, addr)
 
     # ---- CSR
-    @property
-    def mip(self) -> int:
-        return (1 << MTI) if self.mtime >= self.mtimecmp else 0
-
     def csr_read(self, num: int) -> int:
-        name = CSR_NAMES.get(num)
+        name = CSR_NAMES.get(num, "")
+        if num >> 8 & 3 > self.priv:                       # 编号的 [9:8] 位是最低需要的特权级
+            raise Trap(2)
+        if name in ("mcounteren", "menvcfg") and "u" not in self.ext:
+            raise Trap(2)
         if name in self.csr:
             return self.csr[name]
-        if name == "mip":
-            return self.mip
         if name == "misa":
-            return 0x4000_0100 | (0x1000 if self.m_ext else 0)
-        if name in ("mvendorid", "marchid", "mimpid", "mhartid"):
+            letters = [c for c in "imacu" if c == "i" or c in self.ext]
+            return 1 << 30 | sum(1 << ord(c) - ord("a") for c in letters)
+        if name == "mip":
+            return self.dev.mip if self._seen is None else self._seen & (MSIP | MTIP | MEIP)
+        if name.removesuffix("h") in ("mcycle", "minstret", "cycle", "time", "instret"):
+            if num >= 0xC00:                               # 只读的那一份：U 态能不能读，由 mcounteren 决定
+                hidden = self.priv == USER and not self.csr["mcounteren"] >> (num & 3) & 1
+                if hidden or "zicntr" not in self.ext:
+                    raise Trap(2)
+            if num & 3 != 2 and self._seen is not None:    # 周期数和时间：两边走得不一样快，听处理器的
+                return self._seen
+            value = (self.mcycle, self.dev.mtime, self.minstret)[num & 3]
+            return value >> 32 & MASK if num & 0x80 else value & MASK
+        # 读出固定为 0 的：几个标识寄存器，和 29 个性能计数器 mhpmcounter3 – 31、mhpmevent3 – 31
+        if name or num & 31 >= 3 and num & ~31 in (0xB00, 0xB80, 0x320):
             return 0
         raise Trap(2)
 
     def csr_write(self, num: int, value: int) -> None:
-        name = CSR_NAMES.get(num)
-        if num >> 10 == 3 or name is None:               # 0xC00–0xFFF 是只读的
-            raise Trap(2)
-        value &= MASK
-        if name == "mstatus":
-            self.csr[name] = (value & (MSTATUS_MIE | MSTATUS_MPIE)) | MSTATUS_MPP
-        elif name == "mie":
-            self.csr[name] = value & (1 << MTI)
-        elif name in ("mtvec", "mepc"):
-            self.csr[name] = value & ~3
-        elif name in ("mscratch", "mcause", "mtval"):
-            self.csr[name] = value
-        # misa、mip：写入被忽略
+        name = CSR_NAMES.get(num, "")
+        aligned = ~1 if "c" in self.ext else ~3
+        if name == "mstatus":                              # MPP 只能是 U 或 M：写 11 得到 M，写别的都得到 U
+            keep = MSTATUS_MIE | MSTATUS_MPIE
+            if "u" in self.ext:
+                keep |= MSTATUS_MPRV | MSTATUS_TW
+            machine = value & MSTATUS_MPP == MSTATUS_MPP or "u" not in self.ext
+            self.csr[name] = value & keep | (MSTATUS_MPP if machine else 0)
+        elif name in self.csr:
+            legal = {"mie": MSIP | MTIP | MEIP, "mtvec": ~2, "mepc": aligned,
+                     "mcounteren": 7}.get(name, MASK)
+            self.csr[name] = value & legal & MASK
+        elif name.removesuffix("h") in ("mcycle", "minstret"):
+            attr = name.removesuffix("h")
+            old = getattr(self, attr)
+            new = old & MASK | value << 32 if name.endswith("h") else old & ~MASK | value
+            setattr(self, attr, new)
+            self._counted.add(attr)                        # 写过的计数器，这条指令就不再让它加 1
+        # 其余的（misa、mip……）可以写，但写不进去
 
-    def _enter_trap(self, cause: int, tval: int, epc: int) -> None:
+    def _csr_insn(self, i: Insn, r: Retire) -> None:
+        kind = i.name[4]                                   # w 写入、s 置 1、c 清 0
+        src = i.rs1 if i.name.endswith("i") else self.x[i.rs1]     # 带 i 的直接用那 5 位数
+        writes = kind == "w" or i.rs1 != 0                 # csrrs、csrrc 的 rs1 是 x0 时只读不写
+        num = i.imm
+        old = self.csr_read(num)
+        if writes:
+            if num >> 10 == 3:                             # 编号 0xC00 以上的只读
+                raise Trap(2)
+            self.csr_write(num, {"w": src, "s": old | src, "c": old & ~src}[kind])
+        r.rd, r.rd_val = i.rd, old
+
+    # ---- trap：进去和出来
+    def _enter_trap(self, cause: int, tval: int) -> None:
+        c, st = self.csr, self.csr["mstatus"]
+        c["mepc"], c["mcause"], c["mtval"] = self.pc, cause, tval & MASK
+        c["mstatus"] = (st & (MSTATUS_MPRV | MSTATUS_TW) | (MSTATUS_MPIE if st & MSTATUS_MIE else 0)
+                        | (MSTATUS_MPP if self.priv == MACHINE else 0))
+        self.priv = MACHINE
+        self.reserved = None
+        vectored = cause & INTERRUPT and c["mtvec"] & 1    # 向量模式：每种中断有自己的入口
+        self.pc = (c["mtvec"] & ~3) + (4 * (cause & 31) if vectored else 0)
+
+    def _mret(self) -> None:
         st = self.csr["mstatus"]
-        self.csr["mstatus"] = (st & ~(MSTATUS_MIE | MSTATUS_MPIE)) | (MSTATUS_MPIE if st & MSTATUS_MIE else 0) | MSTATUS_MPP
-        self.csr["mepc"], self.csr["mcause"], self.csr["mtval"] = epc & ~3, cause & MASK, tval & MASK
-        self.pc = self.csr["mtvec"]
+        self.priv = MACHINE if st & MSTATUS_MPP else USER
+        keep = st & (MSTATUS_TW | (MSTATUS_MPRV if self.priv == MACHINE else 0))
+        self.csr["mstatus"] = (keep | (MSTATUS_MIE if st & MSTATUS_MPIE else 0) | MSTATUS_MPIE
+                               | (0 if "u" in self.ext else MSTATUS_MPP))
 
-    def interrupt_ready(self) -> bool:
-        return bool(self.traps and self.csr["mstatus"] & MSTATUS_MIE and self.csr["mie"] & self.mip)
+    def pending_interrupt(self) -> int | None:
+        """现在该响应的中断的编号；优先级：外部 11 > 软件 3 > 定时器 7。"""
+        enabled = self.priv == USER or self.csr["mstatus"] & MSTATUS_MIE
+        ready = self.dev.mip & self.csr["mie"] if self.traps and enabled else 0
+        return next((n for n in (11, 3, 7) if ready >> n & 1), None)
 
     # ---- 一条指令
-    def step(self, irq: bool | None = None) -> Retire:
-        """执行一条指令。irq：None = 由模拟器自己的定时器决定是否进中断；True / False = 由调用者决定（对拍）。"""
+    def step(self, irq: int | None = None, seen: int | None = None) -> Retire:
+        """执行一条指令。
+
+        平时不带参数。逐条对照时听处理器的：irq 是它在这条指令之前响应的中断的编号（0 表示没有），
+        seen 是它这条指令写进 rd 的值（只用来代替设备、时间这些模拟器自己算不出的数）。
+        """
         if self.halted:
             raise SimError("已经停机")
-        intr = False
-        if self.traps and (self.interrupt_ready() if irq is None else irq):
-            self._enter_trap(0x8000_0000 | MTI, 0, self.pc)
-            intr = True
-        pc = self.pc
-        ret = Retire(order=self.count, pc=pc, insn=0, next_pc=(pc + 4) & MASK, intr=intr)
-        self._mem = (0, 0, 0, 0, 0)
+        self._seen = seen
+        self._counted = set()
+        r = Retire(self.count + 1, self.pc)
+        r.intr = self.pending_interrupt() if irq is None else irq or None
+        if r.intr is not None:
+            self._enter_trap(INTERRUPT | r.intr, 0)
+            r.pc = self.pc
         try:
-            if pc & 3:
-                raise Trap(0, pc)
-            if pc + 4 > len(self.ram):
-                raise Trap(1, pc)
-            ret.insn = insn = int.from_bytes(self.ram[pc:pc + 4], "little")
-            self._execute(insn, ret)
-            if ret.next_pc & 3:
-                raise Trap(0, ret.next_pc)
+            self._fetch(r)
+            i = decode(r.insn)
+            if i is None or not self.supports(i):
+                raise Trap(2, r.insn)
+            r.next_pc = (r.pc + i.size) & MASK
+            self._execute(i, r)
         except Trap as t:
             if not self.traps:
-                what = CAUSE_NAMES.get(t.cause, f"例外 {t.cause}")
-                raise SimError(f"pc=0x{pc:08x}  {ret.insn:08x}  {disasm(ret.insn, pc)}：{what}"
-                               + (f"（地址 0x{t.tval:08x}）" if t.cause not in (2, 3, 11) else "")) from None
-            ret.rd = ret.rd_val = 0
-            ret.mem_wmask = ret.mem_rmask = 0
-            ret.trap = t.cause
-            self._enter_trap(t.cause, ret.insn if t.cause == 2 else t.tval, pc)
-            ret.next_pc = self.pc
+                where = "" if t.cause in (2, 3, 8, 11) else f"（地址 0x{t.tval:08x}）"
+                raise SimError(f"pc=0x{r.pc:08x}  {r.insn:08x}  {disasm(r.insn, r.pc)}："
+                               f"{CAUSE_NAMES[t.cause]}{where}") from None
+            r = Retire(r.order, r.pc, r.insn, trap=t.cause, intr=r.intr)       # 异常：什么都没有做成
+            self._enter_trap(t.cause, r.insn if t.cause == 2 else t.tval)
+            r.next_pc = self.pc
         else:
-            if ret.rd:
-                self.x[ret.rd] = ret.rd_val
-                self.written.add(ret.rd)
-            ret.mem_addr, ret.mem_rmask, ret.mem_wmask, ret.mem_rdata, ret.mem_wdata = self._mem
-            if ret.mem_wmask:
-                size = bin(ret.mem_wmask).count("1")
-                self.write(ret.mem_addr, size, ret.mem_wdata)        # 地址和对齐在 _execute 里已经检查过
-            self.pc = ret.next_pc
+            r.rd_val = r.rd_val & MASK if r.rd else 0
+            if r.rd:
+                self.x[r.rd] = r.rd_val
+                self.written.add(r.rd)
+            self.pc = r.next_pc
+            self.minstret += "minstret" not in self._counted
+        self.mcycle += "mcycle" not in self._counted
+        self.dev.mtime += 1
         self.count += 1
-        self.mtime += 1
-        return ret
+        return r
 
-    def _execute(self, insn: int, ret: Retire) -> None:
-        name = mnemonic(insn, self.m_ext)
-        if name is None:
-            raise Trap(2)
-        f = fields(insn)
-        x, pc = self.x, ret.pc
-        a, b = x[f.rs1], x[f.rs2]
-        sa, sb = sx(a, 32), sx(b, 32)
+    def _fetch(self, r: Retire) -> None:
+        """先取低 16 位；最低两位是 11 才是 32 位指令，再取高 16 位。"""
+        at = r.pc - self.base
+        if not self.in_ram(r.pc, 2):
+            raise Trap(1, r.pc)
+        r.insn = int.from_bytes(self.ram[at:at + 2], "little")
+        if r.insn & 3 == 3 or "c" not in self.ext:
+            if not self.in_ram(r.pc + 2, 2):
+                raise Trap(1, r.pc + 2)
+            r.insn = int.from_bytes(self.ram[at:at + 4], "little")
 
-        def wr(value: int) -> None:
-            ret.rd, ret.rd_val = f.rd, (value & MASK if f.rd else 0)
+    def supports(self, i: Insn) -> bool:
+        """这条指令所属的扩展打开了没有。"""
+        needs = ("c" if i.size == 2
+                 else "m" if i.name in MULDIV
+                 else "a" if i.name in AMOS or i.name == "lr.w"
+                 else "zifencei" if i.name == "fence.i"
+                 else "zicsr" if i.name in CSROPS or i.name in ("mret", "wfi") else "")
+        return not needs or needs in self.ext
 
-        if name == "lui":
-            wr(f.imm_u)
+    def _jump(self, target: int, r: Retire) -> None:
+        if "c" not in self.ext and target & 2:             # 没有压缩指令时，指令必须 4 字节对齐
+            raise Trap(0, target & MASK)
+        r.next_pc = target & MASK
+
+    def _execute(self, i: Insn, r: Retire) -> None:
+        name, a, b = i.name, self.x[i.rs1], self.x[i.rs2]
+        if name in ALU:
+            r.rd, r.rd_val = i.rd, ALU[name](a, b)
+        elif name in ALU_IMM:
+            r.rd, r.rd_val = i.rd, ALU[ALU_IMM[name]](a, i.imm & MASK)
+        elif name == "lui":
+            r.rd, r.rd_val = i.rd, i.imm
         elif name == "auipc":
-            wr(pc + f.imm_u)
-        elif name == "jal":
-            wr(pc + 4)
-            ret.next_pc = (pc + f.imm_j) & MASK
-        elif name == "jalr":
-            wr(pc + 4)
-            ret.next_pc = (a + f.imm_i) & MASK & ~1
-        elif name in BRANCH.values():
-            taken = {"beq": a == b, "bne": a != b, "blt": sa < sb, "bge": sa >= sb, "bltu": a < b, "bgeu": a >= b}[name]
-            if taken:
-                ret.next_pc = (pc + f.imm_b) & MASK
-        elif name in LOAD.values():
-            addr = (a + f.imm_i) & MASK
-            size = {"lb": 1, "lbu": 1, "lh": 2, "lhu": 2, "lw": 4}[name]
-            raw = self.read(addr, size)
-            wr(sx(raw, 8 * size) if name in ("lb", "lh") else raw)
-            self._mem = (addr, (1 << size) - 1, 0, raw, 0)
-        elif name in STORE.values():
-            addr = (a + f.imm_s) & MASK
-            size = {"sb": 1, "sh": 2, "sw": 4}[name]
-            if addr % size:
-                raise Trap(6, addr)
-            if not (addr + size <= len(self.ram) or addr in (UART_TX, GPIO) or (TIMER <= addr < TIMER + 16 and size == 4)):
-                raise Trap(7, addr)
-            self._mem = (addr, 0, (1 << size) - 1, 0, b & ((1 << 8 * size) - 1))
-        elif name in IMM.values() or name in ("slli", "srli", "srai") or name in REG.values():
-            if f.opcode == OP_IMM:
-                b, sb = f.imm_i & MASK, f.imm_i
-                name = {"addi": "add", "slti": "slt", "sltiu": "sltu", "xori": "xor", "ori": "or", "andi": "and",
-                        "slli": "sll", "srli": "srl", "srai": "sra"}[name]
-            sh = b & 31
-            wr({"add": a + b, "sub": a - b, "sll": a << sh, "slt": int(sa < sb), "sltu": int(a < b), "xor": a ^ b,
-                "srl": a >> sh, "sra": sa >> sh, "or": a | b, "and": a & b}[name])
-        elif name in MULDIV.values():
-            wr(self._muldiv(name, a, b, sa, sb))
-        elif name == "fence" or name == "wfi":
-            if name == "wfi" and not self.traps:
-                raise Trap(2)
+            r.rd, r.rd_val = i.rd, r.pc + i.imm
+        elif name in ("jal", "jalr"):
+            link = r.next_pc                               # 返回地址：下一条指令
+            self._jump(r.pc + i.imm if name == "jal" else (a + i.imm) & ~1, r)
+            r.rd, r.rd_val = i.rd, link
+        elif name in TAKEN:
+            if TAKEN[name](a, b):
+                self._jump(r.pc + i.imm, r)
+        elif name in LOADS:
+            addr, size = (a + i.imm) & MASK, SIZE[name]
+            value = self.read(addr, size)
+            r.mem_addr, r.mem_rmask, r.mem_rdata = addr, (1 << size) - 1, value
+            r.rd, r.rd_val = i.rd, sx(value, 8 * size) if name in ("lb", "lh") else value
+        elif name in STORES:
+            addr, size = (a + i.imm) & MASK, SIZE[name]
+            value = b & (1 << 8 * size) - 1
+            self.write(addr, size, value)
+            r.mem_addr, r.mem_wmask, r.mem_wdata = addr, (1 << size) - 1, value
+        elif name in AMOS or name == "lr.w":
+            self._atomic(i, a, b, r)
+        elif name in CSROPS:
+            self._csr_insn(i, r)
         elif name == "ebreak":
-            ret.halt = self.halted = True
-            ret.next_pc = pc
-        else:                                             # ecall mret csr*
-            if not self.traps:
+            if not self.ebreak_halts:
+                raise Trap(3)
+            r.halt = self.halted = True
+            r.next_pc = r.pc
+        elif name == "ecall":
+            raise Trap(11 if self.priv == MACHINE else 8)
+        elif name == "mret":
+            if self.priv != MACHINE:
                 raise Trap(2)
-            if name == "ecall":
-                raise Trap(11)
-            if name == "mret":
-                st = self.csr["mstatus"]
-                self.csr["mstatus"] = (st & ~MSTATUS_MIE) | (MSTATUS_MIE if st & MSTATUS_MPIE else 0) | MSTATUS_MPIE
-                ret.next_pc = self.csr["mepc"]
-            else:
-                num = insn >> 20
-                src = f.rs1 if f.funct3 >= 5 else a       # 带 i 的版本：rs1 字段本身就是 5 位立即数
-                kind = name.rstrip("i")
-                writes = kind == "csrrw" or f.rs1 != 0
-                old = self.csr_read(num) if (kind != "csrrw" or f.rd != 0) else 0
-                if writes:
-                    self.csr_write(num, {"csrrw": src, "csrrs": old | src, "csrrc": old & ~src}[kind])
-                wr(old)
+            self._mret()
+            r.next_pc = self.csr["mepc"]
+        elif name == "wfi":                                # 当作空操作；run() 看到它会把时间拨快
+            if self.priv == USER and self.csr["mstatus"] & MSTATUS_TW:
+                raise Trap(2)
+        # fence、fence.i：模拟器按次序做完每一件事，没有事可做
 
-    @staticmethod
-    def _muldiv(name: str, a: int, b: int, sa: int, sb: int) -> int:
-        if name == "mul":
-            return a * b
-        if name == "mulh":
-            return (sa * sb) >> 32
-        if name == "mulhsu":
-            return (sa * b) >> 32
-        if name == "mulhu":
-            return (a * b) >> 32
-        if name in ("div", "rem"):
-            if sb == 0:
-                return -1 if name == "div" else sa
-            q = abs(sa) // abs(sb) * (-1 if (sa < 0) != (sb < 0) else 1)     # 向零取整
-            return q if name == "div" else sa - q * sb
-        if b == 0:
-            return MASK if name == "divu" else a
-        return a // b if name == "divu" else a % b
+    def _atomic(self, i: Insn, addr: int, b: int, r: Retire) -> None:
+        """lr / sc / amo：只能用在 RAM 上，地址必须对齐。lr 的异常算读的，其余都算写的。"""
+        load = i.name == "lr.w"
+        if addr & 3:
+            raise Trap(4 if load else 6, addr)
+        if not self.in_ram(addr, 4):
+            raise Trap(5 if load else 7, addr)
+        old = self.read(addr, 4)
+        if i.name == "sc.w":                               # 成功写 0，失败写 1；不管成不成功，预约都用掉了
+            ok, self.reserved = self.reserved == addr, None
+            r.rd, r.rd_val = i.rd, int(not ok)
+            new = b if ok else None
+        else:
+            r.rd, r.rd_val = i.rd, old
+            r.mem_rmask, r.mem_rdata = 15, old
+            self.reserved = addr if load else self.reserved
+            new = None if load else AMO[i.name](old, b)
+        if new is not None:
+            self.write(addr, 4, new)
+            r.mem_wmask, r.mem_wdata = 15, new
+        r.mem_addr = addr if r.mem_rmask or r.mem_wmask else 0
 
     def run(self, max_steps: int = 1_000_000, on_retire=None) -> int:
-        """一直执行到 ebreak 或者步数用完；返回执行的指令数。"""
+        """一直执行到停机或者步数用完；返回执行的指令数。"""
         start = self.count
-        while not self.halted and self.count - start < max_steps:
+        while not self.done and self.count - start < max_steps:
             r = self.step()
             if on_retire:
                 on_retire(r)
+            if r.trap is not None:
+                if r.next_pc == r.pc:
+                    raise SimError(f"死循环：handler 的第一条指令（pc=0x{r.pc:08x}）自己又引发异常："
+                                   + CAUSE_NAMES[r.trap])
+            elif r.insn == 0x1050_0073 and not self.dev.mip & self.csr["mie"]:     # wfi：把时间拨到下一次定时器
+                if not self.csr["mie"] & MTIP or self.dev.mtimecmp >> 63:
+                    raise SimError(f"停在 pc=0x{r.pc:08x} 的 wfi：没有任何中断会到来")
+                self.dev.mtime = max(self.dev.mtime, self.dev.mtimecmp)
         return self.count - start
 
+    @property
+    def done(self) -> bool:
+        return self.halted or self.dev.exit_code is not None
 
-# ------------------------------------------------------------------ 文件与显示
+
+# ================================================================== 四、文件、显示、命令行
 def read_hex(path: str | Path) -> list[int]:
-    words = []
+    """$readmemh 格式：每行若干个 32 位字；@下标 表示从第几个字接着放（只能往后跳，中间补 0）。"""
+    words: list[int] = []
     for line in Path(path).read_text().split("\n"):
-        line = line.split("//")[0].split("#")[0].strip()
-        if line:
-            words.extend(int(tok, 16) for tok in line.split() if not tok.startswith("@"))
+        for tok in line.split("//")[0].split():
+            if tok[0] != "@":
+                words.append(int(tok, 16))
+            elif int(tok[1:], 16) >= len(words):
+                words += [0] * (int(tok[1:], 16) - len(words))
+            else:
+                raise SimError(f"{path}：{tok} 往回跳了")
     return words
 
 
 def effect(r: Retire) -> str:
     """这条指令改了什么，写成一小段文字。"""
     parts = []
+    if r.intr is not None:
+        parts.append("中断入口" if r.trap is not None else CAUSE_NAMES[INTERRUPT | r.intr])
     if r.trap is not None:
-        parts.append(f"陷入：{CAUSE_NAMES.get(r.trap, r.trap)}")
+        parts.append(f"异常：{CAUSE_NAMES[r.trap]}")
     if r.rd:
         parts.append(f"{ABI[r.rd]} = {r.rd_val:08x}")
     if r.mem_wmask:
-        n = bin(r.mem_wmask).count("1")
-        parts.append(f"mem[{r.mem_addr:08x}] = {r.mem_wdata:0{2 * n}x}")
-    if r.next_pc != (r.pc + 4) & MASK and not r.halt:
-        parts.append(f"跳到 {r.next_pc:08x}")
+        parts.append(f"mem[{r.mem_addr:08x}] = {r.mem_wdata:0{2 * r.mem_wmask.bit_length()}x}")
     if r.halt:
         parts.append("停机")
-    return "   ".join(parts)
+    elif r.trap is not None or r.next_pc != (r.pc + (4 if r.insn & 3 == 3 else 2)) & MASK:
+        parts.append(f"跳到 {r.next_pc:08x}")
+    return "  ".join(parts)
 
 
 def trace_line(r: Retire) -> str:
-    return f"{r.order:6d}  {r.pc:08x}  {r.insn:08x}  {disasm(r.insn, r.pc):<28} {effect(r)}".rstrip()
+    raw = f"{r.insn:08x}" if r.insn & 3 == 3 else f"    {r.insn:04x}"
+    return f"{r.order:6d}  {r.pc:08x}  {raw}  {disasm(r.insn, r.pc):<28} {effect(r)}".rstrip()
 
 
 def format_regs(x: list[int]) -> str:
-    rows = []
-    for i in range(0, 32, 4):
-        rows.append("   ".join(f"{'x' + str(j):>3} {ABI[j]:<4} {x[j]:08x}" for j in range(i, i + 4)))
-    return "\n".join(rows)
+    return "\n".join("   ".join(f"{'x' + str(j):>3} {ABI[j]:<4} {x[j]:08x}"
+                                for j in range(i, i + 4)) for i in range(0, 32, 4))
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="RV32I 指令集模拟器", add_help=True)
+    ap = argparse.ArgumentParser(description=__doc__, usage=argparse.SUPPRESS,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("hex")
+    ap.add_argument("--map", choices=["small", "platform"], default="small")
+    ap.add_argument("--isa")
+    ap.add_argument("--ram", type=lambda s: int(s, 0))
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--regs", action="store_true")
     ap.add_argument("--max", type=int, default=1_000_000)
     ap.add_argument("--expect", default="")
     ap.add_argument("--mem", default="")
-    ap.add_argument("--ram", type=lambda s: int(s, 0), default=1 << 16)
-    ap.add_argument("--traps", action="store_true")
-    ap.add_argument("--m", action="store_true")
+    ap.add_argument("--input", default="")
+    ap.add_argument("--lines", metavar="FILE")
     ap.add_argument("--quiet", action="store_true")
-    ap.add_argument("--lines", metavar="FILE", help="把对拍用的退休记录写到文件")
     a = ap.parse_args(argv)
 
-    sim = Sim(a.ram, traps=a.traps, m_ext=a.m)
-    sim.load_hex(a.hex)
     lines = open(a.lines, "w", encoding="utf-8") if a.lines else None
     shown = 0
-
-    def on_retire(r: Retire) -> None:
-        nonlocal shown
-        if a.trace:
-            print(trace_line(r))
-        if lines:
-            lines.write(r.line() + "\n")
-        if len(sim.uart) > shown and not a.trace:
-            sys.stdout.write(sim.uart[shown:].decode("latin-1"))
-            sys.stdout.flush()
-        shown = len(sim.uart)
-
     try:
+        sim = Sim(a.map, a.isa, a.ram)
+        sim.load_hex(a.hex)
+        sim.dev.rx += a.input.replace("\\n", "\n").encode()
+
+        def on_retire(r: Retire) -> None:
+            nonlocal shown
+            if a.trace:
+                print(trace_line(r))
+            if lines:
+                lines.write(r.line() + "\n")
+            if len(sim.uart) > shown and not a.trace:
+                sys.stdout.write(sim.uart[shown:].decode("latin-1"))
+                sys.stdout.flush()
+            shown = len(sim.uart)
+
         sim.run(a.max, on_retire)
-    except SimError as e:
+    except (SimError, ValueError, OSError) as e:
         print(f"rvsim：{e}", file=sys.stderr)
         return 2
     finally:
         if lines:
             lines.close()
+
+    code = sim.dev.exit_code
     if sim.uart and a.trace:
         print("串口输出：" + sim.uart.decode("latin-1").rstrip("\n"))
     if not a.quiet:
-        if sim.halted:
-            print(f"停机：ebreak，pc = 0x{sim.pc:08x}，共执行 {sim.count} 条指令")
-        else:
-            print(f"没有停机：已执行 {sim.count} 条指令（--max 的上限），pc = 0x{sim.pc:08x}")
+        why = ("停机：ebreak" if sim.halted
+               else f"停机：程序写了关机口，代码 {code}" if code is not None
+               else "没有停机（执行到了 --max 的上限）")
+        print(f"{why}，pc = 0x{sim.pc:08x}，共执行 {sim.count} 条指令")
     if a.regs:
         print(format_regs(sim.x))
     if a.mem:
         addr, _, n = a.mem.partition(":")
-        base = int(addr, 0)
-        for i in range(int(n or "4", 0)):
-            print(f"mem[{base + 4 * i:08x}] = {int.from_bytes(sim.ram[base + 4 * i:base + 4 * i + 4], 'little'):08x}")
+        for at in range(int(addr, 0) & ~3, (int(addr, 0) & ~3) + 4 * int(n or "4", 0), 4):
+            word = sim.ram[at - sim.base:at - sim.base + 4]
+            print(f"mem[{at:08x}] = {int.from_bytes(word, 'little'):08x}")
     bad = 0
     for item in filter(None, a.expect.split(",")):
         reg, _, want = item.partition("=")
         got, want_v = sim.x[REG_INDEX[reg.strip()]], int(want, 0) & MASK
         if got != want_v:
-            print(f"FAIL  {reg} = 0x{got:08x}（{sx(got, 32)}），应为 0x{want_v:08x}（{sx(want_v, 32)}）")
+            print(f"FAIL  {reg} = 0x{got:08x}（{s32(got)}），应为 0x{want_v:08x}（{s32(want_v)}）")
             bad += 1
-    if a.expect and not bad and sim.halted:
+    if a.expect and not bad and sim.done:
         print(f"PASS  {a.expect}")
-    return 1 if bad or not sim.halted else 0
+    return 1 if bad else 3 if not sim.done else min(code or 0, 255)
 
 
 if __name__ == "__main__":

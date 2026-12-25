@@ -1,0 +1,9 @@
+# 练习：不用 OpenOCD，自己写扫描。把 mscratch 里的数读出来，写到内存的 0x80010000，再让处理器接着跑。
+# 写法看 play/halt.txt。检查：make grade-peek（没通过时会把每一趟扫描翻译给你看）
+reset
+dmi w dmcontrol 1
+wait 2000
+# TODO：停下处理器
+# TODO：抽象命令读 CSR 340（mscratch），结果在 data0
+# TODO：地址放进 data1，抽象命令把 data0 写进内存
+# TODO：放开处理器

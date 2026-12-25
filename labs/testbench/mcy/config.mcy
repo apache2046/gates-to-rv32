@@ -1,0 +1,32 @@
+[options]
+size 40
+seed 1
+tags COVERED UNCOVERED NOCHANGE
+
+[script]
+read -sv fifo.sv
+prep -top fifo
+
+[files]
+fifo.sv
+
+# 先仿真，便宜。抓住了就不用再问求解器；放过了的，才去证明有没有要紧的不同
+[logic]
+if result("test_sim") == "FAIL":
+    tag("COVERED")
+elif result("test_eq") == "PASS":
+    tag("NOCHANGE")
+else:
+    tag("UNCOVERED")
+
+[report]
+hit, miss, same = tags("COVERED"), tags("UNCOVERED"), tags("NOCHANGE")
+print("抓住 %d，放过 %d，等价 %d，得分 %.1f %%" % (hit, miss, same, 100.0 * hit / (hit + miss)))
+
+[test test_sim]
+expect PASS FAIL
+run bash $PRJDIR/test_sim.sh
+
+[test test_eq]
+expect PASS FAIL
+run bash $PRJDIR/test_eq.sh

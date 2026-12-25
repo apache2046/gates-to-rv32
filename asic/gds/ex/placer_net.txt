@@ -1,0 +1,113 @@
+# 4×4 乘法器（designs/mul/mul.sv，W = 4）综合成的门和触发器，给练习 placer 用
+# 79 个单元，87 个网络；时钟不算。格子 12 行 12 列
+grid 12 12
+pin a[0] 0.25 -1
+pin a[1] 1.75 -1
+pin a[2] 3.25 -1
+pin a[3] 4.75 -1
+pin b[0] 6.25 -1
+pin b[1] 7.75 -1
+pin b[2] 9.25 -1
+pin b[3] 10.75 -1
+pin p[0] 0.25 12
+pin p[1] 1.75 12
+pin p[2] 3.25 12
+pin p[3] 4.75 12
+pin p[4] 6.25 12
+pin p[5] 7.75 12
+pin p[6] 9.25 12
+pin p[7] 10.75 12
+cells and0 and1 and2 and3 and5 and11 and20 and21 and24 and30 and36 and42
+cells and44 and45 and48 and51 and54 and57 and60 and61 dff63 dff64 dff65 dff66
+cells dff67 dff68 dff69 dff70 dff71 dff72 dff73 dff74 dff75 dff76 dff77 dff78
+cells mux62 nand4 nand7 nand8 nand10 nand12 nand14 nand15 nand16 nand18 nand22 nand23
+cells nand26 nand27 nand29 nand32 nand33 nand34 nand37 nand38 nand39 nand41 nand43 nand56
+cells nor58 or19 xnor6 xnor9 xnor17 xnor46 xnor59 xor13 xor25 xor28 xor31 xor35
+cells xor40 xor47 xor49 xor50 xor52 xor53 xor55
+net dff71 a[0]
+net dff72 a[1]
+net dff73 a[2]
+net dff74 a[3]
+net dff75 b[0]
+net dff76 b[1]
+net dff77 b[2]
+net dff78 b[3]
+net dff63 p[0]
+net dff64 p[1]
+net dff65 p[2]
+net dff66 p[3]
+net dff67 p[4]
+net dff68 p[5]
+net dff69 p[6]
+net dff70 p[7]
+net and0 and11 nand12 and30 dff78
+net and0 and2 nand23 and45 nand56 dff73
+net and0 xnor17 nand34
+net and1 and3 nand12 and60 dff74
+net and1 and5 nand23 and24 dff77
+net and1 nand16 nand34 and61
+net and2 and3 and20 and42 dff75
+net and2 nand4 xor25
+net and3 xnor6
+net nand4 xnor9 and60
+net nand4 nand8
+net and5 and11 and20 and21 dff72
+net and5 nand7 xor28
+net xnor6 nand16 nand56
+net xnor6 nand7 xor28
+net nand7 nand8
+net nand8 nand10 xor13
+net xnor9 nand23 mux62
+net xnor9 nand10 xor13
+net nand10 nand15
+net and11 nand14 xor35
+net nand12 mux62
+net xor13 nand14 xor35
+net nand14 nand15
+net nand15 nand18 or19
+net nand16 xnor17
+net xnor17 nand18 or19
+net nand18 nand38 and57
+net or19 nand37 and57
+net and20 nand22 xnor46
+net and21 nand43 and45 nand56 and60 dff76
+net and21 xor25 and44
+net nand22 and45 and61
+net nand22 nand27
+net and24 and30 and42 nand43 dff71
+net and24 nand26 xor47
+net xor25 nand26 xor47
+net nand26 nand27
+net nand27 nand29 xor31
+net xor28 nand29 xor31
+net nand29 nand33
+net and30 nand32 xor50
+net xor31 nand32 xor50
+net nand32 nand33
+net nand33 and36 xor53
+net nand34 nand41
+net xor35 and36 xor53
+net and36 nand37 nor58
+net nand37 nand38
+net nand38 nand39 xor40
+net nand39 xor40 mux62
+net nand39 nand41
+net xor40 dff69
+net nand41 dff70
+net and42 and44 dff63
+net nand43 xnor46
+net and44 and48 xor49
+net xnor46 dff64
+net xor47 and48 xor49
+net and48 and51 xor52
+net xor49 dff65
+net xor50 and51 xor52
+net and51 and54 xor55
+net xor52 dff66
+net xor53 and54 xor55
+net and54 nor58
+net xor55 dff67
+net and57 xnor59
+net nor58 xnor59
+net xnor59 dff68
+net and61 mux62

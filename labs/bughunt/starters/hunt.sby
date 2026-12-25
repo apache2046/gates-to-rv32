@@ -1,0 +1,15 @@
+# 形式验证的起步骨架：从复位出发，10 步以内有没有哪串输入能让断言不成立
+[options]
+mode bmc
+depth 10
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -formal -sv ptimer.sv fv_hunt.sv
+prep -top fv_hunt
+
+[files]
+ptimer.sv
+fv_hunt.sv

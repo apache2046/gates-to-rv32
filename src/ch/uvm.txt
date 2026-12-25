@@ -1,0 +1,480 @@
+上一章的分层测试台，零件是自己写的：蓝图、名字对照表、两个 mailbox、看门狗。别的公司也写过一遍，名字和接法都不一样，零件互相装不上。UVM 是大家商量好的同一套：一个很大的 `class` 库，加上一套约定。这一章不从头学它，而是把手写的零件一个一个换下来，每换一个都把两份代码放在一起对照，看它多给了什么。最后用它测一个带寄存器的外设，那是 UVM 真正拿手的地方。
+
+# UVM 是什么 {#what}
+
+@fig uvm_map :: 左边是[[oop]]里手写的零件，中间是 UVM 的对应物。这张图就是这一章的目录，读完一节回来对一行。
+
+UVM 的全称是 Universal Verification Methodology，通用验证方法学，标准号 IEEE 1800.2。它的源码是公开的，用 SystemVerilog 写成，去掉注释和空行还有四万行。你不用读它，只会用到其中十来个 `class`。先下载一次：
+
+```sh
+python3 tools/setup.py --uvm
+```
+
+::: hist 开源仿真器跑得动 UVM，是最近的事
+Verilator 的开发者为它开过一张[跟踪单](https://github.com/verilator/verilator/issues/1538)，2019 年 10 月开，2026 年 12 月 16 日才关。单子里记着进度：官方的测试集，2025 年底只有 12.8% 一次通过，2026 年 2 月是 85.4%，关单的时候 658 个里过了 656 个。这一章用的是 [Accellera 发布的参考实现](https://www.accellera.org/downloads/standards/uvm)，一个字都没有改。Icarus 至今跑不了它。
+:::
+
+## 最小的一个测试 {#hello}
+
+@code file=labs/uvm/steps/hello.svh from="^class hello_test" to="^endclass" noln marks="uvm_component_utils=>①;;function new=>②;;raise_objection=>③;;drop_objection=>④"
+
+- **①** 登记：告诉 UVM 有这么一个 `class`，以后可以*按名字*把它造出来。
+- **②** 构造函数的样子是规定好的，两个参数：自己叫什么，父亲是谁。往后每个组件开头都有这几行，照抄就行。
+- **③** 举手：我还有事没做完，先别结束。
+- **④** 放手。所有举过手的都放下了，仿真才结束。这个机制叫 *objection*。
+
+顶层只剩一句 `run_test();`，造哪个测试由命令行上的 `+UVM_TESTNAME=` 决定。
+
+::: lab labs/uvm 忘了举手会怎样 {#hellolab}
+1. 第一次编译要一会儿，因为四万行 UVM 也在里面。之后换测试、换参数都不用重新编译：
+
+   @run cmd="make -s step-hello" show="make step-hello" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="HELLO|RNTST|UVM_ERROR|^PASS" drop="^\[" must="@ 100: uvm_test_top \[HELLO\] 100 ns 的工作做完了;;PASS  没有错误报告"
+
+   一行报告从左到右是：轻重、文件和行号、时刻、谁说的、标签、内容。
+
+2. 去掉举手那一句：
+
+   @run cmd="make -s step-hello PLUS=+oops" show="make step-hello PLUS=+oops" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="HELLO|RNTST|UVM_ERROR|SERVER|^PASS" drop="^\[" strip="\.tools\S+/" must="@ 0: reporter \[UVM/REPORT/SERVER\];;UVM_ERROR :    0;;PASS  没有错误报告"
+
+   仿真在 0 时刻就结束了，100 ns 的工作一件也没做，报告里却是 0 个错误、PASS。
+:::
+
+**没有错误报告，不等于测过了。** 后面的 scoreboard 会专门检查“到底比对过几笔”，就是为了防住它。
+
+# 报告：不只是打印 {#report}
+
+上一章的 `scoreboard` 自己写了一个 `fail()`：打印一行，错误数加 1，超过三条就不再打印。UVM 把它做成了全库统一的一套：
+
+```sv
+`uvm_info("标签", "内容", UVM_LOW)      // 说一声
+`uvm_warning("标签", "内容")            // 可能有问题
+`uvm_error("标签", "内容")              // 错了，记一笔，仿真接着跑
+`uvm_fatal("标签", "内容")              // 没法往下走了，马上结束
+```
+
+`uvm_info` 的第三个参数是详细程度，从 `UVM_LOW`、`UVM_MEDIUM` 到 `UVM_HIGH`，越往后越啰嗦。
+
+::: lab labs/uvm 一条消息，几种待遇 {#reportlab}
+1. 平常只看得到 `UVM_MEDIUM` 和更要紧的。要查问题了，不改代码，在命令行上把详细程度调高：
+
+   @run cmd="make -s step-report PLUS=+UVM_VERBOSITY=UVM_HIGH" show="make step-report PLUS=+UVM_VERBOSITY=UVM_HIGH" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="STEP\] " drop="^\[STEP\]" must="UVM_HIGH：查问题时才看的"
+
+2. 记一条错误，看结论：
+
+   @run cmd="make -s step-report PLUS=+bad" show="make step-report PLUS=+bad" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" expect=2 keep="STEP\] |UVM_ERROR :|FAIL" drop="^\[STEP\]" must="数据不对：读出 3，应为 4;;UVM_ERROR :    1;;FAIL  报告里有 1 条错误"
+:::
+
+最后那句 `FAIL` 不是 UVM 说的，是我补的。`` `uvm_error `` 只是记一笔，`` `uvm_fatal `` 也只是调用 `$finish`，*程序的退出码都是 0*，`make` 和回归脚本会当成通过。顶层里放一个 `final` 块，结束时数一数：
+
+@code file=labs/uvm/tb/verdict.svh from="^final begin" to="^end" noln
+
+# 组件树和阶段 {#phases}
+
+上一章的 `env` 自己决定次序：`new` 里先造谁后造谁、谁传给谁，`run` 里 `fork` 出六个线程。零件一多，次序就难排：scoreboard 想在造好 monitor 之后再接线，别人的零件又该插在哪一步？
+
+UVM 规定，所有零件都从 `uvm_component` 派生，长成一棵树。整棵树一起经过同样的几个*阶段*（phase）：
+
+@fig uvm_phases :: 每个组件在每个阶段里各填一个函数，不需要的就不写。
+
+::: lab labs/uvm 让每个组件报一声到 {#phaselab}
+`env` 下面有 `a`、`b` 两个孩子，每进一个阶段就打印时刻、阶段和自己的全名：
+
+@run cmd="make -s step-phases" show="make step-phases" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="^ +\d+  |^(Name|<|  uvm|    env|      [ab] )" must="0  build                  uvm_test_top.env\n     0  build                  uvm_test_top.env.a;;0  connect                uvm_test_top.env.b\n     0  connect                uvm_test_top.env\n;;10  report"
+
+- `build` 从上往下：父亲先造好自己，才轮到孩子。上层因此来得及在孩子出生之前把配置放好。
+- `connect` 从下往上：接线的时候，下面的零件一定都已经有了。
+- 中间那几行是 UVM 替你画的树。接错了线、少造了东西，先看它。
+:::
+
+`run` 那一格里画着 `reset`、`main`、`shutdown` 几个小阶段。小阶段一共 12 个，一个接一个，和 `run_phase` 同时进行；前一个没有结束，谁也进不了下一个。所以复位写在 `reset_phase`，送激励写在 `main_phase`，不用自己去等复位做完。从头看到尾的零件，比如 monitor，写一个 `run_phase` 就够了。
+
+UVM 里的东西分两种，造法不同：
+
+| | 组件 `uvm_component` | 对象 `uvm_object` |
+|---|---|---|
+| 例子 | driver、monitor、scoreboard、env、test | transaction、sequence |
+| 什么时候有 | `build` 阶段造好，一直在 | 用的时候造，用完就没了 |
+| 在不在树上 | 在，有父亲，有全名 | 不在 |
+| 登记用的宏 | `uvm_component_utils` | `uvm_object_utils` |
+
+@fig uvm_tree :: 这一章后半用到的 FIFO 环境。*agent* 是和一个接口打交道需要的全套零件；`sb` 和 `cov` 只听 `mon` 说话。
+
+# 配置：不经中间人的手 {#config}
+
+上一章的 `vif` 从顶层传给 `env`，`env` 再传给每个 driver。中间每一层的构造函数都得多一个参数，哪怕它自己用不上：
+
+@code file=labs/oop/tb/env.svh from="drv_in   = new" to="drv_out  = new" noln title="手写的：一层一层往下传"
+
+UVM 备了一张全局的表。顶层放进去，谁要用，谁按名字取：
+
+@code file=labs/uvm/tb/tb_fifo.sv from="uvm_config_db #" to="run_test" noln title="UVM：顶层放进去"
+@code file=labs/uvm/tb/fifo_agent.svh from="if \(!uvm_config_db" to="if \(!uvm_config_db" noln title="UVM：driver 自己取"
+
+`set` 的前两个参数合起来是一条*路径*，说明给树上的哪一片用，`*` 表示下面全部。取的一方用 `get(this, "", "vif", vif)`，意思是“给我、名叫 `vif` 的那一项”。
+
+::: lab labs/uvm 路径写错了 {#configlab}
+测试给 `w1` 配了 `speed = 4`，又给一个不存在的 `w9` 配了 `speed = 9`：
+
+@run cmd="make -s step-config" show="make step-config" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="CFG\] |UVM_WARNING :|UVM_ERROR :" drop="^\[CFG\]" must="uvm_test_top.w1 \[CFG\] speed = 4;;uvm_test_top.w2 \[CFG\] speed = 1;;UVM_WARNING :    0"
+
+`w2` 没人配置，用默认值。给 `w9` 的那一份谁也没有收到，*也没有任何提醒*。
+:::
+
+::: rule get 的返回值一定要看
+取不到时 `get` 返回 0，变量还是原来的值。`vif` 这样非有不可的，返回 0 就 `` `uvm_fatal ``，不然过一会儿就是一句 `Null pointer dereferenced`，还得倒回来找。
+:::
+
+# factory：换掉造出来的东西 {#factory}
+
+上一章换蓝图，得先找到手里拿着蓝图的那个 generator，再给它换。而且只有写代码的人事先留了蓝图的地方，才换得动。
+
+@code file=labs/oop/tb/tests.svh from="class corner_test" to="^endclass" noln title="手写的：换掉蓝图"
+@code file=labs/oop/tb/tb_class.sv from="case \(name\)" to="endcase" noln title="手写的：一张名字到类的对照表"
+
+UVM 的办法是：谁都不直接 `new`，要什么都向同一个 *factory*（工厂）要。在那里登记一句“凡是要这个的，都给那个”，所有的地方就都换了。按名字挑测试也归它管，对照表不用再写。
+
+@code file=labs/uvm/tb/fifo_tests.svh from="class corner_test" to="^endclass" noln hl="set_type_override" title="UVM：登记一句替换"
+
+::: lab labs/uvm 只换一家，还是全都换 {#factorylab}
+两家店都用 `create` 要一份零食，又各自 `new` 了一份：
+
+@code file=./steps/factory.svh from="function string sell" to="endfunction" noln
+
+@run cmd="make -s step-factory" show="make step-factory" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="店" must="没有替换：          东店 create 得到原味，new 得到原味;;西店 create 得到辣味，new 得到原味;;全部替换：          东店 create 得到辣味，new 得到原味"
+
+- 可以只换树上的某一片（`set_inst_override_by_type`），也可以全部换掉（`set_type_override`）。
+- 自己 `new` 的那一份，谁也换不掉。所以 UVM 的代码里到处是 `type_id::create`。
+:::
+
+# sequence：把“送什么”单独拿出来 {#seq}
+
+generator 和 driver 中间隔着一个 mailbox。它有两个地方不顺手：generator 要提前好几笔把内容定下来，那时还不知道电路会变成什么样；东西放进 mailbox 就没了下文，generator 不知道什么时候做完、结果如何。
+
+UVM 把它换成三方：*sequence* 决定送什么，*driver* 决定怎么送，*sequencer* 在中间排队。
+
+@code file=labs/oop/tb/generator.svh from="if \(left == 0\)" to="todo.put" noln title="手写的 generator"
+@code file=labs/uvm/tb/fifo_seqs.svh from="if \(left == 0\)" to="finish_item" noln hl="start_item|finish_item" title="UVM 的 sequence"
+
+@gen uvm_handshake :: `start_item` 等到 driver 来要，`finish_item` 等到 driver 说做完。两句之间是填内容的时候。
+
+driver 那一侧，把 `todo.get(t)` 换成 `get_next_item(req)`，最后多一句 `item_done()`，中间那几行一个字不用改：
+
+@code file=labs/uvm/tb/fifo_agent.svh from="virtual task main_phase" to="endtask" noln hl="get_next_item|item_done"
+
+sequence 是对象，不是组件，所以可以像搭积木一样叠：一段 sequence 里再启动别的 sequence。自己不产生 transaction、只负责安排的，叫*虚拟 sequence*（virtual sequence）。FIFO 有两侧，要“写得快、读得慢，装满以后再反过来”，单看哪一侧都办不到，由它来指挥：
+
+@code file=labs/uvm/tb/fifo_seqs.svh from="^class pressure_vseq" to="^endclass" noln hl="a.start|b.start|round\(len"
+
+# analysis port：一方广播，人人可听 {#tlm}
+
+上一章的 monitor 手里拿着两个 mailbox 和一个 `coverage`。再添一个想听的，就得改 monitor：加成员、加参数、加一句 `put`。
+
+@fig uvm_analysis :: monitor 只管对着端口说一声。想听的自己接上来，几个都行。
+
+听众从 `uvm_subscriber` 派生，填好 `write` 这一个函数；接线写在 `connect_phase` 里：
+
+@code file=labs/uvm/tb/fifo_env.svh from="virtual function void connect_phase" to="endfunction" noln
+
+@run cwd=labs/uvm cmd="make -s step-tlm" show="make step-tlm" scope="labs/uvm/steps,labs/uvm/tb/verdict.svh" keep="广播|收到" head=6 must="10  广播 1\n       甲收到 1，累计 1\n       乙收到第 1 个"
+
+`ap.write()` 不花仿真时间，它就是依次调用每个听众的 `write`。所以听众要的是*值*，不是 handle：广播的是对象时，留着以后用就要自己拷贝一份，道理和[[oop#handle|放进队列之前先 new]] 一样。
+
+# 装起来：还是那个 FIFO {#fifo}
+
+零件换完了。`scene.svh`、`coverage.svh`、`fifo_if.sv` 三个文件直接取自上一章，一个字没动：**分层的好处就在这里，换了一整套框架，和框架无关的零件照样能用。**
+
+scoreboard 比上一章多了一个阶段：
+
+@code file=labs/uvm/tb/fifo_env.svh from="virtual function void check_phase" to="endfunction" noln
+
+仿真跑完、时间不再走的时候执行它。一笔都没比过，报错；写进去了却没有读出来，也报错。
+
+测试的主体在 `main_phase` 里：举手，启动虚拟 sequence，跑完放手。`set_drain_time` 是放手之后再多留 20 ns，最后一笔还在路上。看门狗是 `set_timeout` 那一句：
+
+@code file=labs/uvm/tb/fifo_tests.svh from="s.set_max_quit_count" to="phase.drop_objection" noln
+
+::: lab labs/uvm 六份写错的 FIFO，三个测试 {#hunt}
+七份 FIFO（一份正确、六份有错）编进同一个程序，运行时用 `+dut=` 挑一份，省得编译七遍。
+
+1. 先单独看一次失败：
+
+   @run cmd="make -s fifo TEST=corner_test DUT=fifo_zero" show="make fifo TEST=corner_test DUT=fifo_zero" scope="labs/uvm/tb,labs/uvm/zoo.py,labs/oop/tb,labs/oop/fifo.sv,labs/oop/bugs" expect=2 keep="SB\] |UVM_ERROR :|Quit count :|FAIL" drop="^\[SB\]" must="uvm_test_top.env.sb \[SB\] 第 \d+ 次读出 .*，应为 00;;Quit count :     3 of     3;;FAIL"
+
+   数到第三条错误就停，这是测试里 `set_max_quit_count(3)` 定的。
+
+2. 再全部跑一遍：
+
+   @run cmd="make -s hunt" show="make hunt" scope="labs/uvm/tb,labs/uvm/zoo.py,labs/uvm/hunt.py,labs/oop/tb,labs/oop/fifo.sv,labs/oop/bugs" must="正确的  fifo          通过           通过           通过;;PASS  6 个错误抓住 6 个，正确的设计全部通过"
+:::
+
+抓住的错误和上一章一样多。这不奇怪：激励的分布、检查的办法都没有变，变的只是零件的接法。**UVM 不会替你想出更好的测试。**
+
+# 寄存器模型 {#reg}
+
+FIFO 只有两个口，用不上 UVM 的重头戏。真实的外设，软件是通过*寄存器*指挥它的。下面这个倒计时器只有五个寄存器，已经够麻烦了：
+
+@code file=labs/uvm/tmr.sv from="地址   名字" to="LOOP 为 1 就重新装入" noln title="规格就写在 tmr.sv 的开头"
+
+不用寄存器模型，测试里写的是 `write(5'h04, 32'h14)`，读回来再和一个手算的数比。地址改一次，全部测试跟着改；哪一位能写、哪一位硬件会动，散落在各处的掩码里。
+
+*寄存器模型*把这张规格表写成对象：每个寄存器一个 `class`，每个字段一行，写明位置、宽度、读写规则、复位值。
+
+@code file=labs/uvm/reg/tmr_regs.svh from="^class ctrl_reg" to="^endclass" noln hl="field\("
+@code file=labs/uvm/reg/tmr_regs.svh from="default_map = create_map" to="lock_model" noln
+
+有了它，测试里就能说“往 LOAD 写 20”“读 STATUS”，不用再提地址：
+
+@code file=labs/uvm/reg/tmr_seqs.svh from="wr\(regs.load, 20\)" to="wr\(regs.ctrl" noln
+
+@fig uvm_regpath :: 一次写寄存器走过的路。模型里还存着一份*镜像值*：现在硬件里应当是多少。predictor 听着 monitor 更新它。
+
+::: tip adapter 是唯一认识总线的零件
+它只有两个函数：`reg2bus` 把“写哪个寄存器”变成一笔总线 transaction，`bus2reg` 反过来。把外设挂到另一种总线上，换掉它就行，寄存器模型和测试都不动。
+:::
+
+::: real 我漏了一句 reset {#mirror}
+模型建好以后，镜像值要用 `regs.reset()` 设成复位值。我第一次写时漏了它，正确的电路被报了错：ID 寄存器读出 `544d5201`，模型却以为该是 0。UVM 自带的复位检查里自己会调用 `reset()`，所以先跑它的人发现不了。**测试报错时，错的也可能是测试台。**
+:::
+
+## 六个测试，五个错误 {#tmrhunt}
+
+有了模型，有些测试连写都不用写，UVM 自带：
+
+| 测试 | 做什么 |
+|---|---|
+| `reset_test` | 自带的 `uvm_reg_hw_reset_seq`：全部读一遍，和复位值比 |
+| `bash_test` | 自带的 `uvm_reg_bit_bash_seq`：每一位都写 1、写 0，再读回来 |
+| `isolate_test` | 写一个寄存器，把别的全读一遍，看有没有被连累 |
+| `event_test` | 走一遍软件会做的事：装数、启动、等完成、清标志 |
+| `race_test` | 清标志的时刻一个周期一个周期地挪，中间必有一次正好撞上 |
+| `random_test` | 地址、数据、间隔全随机，1000 笔 |
+
+五份写错的倒计时器，每份交给六个测试：
+
+@gen uvm_hunt
+
+::: predict 从这张表里看出了什么
+先看每一列抓住了几个，再看每一行有几个测试抓得住。要是只许留一个测试，留哪一个？要是再加一个测试，该照着什么来加？
+---
+前五列几乎是一条对角线：**一个测试只抓得住它冲着去的那一类错误**，别的错误从它眼前走过去，它不会说。
+
+随机测试是碰运气，这一次碰上两种，漏掉三种。留哪一个都不够。加测试也不是越多越好，要对着规格表一行一行地问：这一条，哪个测试在查？
+:::
+
+自带的检查说起话来很具体，哪个寄存器、哪一位、写进去几、读出来几：
+
+@run cwd=labs/uvm cmd="make -s tmr TEST=bash_test DUT=tmr_load8" show="make tmr TEST=bash_test DUT=tmr_load8" scope="labs/uvm/reg,labs/uvm/tmr.sv,labs/uvm/bugs,labs/uvm/tb/verdict.svh,labs/uvm/zoo.py" expect=2 keep="bit #8" strip="^.*uvm_reg_bit_bash_seq\] " must="Writing a 1 in bit #8 of register .regs.load."
+
+错误 5 只有一个测试抓得住，后面还带着星号。拿掉参考模型，六个测试一个也抓不住它。随机测试那一列更是全带星号：没有参考模型，它只是在乱读乱写，什么也没查。寄存器模型知道每一位*该不该变*，不知道它*什么时候变*。COUNT 每个周期都在走，DONE 由硬件置 1，规格表里这些字段标着“硬件会改”，自带的检查干脆跳过不查。时间上的对错，只能靠[[testbench#self|另写一份参考模型]]：
+
+@code file=labs/uvm/reg/tmr_model.svh from="function void advance" to="endfunction" noln
+
+它不照着电路一个周期一个周期地数，而是记住“第几个时钟沿上会数到头”，要用的时候再算。换一种思路写，才不会和电路犯同一个错。参考模型要是已经用 C 或者 C++ 写好了，例如处理器的指令集模拟器，不用重写一遍，经 {t:dpi|DPI-C} [[cpuverif#dpi|调用它]]就行。
+
+## 随机测试靠不靠得住 {#luck}
+
+@fig uvm_race :: 错误 5：硬件置 1 和软件清零撞在同一个时钟沿上。规格说事件不能丢，写错的那份却让清零占了上风。
+
+`random_test` 这一次没有抓住错误 5。是笔数不够，还是运气不好？换 20 个种子，各跑一千笔和一万笔：
+
+@gen uvm_seeds :: 同样是“漏掉”，三个错误漏掉的原因各不相同。
+
+- **错误 5：运气。** 要撞上那一个沿。一千笔有时撞不上，一万笔每次都撞上了。加笔数有用。
+- **错误 1：机会只有一次。** LOAD 的复位值，得在第一次写 LOAD *之前*去读才看得到。抓不抓得住，第一次碰到 LOAD 时就定了，后面再跑多少笔都没有用。要的是多换种子。
+- **错误 2：根本没去过。** 激励自己规定 LOAD 不超过 15，好让倒计时快点数完，于是高 8 位从来没有写过 1。跑多少笔、换多少种子，都是 0。
+
+@code file=labs/uvm/reg/tmr_seqs.svh from="LOAD ≤ 15" to="LOAD ≤ 15" noln
+
+**随机测试漏掉一个错误时，先分清是哪一种：没撞上、机会已经过去，还是自己把路堵死了。** 只有第一种，多跑才有用。
+
+而专门写的 `race_test` 只有四十来行，每次都抓得住：
+
+@run cwd=labs/uvm cmd="make -s tmr TEST=race_test DUT=tmr_lost" show="make tmr TEST=race_test DUT=tmr_lost" scope="labs/uvm/reg,labs/uvm/tmr.sv,labs/uvm/bugs,labs/uvm/tb/verdict.svh,labs/uvm/zoo.py" expect=2 keep="SB\] |FAIL" drop="^\[SB\]" must="读 0c：00000000，应为 00000001;;FAIL"
+
+知道哪里危险，就直接走过去，不要等随机数替你碰上。
+
+# 自己动手，和值不值得 {#when}
+
+`template.sv` 是一个能跑的最小环境，一个文件，被测的是一个带寄存器的加法器。标着 ★ 的几处换成你的电路，别的基本不用动：
+
+@code file=labs/uvm/template.sv from="class my_scoreboard" to="^    endclass" noln hl="★"
+
+@run cwd=labs/uvm cmd="make -s template" show="make template" scope="labs/uvm/template.sv" keep="TEST\]|^PASS" drop="^\[TEST\]" must="检查了 \d+ 笔;;PASS  template"
+
+@file file=labs/uvm/template.sv :: 整份模板
+
+代价摆在这里：
+
+@gen uvm_worth
+
+行数最多，编译最久，抓住的错误一样多。它换来的不是更强的测试，是*通用*：
+
+::: tip 什么时候用它
+- 公司里已经在用，或者要用买来的、别的组写好的验证零件：用 UVM，接得上才是目的。
+- 外设寄存器多，规格表几十行：常规检查不用自己写，规格改了也只改一处。
+- 要交接、要换人：写法人人都认得。
+- 一两个人、一个小模块：不要用。普通测试台或者上一章的分层就够，时间花在想测什么上。
+:::
+
+::: key
+- UVM 是一个 `class` 库加一套约定。每个零件都对得上你手写过的东西。
+- 组件长成一棵树，一起经过 build、connect、run、check、report。build 从上往下，connect 从下往上。
+- 忘了 `raise_objection`，仿真在 0 时刻结束，报告里 0 个错误。
+- `uvm_error` 和 `uvm_fatal` 都不会让退出码变成非 0，要自己补。
+- 要能换的东西用 `type_id::create` 造；自己 `new` 的，factory 换不掉。
+- config_db 的路径写错不会报错，所以 `get` 的返回值一定要看。
+- sequence 管送什么，driver 管怎么送。虚拟 sequence 指挥几侧一起动。
+- 寄存器模型管“每一位该不该变”，参考模型管“什么时候变”，两样都要。
+- 随机测试漏掉的错误分三种：没撞上、机会已过、路被自己堵死。只有第一种，多跑有用。
+:::
+
+::: pits
+| 测试秒过，报告停在 `@ 0` | 没有 `raise_objection` | 在 `run_phase` 或 `main_phase` 开头举手；`check_phase` 里查“比对过几笔” |
+| `没有拿到 vif` | `set` 的路径和树上的名字对不上 | 打印 `print_topology()`，对着全名改路径 |
+| 换了 override，出来的还是原来的 | 那一处是直接 `new` 的，或者 override 写在 `create` 之后 | 改成 `type_id::create`；override 放在 `build_phase` 里 |
+| 脚本说通过，日志里却有 `UVM_ERROR` | UVM 的退出码总是 0 | 顶层加 `final` 块，数一数报告里的错误 |
+| 仿真停不下来 | driver 忘了 `item_done()`，sequence 一直等；或者有人举了手没放 | 对着 `get_next_item` 找 `item_done`；加 `+UVM_OBJECTION_TRACE` 看谁没放手 |
+| 正确的电路，寄存器检查却报错 | 镜像值没有复位；或者硬件会改的字段没有标 volatile | `regs.reset()`；对着规格表核一遍每个字段 |
+| 编译报找不到 `malloc.h` | macOS 上没有这个头文件 | 加 `-DUVM_NO_MALLOC`，完整的命令在 `labs/uvm/Makefile` 里 |
+:::
+
+::: check
+- 给我上一章的任何一个零件，我能说出 UVM 里对应的是什么，多给了什么
+- 我能画出一个环境的组件树，说出每个节点的全名
+- 我能说出 build 和 connect 的方向，以及为什么这样定
+- 我能写一段 sequence，并说出 `start_item` 和 `finish_item` 各在等什么
+- 我能不改任何旧文件，让一个测试送出另一种数据
+- 给我一张寄存器规格表，我能写出它的寄存器模型
+- 随机测试漏掉一个错误时，我能判断多跑有没有用
+:::
+
+::: quiz
+? 一个 UVM 测试的报告是 0 个 `UVM_ERROR`、0 个 `UVM_FATAL`，最后一行停在 `@ 0`。它说明什么？
+- 测试通过了
++ 多半是没有人举手，仿真一开始就结束了
+- 时间单位设错了
+! 0 时刻结束，说明什么都没跑。报告只数错误，不管有没有做事。
+? `env` 有两个孩子 `a`、`b`。`connect_phase` 最后执行的是谁的？
+- `a` 的
+- `b` 的
++ `env` 的
+! connect 从下往上，父亲排在孩子后面。
+? step-seq 里 driver 先忙 5 ns，第一件活做 10 ns，第二件做 20 ns。第二件在第几 ns 做完？（填数字）
+= 35
+! 5 + 10 + 20 = 35。第一件一做完，第二件就接上了。
+? 想让 `corner_test` 送出 `corner_item`，下面哪一处写法会让替换不起作用？
+- sequence 里写 `fifo_item::type_id::create("req")`
++ sequence 里写 `req = new("req")`
+- 在 `build_phase` 里登记 override
+! 直接 `new` 绕过了 factory，谁也换不掉它。
+? `bash_test` 每一位都写过、读过，为什么抓不住“置 1 和清零撞在一起”？
+- 它跑的笔数不够
++ 它只问每一位写进去读不读得回来，从来不看时间；硬件会改的字段还被跳过
+- DONE 不是寄存器
+! 寄存器模型说的是读写规则。什么时候置 1，要有懂时间的参考模型才判断得了。
+? 随机测试跑 1000 笔、10000 笔，都有 11 个种子抓住某个错误。这说明？
++ 能不能抓住在前几笔就定了，加笔数没有用，要多换种子
+- 再加到 100000 笔就全抓住了
+- 随机数发生器坏了
+! 笔数加了十倍，结果一次没变，说明机会只出现在开头。
+? 哪一项*不是* UVM 带来的好处？
+- 别人写好的零件能直接接上
+- 寄存器读写的常规检查不用自己写
++ 同样的激励能抓住更多错误
+! 抓不抓得住，看激励和检查。框架只管零件怎么接。
+:::
+
+# 练习 {#ex}
+
+在 `labs/uvm/` 里做，改 `ex/` 下的文件，用 `make grade-名字` 检查。每道第一次都要编译一会儿。
+
+::: ex factory ★ 换一种 item，抓住错误 E
+补全 `ex/factory.svh`：写一个大约一半数据是 `00` 的 item，再告诉 factory 用它代替原来的。100 笔之内抓住“写 0 时省掉写操作”的那份 FIFO，`tb/` 不许改。
++++ 提示
+父类 `fifo_item` 留了一个空的 `virtual` 函数，随机之后会调用它。
++++ 提示
+替换登记在 `build_phase` 里，写在 `super.build_phase(phase)` 之后。照着 `corner_test` 的那一句。
++++ 解答
+@code file=./sol/factory.svh from="virtual function void shape" to="endfunction" noln
+@code file=./sol/factory.svh from="set_type_override" to="set_type_override" noln
+
+骰子的低几位已经用来算间隔了，所以挑最高位来决定要不要送 0，两件事互不影响。
+:::
+
+::: ex stall ★★ 指挥两侧，抓住错误 F
+补全 `ex/stall.svh` 的虚拟 sequence：60 笔之内抓住“等 12 个周期没人取就扔掉”。`paced_seq` 可以直接用：送 n 笔，每笔之前随机空 0 到 `max_gap` 个周期。
++++ 提示
+错误 F 要队首的数据*等着*。哪一侧该快，哪一侧该慢？
++++ 提示
+两侧各造一个 `paced_seq`，用 `fork … join` 一起 `start`。写成一前一后会怎样？写入那一侧写满就停住了，读的一侧还没有开始。
++++ 解答
+@code file=./sol/stall.svh from="virtual task body" to="endtask" noln
+:::
+
+::: ex latency ★★ 再来一个听众
+补全 `ex/latency.svh`：量每个数据在队列里待了几个周期，给出个数、最短、最长和总和。写一个 `uvm_subscriber`，再从 `fifo_env` 派生一个环境把它接上去，monitor 一个字都不改。
++++ 提示
+`write()` 每个周期被调用一次，所以“第几次调用”就是时间。写入时把它记下来，读出时相减。
++++ 提示
+先进先出，所以记下的时间也排成队列：写入 `push_back`，读出 `pop_front`。
++++ 提示
+派生的环境里，`build_phase` 和 `connect_phase` 都要先调用 `super`，否则父类造的零件就没有了。
++++ 解答
+@code file=./sol/latency.svh from="virtual function void write" to="endfunction" noln
+@code file=./sol/latency.svh from="class latency_env" to="^endclass" noln
+
+裁判用另一种算法核对：每个周期队列里有几个，加起来正好等于所有数据停留时间的总和。
+:::
+
+::: ex regs ★★★ 照着规格表写寄存器模型
+`pwm.sv` 是一个脉宽调制器，五个寄存器的规格在文件开头。补全 `ex/regs.svh`。裁判逐项核对你的模型，再用自带的检查去抓两份写错的电路。
++++ 提示
+每个字段一行 `field(名字, 宽度, 最低位, 读写规则, 复位值, 是不是 volatile)`。先抄 `ctrl_reg`，换名字和数。
++++ 提示
+读写规则：读写是 `"RW"`，只读是 `"RO"`，写 1 清零是 `"W1C"`。
++++ 提示
+哪个字段是硬件自己会改的？规格里写着“硬件置 1”。不标 volatile，正确的电路也会被误报。
++++ 解答
+@code file=./sol/regs.svh from="class pwm_flags_reg" to="^endclass" noln
+@code file=./sol/regs.svh from="virtual function void build" nth=6 to="lock_model" noln
+:::
+
+::: terms
+uvm | UVM | 通用验证方法学 | 一个标准的 SystemVerilog class 库加一套约定，让不同人写的验证零件能接在一起
+uvm_comp | uvm_component | 组件 | 长在树上、一直都在的零件：driver、monitor、scoreboard、env、test
+uvm_phase | phase | 阶段 | 所有组件一起经过的步骤：造零件、接线、运行、检查、报告
+objection | objection | objection | “我还没做完，先别结束”的表示；全部放下，仿真才结束
+config_db | configuration database | config_db | 上层按路径放、下层按名字取的一张全局表
+uvm_factory | factory | factory，工厂 | 统一造东西的地方；登记一句替换，所有向它要的地方都会换
+uvm_seq | sequence | sequence | 决定送什么的一段代码，是对象不是组件，可以互相嵌套
+sequencer | sequencer | sequencer | 站在 sequence 和 driver 中间排队的零件
+virtual_seq | virtual sequence | 虚拟 sequence | 自己不产生 transaction，只安排几段 sequence 在哪里、什么时候跑
+uvm_agent | agent | agent | 和一个接口打交道需要的全套零件：sequencer、driver、monitor
+analysis_port | analysis port | analysis port | monitor 对外广播的出口，几个听众都能接，广播的一方不用知道
+reg_model | register model | 寄存器模型 | 把寄存器规格表写成对象：地址、字段、读写规则、复位值
+mirror_value | mirrored value | 镜像值 | 寄存器模型里记着的“硬件现在应当是多少”
+reg_adapter | register adapter | adapter | 把“读写某个寄存器”和总线上的一笔 transaction 互相翻译的零件
+:::
+
+::: cards
+UVM 是什么？ :: 一个标准的 class 库加一套约定，好让别人写的零件也接得上。
+组件和对象差在哪里？ :: 组件长在树上、一直都在；对象用的时候造，用完就没了。
+build 和 connect 各是什么方向？ :: build 从上往下，connect 从下往上。
+忘了 `raise_objection` 会怎样？ :: 仿真在 0 时刻结束，报告里 0 个错误。
+`uvm_error` 会让程序返回非 0 吗？ :: 不会，要自己在 `final` 块里数一数再 `$fatal`。
+怎样让一处代码以后能被替换？ :: 用 `type_id::create` 造，不要直接 `new`。
+config_db 路径写错有什么提示？ :: 没有。只有 `get` 返回 0。
+`start_item` 在等什么？ :: 等 driver 来要下一件。
+`finish_item` 在等什么？ :: 等 driver 说 `item_done`。
+为什么要虚拟 sequence？ :: 有些情形要几侧配合，单看哪一侧都做不到。
+analysis port 比 mailbox 好在哪里？ :: 加听众不用改 monitor。
+寄存器模型查不出哪一类错？ :: 和时间有关的：什么时候置 1、两件事撞在一起谁优先。
+随机测试换了笔数结果不变，说明什么？ :: 机会只在开头，或者那条路根本没走到，多跑没有用。
+:::
+
+::: deep 延伸阅读
+- [Accellera 的 UVM 页面](https://www.accellera.org/downloads/standards/uvm)：参考实现的源码和用户指南都在这里下载。指南里的 UBUS 例子是一个完整的总线环境。
+- 源码装在 `.tools/uvm/` 里。想知道某个宏展开成什么、某个字段为什么被跳过，直接去 `src/` 里搜。
+:::
+
+UVM 的每个零件都用 SystemVerilog 写。可是测试台不需要变成电路，它只是一个和仿真器说话的程序，那么用什么语言写都行。下一章换成 Python：同一个 FIFO、同一个倒计时器，看看能省下多少。

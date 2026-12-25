@@ -1,0 +1,13 @@
+# uart_tx.sv 的改坏清单：说明 :: 原文 => 改成
+发完一位之后不右移 :: shreg   <= {1'b0, shreg[7:1]}; => shreg   <= shreg;
+只发 7 个数据位 :: (bit_idx == 3'd7) => (bit_idx == 3'd6)
+第 0 位没有从移位寄存器里取 :: tx      <= shreg[0]; => tx      <= data[0];
+停止位发成 0 :: tx    <= 1'b1;             // 停止位 => tx    <= 1'b0;             // 停止位
+每一位都少一个周期 :: CW'(CLKS_PER_BIT - 1) => CW'(CLKS_PER_BIT - 2)
+只有起始位少一个周期 :: CW'(CLKS_PER_BIT - 1) => CW'(CLKS_PER_BIT - ((state == START) ? 2 : 1))
+只有停止位少一个周期 :: CW'(CLKS_PER_BIT - 1) => CW'(CLKS_PER_BIT - ((state == STOP) ? 2 : 1))
+停止位刚开始就说 ready :: (state == STOP && bit_done) => (state == STOP)
+停止位结束时不说 ready :: || (state == STOP && bit_done) => || (state == STOP && 1'b0)
+说了 ready 却没有收 :: if (valid && ready) begin => if (valid && state == IDLE) begin
+复位时 tx 拉低 :: tx      <= 1'b1; => tx      <= 1'b0;
+复位时忘了回到 IDLE :: state   <= IDLE; => state   <= state;

@@ -1,0 +1,12 @@
+# bugs/core_pipe__slow1.sv 和 slow2.sv 都能通过全部的功能测试，可都比原来慢。
+# 不看源码，用下面这类命令找线索，再把问号换成结论：
+#   make perf BUG=core_pipe__slow1
+#   make pipe-mem BUG=core_pipe__slow1
+#   多花的周期属于哪一类：stall 或 改向
+#   是哪一类指令引起的：取数、存数、分支、跳转 之一
+slow1 多花的周期属于  = ?
+slow1 由哪类指令引起  = ?
+slow1 在 mem 上多用几个周期   = ?
+slow2 多花的周期属于  = ?
+slow2 由哪类指令引起  = ?
+slow2 在 branch 上多用几个周期 = ?

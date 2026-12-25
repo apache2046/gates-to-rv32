@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 732" width="960" height="732"><title>一个与非门的版图和原理图</title><rect width="960" height="732" fill="#10151c"/>
+<text x="24.0" y="36.0" font-size="20" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">一个标准单元：两输入与非门 nand2_1</text>
+<text x="24.0" y="62.0" font-size="14" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">宽 1.38 µm，高 2.72 µm，四个晶体管</text>
+<clipPath id="z"><rect x="146" y="84" width="284" height="628.6"/></clipPath><g clip-path="url(#z)">
+<polygon points="121.39,408.71 454.61,408.71 454.61,104.83 121.39,104.83" fill="#3b4a63" opacity="0.5"/>
+<polygon points="186.71,374.63 393.08,374.63 393.08,185.29 186.71,185.29" fill="#5cc97a" opacity="0.9"/>
+<polygon points="186.71,611.29 393.08,611.29 393.08,488.23 186.71,488.23" fill="#5cc97a" opacity="0.9"/>
+<polygon points="398.76,404.92 343.85,404.92 343.85,160.68 315.45,160.68 315.45,635.91 343.85,635.91 343.85,467.40 398.76,467.40" fill="#d8413c" opacity="0.9"/>
+<polygon points="264.33,160.68 235.93,160.68 235.93,404.92 177.24,404.92 177.24,467.40 235.93,467.40 235.93,635.91 264.33,635.91" fill="#d8413c" opacity="0.9"/>
+<polygon points="418.64,639.69 232.15,639.69 232.15,488.23 173.45,488.23 173.45,639.69 157.36,639.69 157.36,671.88 418.64,671.88" fill="#9887ef" opacity="0.5"/>
+<polygon points="418.64,124.71 157.36,124.71 157.36,156.89 173.45,156.89 173.45,372.73 226.47,372.73 226.47,156.89 353.32,156.89 353.32,372.73 402.55,372.73 402.55,156.89 418.64,156.89" fill="#9887ef" opacity="0.5"/>
+<polygon points="175.35,456.04 238.77,456.04 238.77,404.92 175.35,404.92" fill="#9887ef" opacity="0.5"/>
+<polygon points="335.33,452.25 398.76,452.25 398.76,404.92 335.33,404.92" fill="#9887ef" opacity="0.5"/>
+<polygon points="402.55,488.23 303.15,488.23 303.15,374.63 321.13,374.63 321.13,189.08 258.65,189.08 258.65,374.63 270.96,374.63 270.96,607.51 402.55,607.51" fill="#9887ef" opacity="0.5"/>
+<polygon points="157.36,186.24 418.64,186.24 418.64,95.36 157.36,95.36" fill="#338ced" opacity="0.45"/>
+<polygon points="157.36,701.23 418.64,701.23 418.64,610.35 157.36,610.35" fill="#338ced" opacity="0.45"/>
+<polygon points="353.32,599.93 385.51,599.93 385.51,567.75 353.32,567.75" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="353.32,535.56 385.51,535.56 385.51,503.37 353.32,503.37" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="194.28,228.84 226.47,228.84 226.47,196.65 194.28,196.65" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="194.28,293.21 226.47,293.21 226.47,261.03 194.28,261.03" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="194.28,357.59 226.47,357.59 226.47,325.40 194.28,325.40" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="194.28,535.56 226.47,535.56 226.47,503.37 194.28,503.37" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="194.28,599.93 226.47,599.93 226.47,567.75 194.28,567.75" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="273.80,228.84 305.99,228.84 305.99,196.65 273.80,196.65" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="273.80,293.21 305.99,293.21 305.99,261.03 273.80,261.03" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="273.80,357.59 305.99,357.59 305.99,325.40 273.80,325.40" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="350.48,452.25 382.67,452.25 382.67,420.07 350.48,420.07" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="353.32,228.84 385.51,228.84 385.51,196.65 353.32,196.65" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="191.44,452.25 223.63,452.25 223.63,420.07 191.44,420.07" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="353.32,293.21 385.51,293.21 385.51,261.03 353.32,261.03" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="353.32,357.59 385.51,357.59 385.51,325.40 353.32,325.40" fill="#f2f2f2" opacity="0.95"/>
+<polygon points="359.00,156.89 391.19,156.89 391.19,124.71 359.00,124.71" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+<polygon points="184.81,156.89 217.00,156.89 217.00,124.71 184.81,124.71" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+<polygon points="184.81,671.88 217.00,671.88 217.00,639.69 184.81,639.69" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+<polygon points="271.91,156.89 304.09,156.89 304.09,124.71 271.91,124.71" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+<polygon points="271.91,671.88 304.09,671.88 304.09,639.69 271.91,639.69" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+<polygon points="359.00,671.88 391.19,671.88 391.19,639.69 359.00,639.69" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+</g>
+<rect x="157.36" y="140.80" width="261.28" height="514.99" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="6 5"/>
+<circle cx="250.13" cy="277.12" r="3.6" fill="#ffffff"/>
+<path d="M250.1 277.1H128.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="120.0" y="282.1" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end" font-weight="600">P 管 B</text>
+<text x="120.0" y="301.1" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end">宽 1.0 µm</text>
+<circle cx="250.13" cy="549.76" r="3.6" fill="#ffffff"/>
+<path d="M250.1 549.8H128.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="120.0" y="554.8" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end" font-weight="600">N 管 B</text>
+<text x="120.0" y="573.8" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end">宽 0.65 µm</text>
+<circle cx="329.65" cy="309.31" r="3.6" fill="#ffffff"/>
+<path d="M329.7 309.3H448.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="456.0" y="314.3" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">P 管 A</text>
+<text x="456.0" y="333.3" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">宽 1.0 µm</text>
+<circle cx="329.65" cy="523.25" r="3.6" fill="#ffffff"/>
+<path d="M329.7 523.3H448.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="456.0" y="528.3" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">N 管 A</text>
+<text x="456.0" y="547.3" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">宽 0.65 µm</text>
+<circle cx="206.59" cy="430.48" r="3.6" fill="#ffffff"/>
+<path d="M206.6 430.5H128.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="120.0" y="435.5" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end" font-weight="600">输入 B</text>
+<circle cx="367.52" cy="419.12" r="3.6" fill="#ffffff"/>
+<path d="M367.5 419.1H448.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="456.0" y="424.1" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">输入 A</text>
+<circle cx="384.56" cy="583.84" r="3.6" fill="#ffffff"/>
+<path d="M384.6 583.8H448.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="456.0" y="588.8" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">输出 Y</text>
+<text x="456.0" y="607.8" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">紫色那一片</text>
+<circle cx="195.23" cy="140.80" r="3.6" fill="#ffffff"/>
+<path d="M195.2 140.8H128.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="120.0" y="145.8" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end" font-weight="600">电源 VPWR</text>
+<circle cx="195.23" cy="655.79" r="3.6" fill="#ffffff"/>
+<path d="M195.2 655.8H128.0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+<text x="120.0" y="660.8" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end" font-weight="600">地 VGND</text>
+<path d="M640 96H840" fill="none" stroke="#338ced" stroke-width="6" />
+<text x="852.0" y="102.0" font-size="15" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">VPWR</text>
+<path d="M680 96V138" fill="none" stroke="#338ced" stroke-width="4" />
+<path d="M680 138V152M680 192V206" fill="none" stroke="#5cc97a" stroke-width="5" />
+<path d="M680 152V192" fill="none" stroke="#5cc97a" stroke-width="9" />
+<path d="M669 153V191" fill="none" stroke="#d8413c" stroke-width="5" />
+<circle cx="662.00" cy="172.00" r="5" fill="#10151c" stroke="#d8413c" stroke-width="2.5"/>
+<path d="M657 172H628" fill="none" stroke="#d8413c" stroke-width="3" />
+<text x="620.0" y="178.0" font-size="17" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" font-weight="600">B</text>
+<path d="M680 206V246" fill="none" stroke="#9887ef" stroke-width="4" />
+<path d="M800 96V138" fill="none" stroke="#338ced" stroke-width="4" />
+<path d="M800 138V152M800 192V206" fill="none" stroke="#5cc97a" stroke-width="5" />
+<path d="M800 152V192" fill="none" stroke="#5cc97a" stroke-width="9" />
+<path d="M811 153V191" fill="none" stroke="#d8413c" stroke-width="5" />
+<circle cx="818.00" cy="172.00" r="5" fill="#10151c" stroke="#d8413c" stroke-width="2.5"/>
+<path d="M823 172H852" fill="none" stroke="#d8413c" stroke-width="3" />
+<text x="860.0" y="178.0" font-size="17" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600">A</text>
+<path d="M800 206V246" fill="none" stroke="#9887ef" stroke-width="4" />
+<path d="M678 246H802M740 246V296M740 268H830" fill="none" stroke="#9887ef" stroke-width="4" />
+<circle cx="740.00" cy="268.00" r="5" fill="#9887ef"/>
+<text x="838.0" y="274.0" font-size="17" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600">Y</text>
+<path d="M740 296V310M740 350V364" fill="none" stroke="#5cc97a" stroke-width="5" />
+<path d="M740 310V350" fill="none" stroke="#5cc97a" stroke-width="9" />
+<path d="M729 311V349" fill="none" stroke="#d8413c" stroke-width="5" />
+<path d="M727 330H688" fill="none" stroke="#d8413c" stroke-width="3" />
+<text x="680.0" y="336.0" font-size="17" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" font-weight="600">A</text>
+<path d="M740 364V386" fill="none" stroke="#5cc97a" stroke-width="5" />
+<path d="M740 386V400M740 440V454" fill="none" stroke="#5cc97a" stroke-width="5" />
+<path d="M740 400V440" fill="none" stroke="#5cc97a" stroke-width="9" />
+<path d="M729 401V439" fill="none" stroke="#d8413c" stroke-width="5" />
+<path d="M727 420H688" fill="none" stroke="#d8413c" stroke-width="3" />
+<text x="680.0" y="426.0" font-size="17" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="end" font-weight="600">B</text>
+<path d="M740 454V492" fill="none" stroke="#338ced" stroke-width="4" />
+<path d="M690 492H790" fill="none" stroke="#338ced" stroke-width="6" />
+<text x="802.0" y="498.0" font-size="15" fill="#dfe6f0" font-family="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">VGND</text>
+<text x="760.0" y="377.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">两管之间没有触点：</text>
+<text x="760.0" y="397.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">扩散区自己就连上了</text>
+<rect x="590.00" y="544.00" width="14.00" height="14.00" fill="#5cc97a"/>
+<text x="612.0" y="556.0" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">扩散区</text>
+<text x="706.0" y="556.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">晶体管的源极和漏极</text>
+<rect x="590.00" y="571.00" width="14.00" height="14.00" fill="#d8413c"/>
+<text x="612.0" y="583.0" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">多晶硅</text>
+<text x="706.0" y="583.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">栅极；压着扩散区的一段是沟道</text>
+<rect x="590.00" y="598.00" width="14.00" height="14.00" fill="#f2f2f2"/>
+<text x="612.0" y="610.0" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">触点</text>
+<text x="706.0" y="610.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">把硅接到上面的连线</text>
+<rect x="590.00" y="625.00" width="14.00" height="14.00" fill="#9887ef"/>
+<text x="612.0" y="637.0" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">局部互连</text>
+<text x="706.0" y="637.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">单元内部的连线</text>
+<rect x="590.00" y="652.00" width="14.00" height="14.00" fill="#338ced"/>
+<text x="612.0" y="664.0" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">第 1 层金属</text>
+<text x="706.0" y="664.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">电源轨；白框是下到互连的孔</text>
+<rect x="590.00" y="679.00" width="14.00" height="14.00" fill="#3b4a63"/>
+<text x="612.0" y="691.0" font-size="14" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">N 阱</text>
+<text x="706.0" y="691.0" font-size="13.5" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">P 管做在里面</text>
+<rect x="148.00" y="706.59" width="106.67" height="34.00" fill="#10151c" opacity="0.8"/>
+<path d="M154.0 725.6V730.6H248.7V725.6" fill="none" stroke="#dfe6f0" stroke-width="2" />
+<text x="201.3" y="722.6" font-size="13" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="middle">500 nm</text></svg>

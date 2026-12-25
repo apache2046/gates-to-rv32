@@ -1,0 +1,5 @@
+# 正文里过不去的那一次：中断脚不过同步器，存储器接口的时间按 8 + 4 + 8 分。别的都和 config.yaml 一样。
+#     make gds D=rv32 TAG=nosync X=nosync.yaml
+SYNTH_PARAMETERS: ["SYNC_IRQ=0"]
+PNR_SDC_FILE: dir::split8.sdc
+SIGNOFF_SDC_FILE: dir::split8.sdc

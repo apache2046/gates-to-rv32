@@ -1,0 +1,7 @@
+LOOKAHEAD         = 1
+BARREL_SHIFTER    = 1      # 省得最多，也最贵
+TWO_STAGE_SHIFT   = 0      # 有了桶形移位器，它不起作用
+REGS_DUALPORT     = 0      # 两样都要就超了面积，只好放弃它
+TWO_CYCLE_ALU     = 0
+TWO_CYCLE_COMPARE = 0
+CATCH             = 1

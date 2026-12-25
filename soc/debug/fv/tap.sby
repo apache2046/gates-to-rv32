@@ -1,0 +1,23 @@
+# prove：从任何状态出发都成立          cover：找一个“4 个 1 不够”的例子
+# tdo 在下降沿变，所以要用 multiclock：一个 tck 周期算两小步
+[tasks]
+prove
+cover
+
+[options]
+multiclock on
+prove: mode prove
+cover: mode cover
+cover: depth 20
+
+[engines]
+prove: abc pdr
+cover: smtbmc yices
+
+[script]
+read -formal jtag_tap.sv tap_fv.sv
+prep -top tap_fv
+
+[files]
+../rtl/jtag_tap.sv
+fv/tap_fv.sv

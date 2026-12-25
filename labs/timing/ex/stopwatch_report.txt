@@ -1,0 +1,24 @@
+# 上一章的秒表（labs/clocked/stopwatch.sv）放进 iCE40 HX8K 之后，nextpnr 报告的最慢的一条路。
+# 自己重跑一遍：make report-stopwatch DUT=../clocked/stopwatch.sv DEPS_stopwatch=../clocked/modn.sv
+
+Critical path report for clock 'clk$SB_IO_IN_$glb_clk' (posedge -> posedge):
+      type curr  total name
+  clk-to-q  0.54  0.54 Source ms_SB_DFFESR_Q_3_D_SB_LUT4_O_LC.O
+   routing  0.59  1.13 Net ms[4]$SB_IO_OUT (3,16) -> (2,16)
+                         Sink ms_SB_DFFESR_Q_6_D_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_1_LC.I0
+                         Defined in:
+                              ../clocked/modn.sv:10.26-10.27
+     logic  0.45  1.58 Source ms_SB_DFFESR_Q_6_D_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_1_LC.O
+   routing  0.59  2.16 Net ms_SB_DFFESR_Q_6_D_SB_LUT4_O_I0_SB_LUT4_O_I3[2] (2,16) -> (3,17)
+                         Sink ms_SB_DFFESR_Q_6_D_SB_LUT4_O_I0_SB_LUT4_O_LC.I2
+                         Defined in:
+     logic  0.38  2.54 Source ms_SB_DFFESR_Q_6_D_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+   routing  1.59  4.13 Net ms_SB_DFFESR_Q_6_D_SB_LUT4_O_I0[0] (3,17) -> (6,13)
+                         Sink run_SB_LUT4_I0_O_SB_LUT4_I3_2_LC.I2
+                         Defined in:
+                              ../clocked/modn.sv:19.39-19.47
+     logic  0.38  4.51 Source run_SB_LUT4_I0_O_SB_LUT4_I3_2_LC.O
+   routing  1.84  6.34 Net run_SB_LUT4_I0_O_SB_LUT4_I3_2_O (6,13) -> (7,12)
+                         Sink min_SB_DFFESR_Q_1_D_SB_LUT4_O_LC.CEN
+     setup  0.10  6.44 Source min_SB_DFFESR_Q_1_D_SB_LUT4_O_LC.CEN
+1.84 ns logic, 4.60 ns routing

@@ -1,0 +1,20 @@
+# 在 labs/cheat 里运行：sby -f --prefix build/anyconst formal/anyconst.sby
+[tasks]
+verilog
+slang
+
+[options]
+mode bmc
+depth 6
+
+[engines]
+smtbmc
+
+[script]
+verilog: read_verilog -formal -sv anyconst.sv
+slang: plugin -i slang
+slang: read_slang --top anyconst anyconst.sv
+prep -top anyconst
+
+[files]
+formal/anyconst.sv

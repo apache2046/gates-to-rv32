@@ -1,0 +1,8 @@
+# iCE40 HX1K，TQ144 封装：哪个信号接哪只引脚（这里随便挑了几只）
+set_io clk 21
+set_io a   112
+set_io b   113
+set_io c   114
+set_io d   115
+set_io y   99
+set_io q   98

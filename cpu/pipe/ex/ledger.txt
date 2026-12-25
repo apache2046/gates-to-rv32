@@ -1,0 +1,10 @@
+# 不运行，先读源码、数一数，再把问号换成数。周期用公式算：指令 + 4 + stall + 2 × 改向。
+# call 是 ../prog/call.s，max 是 prog/max.s
+call 执行的指令 = ?
+call stall       = ?
+call 改向       = ?
+call 周期       = ?
+max  执行的指令 = ?
+max  stall       = ?
+max  改向       = ?
+max  周期       = ?

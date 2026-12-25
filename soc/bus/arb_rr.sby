@@ -1,0 +1,28 @@
+# arb_rr 的形式验证：sby -f arb_rr.sby prove | cover | fixed | forget（后两个换上写错的版本：固定优先级；急的插队之后忘了轮到谁）
+[tasks]
+prove good
+cover good
+fixed bad
+forget bad
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+bad:   mode bmc
+bad:   depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+plugin -i slang
+prove:  read_slang -DINVARIANTS --top arb_fv arb_rr.sv arb_fv.sv
+~prove: read_slang --top arb_fv arb_rr.sv arb_fv.sv
+prep -top arb_fv
+
+[files]
+fv/arb_fv.sv
+good:  ../rtl/arb_rr.sv
+fixed: arb_rr.sv bugs/arb_fixed.sv
+forget: arb_rr.sv bugs/arb_forget.sv

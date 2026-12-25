@@ -1,9 +1,7 @@
-"""Locate the open-source EDA tools used by the labs.
+"""找到课程用的开源工具，给出一份 PATH 排好的环境。
 
-Search order: the project-local `.tools/` folder (OSS CAD Suite, netlistsvg,
-RISC-V GCC), then whatever is already on PATH.  Import `tool_env()` to get an
-environment dict for subprocess calls, or run this file to print the PATH line
-for your shell:
+查找次序：先是课程目录下的 .tools/（由 tools/setup.py 装好），再是系统 PATH。
+别的脚本用 tool_env() 取环境；在自己的终端里想直接敲工具名，运行一次：
 
     eval "$(python3 tools/env.py)"
 """
@@ -18,20 +16,29 @@ LOCAL = ROOT / ".tools"
 
 
 def local_bin_dirs() -> list[Path]:
-    """Folders under .tools/ that hold executables, most specific first."""
-    dirs = [LOCAL / "oss-cad-suite" / "bin", LOCAL / "node" / "node_modules" / ".bin"]
-    dirs += sorted(LOCAL.glob("xpack-riscv-none-elf-gcc-*/bin"))
+    """.tools/ 下面放可执行文件的目录，越靠前优先级越高。"""
+    dirs = [
+        LOCAL / "oss-cad-suite" / "bin",            # yosys verilator iverilog sby eqy mcy nextpnr openocd cocotb …
+        LOCAL / "node" / "node_modules" / ".bin",   # netlistsvg
+        LOCAL / "opensta" / "bin",                  # sta
+    ]
+    dirs += sorted(LOCAL.glob("xpack-riscv-none-elf-gcc-*/bin"), reverse=True)   # riscv-none-elf-gcc / gdb
     return [d for d in dirs if d.is_dir()]
 
 
 def tool_env(base: dict[str, str] | None = None) -> dict[str, str]:
-    """Environment with the local tool folders in front of PATH."""
     env = dict(os.environ if base is None else base)
-    extra = [str(d) for d in local_bin_dirs()]
-    env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
-    # Tools print English messages regardless of the user's locale, so the
-    # captured logs in the book are reproducible.
-    env.setdefault("LC_ALL", "C")
+    env["PATH"] = os.pathsep.join([str(d) for d in local_bin_dirs()] + [env.get("PATH", "")])
+    env["LC_ALL"] = "C.UTF-8" if os.uname().sysname == "Linux" else "en_US.UTF-8"   # 工具一律输出英文信息，中文文件名和注释照常
+    env["LANGUAGE"] = "C"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def bare_env() -> dict[str, str]:
+    """一台干净电脑上的环境：只有系统自带的命令。用来确认实验不会悄悄用到本机另外装的工具。"""
+    env = {k: v for k, v in os.environ.items() if k in ("HOME", "USER", "TMPDIR", "TERM", "LANG", "LC_ALL")}
+    env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
     return env
 
 
@@ -39,5 +46,13 @@ def which(name: str) -> str | None:
     return shutil.which(name, path=tool_env()["PATH"])
 
 
+def riscv_prefix() -> str | None:
+    """已安装的 RISC-V GCC 的命令前缀，例如 'riscv-none-elf-'；没有就返回 None。"""
+    for p in ("riscv-none-elf-", "riscv64-unknown-elf-", "riscv64-elf-", "riscv32-unknown-elf-"):
+        if which(p + "gcc"):
+            return p
+    return None
+
+
 if __name__ == "__main__":
-    print("export PATH=" + os.pathsep.join([str(d) for d in local_bin_dirs()] + ["$PATH"]))
+    print('export PATH="' + os.pathsep.join([str(d) for d in local_bin_dirs()] + ["$PATH"]) + '"')

@@ -1,0 +1,7 @@
+* xpb 的衬底原来接在 0 上，改成 vdd。
+.subckt mynand a b y vdd
+xna y a m   0   sky130_fd_pr__nfet_01v8     w=0.65 l=0.15 ad=0.169 as=0.169 pd=1.82 ps=1.82
+xnb m b 0   0   sky130_fd_pr__nfet_01v8     w=0.65 l=0.15 ad=0.169 as=0.169 pd=1.82 ps=1.82
+xpa y a vdd vdd sky130_fd_pr__pfet_01v8_hvt w=1.0  l=0.15 ad=0.26  as=0.26  pd=2.52 ps=2.52
+xpb y b vdd vdd sky130_fd_pr__pfet_01v8_hvt w=1.0  l=0.15 ad=0.26  as=0.26  pd=2.52 ps=2.52
+.ends

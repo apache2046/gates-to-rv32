@@ -1,13 +1,12 @@
-"""VCD → SVG timing diagram.  Every waveform in the book is drawn from a real
-simulation dump by this module.
+"""VCD → SVG 波形图。书里的每一张波形都是这个模块从真实的仿真转储画出来的。
 
     vcd = Vcd(path)
-    svg = render(vcd, "clk rst en q:dec", t0=0, t1=120, marks=[(45, "采样沿")])
+    svg, data = render(vcd, "clk rst en q:dec", t0=0, t1=120, marks=[(45, "采样沿")])
 
-Row syntax (space separated):  path[=label][:format]
-    format: bit (default for 1-bit) · clk · hex (default for buses) · dec · sdec · bin · asc ·
-            enum=A/B/C (value → name) · hi (draw in the warning colour)
-    --标题  starts a group header row
+行的写法（空格隔开）：  路径[=显示名][:格式]
+    格式：bit（1 位的默认） · clk · hex（总线的默认） · dec · sdec · bin · asc · enum=A/B/C（数值 → 名字） · hi（用警示色画）
+    --标题  开始一组
+data 给页面上的光标用：每一行在每个时刻的取值。
 """
 from __future__ import annotations
 
@@ -204,11 +203,10 @@ def nice_step(span: float, target: int = 10) -> float:
 def render(vcd: Vcd, rows: str | list[Row], t0: float, t1: float, *, unit: str = "ns", width: int = 820,
            marks: list[tuple[float, str]] | None = None, bands: list[tuple[float, float, str]] | None = None,
            edges: str | None = None, cycles: bool = False, tick: float | None = None, row_h: int = 30,
-           cyc_label: str = "周期", axis: bool = True) -> str:
-    """Draw rows of `vcd` between t0 and t1 (given in `unit`).
+           cyc_label: str = "周期", axis: bool = True) -> tuple[str, dict]:
+    """画 vcd 里 t0 到 t1（单位 unit）之间的若干行。
 
-    axis=False hides the time numbers (a solver trace has steps, not nanoseconds); with
-    cycles=True the clock periods are numbered under the plot and named `cyc_label`."""
+    axis=False 不标时间（求解器给的反例只有步数，没有纳秒）；cycles=True 在图下给时钟周期编号，叫作 cyc_label。"""
     if isinstance(rows, str):
         rows = parse_rows(rows)
     k = UNIT_FS[unit] // vcd.tick_fs if UNIT_FS[unit] >= vcd.tick_fs else 1
@@ -274,6 +272,7 @@ def render(vcd: Vcd, rows: str | list[Row], t0: float, t1: float, *, unit: str =
                     return round(mx - 6 - tw / 2, 2)
         return round(c, 2)
 
+    cursor: list[dict] = []
     for r_i, row in enumerate(rows):
         y = top + r_i * row_h
         mid = y + row_h / 2
@@ -288,6 +287,7 @@ def render(vcd: Vcd, rows: str | list[Row], t0: float, t1: float, *, unit: str =
         hi, lo = y + 6, y + row_h - 6
         segs = sig.segments(a, b)
         is_bit = sig.width == 1 and row.fmt in ("", "bit", "clk") and row.enum is None
+        cursor.append({"n": row.label, "y": mid, "s": [[round(X(sa), 1), v if is_bit else fmt_value(v, row.fmt, row.enum)] for sa, _, v in segs]})
         if is_bit:
             clk = row.fmt == "clk" or (row.fmt == "" and re.search(r"(^|[._])(clk|clock)$", row.path))
             cls = "w-bit" + (" w-clk" if clk else "") + (" w-hl" if row.hot else "")
@@ -355,4 +355,5 @@ def render(vcd: Vcd, rows: str | list[Row], t0: float, t1: float, *, unit: str =
             o.append(f'<text class="w-bandt" x="{round((X(ba * k) + X(bb * k)) / 2, 2)}" y="{bottom + (28 if cycles else 14)}" text-anchor="middle">{escape(txt.lstrip("~"))}</text>')
     o.extend(labels)
     o.append("</svg>")
-    return "".join(o)
+    data = {"g": gutter, "w": plot_w, "a": t0, "b": t1, "u": unit if axis else "", "W": width, "t": top - 6, "e": bottom, "r": cursor}
+    return "".join(o), data

@@ -1,0 +1,157 @@
+每条指令一张卡：机器码怎样排，做什么，一个例子和它真实的机器码，还有容易弄错的地方。忘了一条指令，就在下面的框里敲它的名字；在波形里看到一个机器码，也可以直接贴进来。伪指令、寄存器、CSR 和异常编号也在这里查。
+
+@gen rv32ref_filter
+
+# 怎样读一张卡 {#read}
+
+彩色的那一条是机器码，左边是高位。写着 0 和 1 的位是固定的，靠它们认出是哪条指令；写着名字的由操作数填进去。`imm[12|10:5]` 表示这几格依次放立即数的第 12 位，和第 10 到第 5 位；没有提到的低位是 0，高位按符号扩展（写成 `uimm` 的补 0）。鼠标停在一格上，会显示它在机器码的第几位。
+
+第二行是含义，写法和 SystemVerilog 差不多：
+
+| 写法 | 意思 |
+|---|---|
+| `rs1`、`rs2` | 寄存器里的数，32 位，当无符号数看 |
+| `signed(x)`、`unsigned(x)` | 把 x 当有符号数看、当无符号数看 |
+| `x[15:0]` | 取 x 的第 15 到第 0 位 |
+| `{a, b}` | 拼起来，a 在高位 |
+| `c ? a : b` | c 成立时取 a，否则取 b |
+| `sext(x)`、`zext(x)` | 扩展到 32 位：高位补符号位、高位补 0 |
+| `mem8[a]`、`mem16[a]`、`mem32[a]` | 存储器里从地址 a 开始的 1、2、4 个字节 |
+| `>>`、`>>>` | 右移：高位补 0、高位补符号位 |
+| `high1(x)`、`low1(x)`、`ones(x)` | 最高的 1 在第几位、最低的 1 在第几位、1 的个数 |
+| `t`、`n` | 只在这条指令里用的中间结果 |
+| `priv` | 现在的特权级：M 或者 U |
+| `mepc`、`mcause`、`mtvec` | CSR，各是什么见[[#csrs|后面的表]] |
+| `reserved` | `lr.w` 预约的地址；`none` 表示没有预约 |
+
+没有提到 `pc` 的，做完接着执行下一条。结果都只留低 32 位。例子里的 `.` 是这条指令自己的地址，`. + 8` 就是往后 8 个字节。
+
+# RV32I：基本指令 {#i}
+
+处理器必须会的就是这些，别的都可以不要。它们在[[isa]]里一组一组地讲过。
+
+## 和常数运算 {#alui}
+
+@gen rv32ref_cards alui
+
+## 寄存器之间运算 {#alur}
+
+@gen rv32ref_cards alur
+
+## 装入高位 {#upper}
+
+@gen rv32ref_cards upper
+
+## 取数 {#load}
+
+地址是 rs1 加一个 12 位的偏移。书里的处理器遇到没有对齐的地址就引发异常；规范也允许硬件自己把跨界的数拼起来。
+
+@gen rv32ref_cards load
+
+## 存数 {#store}
+
+@gen rv32ref_cards store
+
+## 分支 {#branch}
+
+@gen rv32ref_cards branch
+
+## 跳转 {#jump}
+
+@gen rv32ref_cards jump
+
+## 其他 {#env}
+
+@gen rv32ref_cards env
+
+# M：乘法和除法 {#m}
+
+怎样用硬件实现它们，见[[mext]]。
+
+@gen rv32ref_cards muldiv
+
+# A：原子操作 {#a}
+
+名字后面可以加 `.aq`（它后面的访存不许提前）、`.rl`（它前面的访存必须先做完）或者 `.aqrl`，对应机器码里的 `aq`、`rl` 两位。
+
+@gen rv32ref_cards atomic
+
+# Zicsr 和 Zifencei {#csr}
+
+CSR 是处理器自己的一组控制寄存器，和 32 个通用寄存器是两回事，只能用这几条指令读写。各个 CSR 见[[#csrs|后面的表]]。
+
+@gen rv32ref_cards csr
+@gen rv32ref_cards fencei
+
+# 特权指令 {#priv}
+
+一条从 trap 里返回，一条停下来等中断。用法见[[trap]]。
+
+@gen rv32ref_cards priv
+
+# C：压缩指令 {#c}
+
+最常用的指令有一种 16 位的写法，做的事和展开之后的那条 32 位指令完全一样，只是下一条的地址是 pc + 2。平时不用自己写：打开 `.option rvc`，汇编器会自动挑能压缩的压缩。寄存器后面带一撇的（`rs1'`）只占 3 位，表示 `x8` 到 `x15`，也就是 `s0`、`s1`、`a0` 到 `a5`。
+
+@gen rv32ref_cards rvc
+
+# Zbb：位操作 {#zbb}
+
+[[newinsn]]里你会给处理器加上它们。Zbb 里还有一条 `orc.b`，本书没有用到。
+
+@gen rv32ref_cards zbb
+
+# 伪指令 {#pseudo}
+
+处理器不认识它们，由汇编器换成真指令。表里的 `there` 是离这条指令 64 个字节的一个标号。
+
+@gen rv32ref_pseudo
+
+# 寄存器和调用约定 {#regs}
+
+硬件只规定了 `x0` 恒为 0，其余 31 个没有区别。谁用来做什么，是软件之间的约定，编译器、汇编程序和操作系统都照着它来。
+
+@gen rv32ref_regs
+
+- **参数**依次放进 `a0` 到 `a7`，多出来的放在栈上。64 位的数占两个寄存器，编号小的放低 32 位。
+- **返回值**放在 `a0`；64 位的，高 32 位放在 `a1`。
+- **“是”的那些**，函数要用就先存到栈上，返回之前还原。**“否”的那些**，函数可以随便改；调用别人之前，自己还要用的值得先存好。`ra` 也在此列：函数里再调用函数，就得先把 `ra` 存起来。
+- **`sp`** 在进入每个函数时都是 16 的倍数，所以在栈上借地方总是 16 字节 16 字节地借。
+
+# CSR {#csrs}
+
+列出的是书里的处理器有的。复位值和能写的位，是在模拟器上试出来的：先写全 1，再写全 0，看哪几位跟着变。编号的最高两位是 11（`0xC00` 以上）的只读。表里没有列出的还有性能计数器 `mhpmcounter3` 到 `mhpmcounter31`（和它们的高 32 位）、`mhpmevent3` 到 `mhpmevent31`：都有，但是读出来总是 0，写了没用。访问别的编号，引发异常 2。
+
+@gen rv32ref_csrs
+
+# 异常和中断 {#causes}
+
+进 trap 时，编号写进 `mcause`，出事的指令的地址写进 `mepc`，附加的信息写进 `mtval`。
+
+@gen rv32ref_causes
+
+中断的 `mcause` 最高位是 1，`mtval` 是 0，`mepc` 指着还没有执行的那一条。
+
+@gen rv32ref_irqs
+
+# 出处和核对 {#check}
+
+@gen rv32ref_count
+
+编码、CSR 编号和异常编号不是手抄的，取自 RISC-V 官方的数据 [riscv-opcodes](https://github.com/riscv/riscv-opcodes)，固定在 2026 年 12 月 3 日的一个提交上（`src/gens/rv32ref_opcodes/SOURCE.txt` 记着是哪一个）。章节号按规范 2026 年 1 月 20 日的版本；调用约定出自 [RISC-V ABIs Specification 1.0](https://github.com/riscv-non-isa/riscv-elf-psabi-doc/releases/tag/v1.0)。
+
+@gen rv32ref_spec
+
+卡片会不会写错？含义那一行其实是能执行的：下面的命令给每条指令配上 300 组随机数，把含义执行一遍，再和指令集模拟器比较。机器码则由三套互不相干的工具各算一遍。
+
+@run cmd="python3 tools/isacards.py --check" cwd=. must="PASS  编码;;PASS  压缩指令;;PASS  含义　+65 条指令的含义各执行 300 次;;PASS  位操作　+17 条;;PASS  伪指令;;PASS  控制寄存器;;PASS  异常　.*先后是 11、3、7;;PASS  调用约定;;PASS  查询框" scope="tools/isacards.py,src/widgets/rv32ref.js,src/gens/rv32ref_opcodes/*.csv,src/gens/rv32ref_opcodes/extensions/*,tools/rvasm.py,tools/rvsim.py,tools/rv_rvc.py,tools/rv_devices.py,tools/rv_sail.py,cpu/tests/riscv-test-env/encoding.h"
+
+::: deep 这些核对自己会不会失灵？
+一个永远说 PASS 的检查没有用。加上 `--selftest`，它会故意把卡片写错一处再核对，一处一处地来。每一处都必须被抓住：
+
+@run cmd="python3 tools/isacards.py --selftest" cwd=. keep="^(抓住|漏掉|SELFTEST)" must="SELFTEST PASS" scope="tools/isacards.py,src/widgets/rv32ref.js,src/gens/rv32ref_opcodes/*.csv,src/gens/rv32ref_opcodes/extensions/*,tools/rvasm.py,tools/rvsim.py,tools/rv_rvc.py,tools/rv_devices.py,tools/rv_sail.py,cpu/tests/riscv-test-env/encoding.h"
+:::
+
+同一个脚本也能在终端里查：
+
+@run cmd="python3 tools/isacards.py srai" cwd=. must="含义  rd = signed\(rs1\) >>> shamt" scope="tools/isacards.py,src/gens/rv32ref_opcodes/*.csv,src/gens/rv32ref_opcodes/extensions/*"

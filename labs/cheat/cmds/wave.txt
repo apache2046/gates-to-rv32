@@ -1,0 +1,12 @@
+# 看波形
+$ make -s bench PLUS="+n=50 +vcd" && vcd2fst build/tb_counter.vcd build/cmds/tb_counter.fst
+| 把 VCD 转成 FST。大的波形先转一下，文件小十倍，打开也快。
+= PASS
+$ surfer --version
+| `surfer build/tb_counter.vcd` 打开波形，VCD、FST、GHW 都认。`-s 文件` 恢复上次摆好的样子。
+= surfer
+> .
+$ gtkwave --version
+| `gtkwave build/tb_counter.vcd view.gtkw`，后一个文件记着摆好的信号，在菜单 File 里存。
+= GTKWave
+> GTKWave Analyzer

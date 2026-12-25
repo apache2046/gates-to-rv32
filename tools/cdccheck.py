@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""cdccheck —— 跨时钟域的结构检查：在 Yosys 综合出的网表里，找出每一处“数据从一个时钟的触发器走到另一个时钟的触发器”的地方，
-并看它是不是按规矩过了同步器。
+"""cdccheck：跨时钟域的结构检查。不跑仿真，只看综合出来的网表：哪些触发器的数据来自另一个时钟的触发器，中间有没有按规矩过同步器。
 
-用法：python3 tools/cdccheck.py NETLIST.json --top NAME [--strict]
-    --strict     有“要处理或者要说明理由”的地方时，退出码为 1
-    NETLIST.json 由 Yosys 写出（labs/c20_cdc/Makefile 的 make cdc-NAME）：
-        read_verilog -sv …; hierarchy -top NAME; proc; flatten; setattr -set keep 1 t:$dff t:$adff t:$dffsr;
-        synth -top NAME; write_json NETLIST.json
-    （给触发器加 keep，是为了不让综合把两只“看上去一样”的触发器合并成一只）
+    python3 tools/cdccheck.py NETLIST.json --top NAME [--async go,wdog] [--waive waive/NAME.txt] [--strict]
+        NETLIST.json   由 Yosys 写出，见 labs/common.mk 里的 clocks-% 和 labs/cdc/Makefile 里的 cdc-%（给触发器加 keep，免得综合把两只“看上去一样”的触发器合并）
+        --async        这些输入引脚和哪个时钟都没有关系（工具自己看不出来，要由人告诉它）
+        --waive        已经说明过理由的地方：每行 “类别 | 从 → 到 | 理由”；写成 “类别 | * → * | 理由” 时管这一类的全部
+        --strict       还有没说明的地方，或者有一条理由已经对不上任何地方，就以失败退出
 
-它只看结构，把每一处分成这几类：
-    已同步                  源触发器的输出直接接到一只触发器，这只触发器的输出又只接到同一个时钟的另一只触发器（两级同步器）
-    使能采样                数据直接接到另一个时钟的触发器，什么时候采由那边的使能决定：要另外说明“使能有效时数据已经稳定”
-    只有一级                直接接到了另一个时钟的触发器，但那只触发器的输出马上就被别的逻辑用了
-    同步器前面有组合逻辑    后面是两级同步器，但进同步器之前经过了门：门的输出会有毛刺
-    未同步                  经过组合逻辑进了另一个时钟的触发器
-另外报告：同一个信号被同步了不止一次；一组信号是一位一位分别同步的；输出端口同时取决于两个时钟域；
-异步复位是来自本时钟域的触发器（同步撤销），还是直接来自输入端口。
-
-这是教学用的小工具，只认识触发器之间的结构；真正的 CDC 检查工具还要认握手协议、FIFO、时钟门控等许多模式。
+每一处跨越归到这几类里的一类：
+    已同步                  从源触发器（或引脚）直接到第一级，第一级只接第二级，第二级之后才有人用
+    同步器前面有逻辑        后面是像样的同步器，但进去之前经过了门：门的输出会有毛刺
+    只有一级                直接接到对面的触发器上，可是它的输出马上就被用掉了
+    使能采样                直接接到对面的触发器上，什么时候采由那边的使能决定：要说明“使能有效时数据早已稳定”
+    未同步                  经过一堆逻辑进了对面的触发器
+另外还报告：
+    同步了不止一次          同一个信号过了几个同步器，几份结果可能差一拍
+    汇聚                    几个分别同步过来的信号，又在同一处逻辑里碰头（同一条总线的各位另有提醒）
+    复位域                  源触发器会被一个异步复位随时清掉，目的触发器却不受这个复位管
+    复位没有同步            触发器的异步复位直接来自引脚或者别的时钟域：松开的时刻和时钟无关
+    输出混了两个域          一个输出引脚同时取决于两个时钟域的触发器
+它看不懂协议：握手的数据是不是真的稳定、格雷码是不是真的一次只变一位，要另外证明。
 """
 from __future__ import annotations
 
@@ -30,186 +31,207 @@ from collections import defaultdict
 from pathlib import Path
 
 FLOP = re.compile(r"^\$_(S?DFF(E|CE|SR|SRE)?|DLATCH(SR)?)_")
-ASYNC = re.compile(r"^\$_(DFF(E|SR|SRE)?|DLATCH(SR)?)_")       # 这些类型上的 R / S 引脚是异步的
-ORDER = ["未同步", "只有一级", "同步器前面有组合逻辑", "使能采样", "已同步"]
-
-
-def opt(argv: list[str], name: str, default: str = "") -> str:
-    return argv[argv.index(name) + 1] if name in argv else default
+ASYNC = re.compile(r"^\$_(DFF(E|SR|SRE)?|DLATCH(SR)?)_")       # 这些类型的 R / S 引脚是异步的
+ORDER = ["未同步", "只有一级", "同步器前面有逻辑", "使能采样", "已同步"]
 
 
 def star(name: str) -> str:
-    """wgray[3] → wgray[*]；g_w2r[2].u.m → g_w2r[*].u.m：同一组的各位归到一起。"""
+    """wgray[3] → wgray[*]：同一组的各位归到一起。"""
     return re.sub(r"\[\d+\]", "[*]", name)
 
 
 def pad(s: str, width: int) -> str:
-    """按显示宽度补空格（一个汉字占两格）。"""
-    w = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in s)
-    return s + " " * max(0, width - w)
+    return s + " " * max(0, width - sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in s))
+
+
+class Net:
+    """打平以后的网表：谁驱动哪根线，谁用它，每只触发器属于哪个时钟、受哪个异步复位管。"""
+
+    def __init__(self, path: str, top: str, pins: list[str]):
+        mod = json.loads(Path(path).read_text())["modules"][top]
+        self.cells, self.label = mod["cells"], {}
+        for name, net in mod["netnames"].items():                       # 一根线有几个名字时，用 RTL 里最短的那个
+            hidden, off = bool(net.get("hide_name", 0)) or name.startswith("$"), int(net.get("offset", 0))
+            for k, b in enumerate(net["bits"]):
+                text = f"{name}[{k + off}]" if len(net["bits"]) > 1 else name
+                if isinstance(b, int):
+                    self.label[b] = min(self.label.get(b, (True, 999, "")), (hidden, len(text), text))
+        self.driver, self.loads = {}, defaultdict(list)
+        for cname, c in self.cells.items():
+            for port, bits in c["connections"].items():
+                for b in bits:
+                    if isinstance(b, int) and c["port_directions"][port] == "output":
+                        self.driver[b] = cname
+                    elif isinstance(b, int):
+                        self.loads[b].append((cname, port))
+        ports = {d: {b: p for p, q in mod["ports"].items() if q["direction"] == d for b in q["bits"] if isinstance(b, int)} for d in ("input", "output")}
+        self.in_port, self.out_port = ports["input"], ports["output"]
+        self.flops = {n: c for n, c in self.cells.items() if FLOP.match(c["type"])}
+        self.dom = {n: self.nm(self.pin(n, "C" if "C" in c["connections"] else "E")) for n, c in self.flops.items()}
+        self.q = {n: self.pin(n, "Q") for n in self.flops}
+        self.name = {n: self.nm(self.q[n]) for n in self.flops}
+        self.memo = {}
+        for p in pins:                                                  # 异步的引脚：当成自成一个时钟域的源
+            if p not in self.in_port.values():
+                sys.exit(f"没有叫 {p} 的输入引脚")
+            self.dom["@" + p], self.name["@" + p] = "引脚", p
+
+    def pin(self, cell: str, port: str):
+        return self.cells[cell]["connections"][port][0]
+
+    def nm(self, b) -> str:
+        return self.label[b][2] if b in self.label else f"n{b}"
+
+    def cone(self, bit) -> tuple[frozenset, bool]:
+        """往回追到触发器或引脚为止：（源的集合，中间有没有逻辑）。引脚写成 @名字。"""
+        if not isinstance(bit, int):
+            return frozenset(), False
+        if bit not in self.memo:
+            self.memo[bit] = (frozenset(), False)                       # 防环
+            if bit in self.in_port:
+                self.memo[bit] = (frozenset(["@" + self.in_port[bit]]), False)
+            elif self.driver.get(bit) in self.flops:
+                self.memo[bit] = (frozenset([self.driver[bit]]), False)
+            elif bit in self.driver:
+                c = self.cells[self.driver[bit]]
+                self.memo[bit] = (frozenset(s for port, bits in c["connections"].items() if c["port_directions"][port] == "input"
+                                            for b in bits for s in self.cone(b)[0]), True)
+        return self.memo[bit]
+
+    def is_async(self, n: str) -> bool:
+        return bool(ASYNC.match(self.cells[n]["type"]))
+
+    def wipers(self, n: str, seen=()) -> frozenset:
+        """哪些引脚能在任意时刻（不等时钟）把触发器 n 清掉。经过复位同步器也算：它的“有效”仍然是异步的。"""
+        if n.startswith("@") or not self.is_async(n) or n in seen:
+            return frozenset()
+        out = set()
+        for port in ("R", "S"):
+            if port in self.cells[n]["connections"]:
+                for s in self.cone(self.pin(n, port))[0]:
+                    out |= {s[1:]} if s.startswith("@") else self.wipers(s, (*seen, n))
+        return frozenset(out)
+
+    def walks_one(self, n: str) -> bool:
+        """复位同步器的样子：D 接死 1，或者直接接在这样一只触发器后面。"""
+        for _ in range(4):
+            if "E" in self.cells[n]["connections"]:
+                return False
+            d = self.pin(n, "D")
+            if d == "1":
+                return True
+            if self.driver.get(d) not in self.flops:
+                return False
+            n = self.driver[d]
+        return False
+
+    def chain(self, n: str) -> list[str]:
+        """从第一级 n 开始，“输出只接到同时钟的下一只触发器的 D”能连多长。"""
+        out = [n]
+        while True:
+            q = self.q[out[-1]]
+            ld = self.loads.get(q, [])
+            if q in self.out_port or len(ld) != 1 or ld[0][1] != "D" or self.dom.get(ld[0][0]) != self.dom[n] or ld[0][0] in out:
+                return out
+            out.append(ld[0][0])
+
+
+def check(net: Net) -> tuple[list[tuple], list[str]]:
+    """→（每一处：（类别，从，到，说明）），以及不用处理的事实。"""
+    group = lambda srcs: "、".join(sorted({star(net.name[s]) for s in srcs}))
+    cross, facts, first, ends = defaultdict(set), [], defaultdict(set), {}
+    resets, rdc = defaultdict(set), defaultdict(set)
+    for n, c in net.flops.items():
+        for port, bits in c["connections"].items():
+            if c["port_directions"][port] != "input" or port == ("C" if "C" in c["connections"] else "E"):
+                continue
+            srcs, logic = net.cone(bits[0])
+            if port in ("R", "S") and net.is_async(n):
+                loose = [s for s in srcs if s.startswith("@") or net.dom[s] != net.dom[n]]
+                kind = "已同步" if not loose else "复位同步器" if net.walks_one(n) else "没有同步"
+                resets[(net.dom[n], kind, "、".join(sorted({star(net.name.get(s, s[1:])) for s in srcs})))].add(n)
+                continue
+            for s in srcs:
+                if s in net.dom and net.dom[s] == net.dom[n]:
+                    if net.wipers(s) - net.wipers(n):
+                        rdc[(star(net.name[s]), star(net.name[n]), "、".join(sorted(net.wipers(s) - net.wipers(n))))].add(n)
+                elif s in net.dom:
+                    ch = net.chain(n)
+                    enable = net.cone(net.pin(n, "E"))[0] if "E" in c["connections"] else frozenset()
+                    if port == "D" and len(ch) > 1:
+                        cls = "同步器前面有逻辑" if logic else "已同步"
+                        first[s].add(n)
+                        ends.setdefault(ch[-1], set()).add(s)
+                    elif port == "D" and not logic and enable and all(net.dom.get(e, net.dom[n]) == net.dom[n] for e in enable):
+                        cls = "使能采样"
+                    else:
+                        cls = "只有一级" if port == "D" and not logic else "未同步"
+                    cross[(net.dom[s], net.dom[n], cls, star(net.name[n]), len(ch))].add(s)
+
+    out = []
+    for (a, b, cls, dst, stages), srcs in sorted(cross.items(), key=lambda kv: (kv[0][0], kv[0][1], ORDER.index(kv[0][2]), kv[0][3])):
+        note = f"{a} → {b}" + (f"，{stages} 级" if cls == "已同步" else "")
+        out.append((cls, group(srcs), dst, note + (f"；{len(srcs)} 位各走各的，必须保证一次只变一位" if cls == "已同步" and len(srcs) > 1 else "")))
+    for s, stages in sorted(first.items(), key=lambda kv: net.name[kv[0]]):
+        if len(stages) > 1:
+            out.append(("同步了不止一次", star(net.name[s]), group(stages), "几份结果可能差一拍"))
+    # 汇聚：同一处逻辑里，用到了两个以上各自同步过来的信号
+    meet = defaultdict(set)
+    sinks = [(star(net.name[n]), net.pin(n, p)) for n, c in net.flops.items() for p in ("D", "E") if p in c["connections"]] + [(star(p), b) for b, p in net.out_port.items()]
+    for where, bit in sinks:
+        got = [e for e in net.cone(bit)[0] if e in ends]
+        if len(got) > 1 and len({star(net.name[s]) for e in got for s in ends[e]}) > 1:
+            meet[group(got)].add(where)
+    for names, where in sorted(meet.items()):
+        out.append(("汇聚", names, "、".join(sorted(where)), "分别同步过来，到这里又合在一起"))
+    for (a, b, who), k in sorted(rdc.items()):
+        out.append(("复位域", a, b, f"{a} 会被 {who} 随时清掉，{b} 不受它管"))
+    for (d, kind, who), k in sorted(resets.items()):
+        if kind == "没有同步":
+            out.append(("复位没有同步", who, f"{d} 域", f"{len(k)} 只触发器的异步复位，松开的时刻和 {d} 无关"))
+        else:
+            facts.append(f"{d} 域：{len(k)} 只触发器" + (f"组成 {who} 的复位同步器" if kind == "复位同步器" else f"的异步复位来自本域的 {who}"))
+    by_port = defaultdict(set)
+    for b, p in net.out_port.items():
+        by_port[p] |= {s for s in net.cone(b)[0] if s in net.flops}
+    for p, srcs in sorted(by_port.items()):
+        if len({net.dom[s] for s in srcs}) > 1:
+            out.append(("输出混了两个域", group(srcs), p, "、".join(sorted({net.dom[s] for s in srcs}))))
+    return out, facts
 
 
 def main(argv: list[str]) -> int:
-    files = [a for a in argv if a.endswith(".json")]
-    if not files:
+    def opt(name: str) -> str:
+        return argv[argv.index(name) + 1] if name in argv else ""
+    if not argv or not argv[0].endswith(".json"):
         print(__doc__)
         return 2
-    data = json.loads(Path(files[0]).read_text())
-    top = opt(argv, "--top") or next(iter(data["modules"]))
-    mod = data["modules"][top]
-    cells = mod["cells"]
-
-    # ── 每一位线的名字：优先用 RTL 里有的名字，其中挑最短的 ──
-    name_of: dict[int, tuple] = {}
-    for name, net in mod["netnames"].items():
-        hidden = bool(net.get("hide_name", 0)) or name.startswith("$")
-        off = int(net.get("offset", 0))
-        for k, b in enumerate(net["bits"]):
-            if not isinstance(b, int):
-                continue
-            label = f"{name}[{k + off}]" if len(net["bits"]) > 1 else name
-            key = (hidden, len(label), label)
-            if b not in name_of or key < name_of[b]:
-                name_of[b] = key
-
-    def nm(b) -> str:
-        return name_of[b][2] if b in name_of else f"n{b}"
-
-    driver: dict[int, str] = {}
-    loads: dict[int, list[tuple[str, str]]] = defaultdict(list)
-    for cname, c in cells.items():
-        for port, bits in c["connections"].items():
-            for b in bits:
-                if not isinstance(b, int):
-                    continue
-                if c["port_directions"][port] == "output":
-                    driver[b] = cname
-                else:
-                    loads[b].append((cname, port))
-    in_port = {b: p for p, d in mod["ports"].items() if d["direction"] == "input" for b in d["bits"] if isinstance(b, int)}
-    out_port = {b: p for p, d in mod["ports"].items() if d["direction"] == "output" for b in d["bits"] if isinstance(b, int)}
-
-    flops = {n: c for n, c in cells.items() if FLOP.match(c["type"])}
-
-    def clk_pin(c) -> str:
-        return "C" if "C" in c["connections"] else "E"
-
-    dom = {n: nm(c["connections"][clk_pin(c)][0]) for n, c in flops.items()}
-    q_bit = {n: c["connections"]["Q"][0] for n, c in flops.items()}
-    ff_name = {n: nm(q_bit[n]) for n in flops}
-
-    memo: dict[int, tuple[frozenset, frozenset, bool]] = {}
-
-    def cone(bit) -> tuple[frozenset, frozenset, bool]:
-        """这一位往回追到触发器或输入端口：（源触发器，源端口，中间有没有组合逻辑）。"""
-        if not isinstance(bit, int):
-            return frozenset(), frozenset(), False
-        if bit in memo:
-            return memo[bit]
-        memo[bit] = (frozenset(), frozenset(), False)                      # 防环
-        if bit in in_port:
-            r = (frozenset(), frozenset([in_port[bit]]), False)
-        elif bit not in driver:
-            r = (frozenset(), frozenset(), False)
-        elif driver[bit] in flops:
-            r = (frozenset([driver[bit]]), frozenset(), False)
-        else:
-            c = cells[driver[bit]]
-            ffs, ports = set(), set()
-            for port, bits in c["connections"].items():
-                if c["port_directions"][port] == "input":
-                    for b in bits:
-                        f, p, _ = cone(b)
-                        ffs |= f
-                        ports |= p
-            r = (frozenset(ffs), frozenset(ports), True)
-        memo[bit] = r
-        return r
-
-    def second_stage(n: str) -> bool:
-        """触发器 n 的输出是不是只接到同一个时钟的另一只触发器的 D 上。"""
-        q = q_bit[n]
-        ld = loads.get(q, [])
-        return q not in out_port and len(ld) == 1 and ld[0][0] in flops and ld[0][1] == "D" and dom[ld[0][0]] == dom[n]
-
-    def names(ffs) -> str:
-        groups: dict[str, int] = defaultdict(int)
-        for f in ffs:
-            groups[star(ff_name[f])] += 1
-        return "、".join(f"{g}（{k} 位）" for g, k in sorted(groups.items()))
-
-    found: dict[tuple, set] = defaultdict(set)         # (源时钟, 目的时钟, 类别, 目的) → 源触发器
-    first_stages: dict[str, set] = defaultdict(set)
-    resets: dict[tuple, int] = defaultdict(int)
-    for n, c in flops.items():
-        is_async = bool(ASYNC.match(c["type"]))
-        conn = c["connections"]
-        for port, bits in conn.items():
-            if c["port_directions"][port] != "input" or port == clk_pin(c):
-                continue
-            ffs, ports, logic = cone(bits[0])
-            if port in ("R", "S") and is_async:
-                d = conn["D"][0]
-                chain = d == "1" or (isinstance(d, int) and driver.get(d) in flops and cells[driver[d]]["connections"]["D"][0] == "1")
-                if ffs and all(dom[f] == dom[n] for f in ffs) and not ports:
-                    resets[(dom[n], 0, f"复位来自本时钟域的触发器 {names(ffs)}：撤销和时钟对齐")] += 1
-                elif chain and ports and not ffs:
-                    resets[(dom[n], 1, f"这是复位同步器本身（数据端接常数 1），复位直接来自 {'、'.join(sorted(ports))}")] += 1
-                else:
-                    src = "、".join(sorted(ports) + [f"{dom[f]} 域的 {star(ff_name[f])}" for f in sorted(ffs) if dom[f] != dom[n]])
-                    resets[(dom[n], 2, f"复位直接来自 {src or '组合逻辑'}：什么时候撤销和 {dom[n]} 无关")] += 1
-                continue
-            for f in ffs:
-                if dom[f] == dom[n]:
-                    continue
-                direct = not logic and port == "D"
-                if direct and second_stage(n):
-                    cls = "已同步"
-                    first_stages[f].add(n)
-                elif direct and "E" in conn and all(dom[g] == dom[n] for g in cone(conn["E"][0])[0]):
-                    cls = "使能采样"
-                elif direct:
-                    cls = "只有一级"
-                elif port == "D" and second_stage(n):
-                    cls = "同步器前面有组合逻辑"
-                else:
-                    cls = "未同步"
-                found[(dom[f], dom[n], cls, star(ff_name[n]))].add(f)
-
-    clocks = sorted(set(dom.values()))
-    print(f"跨时钟域检查：{top}，触发器 {len(flops)} 只，时钟 {len(clocks)} 个（{'、'.join(clocks)}）")
-    good = todo = 0
-    last = None
-    for (s, d, cls, dst), srcs in sorted(found.items(), key=lambda kv: (kv[0][0], kv[0][1], ORDER.index(kv[0][2]), kv[0][3])):
-        if (s, d) != last:
-            print(f"{s} → {d}")
-            last = (s, d)
-        print(f"  {pad(cls, 20)}  {names(srcs)} → {dst}")
-        if cls == "已同步":
-            good += 1
-            if len(srcs) > 1:
-                print(f"  {pad('', 20)}  提醒：这 {len(srcs)} 位是一位一位分别同步的，必须保证一次只变一位（比如 Gray 码）")
-        else:
-            todo += 1
-    for f, stages in sorted(first_stages.items(), key=lambda kv: ff_name[kv[0]]):
-        if len(stages) > 1:
-            print(f"  {pad('同步了不止一次', 20)}  {ff_name[f]} → {'、'.join(sorted(star(ff_name[n]) for n in stages))}：几份结果可能差一拍")
-            todo += 1
+    net = Net(argv[0], opt("--top"), [p for p in opt("--async").split(",") if p])
+    found, facts = check(net)
+    waive = {}
+    if opt("--waive") and Path(opt("--waive")).exists():
+        for line in Path(opt("--waive")).read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.startswith("#"):
+                cls, path, why = (x.strip() for x in line.split("|", 2))
+                waive[(cls, *(x.strip() for x in path.split("→")))] = why
+    clocks = sorted({net.dom[n] for n in net.flops})
+    print(f"{opt('--top')}：触发器 {len(net.flops)} 只，时钟 {len(clocks)} 个（{'、'.join(clocks)}）")
+    good = todo = said = 0
+    for cls, a, b, note in found:
+        why = waive.pop((cls, a, b), None) or waive.get((cls, "*", "*"))
+        print(f"  {'  ' if cls == '已同步' or why else '✗ '}{pad(cls, 18)}{a} → {b}（{note}）")
+        if why:
+            print(f"      理由：{why}")
+        good, said, todo = good + (cls == "已同步"), said + bool(why), todo + (cls != "已同步" and not why)
     if not found:
-        print("  没有从一个时钟的触发器到另一个时钟的触发器的路径")
-    by_port: dict[str, set] = defaultdict(set)         # 输出端口：同时取决于两个时钟域的触发器
-    for b, pname in out_port.items():
-        by_port[pname] |= cone(b)[0]
-    for pname, ffs in sorted(by_port.items()):
-        doms = sorted({dom[f] for f in ffs})
-        if len(doms) > 1:
-            parts = "；".join(f"{d} 域的 {names([f for f in ffs if dom[f] == d])}" for d in doms)
-            print(f"输出端口 {pname} 同时取决于两个时钟域的触发器：{parts}")
+        print("    没有跨时钟域的路径")
+    for f in facts:
+        print(f"    {f}")
+    for cls, a, b in waive:
+        if a != "*":
+            print(f"  ✗ 理由过期了：{cls} | {a} → {b}：设计里已经没有这一处")
             todo += 1
-    for (d, kind, text), k in sorted(resets.items()):
-        print(f"异步复位（{d} 域，{k} 只触发器）：{text}")
-        todo += kind == 2
-    print(f"小结：{good} 处已同步，{todo} 处要处理或者要说明理由")
+    print(f"小结：{good} 处已同步，{said} 处有理由，{todo} 处要处理")
     return 1 if todo and "--strict" in argv else 0
 
 

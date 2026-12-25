@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 958 401.114" width="958" height="401.114"><title>布线有多挤</title><rect width="958" height="401.114" fill="#10151c"/>
+<clipPath id="d0"><rect x="16" y="14" width="298" height="305.1"/></clipPath><g clip-path="url(#d0)">
+<g style="image-rendering:pixelated">
+<image x="16" y="12.5201" width="299.294" height="306.594" preserveAspectRatio="none" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAqCAMAAAAZKoJqAAAAw1BMVEUQFRwOPX4PP4IQQocRRIsRR5ASSZQTTJgUTp0VUaEWU6UXVqoYWK4ZW7EaXbQbX7ccYrodZL0eZsAgacQha8cibsojcM0lc9AmddMoeNYpe9krfdwsgN8ug+IvheUxiOgyi+s2je07kO5Ak+5Flu5Lme9QnO9Vn+9aovBgpfBlqPFqq/FvrvJ0sfJ5s/N9tvOCufSHvPSMvvWRwfaWxPabx/efyfekzPiozvit0fmx1Pq21vq62fu/2/vD3vzI4PzM4/1zThNeAAAEXElEQVR42o1VyZLjNgx1d7s3WwsXgAQJ7pLcnkn+//sCzTGVQ1xllQ4gAbxNl5f/+7u83T5vWhtYls95mT4+Zhe950jTvHzdHSISwjJP71L5ob0HAG+Wu6JVpZZKyzlyDh4ol33fWuLqpHI2zhrtVXA4T5/ap2crea+pVqbeU+qteSb7enm7K+uNscAGjV5vFIIvYYRSW8BYSo5jq4yT3HmftDMuMaoQSGPKFCE1TlxSCKnKMDVGp14u72vk4BYXk1NgJu17SbkNl3rp7fG7MedHHwleL9cbOGMMe6/JhmXhmHutQ9oerY+tNO5HYfUtlfOCDozRxglU+r4A5lr7kDVGP44ecs7Q+Ovl8jorS8ZENA6Vp5lCzNtzb+PRef/9M+RM8g6k8jorBVoZ5SiQ1845X9KQjWJKedu2Vrfn5u0k3e9KG3QGrTHS2FghKLKU7aUL7LlQ7oVOlK7fi5eVkLwPER3q2NPopfTj7/3n2IXXtLPFc6NFNkHhGjSSsyDwcc1VeKqlPZ4FIpdKML9cPswKYNEkVFAqribGWvZWhE0Ba4zMPYF1J0er7GDlvrzH6FnPIfa+j7T9Ovrjue8jEJqbWU+OMBAAMzks0c7682uG3Fo7nvvoWw8nrZrt2+X6uejojUXvPKdGKGL1MfYiiNfS95aOFL7NyftkBB+h0/HwdtXzrJJPteSWrQ8NHCVabupE6euuQCEGy+CzaUQw+RiKsM9j22qKLXME0ed1AsGZYmBKITp2QJbqeHDJFmp0oZQtp46vlw/lLZLgGdljyUZIldeUBKbEoqbYTrtUfru8LxaDwOSthbD1JJrOfd8OqWbBsxAIX2nEsxIWpVGU7gLLFEms0UbKoYUmJ8RFeyLIZ/eZwBorYpOmvYMvHFI/Ni69y/6xsDwZwvsfH5kA6DJRKL5Iw96O8TiObd/7X62JW0pM4Sp4rgocI4UUjINt258/ori9bvvYHwf6MGr2RKc7DBgyQSzsRZt5yGRpq0LkNkY76lYjCorp+/L2pcBrQ3IthuxRoqDm3MTuRy31qDGjqJC8zLmaMwxCAZnVK657HRvLvW0LIICK9n625Old5tRgtYKAjjhMBqEEjW3fxiniOniXs8z3M5fcuorqgVxII6hUvcKcfZKJqT3SeOzDBxQtvX5DiMQ6KS3WoDlh0AFRBha910dvYrhjy3Ln+311vGK0bpXOy1JKsUkcQZIzEjij1/67D5LKj1XSVHxMi7Kgzeq1DytV9m0crRxlf/461aBFn2oRJSNYUuQomtQi2tziGRBMOab+2Jjhj5In64pWWi1aO7Ep1yIyys53fyZP632LxS1SeRPkUWiXquD0Os3ExWUEVX3cWjujORmaz6SVIZfJKgOieI/m+yaSWa3j5pwOtbbGLpxJe520tua2onVCljy+vifjg4FayJPcOVrPaM6smywBGrvYFbxz63xdecgKHmezhCxpVqOYUDb61/fp7VX+n9f/+HL9A3XnmJar0CnNAAAAAElFTkSuQmCC"/>
+</g>
+</g>
+<rect x="16.00" y="14.00" width="298.00" height="305.11" fill="none" stroke="#4a5869" stroke-width="1.2"/>
+<text x="16.0" y="343.1" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">第 1 层金属 met1</text>
+<text x="16.0" y="363.1" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">平均占 29%，最挤的一格 55%</text>
+<clipPath id="d1"><rect x="330" y="14" width="298" height="305.1"/></clipPath><g clip-path="url(#d1)">
+<g style="image-rendering:pixelated">
+<image x="330" y="12.5201" width="299.294" height="306.594" preserveAspectRatio="none" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAqCAMAAAAZKoJqAAAAw1BMVEUQFRwOPX4PP4IQQocRRIsRR5ASSZQTTJgUTp0VUaEWU6UXVqoYWK4ZW7EaXbQbX7ccYrodZL0eZsAgacQha8cibsojcM0lc9AmddMoeNYpe9krfdwsgN8ug+IvheUxiOgyi+s2je07kO5Ak+5Flu5Lme9QnO9Vn+9aovBgpfBlqPFqq/FvrvJ0sfJ5s/N9tvOCufSHvPSMvvWRwfaWxPabx/efyfekzPiozvit0fmx1Pq21vq62fu/2/vD3vzI4PzM4/1zThNeAAAEy0lEQVR42m2U2XIbOw6GW1kcW5ETKbLbUku9kM2dIAmSvUh2ZvL+b3U4NRczVeegb1hsEgB/fEC1+Zsdh2L1f9df/rddPTw9bX8ctt+ft4/f99vHp5+HHpxRr0/bh4ftj93++dtu9/Pn1+2mejk2rKXNcWzIgLruyBDClIGM5O1XR3uu6IWroRebqm47aDWcFDUmievQCRQeMhmZI6CkoXJUPHP7uXrrLrSXko6294uwA9XTMIaFUYFuMhByMknH4L5Ur4TRLgzKwWi85aOwq+IxRw3glUDjckR4z1CiC21GJ6SNLoEWSCDHNS8BtEpalEyTdwYt2VRvKiiVxUCDCU7kwPAjLtOswOooQJraOS/RvXyuamq4AtcGP8WPBIFknNbbv0rU5CQyEDYEM8HrpnpuXed93wSL3mGQArNJ811gStFbXXKzQSfVlpN0ZCmTQStn8uyNyNrfwx83p5vKmlsL1zFYe/5W1R1lYgKbeu5nEz2ffZynm0kZ46woCVm5FDLdVIyNRQrgUa+rDv+Ocrn7NE0CV5uzVyyiRj+v/aeKOV4cJslj+gC4IQvT6n1M8b38J1wH5zPO4fCpolxo6pcEv6cS5ANH51fNIeYZZjRGWYfJBVdvKmLGWSdM5qO4ArSnom+vrG31EL0WRPZGdoKVPA0R0UsAeQv3Jc14pYPvfUgKAMH2phg0tDEPlWy1dtauBYLldw5m7IfAh8ULkw3YwUUbCKkHfKxY30Q1lsAQ05onPfYNG0kGVgpjJx0dTEzvT/Sx6tof/EQENY2IeCuh7Jky2bd1K5byliJBVPHy0n+phn4/1FSCsc4iFiIdc+pdj6dGKFow8zmJoCj7XFl1ib2ZdFhCKHIwZoVVt8Jkp7TRUaX4J965tF8rA9Qz/yeHeV2tyXZYqHVpFEESZ4yeMC1poT5+raBQKNzveUrvH2g8sKBhSr6g1g7COCejH0uruIfKeGl9xFAux5I7jNyWZQ56hvI+4eQ0R5t4v6ukpzlOaOeILocchHMZckCXpJ2EhnBLGBZLi/JMofcWEAsIZi76Id7nWC5LUIryHp1xSYivlbAimphLC04JFDqew3KLccbkQTM5XHpyOTOudtUoSfTeeJ9uMxg0GtN6v8MCYbWk43FS5+33n+T8WDWGAIAeaVruKLiFdF/mNfiAH74h7eTI5eVwODTfqpMYhQ5dX1oLF2uFwnVastfRr56S8yzM0F+v7fFTdWaqqJVCQJtclsJGAJNj7wCsU7JIFPJQKrGpem7krTCzTMFgLp2Pc7KmFKOUMkQhw+J8WaQybaicoh8UBsx5YUriHH12oQwvETBNbtKLFDOWk51GZ7UK5e0mj8TyO1pjAYYihHHogpqTDsXnsZSvdJ827wwH7buCKQTjCrF5XpTMgUuQhYUyQ7rSSMm0ZNK2dFhX80kaxRUfxwK+TpO1qkV0m+pA+jIHWeHGjnFk13YvhbnQE2mpkETeZmXZkYf/nLzUmcu3pqeec+76riFv+txc3pquox1XhYaxkZaXPE9U9Jf68npUAyXkdD4eroSKurterr+u3Qszqu36tttU28Pb836/+1Effu2Px1/10/bl9XRmoj583j0973cvb993z/un5021+Qc79Sf1+v8bX8r3F/He/23k3XElAAAAAElFTkSuQmCC"/>
+</g>
+</g>
+<rect x="330.00" y="14.00" width="298.00" height="305.11" fill="none" stroke="#4a5869" stroke-width="1.2"/>
+<text x="330.0" y="343.1" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">第 2 层金属 met2</text>
+<text x="330.0" y="363.1" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">平均占 50%，最挤的一格 79%</text>
+<clipPath id="d2"><rect x="644" y="14" width="298" height="305.1"/></clipPath><g clip-path="url(#d2)">
+<g style="image-rendering:pixelated">
+<image x="644" y="12.5201" width="299.294" height="306.594" preserveAspectRatio="none" href="data:image/png;base64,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"/>
+</g>
+</g>
+<rect x="644.00" y="14.00" width="298.00" height="305.11" fill="none" stroke="#4a5869" stroke-width="1.2"/>
+<text x="644.0" y="343.1" font-size="15" fill="#dfe6f0" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-weight="600">第 3 层金属 met3</text>
+<text x="644.0" y="363.1" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">平均占 34%，最挤的一格 91%</text>
+<text x="16.0" y="389.1" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">每格 11 × 11 µm；颜色：信号线占了这一格里几成的走线位置</text>
+<rect x="652.00" y="377.11" width="4.50" height="14.00" fill="#0e3d7e"/>
+<rect x="656.00" y="377.11" width="4.50" height="14.00" fill="#0f4083"/>
+<rect x="660.00" y="377.11" width="4.50" height="14.00" fill="#104287"/>
+<rect x="664.00" y="377.11" width="4.50" height="14.00" fill="#11458c"/>
+<rect x="668.00" y="377.11" width="4.50" height="14.00" fill="#124891"/>
+<rect x="672.00" y="377.11" width="4.50" height="14.00" fill="#134a95"/>
+<rect x="676.00" y="377.11" width="4.50" height="14.00" fill="#134d9a"/>
+<rect x="680.00" y="377.11" width="4.50" height="14.00" fill="#14509f"/>
+<rect x="684.00" y="377.11" width="4.50" height="14.00" fill="#1552a3"/>
+<rect x="688.00" y="377.11" width="4.50" height="14.00" fill="#1655a8"/>
+<rect x="692.00" y="377.11" width="4.50" height="14.00" fill="#1757ad"/>
+<rect x="696.00" y="377.11" width="4.50" height="14.00" fill="#185ab0"/>
+<rect x="700.00" y="377.11" width="4.50" height="14.00" fill="#1a5db3"/>
+<rect x="704.00" y="377.11" width="4.50" height="14.00" fill="#1b5fb7"/>
+<rect x="708.00" y="377.11" width="4.50" height="14.00" fill="#1c62ba"/>
+<rect x="712.00" y="377.11" width="4.50" height="14.00" fill="#1d64bd"/>
+<rect x="716.00" y="377.11" width="4.50" height="14.00" fill="#1f67c1"/>
+<rect x="720.00" y="377.11" width="4.50" height="14.00" fill="#2069c4"/>
+<rect x="724.00" y="377.11" width="4.50" height="14.00" fill="#216cc7"/>
+<rect x="728.00" y="377.11" width="4.50" height="14.00" fill="#226ecb"/>
+<rect x="732.00" y="377.11" width="4.50" height="14.00" fill="#2471ce"/>
+<rect x="736.00" y="377.11" width="4.50" height="14.00" fill="#2574d1"/>
+<rect x="740.00" y="377.11" width="4.50" height="14.00" fill="#2777d5"/>
+<rect x="744.00" y="377.11" width="4.50" height="14.00" fill="#2879d8"/>
+<rect x="748.00" y="377.11" width="4.50" height="14.00" fill="#2a7cdb"/>
+<rect x="752.00" y="377.11" width="4.50" height="14.00" fill="#2c7fde"/>
+<rect x="756.00" y="377.11" width="4.50" height="14.00" fill="#2d82e2"/>
+<rect x="760.00" y="377.11" width="4.50" height="14.00" fill="#2f85e5"/>
+<rect x="764.00" y="377.11" width="4.50" height="14.00" fill="#3188e8"/>
+<rect x="768.00" y="377.11" width="4.50" height="14.00" fill="#328beb"/>
+<rect x="772.00" y="377.11" width="4.50" height="14.00" fill="#368eed"/>
+<rect x="776.00" y="377.11" width="4.50" height="14.00" fill="#3b91ee"/>
+<rect x="780.00" y="377.11" width="4.50" height="14.00" fill="#4194ee"/>
+<rect x="784.00" y="377.11" width="4.50" height="14.00" fill="#4797ee"/>
+<rect x="788.00" y="377.11" width="4.50" height="14.00" fill="#4c9aef"/>
+<rect x="792.00" y="377.11" width="4.50" height="14.00" fill="#529def"/>
+<rect x="796.00" y="377.11" width="4.50" height="14.00" fill="#57a0f0"/>
+<rect x="800.00" y="377.11" width="4.50" height="14.00" fill="#5da4f0"/>
+<rect x="804.00" y="377.11" width="4.50" height="14.00" fill="#63a7f0"/>
+<rect x="808.00" y="377.11" width="4.50" height="14.00" fill="#68aaf1"/>
+<rect x="812.00" y="377.11" width="4.50" height="14.00" fill="#6dadf1"/>
+<rect x="816.00" y="377.11" width="4.50" height="14.00" fill="#73b0f2"/>
+<rect x="820.00" y="377.11" width="4.50" height="14.00" fill="#78b3f3"/>
+<rect x="824.00" y="377.11" width="4.50" height="14.00" fill="#7db6f3"/>
+<rect x="828.00" y="377.11" width="4.50" height="14.00" fill="#82b9f4"/>
+<rect x="832.00" y="377.11" width="4.50" height="14.00" fill="#87bcf4"/>
+<rect x="836.00" y="377.11" width="4.50" height="14.00" fill="#8dbff5"/>
+<rect x="840.00" y="377.11" width="4.50" height="14.00" fill="#92c2f6"/>
+<rect x="844.00" y="377.11" width="4.50" height="14.00" fill="#97c5f6"/>
+<rect x="848.00" y="377.11" width="4.50" height="14.00" fill="#9cc8f7"/>
+<rect x="852.00" y="377.11" width="4.50" height="14.00" fill="#a1caf8"/>
+<rect x="856.00" y="377.11" width="4.50" height="14.00" fill="#a6cdf8"/>
+<rect x="860.00" y="377.11" width="4.50" height="14.00" fill="#abd0f9"/>
+<rect x="864.00" y="377.11" width="4.50" height="14.00" fill="#afd3f9"/>
+<rect x="868.00" y="377.11" width="4.50" height="14.00" fill="#b4d5fa"/>
+<rect x="872.00" y="377.11" width="4.50" height="14.00" fill="#b9d8fb"/>
+<rect x="876.00" y="377.11" width="4.50" height="14.00" fill="#bedbfb"/>
+<rect x="880.00" y="377.11" width="4.50" height="14.00" fill="#c2defc"/>
+<rect x="884.00" y="377.11" width="4.50" height="14.00" fill="#c7e0fc"/>
+<rect x="888.00" y="377.11" width="4.50" height="14.00" fill="#cce3fd"/>
+<text x="646.0" y="389.1" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" text-anchor="end">0</text>
+<text x="898.0" y="389.1" font-size="13" fill="#9aa7b8" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">80%</text></svg>

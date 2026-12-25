@@ -1,0 +1,9 @@
+# 练习 pick 的参考答案，理由见页面
+button  = 1
+pixels  = 4
+tick    = 2
+command = 3
+divisor = 6
+count   = 5
+reset   = 7
+clock   = 8

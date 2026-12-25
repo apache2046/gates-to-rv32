@@ -1,0 +1,547 @@
+处理器、crossbar、桥、RAM，零件都齐了。这一章把它们接成一颗芯片，再给它写软件。软件的头几行和平常写程序不一样：刚复位的时候栈还没有，全局变量还没有初值，谁也不知道 `main` 在哪里，这些都要由你写的十几行汇编和一份链接脚本来安排。做完以后，C 程序里的一句 `printf`，会从你自己的处理器走到串口线上，变成一位一位的高低电平。
+
+@fig soc_chip :: 这一章的芯片。上面一层是[[bus|上一章]]的互连，下面一层是外设。终端、灯和测试台在芯片外面。
+
+# 一颗芯片里有什么 {#soc}
+
+处理器核、存储器、外设，加上连接它们的互连，做在一块芯片上，就叫*片上系统*（system on chip，SoC）。顶层 `soc_top.sv` 只连线，不做事：处理器的两个口接到 crossbar 上，RAM 和桥接在 crossbar 的另一边，外设挂在桥的后面。每个外设就是这样一段例化：
+
+@code file=./rtl/soc_top.sv from="uart16550 #\(" to="^    \);" noln
+
+处理器不知道，也不需要知道外面有什么。它会做的只有两件事：往某个地址写，从某个地址读。哪个地址后面是内存，哪个后面是串口，全由译码决定。所以，**一颗芯片里有什么，全写在一张地址表里。**
+
+## 存储映射 {#map}
+
+@fig soc_map :: 同一张地址表，放大了两次。左边是全部 4 GiB，中间是外设的那一段，右边是 GPIO 一个外设的里面。虚线框里什么也没有，碰到就是异常。
+
+排这张表有几条规矩。每一段的大小是 2 的幂，起点按大小对齐，译码才只用比较几根高位线，这是[[bus#decode|上一章]]讲过的。外设之间留着大片空地址，以后好加。最高位还多管一件事：
+
+::: rule 最高位是 1 的进 cache，是 0 的直达设备
+内存里的数，读一遍和读十遍一样，放进 [[cache1|cache]] 没有问题。设备不行：读一次串口的接收寄存器，里面的字节就少一个；定时器每次读都不一样。所以 `0x8000_0000` 以下的地址，`core_sys` 从不放进 cache，也从不提前读：程序里写了几次，设备就收到几次。
+:::
+
+::: real 地址也有约定俗成
+关机口、CLINT、PLIC、串口和内存的起点，和 QEMU 的 `virt` 虚拟机[完全相同](https://github.com/qemu/qemu/blob/master/hw/riscv/virt.c)（看 `virt_memmap` 那张表）。这样做的好处是，现成的软件不用改地址就能搬过来，[[linux]]会用到这一点。
+:::
+
+这张表有两份：硬件那份在 `soc_top.sv` 里，软件那份在 `sw/lib/soc.h` 里。两份一旦对不上，程序会往错的地方写，还没有任何提示。所以专门有一个脚本把两边读出来逐项核对：
+
+@code file=./sw/lib/soc.h from="^#define FINISHER_BASE" to="^#define GPIO_BASE" noln
+
+@run cmd="make -s map" show="make map" cwd=soc keep="外设|FINISHER|CLINT|PLIC|UART|GPIO|RAM|PASS" must="UART +0x10000000 +4 KiB +0x10000000 +10;;PASS  软件、硬件、模拟器的地址一致"
+
+`make lint` 把整个系统交给 Verilator 做静态检查，默认配置一遍，选装的外设全部打开再一遍。除了这两条命令本身，没有别的输出，就是没有警告。
+
+@gen soc_mapdata
+@widget mmio :: 敲一个地址，看它怎样一层一层走到寄存器。下面还有六道题
+
+::: lab soc 碰一个空地址 {#hole}
+1. `oops.c` 去读 `0x1008_0000`，那里没有接任何东西：
+
+   @run cmd="make -s run-oops" show="make run-oops" expect=2 must="mcause = 5（load 访问错误），mepc = 0x8000033c，mtval = 0x10080000" drop="^make"
+
+   桥发现没有人认领，回答“出错”；处理器收到出错的响应，引发[[trap|异常]]。`mtval` 是惹祸的地址，`mepc` 是惹祸的指令。
+
+2. `mepc` 是哪一行 C？编译时带了 `-g`，编译器就把每条指令来自哪一行记在 ELF 里：
+
+   @run cmd="make -s where-oops PC=0x8000033c" show="make where-oops PC=0x8000033c" must="peek;;oops\.c:10"
+
+   第 10 行正是 `return REG32(addr);`。以后程序停在异常上，第一件事就是这样查 `mepc`。
+:::
+
+## 一条 store 走到引脚 {#path}
+
+C 里的 `GPIO_OUT = ticks;`，编译出来的最后一条是 `sw`，地址 `0x1001_0000`，数据是 `ticks`。跟着它走一遍：
+
+@wave vcd=./build/blink.vcd run="make -s wave-blink PLUS=\"--trigger 0x10010000:4 --to 12 --max 1M\"" rows="TOP.soc_top.clk=clk --处理器的口 soc_top.d_req.a_valid=a_valid soc_top.d_req.a_addr=a_addr soc_top.d_req.w_valid=w_valid soc_top.d_req.w_data=w_data soc_top.d_rsp.r_valid=r_valid --桥后面 soc_top.u_gpio.psel=psel soc_top.penable=penable --结果 soc_top.gpio_out=gpio_out:dec soc_top.ret.valid=sw退休" t0=0 t1=70 tick=10 edges=clk cycles bands="0-15:crossbar;15-35:APB 的两拍;35-55:响应回来" id=path :: 第四次写 GPIO。5 ns 和 15 ns 的沿上，请求和数据先后被收下；APB 用掉 2 个周期，35 ns 的沿上引脚从 3 变成 4。响应回到处理器，又过了 2 个周期，这条 `sw` 才算做完。
+
+写内存只要命中 cache，1 个周期就过去了；写设备，处理器要一直等到响应回来。慢是故意的：等到了响应，才能保证下一条指令执行的时候，这次写已经真的发生。
+
+::: tip 从某件事发生的那一刻开始看
+一次运行有上万个周期，要看的往往只有十个。`make wave-blink PLUS="--trigger 0x10010000:4 --to 12"` 的意思是：等到第 4 次访问这个地址才开始写波形，那一刻算 0，只写 12 个周期。示波器和逻辑分析仪的*触发*就是这个意思。
+:::
+
+# 挂一个外设 {#periph}
+
+## GPIO：外设的样板 {#gpio}
+
+`gpio.sv` 是最简单的外设：一个输出寄存器、一个输入寄存器，再加上“引脚变了就中断”。APB 这一面只有三行：
+
+@code file=./rtl/gpio.sv from="assign pready" to="assign wr" noln
+
+真正写进来的只有 `psel`、`penable`、`pwrite` 都为 1 的那个周期。中断这一面，`IP` 寄存器的每一位记着一根引脚跳变过没有，软件处理完再把它清掉：
+
+@code file=./rtl/gpio.sv from="ip <= \(ip" to="assign irq" noln
+
+清的办法有点特别：写 1 的位被清掉，写 0 的位不动，这叫{t:w1c|写 1 清零}。直接写入新值不是更简单吗？
+
+::: lab soc 清零和跳变撞在一起 {#w1c}
+1. 先跑正确的版本：
+
+   @run cmd="make -s sim-gpio" show="make sim-gpio" must="PASS  gpio" keep="PASS"
+
+2. `bugs/gpio_lost.sv` 也会清零，只是清的那个周期里顾不上看引脚。测试台让跳变从早到晚扫过清零的时刻：
+
+   @run cmd="make -s sim-gpio DUT=bugs/gpio_lost.sv" show="make sim-gpio DUT=bugs/gpio_lost.sv" expect=2 must="清别的位的时候来的跳变：读到 00000000，应当是 00000002" keep="FATAL"
+
+   软件清的是第 0 位，丢掉的却是第 1 位刚好在同一个周期到来的那次。这种撞车很少发生，发生了也不留痕迹。
+
+`gpio.sv` 的写法是“旧的，去掉要清的，再加上新来的”，同一个周期里来的一定留下。写 1 清零还让软件不用先读再写，读和写之间来的也不会被误清。
+:::
+
+::: rule 把一个外设接进系统，要改五处
+写好和 `gpio.sv` 同样端口的模块以后：`soc_top.sv` 里给它一个编号，地址表加一行，中断线接一根，例化一次；`soc.h` 里加上地址。章末有一道练习，亲手再加一个串口。
+:::
+
+## 串口：前面垫一个 FIFO {#uart}
+
+@fig soc_uart :: 串口的里面。中间两个移位寄存器是你在前面写过的状态机，两边各垫了 16 个字节的 FIFO。软件只碰左边三个寄存器。
+
+发送和接收的状态机来自[[fsm#uart]]和[[fsmd#rx]]，只改了数时间的办法：一位多长不再是综合时定死的参数，由软件写进分频寄存器。寄存器的样子照 PC 上的老芯片 *16550* 来做，这样 Linux 自带的驱动就认得它。测试台把那个驱动开机时的几项探测原样做了一遍：
+
+@run cmd="make -s sim-uart16550" show="make sim-uart16550" cwd=soc must="Linux 驱动的探测全部通过，FIFO 有 16 个字节;;PASS  uart16550" keep="驱动|发送|PASS"
+
+软件怎样用它？先看状态，再动手，这叫*轮询*：
+
+@code file=./sw/lib/uart.c from="^void uart_putc" to="^}" noln
+
+`LSR` 是线路状态寄存器，`THRE` 那一位为 1，表示发送 FIFO 空了，可以再写。一个字符有 10 位，每位 16 × 分频系数个时钟周期。仿真里分频系数是 1，一个字符 160 个周期；真的板子上，50 MHz 的时钟配 115,200 的波特率，一个字符要 4,320 个周期。处理器比串口快这么多，不问就写，后面的字节会没有地方放。原地等着又太浪费，[[periph]]会改成让中断来通知。
+
+剩下的两个外设：CLINT 就是[[trap#interrupt|第五篇]]用过的定时器，换了一副 APB 的插头；*PLIC* 把外设的中断线合成一根交给处理器，并且记着是谁，也留到[[periph]]细讲。
+
+# 从复位到 main {#startup}
+
+处理器复位以后，只有 pc 是确定的，寄存器和内存里全是上电时的随机数。可是 C 语言默认了好几件事：
+
+| C 程序默认 | 谁来兑现 |
+|---|---|
+| 有栈可用：局部变量、返回地址都放在那里 | 启动代码设好 `sp` |
+| 没有初值的全局变量从 0 开始 | 启动代码把 `.bss` 清零 |
+| 有初值的全局变量已经是初值 | 装程序的人。它们和指令一起进了 RAM |
+| `main` 返回以后有地方去 | 启动代码接着调用 `exit` |
+
+没有操作系统、程序直接跑在硬件上，叫*裸机*（bare metal）。这时候，兑现这些默认就是你的事。{t:startup|启动代码}在[[iss#elf|讲工具链的那一节]]出现过一个最小的版本，下面是完整的：
+
+@code file=./sw/lib/crt0.S noln lang=asm
+
+第 2、4、5 步你已经认识，第 6 步接住 `main` 的返回值，仿真程序拿它当退出代码。新的有两样。
+
+第 1 步的 `gp` 是为了省指令。全局变量的地址有 32 位，一条 `lw` 装不下，本来要先用 `lui` 搭一半。让 `gp` 固定指着小变量聚集的地方，前后 2 KiB 以内的，一条 `lw a4, -1912(gp)` 就够得着。这种改写由链接器来做，叫 *linker relaxation*。设 `gp` 的这一条自己不能被改写，不然就成了“用 `gp` 算出 `gp`”，所以要用 `norelax` 围起来。
+
+第 3 步先把 `mtvec` 指向一个会打印原因的入口。从这里往后，程序出了异常都有人说一声；在这之前出的异常，要靠测试台来发现。
+
+::: lab soc 在反汇编里认出它 {#dis}
+@run cmd="make -s dis-hello FN=_start" show="make dis-hello FN=_start" must="80000000 <_start>;;trap_entry;;csrw\s+mtvec;;<main>;;<exit>"
+
+`la` 是{t:toolchain|汇编器}认识的缩写，每条变成 `auipc` 加 `addi`。拿到一个陌生的裸机程序，先找这几样：一开头就给 `sp` 赋值，一个往内存里写 0 的小循环，然后跳到别处。它们一出现，你就知道这是启动代码，后面那个目标就是 `main`。
+:::
+
+## 链接脚本，逐行 {#ld}
+
+编译器把每个 C 文件变成几{t:section|段}：指令在 `.text`，字符串在 `.rodata`，有初值的变量在 `.data`，没有初值的在 `.bss`。它不知道这些段最后放在哪里。*链接脚本*回答两个问题：存储器长什么样，每一段放在哪一块。
+
+@gen soc_layout :: 左边五个目标文件，右边装进 RAM 以后的样子，地址来自真的程序 `linkcheck`。同名的段被收拢到一起，次序由链接脚本决定。
+
+@code file=./sw/lib/link.ld from="^MEMORY" noln
+
+`.` 表示“现在排到哪个地址了”，所以 `__bss_start = .;` 就是记下当前地址，起个名字。这种名字不占内存，汇编和 C 里都能拿来当地址用，`crt0.S` 的 `la t0, __bss_start` 找的就是它。几处要留心的地方：
+
+- `KEEP(*(.init))` 排在最前面，因为芯片复位以后从 RAM 的第一个字开始执行。`KEEP` 是因为编译时用了 `--gc-sections`：链接器会丢掉没有人用到的段，而 `_start` 确实没有任何代码调用它。
+- `.bss` 标了 `NOLOAD`：只在地址上占位子，不带内容。
+- `ASSERT` 在链接的时候就检查装不装得下，不要等到运行时去猜。
+
+`make elf-hello` 会把完整的编译命令打印出来。[[iss#lab-stages|工具链那一节]]没有出现过的选项有这几个：
+
+| 选项 | 做什么 |
+|---|---|
+| `-ffunction-sections -fdata-sections`<br>`-Wl,--gc-sections` | 每个函数、每个变量自成一段，没有人用的由链接器丢掉。`sw/lib/` 整个编进来，也不多占地方 |
+| `-Wl,--defsym=__ram_size=128K` | 从外面给链接脚本里的名字一个值。RAM 的大小只在 Makefile 里写一处，硬件和链接脚本用的是同一个数 |
+| `-g` | 记下每条指令来自哪一行，查 `mepc`、用 GDB 都靠它 |
+
+::: predict 把 crt0 挪到 .text 的后面
+`bugs/link_noinit.ld` 和正确的脚本只差一处：`KEEP(*(.init))` 被挪到了 `*(.text .text.*)` 的后面。编译、链接都没有报错。用它链接出来的 `hello` 会怎样？
+---
+ELF 文件里记着入口是 `_start`，可是芯片不看 ELF。仿真程序先替你拦住了：
+
+@run cmd="make -s run-hello LDSCRIPT=bugs/link_noinit.ld" show="make run-hello LDSCRIPT=bugs/link_noinit.ld" cwd=soc expect=2 must="程序的入口是 0x80000328，可是芯片不看这个" drop="^make|Verilator"
+
+真的芯片上没有人拦。硬要它跑：
+
+@run cmd="make -s run-hello LDSCRIPT=bugs/link_noinit.ld PLUS=\"--any-entry --max 1M\"" show="make run-hello LDSCRIPT=bugs/link_noinit.ld PLUS=--any-entry" cwd=soc expect=2 must="没有停机：trap 的处理程序自己又引发异常;;最后做完的指令在 0x00000000" keep="没有停机"
+
+RAM 的第一个字现在是 `trap_entry`，它一上来就往栈里存寄存器，而 `sp` 还是个随机数，于是访问错误。`mtvec` 也没有设过，还是 0，处理器跳到地址 0，那里什么也没有，又是一个异常，从此再也出不来。有栈、能返回、出错有人管，这些平常不用想的事，都是启动代码和链接脚本事先安排好的。
+:::
+
+再试一次装不下的情形，RAM 只给 4 KiB，光是留给栈的就占满了：
+
+@run cmd="make -s elf-linkcheck RAM=4K" show="make elf-linkcheck RAM=4K" cwd=soc expect=2 must="RAM 装不下：程序加上栈超过了 RAM 的大小" keep="装不下" strip="^.*ld: "
+
+## 栈要多大 {#stack}
+
+栈从 RAM 的末尾往下长，下面紧挨着空地，再下面就是 `.bss`。它们之间没有墙。
+
+::: lab soc 栈悄悄长进了别人的地方 {#overflow}
+1. `stack.c` 先把空地全部涂上 `0xdeadbeef`，递归若干层，再从底下往上找第一个被改掉的记号，就知道栈最深到过哪里。它还在 `.bss` 里放了 512 个数，每次递归完都检查一遍：
+
+   @code file=./sw/apps/stack/stack.c from="^static uint32_t used" to="^}" noln
+
+2. RAM 有 128 KiB 的时候，150 层用掉 4,896 个字节：
+
+   @run cmd="make -s run-stack" show="make run-stack" must="depth 150:  4896 bytes used, 0 samples damaged"
+
+3. 换成 8 KiB 的 RAM，留给栈的只剩 4,576 个字节：
+
+   @run cmd="make -s run-stack RAM=8K STACK=1K" show="make run-stack RAM=8K STACK=1K" must="room for the stack: 4576 bytes;;depth 100:  3296 bytes used, 0 samples damaged;;depth 150: .* 28 samples damaged" drop="Verilator"
+
+   没有异常，没有报错，程序正常结束，只是 28 个和栈毫无关系的数变了。150 层那一行量出来的也不对，比上面的 4,896 少：`used()` 只在空地里找记号，栈穿过空地以后长到了哪里，它看不见。
+:::
+
+这是裸机程序最难查的一类错误，出错的地方和闯祸的地方离得很远。三种办法配着用：像 `stack.c` 这样涂记号，量出实际用了多少；让编译器报告每个函数的栈帧多大，沿着调用关系加起来；还可以让硬件看守，在栈底划一块不许写的地方，[[kernel]]会用到。编译器的报告这样看：
+
+@run cmd="make -s usage-stack" show="make usage-stack" cwd=soc head=4 must="walk\S* +32 字节;;printf +128 字节"
+
+# Hello from C {#run}
+
+::: lab soc 从模拟器到自己的芯片 {#hello}
+1. 程序很短，`uart_puts` 和 `printf` 都来自 `sw/lib/`：
+
+   @code file=./sw/apps/hello/hello.c from="^static" noln
+
+2. 先不碰硬件，在[[iss|指令集模拟器]]上运行。这里不对，就是软件的错：
+
+   @run cmd="make -s iss-hello" show="make iss-hello" must="Hello from C!;;= 5050"
+
+3. 换成自己的芯片。第一次要等 Verilator 编译十几秒：
+
+   @run cmd="make -s run-hello" show="make run-hello" must="^Hello from C!$;;= 5050" drop="Verilator"
+
+   这两行字的来历：C 程序往 `0x1000_0000` 写字节，译码交给串口，状态机把它变成一位一位的电平，测试台里的终端看着这一根线，再还原成字符。
+
+4. 让模拟器跟着跑同一个程序，每条指令的结果都比一遍：
+
+   @run cmd="make -s run-hello LOCKSTEP=1" show="make run-hello LOCKSTEP=1" must="PASS  逐条对照：2830 条指令全部一致" drop="Verilator"
+:::
+
+第一个字符 `H` 是 `0x48`，二进制 `0100 1000`。它在线上的样子：
+
+@wave vcd=./build/hello.vcd run="make -s wave-hello PLUS=\"--trigger 0x10000000 --to 180 --max 1M\"" rows="soc_top.d_req.a_valid=a_valid --串口 soc_top.u_uart.tx_count=FIFO里几个:dec soc_top.uart_tx=uart_tx" t0=0 t1=1700 tick=160 w=780 noaxis bands="40-200:起始位;200-360:0;360-520:0;520-680:0;680-840:1;840-1000:0;1000-1160:0;1160-1320:1;1320-1480:0;1480-1640:停止位" id=h :: 从处理器发出写请求开始。低位先发：0、0、0、1、0、0、1、0。每一位 16 个周期，`a_valid` 后面那些短脉冲是 `uart_putc` 在反复读状态，等着放下一个字符。
+
+::: note 没有写过的寄存器，和 RAM
+C 编译器生成的函数，一进来就把 `s0` 这类寄存器存进栈，哪怕还没有人往里写过东西。这时存下去的是上电时的随机数。逐条对照的时候，这样的值听芯片的，模拟器照抄。RAM 也一样，仿真程序在装程序之前先把它填满随机数，忘了清 `.bss` 的程序在这里会露馅，在模拟器上却好好的。
+:::
+
+## 程序怎样进到 RAM 里 {#load}
+
+上面几次，都是仿真程序读懂 ELF，把每一段直接写进代表 RAM 的那个数组。硬件自己不会读 ELF，常用的还有两条路。
+
+一条是 `$readmemh`：综合或者仿真开始的时候，从一个文本文件给存储器赋初值，FPGA 的块 RAM 就这样装程序。文件由 `objcopy` 生成：
+
+@run cmd="make -s hex-hello" show="make hex-hello" cwd=soc
+@run cmd="head -3 build/hello.hex" cwd=soc must="@00000000;;^00001197 CB018193"
+
+每个数是一个 32 位的字，`@` 后面是第几个字。`00001197` 就是反汇编里的第一条 `auipc gp`。RAM 的数组从第 0 个字数起，所以生成的时候要把地址减掉 `0x8000_0000`，这是最容易忘的一步。
+
+另一条给真的芯片用：上电先执行 ROM 里的一小段引导程序，由它从 flash 或者串口把程序搬进 RAM。[[periph]]和[[board]]各做一个。
+
+## printf 从哪里来 {#printf}
+
+`printf` 不是 C 语言的一部分，是标准库里的一个函数，裸机上没有人替你准备。自己写一个并不难：把格式串从头走到尾，遇到 `%` 就取一个参数，变成字符，一个一个交给 `uart_putc`。数字是倒着填的，先得到个位：
+
+@code file=./sw/lib/printf.c from="uint32_t v = va_arg" to="n = \(int\)" noln
+
+想要完整的，可以用给嵌入式系统准备的 C 标准库 *newlib*。它把所有的输出都汇到一个叫 `_write` 的函数，这个函数由你来写：
+
+@code file=./sw/lib/syscalls.c from="^int _write" to="^}" noln
+
+同一个 `hello`，`make run-hello NEWLIB=1` 就换成它的 `printf`。大小差多少？
+
+@gen soc_sizes
+
+完整的那份认识浮点数、多字节字符，还有缓冲区和文件，几个字节的小芯片装不下。*newlib-nano* 是删减过的，单片机的项目常用它。
+
+# Verilator 测试台 {#verilator}
+
+仿真整个系统用的是 [[simulator#compiled|Verilator]]：它把 `soc_top` 翻译成一个 C++ 类，端口变成成员变量，`eval()` 算一遍全部逻辑。测试台因此要用 C++ 写。最小的一份只有四十行，`make mini-hello` 用的就是它：
+
+@code file=./sim/mini/main.cpp from="^int main" noln
+
+@run cmd="make -s mini-hello" show="make mini-hello" cwd=soc must="Hello from C!;;= 5050"
+
+`clk` 变 0，算一遍；变 1，再算一遍，这就是一个时钟周期。串口的那一段和[[fsmd#rx|接收器]]是同一个算法，换成了软件。平时用的 `sim/soc_tb.cpp` 是它的加长版：
+
+@fig soc_bench :: 完整的测试台。芯片外面的每样东西都是一个独立的 C++ 类，每个周期动一下。以后加 flash、显示器、调试器，各写一个就行。
+
+::: lab soc 谁来跑，跑多快 {#speed}
+1. 一个有点分量的程序，找出 3000 以内的素数：
+
+   @run cmd="make -s run-primes PLUS=--stats" show="make run-primes PLUS=--stats" must="430 primes up to 3000, the largest is 2999;;CPI 1\.\d" drop="Verilator"
+
+   `--stats` 把花掉的周期按原因列出来，来自[[perf|处理器的性能事件]]。
+
+2. 同一个程序，换几种跑法。`python3 tables.py speed`，每秒能跑多少：
+
+   @gen soc_speed
+
+   同一个 `core_multi`，两种仿真器相差几百倍。启动一个小操作系统要上亿个周期，Verilator 跑几十秒，Icarus 要一个多小时。逐条对照几乎不要钱，没有理由不开。
+:::
+
+分工和[[simulator#compiled|前面]]说过的一样：改一行试一下的小测试、要看 `x` 的时候用 Icarus，跑软件用 Verilator。这个系统在 Icarus 上也能跑，`make icarus-hello CPU=multi`，见[[#swap|后面换核的那一节]]。
+
+# 用 C 写中断处理函数 {#isr}
+
+[[trap#handler|第五篇的 handler]] 是汇编写的，小心地只用被打断的程序不碰的寄存器。C 编译器用哪些寄存器，你说了不算。被打断的程序毫不知情，回来的时候，32 个寄存器必须一个不差。谁来保存？有两种做法。
+
+**第一种，告诉编译器“这是中断处理函数”。**它会在开头存下自己用到的寄存器，结尾取回来，再用 `mret` 返回：
+
+@code file=./sw/apps/blink_attr/blink_attr.c from="^__attribute__" to="^}" noln
+
+@run cmd="make -s dis-blink_attr FN=on_trap" show="make dis-blink_attr FN=on_trap" cwd=soc must="sw\s+a4,12\(sp\);;mret"
+
+只用了 `a4`、`a5`，就只存这两个。`main` 里把函数的地址写进 `mtvec`，打开 `mie` 和 `mstatus` 里的开关就行。
+
+**第二种，入口用汇编写，处理函数是普通的 C 函数。**`sw/lib/trap.S` 存下 16 个寄存器，调用 `trap_handler`；它看 `mcause` 是谁，再去叫登记过的那个函数。名单上为什么是 16 个？[[isa#abi|调用约定]]规定，剩下的 `s0` – `s11`，C 函数用到时自己会存、会还。
+
+@fig soc_trap :: 第二种做法，一次中断从头到尾。左边是谁在干活，右边是栈的样子。
+
+::: lab soc 定时器、灯和串口一起工作 {#blink}
+1. `blink.c` 用第二种做法，处理函数里还是那三句话。主程序登记它，然后等着打印：
+
+   @code file=./sw/apps/blink/blink.c from="^static SHARED" to="^    }" noln
+
+   @run cmd="make -s run-blink LOCKSTEP=1" show="make run-blink LOCKSTEP=1" must="tick 5;;中断 5 次" drop="Verilator"
+
+2. 第三次中断，每 10 ns 一个周期：
+
+   @wave vcd=./build/blink.vcd run="make -s wave-blink PLUS=\"--trigger irq:3 --to 100 --max 1M\"" rows="soc_top.irq_timer=irq_timer soc_top.ret.intr=第一条指令 soc_top.ret.valid=有指令退休 soc_top.d_req.a_valid=访问设备 soc_top.gpio_out=gpio_out:dec" t0=0 t1=900 tick=100 bands="0-65:响应;65-275:保存;275-345:分发;345-665:on_tick;665-845:恢复" id=irq :: 从定时器举手到回到主程序，不到 90 个周期。`on_tick` 只有 12 条指令，大半时间在等设备。它把 `mtimecmp` 往后挪了 3000，`irq_timer` 就放下了。
+
+3. 两种做法各要多少，`python3 tables.py isr` 数出来的：
+
+   @gen soc_isr
+
+   处理函数的三句话一模一样。第二种多出来的，是存取 16 个寄存器和查是谁。第一次特别慢，因为代码还不在 cache 里。
+:::
+
+第一种省，但只有一个入口，处理函数一旦再调用别的函数，编译器也只好把 16 个全存下来。第二种每次多花几十个周期，换来每个中断源各写各的函数，还有异常发生时的那行提示。系统稍大一点就用第二种，[[kernel|写内核]]时更非它不可。
+
+::: predict 共用的变量没有写 volatile
+`ticks` 由处理函数写、主程序读。把 `volatile` 去掉，主程序的 `while (shown < 5) { if (ticks != shown) … }` 会怎样？
+---
+@run cmd="make -s run-blink DEFS=-DSHARED= PLUS=\"--max 300000\"" show="make run-blink DEFS=-DSHARED= PLUS=\"--max 300000\"" cwd=soc expect=2 must="没有停机：到了 --max 的周期数" keep="没有停机"
+
+一行也没有打印。中断照样来，处理函数照样加，主程序却只看了 `ticks` 一眼：
+
+@run cmd="make -s dis-blink DEFS=-DSHARED=" show="make dis-blink DEFS=-DSHARED=" cwd=soc keep="<ticks>|beq" must="beq\s+a1,a5,(\w+) <main"
+
+最后那条 `beq` 跳到自己。编译器看不出循环里有谁会改 `ticks`，就把它读进寄存器，再也不看内存。道理和[[iss#volatile|等待硬件的循环]]一样：**凡是中断处理函数和主程序共用的变量，都要写 volatile。**
+:::
+
+# 换一颗核，系统不动 {#swap}
+
+软件认的是指令集，互连认的是总线协议。只要这两样不变，处理器可以整个换掉。[[multi]]里的多周期处理器 `core_multi` 小得多，也简单得多，只有一个存储器口。给它套上一层壳，端口和 `core_sys` 完全一样，`soc_top.sv` 一个字不改，编译时换几个文件：
+
+@run cmd="make -s run-hello CPU=multi LOCKSTEP=1" show="make run-hello CPU=multi LOCKSTEP=1" cwd=soc must="Hello from C!;;PASS  逐条对照：1809 条指令全部一致" drop="Verilator"
+
+它只认识 RV32I，所以程序也按 RV32I 重新编译，中断用不了。拿同一份 `primes` 来比，`python3 tables.py cores`：
+
+@gen soc_cores :: 内存近的时候，流水线比多周期快一点。内存一远，没有 cache 的流水线反而最慢，装上 cache 之后几乎不受影响。
+
+中间那一组值得想一想。RAM 一次只服务一个访问，每次都要等十几个周期，它成了瓶颈，这时比的是谁去内存的次数少。流水线总是提前取下一条，遇到跳转，提前取的那几条就白取了；多周期处理器做完一条才取一条，从不白取。展开图下面的数据表，最后一列就是两边各去了多少次。装上 cache，次数从八万多降到不到一千，内存远近就无所谓了。**存储器跟不上，处理器里面再快也没有用**，这就是[[cache1|那两章 cache]] 的意义。
+
+::: key
+- 一颗芯片里有什么，全写在一张地址表里。硬件和软件各有一份，要用脚本核对。
+- 最高位是 1 的地址进 cache；设备的地址不进 cache，每次读写都真的到达。没有人认领的地址引发访问错误。
+- 状态位用写 1 清零：同一个周期里新来的事件不会丢，软件也不用先读再写。
+- 复位以后只有 pc 是确定的。启动代码设好 `gp`、`sp`、`mtvec`，把 `.bss` 清零，调用 `main`，再接住它的返回值。
+- 链接脚本决定每一段放在哪里。启动代码必须在复位地址上，芯片不看 ELF 的入口。
+- 栈和 `.bss` 之间没有墙。涂记号量出实际用量，留足余量。
+- 中断处理函数可以用 `interrupt` 属性让编译器保存寄存器，也可以由汇编入口保存 16 个再调用普通 C 函数。共用的变量写 `volatile`。
+- 软件先在模拟器上跑对，再上硬件；上了硬件就开着逐条对照。
+:::
+
+::: pits
+| 一个字也不打印，pc 停在 `0x0000_0000` 附近 | `mtvec` 还没有设就出了异常；多半是启动代码不在最前面，或者 `sp` 没有设好 | `make dis-名字 FN=_start`，看它是不是在 `0x8000_0000` |
+| 没有初值的全局变量一开始不是 0，在模拟器上却是对的 | `.bss` 没有清，或者 `__bss_start`、`__bss_end` 没有把它包住 | 核对链接脚本里两个符号的位置，`COMMON` 也要在里面 |
+| 打印出 `[异常] mcause = 5`，`mtval` 是个很小的数 | 空指针：对着 0 或者 0 加一点偏移取数 | `make where-名字 PC=…` 找到那一行 |
+| `[异常] mcause = 2（非法指令）` | `-march` 里有处理器不认识的扩展，或者跳到了不是代码的地方 | 看 `mtval`，它就是那条机器码 |
+| 不相干的变量偶尔变掉，加一句 `printf` 就好了或者更坏 | 栈溢出，或者数组越界 | 涂记号量栈；`make usage-名字` 看谁的栈帧大 |
+| 主程序一直等不到处理函数改的变量 | 没有写 `volatile` | 加上，再反汇编看循环里有没有 `lw` |
+| 中断一来就再也回不到主程序 | 处理函数没有让请求放下：没有改 `mtimecmp`，没有清状态位，没有写回 PLIC | 波形里看中断线，它应当在处理函数里落下 |
+| 输出缺字，或者只有第一个字对 | 没有等 `THRE` 就写，字节没有地方放 | 先看 `LSR` 再写 `THR` |
+:::
+
+::: check
+- 给我一个地址，我能说出它走 crossbar 的哪个口、是哪个外设的哪个寄存器
+- 给系统加一个外设要改哪五处，我能逐个指出来
+- 我能不看书写出最小的 `crt0`，并说清少了每一步会怎样
+- 我能指着链接脚本的每一行说它管什么
+- 看到一行 `[异常]`，我能在一分钟之内找到出错的那一行 C
+- 我能量出一个程序最多用了多少栈
+- 我能说清 `interrupt` 属性让编译器多做了哪几件事
+- 我能写出一个最小的 Verilator 测试台
+:::
+
+::: quiz
+? 程序执行 `sb a0, 0(t0)`，`t0 = 0x10000000`。硬件上发生了什么？
+- RAM 里的一个字节被改写
++ crossbar 选中桥，桥选中串口，`a0` 的低 8 位进了发送 FIFO
+- 最高位是 0，处理器引发异常
+! 最高位只决定进不进 cache。`0x1000_0000` 有串口认领，写的是 THR。
+? `__stack_top` 是 `0x8002_0000`，`main` 的栈帧 48 个字节，它调用的 `f` 用 80 个字节，`f` 又调用 `g`，用 32 个字节。最深的时候 `sp` 是多少？（写八位十六进制）
+= 0x8001ff60 | 8001ff60 | 0x8001_ff60
+! 48 + 80 + 32 = 160 = `0xa0`。`0x8002_0000 − 0xa0 = 0x8001_ff60`。
+? 启动代码为什么要清 `.bss`，却不用管 `.data`？
+- `.data` 的变量不会被用到
++ `.data` 的初值在 ELF 里，装程序时已经放进了 RAM；`.bss` 在文件里只有长度，没有内容
+- 链接器会自动把 `.data` 清零
+! 这里程序直接装进 RAM。程序放在 flash 里的系统，启动代码还要把 `.data` 从 flash 抄到 RAM。
+? 把链接脚本里的 `KEEP(*(.init))` 改成 `*(.init)`，其余不变，编译时带着 `--gc-sections`。会怎样？
+- 启动代码会被挪到最后
++ 只要 `ENTRY(_start)` 还在就没有区别；连它也去掉，整个程序一个字节都不剩
+- 链接器报错
+! 链接器从入口出发，沿着引用往外找，找不到的都丢掉。`ENTRY` 指着 `_start`，`_start` 调用 `main`，其余的跟着留下。中断向量表这类没有人引用的段，就全靠 `KEEP`。
+? 一个 32 位的定时器状态寄存器里有 5 个事件位。软件想只清第 2 位，写 1 清零的寄存器应当写入什么？（十进制）
+= 4
+! 只有第 2 位是 1：2 的 2 次方。写 0 的位不受影响。
+? `interrupt` 属性的处理函数里，加一句 `printf`。编译器生成的代码会怎样变？
+- 不变，`printf` 会自己保存
++ 开头要多存十几个寄存器，因为被调用的函数可以改动所有 `t`、`a` 寄存器
+- 编译报错，中断里不许调用函数
+! 编译器不知道 `printf` 会用哪些，只好把调用约定里允许改动的 16 个全存下来。
+? 同一个系统，`core_multi` 换成 `core_sys`，`hello` 的输出一个字没变。这说明什么？
+- 两颗处理器的速度一样
++ 软件依赖的是指令集和地址表，不是处理器内部的做法
+- `hello` 太简单，测不出问题
+! 这正是指令集这份约定的意义。内部的差别只体现在用了多少个周期。
+? 串口的时钟是 25 MHz，波特率 115,200。分频系数应当写几？（四舍五入到整数）
+= 14
+! 25,000,000 ÷ (16 × 115,200) = 13.56，取 14。实际波特率约 111,607，慢了 3.1%，已经接近[[fsm#baud|能容忍的极限]]。
+:::
+
+# 练习 {#ex}
+
+做完一道，在 `soc` 目录里运行 `make grade-名字` 交作业，结果会记到网页上；想看完整的输出，运行 `make ex-名字`。程序都在你的芯片上跑。
+
+::: ex binary ★ 给 printf 加上 %b
+改 `ex/binary/printf.c`，让 `%b` 按二进制打印，`%08b` 补零、`%32b` 补空格都要对，原来的写法一样也不能坏。
++++ 提示
+十六进制和十进制走的是同一段代码，只有 `base` 不同。
++++ 提示
+`0xf000000f` 有 32 个二进制位。`buf` 有多大？
++++ 解答
+@code file=./sol/binary/printf.c from="char buf\[33\]" to="char buf\[33\]" noln
+
+@code file=./sol/binary/printf.c from="\*fmt == 'b'\) \{" to="const uint32_t base" noln
+
+两处。容易漏的是第一处：12 个字符的缓冲区装十进制够用，装 32 位二进制就会往前写穿，改掉栈上别的东西，症状和栈溢出一模一样。
+:::
+
+::: ex hexdump ★★ 十六进制转储
+补全 `ex/hexdump.c` 里的 `dump()`：每行先打印这一行第一个字节的偏移（8 位十六进制）和冒号，然后是最多 8 个字节，每个字节前面一个空格、两位十六进制。检查时打印两次，一次 11 个字节，一次正好 8 个，输出和 `ex/tb_hexdump.txt` 逐字比较。
++++ 提示
+逐个字节循环，下标是 8 的倍数时另起一行，打印偏移。第一行前面不能有换行。
++++ 提示
+`printf("%08x:", i)` 打印偏移，`printf(" %02x", p[i])` 打印一个字节。
++++ 解答
+@code file=./sol/hexdump.c from="^static void dump" to="^}" noln
+
+`i % 8` 里的取余，除数是 2 的幂，编译器把它换成了一条 `andi`，不会真的去做除法。
+:::
+
+::: ex crash ★★ 从 mepc 找到那一行
+`ex/crash.c` 数一数每个单词出现了几次，可是一运行就停在异常上。先用 `make ex-crash` 看它停在哪里，再用 `make where-ex_crash APP=ex/crash.c PC=…` 找到那一行，说清为什么，然后改对它。
++++ 提示
+`mtval` 是 0。谁会去读地址 0？
++++ 提示
+`head` 一开始是 0。第一次 `find` 的时候，链表里还没有节点。
++++ 解答
+@code file=./sol/crash.c from="^static struct node \*find" to="^}" noln
+
+链表走到头，`n` 是 0，这时不能再看它指着的东西。`&&` 从左往右算，左边不成立就不算右边，所以判断要写在前面。
+
+这颗芯片的地址 0 没有接东西，一碰就有异常，算是走运。很多单片机的地址 0 是 flash，读得出来，程序会拿着一堆没有意义的数继续跑下去。
+:::
+
+::: ex badlink ★★ 三处写错的链接脚本
+`ex/badlink.ld` 有三个错误，编译链接都不报错，用它做出来的程序各有各的怪病。找出来改对。检查用的是 `linkcheck`，它把“从复位到 main”那张表里的几条默认逐条验一遍。
++++ 提示
+先运行一次，仿真程序会直接指出第一处。
++++ 提示
+第二处让 `zero` 里的数全都不是 0。`crt0` 清零的范围是谁定的？把两个符号的位置和输入的段对照着看。
++++ 提示
+第三处只在递归以后才发作。栈往哪个方向长？它的起点下面是什么？
++++ 解答
+@code file=./sol/badlink.ld from="^    \.text" to="} > ram" noln
+
+@code file=./sol/badlink.ld from="^    \.bss" to="__stack_top" noln
+
+三处依次是：`.init` 要在 `.text` 的前面；`__bss_end` 要写在输入的段的后面；栈顶应当是 RAM 的末尾，原来的写法让栈从 `.bss` 的末尾往下长，一用就盖掉 `.bss`。
+:::
+
+::: ex - ★★ 再加一个串口
+给芯片加上第二个串口 UART1，地址 `0x1008_0000`，中断接 PLIC 的 11 号源，引脚先不接。直接改 `rtl/soc_top.sv` 和 `sw/lib/soc.h`，改完运行 `make ex-uart1`：它用 16550 的回环功能自己发、自己收，再用中断把字节取走。`make map lint` 也要干净。
++++ 提示
+模块不用新写，再例化一次 `uart16550` 就行。对照“要改五处”的那个框，照着 `P_UART`、`irq_uart` 搜一遍，每处旁边加一份。
++++ 提示
+地址表是一个大拼接，编号最大的写在最前面。忘了把 `NP` 加 1，两张表的位数就对不上，静态检查会说。
++++ 解答
+`sol/uart1.py` 就是答案：它在 `soc_top.sv` 的一份拷贝上改这几处，`make ex-uart1 SOL=1` 用那份拷贝来跑。
+
+@code file=./sol/uart1.py from="^EDITS" to="^\]" noln
+
+@run cmd="make -s ex-uart1 SOL=1" show="make ex-uart1 SOL=1" must="hello from UART1;;17 bytes by interrupt;;PASS" drop="Verilator" cwd=soc
+:::
+
+::: ex adapter ★★★ 给另一颗核配插头
+`core_multi` 的存储器口很简单：`mem_valid` 举着，地址和数据不变，一直等到 `mem_ready`。mbus 把一次访问拆成请求、写数据、响应三段，各握各的手。`ex/adapter/mem2mbus.sv` 是中间的适配器，现在的写法读写都碰巧能用，可是不守规矩。改对它。测试台先单独考它 2000 次访问，再把它装进系统跑 `hello`。
++++ 提示
+规矩写在 `rtl/mbus_pkg.sv` 的开头。请求被收下之后，`a_valid` 应当是几？这时 `mem_valid` 是几？
++++ 提示
+需要记住两件事：这次的请求已经被收下了没有，写数据已经被收下了没有。两个触发器。
++++ 提示
+什么时候把它们清掉？响应回来、`mem_ready` 为 1 的那个沿。
++++ 解答
+@code file=./sol/adapter/mem2mbus.sv from="logic a_sent" to="^    end" noln
+
+请求和写数据谁先被收下都可以，两个标志各记各的，互不等待。这和[[bus|上一章]]那个“AW 和 W 谁先到都行”的从设备是同一个道理，只是这次站在主设备这一边。
+:::
+
+::: terms
+soc | SoC | 片上系统 | 处理器核、存储器、外设和互连做在同一块芯片上
+memmap | memory map | 存储映射表 | 哪一段地址归哪个存储器或外设的约定，硬件和软件都照它来
+polling | polling | 轮询 | 软件反复去读状态寄存器，直到事情发生
+uart16550 | 16550 UART | 16550 串口 | PC 上沿用下来的一种串口寄存器布局，带收发 FIFO，多数操作系统自带它的驱动
+plic | PLIC | 平台级中断控制器 | 汇总外设的中断，按优先级交给处理器，并记着是谁
+baremetal | bare metal | 裸机 | 没有操作系统，程序直接跑在硬件上
+ldscript | linker script | 链接脚本 | 告诉链接器存储器长什么样、每一段放在哪里的文件
+relaxation | linker relaxation | 链接时改短 | 链接器知道最终地址以后，把两条指令的寻址改写成一条
+stackoverflow | stack overflow | 栈溢出 | 栈长过了留给它的地方，开始改写别人的数据
+newlib | newlib | newlib | 给嵌入式系统用的 C 标准库，往下只要求十来个小函数
+wavetrigger | trigger | 触发 | 等到某件事发生才开始记录波形
+:::
+
+::: cards
+SoC 里，处理器怎样知道外面有哪些外设？ :: 它不知道。它只按地址读写，译码决定送给谁，软件照着同一张地址表写。
+为什么设备的地址不能进 cache？ :: 读一次可能就改变设备的状态，内容也会自己变；每次访问都必须真的到达。
+写 1 清零比直接写新值好在哪？ :: 同一个周期新来的事件不会丢；软件不用先读再写，不会误清别的位。
+复位以后、main 之前必须做哪几件事？ :: 设 `gp` 和 `sp`，设 `mtvec`，把 `.bss` 清零，然后调用 `main`。
+`gp` 是干什么用的？ :: 固定指着小数据区，前后 2 KiB 内的全局变量一条指令就能访问。
+链接脚本里的 `.` 是什么？ :: 现在排到的地址。`名字 = .;` 就是记下这个地址。
+启动代码为什么必须在最前面？ :: 芯片复位后从固定地址取第一条指令，不看 ELF 里记的入口。
+`.bss` 段为什么标 NOLOAD？ :: 它没有内容，只占地址；由启动代码清零。
+怎样量一个程序用了多少栈？ :: 运行前把空地涂上记号，运行后找最低的一个被改掉的记号。
+程序停在异常上，怎样找到是哪一行？ :: 拿 `mepc` 去问 `addr2line`；`mtval` 是出错的地址或者机器码。
+`interrupt` 属性让编译器做什么？ :: 保存用到的寄存器，结尾恢复，用 `mret` 返回。
+汇编入口为什么存 16 个寄存器就够？ :: `s0` – `s11` 由 C 函数按调用约定自己保存，`sp` 会还原，`gp`、`tp` 没有人改。
+裸机上想用标准库的 printf，要自己提供什么？ :: `_write` 之类的几个小函数，把字节送到串口。
+Verilator 测试台里，一个时钟周期是哪几句？ :: `clk = 0; eval(); clk = 1; eval();`
+没有 cache 的流水线，为什么在慢内存上可能比多周期处理器还慢？ :: 瓶颈是去内存的次数。流水线提前取的指令遇到跳转就白取了，次数更多。
+:::
+
+::: deep 想读原文
+- 链接脚本的全部写法：[GNU ld 手册，Linker Scripts](https://sourceware.org/binutils/docs/ld/Scripts.html)。先读 Simple Example 和 [MEMORY Command](https://sourceware.org/binutils/docs/ld/MEMORY.html)，`KEEP` 在 [Input Section and Garbage Collection](https://sourceware.org/binutils/docs/ld/Input-Section-Keep.html)。
+- newlib 往下要哪些函数：[手册的 System Calls 一章](https://sourceware.org/newlib/libc.html)，每个都给了最小的写法。
+- 16550 每一位的含义：[TL16C550C 数据手册](https://www.ti.com/lit/ds/symlink/tl16c550c.pdf)第 7.7 节。`uart16550.sv` 的中断优先级、超时条件都照它写，只做了 8N1 这一种帧格式，没有调制解调器的控制线。
+- `interrupt` 属性的参数：[GCC 手册，RISC-V Function Attributes](https://gcc.gnu.org/onlinedocs/gcc/RISC-V-Attributes.html)。
+:::
+
+系统能跑 C 程序了，外设却还很朴素：串口靠原地等，程序要测试台帮忙放进 RAM，搬数据全靠处理器一个字一个字地抄。[[periph|下一章]]把这几样补齐。

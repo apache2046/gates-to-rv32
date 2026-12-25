@@ -1,0 +1,9 @@
+$ eqy -f -d build/cmds/eqy_good cmds/in/add.eqy
+| 证明两份电路等价。它先按名字把内部的信号一一对上，拆成许多小块分别证明。
+= Successfully proved designs equivalent
+> proved|DONE
+$ eqy -f -d build/cmds/eqy_bad cmds/in/add_bad.eqy
+! 2
+| 换上改错的一份，它说出是哪几位没有证出来。
+= FAIL|Failed to prove
+> Failed to prove|DONE

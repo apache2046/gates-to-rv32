@@ -1,0 +1,3 @@
+文件   = hazard3_frontend.v
+这一行 = assign jump_target_rdy = !reset_holdoff;
+改成   = assign jump_target_rdy = !mem_addr_hold;

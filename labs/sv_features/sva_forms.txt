@@ -1,0 +1,72 @@
+断言写法 × 3000 段随机波形（每段 16 拍）：Verilator 5.055 devel rev v5.054-374-gb3a6da96b (mod) 和参考模型 sva_ref.py 逐拍对账
+
+ok    overlap           a |-> b                                       一致   2670 段里应当有报告
+ok    nonoverlap        a |=> b                                       一致   2644 段里应当有报告
+ok    delay             a |-> ##2 b                                   一致   2624 段里应当有报告
+ok    delay_range       a |-> ##[1:3] b                               一致   1551 段里应当有报告
+ok    delay_range0      a |-> ##[0:2] b                               一致   1618 段里应当有报告
+ok    steps3            a |-> ##1 b ##1 c                             一致（另有 786 段：同一拍的几次失败只报一次）   2843 段里应当有报告
+ok    ante2             a ##1 b |-> c                                 一致   1901 段里应当有报告
+ok    ante3             a ##1 b ##1 c |=> d                           一致   1036 段里应当有报告
+WRONG ante_range        a ##[1:3] b |-> c                             漏报 1688 段   2318 段里应当有报告
+        反例 a=0000001000000000  b=0001000100000000  c=0000000000000000   应在第 [7] 拍报告，实际在第 [] 拍
+WRONG ante_range_next   a ##[1:2] b |=> c                             漏报 1621 段   2092 段里应当有报告
+        反例 a=0000001000000000  b=0001000100000000  c=0000000000000000   应在第 [8] 拍报告，实际在第 [] 拍
+WRONG first_match       first_match(a ##[1:3] b) |-> c                漏报 1529 段   2210 段里应当有报告
+        反例 a=0000001000000000  b=0001000100000000  c=0000000000000000   应在第 [7] 拍报告，实际在第 [] 拍
+ok    repeat            $rose(a) |-> a[*3]                            一致   2632 段里应当有报告
+ok    repeat_next       a |=> b[*2] ##1 c                             一致（另有 1363 段：同一拍的几次失败只报一次）   2871 段里应当有报告
+ok    repeat_range_end  a |=> b[*1:3]                                 一致   2644 段里应当有报告
+WRONG repeat_range      $rose(a) |-> a[*2:3] ##1 !a                   误报 1476 段   2794 段里应当有报告
+        反例 a=0000000000000111   应在第 [] 拍报告，实际在第 [15] 拍
+ok    repeat_ante       a[*3] |=> b                                   一致   1163 段里应当有报告
+ok    repeat_ante_range a[*2:3] |=> b                                 一致（另有 737 段：同一拍的几次失败只报一次）   1786 段里应当有报告
+WRONG goto_same         a |-> b[->1] ##1 c                            漏报 2279 段   2279 段里应当有报告
+        反例 a=0000001000000000  b=0001000100000000  c=0000000000000000   应在第 [8] 拍报告，实际在第 [] 拍
+WRONG goto_next         a |=> b[->1] ##1 c                            漏报 2196 段   2196 段里应当有报告
+        反例 a=0000001000000000  b=0001000100000000  c=0000000000000000   应在第 [8] 拍报告，实际在第 [] 拍
+WRONG goto2             a |=> b[->2] ##1 c                            漏报 1857 段   1857 段里应当有报告
+        反例 a=0001001000001000  b=0000010000000100  c=0000000000000000   应在第 [14] 拍报告，实际在第 [] 拍
+WRONG goto_ante         a ##1 b[->1] |=> c                            漏报 1115 段，误报 876 段   2196 段里应当有报告
+        反例 a=0000001000000000  b=0001000100000000  c=0000000000000000   应在第 [8] 拍报告，实际在第 [] 拍
+ok    not2              not (a ##1 b)                                 一致   2381 段里应当有报告
+WRONG not3              not (a ##1 b ##1 c)                           误报 2278 段   1523 段里应当有报告
+        反例 a=0001000000000000  b=0000000000000000  c=0000000000000000   应在第 [] 拍报告，实际在第 [4] 拍
+ok    not_range         not (a ##[1:3] b)                             一致（另有 1519 段：同一拍的几次失败只报一次）   2683 段里应当有报告
+ok    imp_not2          a |=> not (b ##1 c)                           一致   1523 段里应当有报告
+ok    not_repeat        not (a[*3])                                   一致   1476 段里应当有报告
+ok    imp_not3          a |=> not (b ##1 c ##1 d)                     一致   756 段里应当有报告
+ok    or_one            a |=> b or c                                  一致   2218 段里应当有报告
+ok    and_one           a |=> b and c                                 一致   2859 段里应当有报告
+ok    or_ante           (a ##1 b) or (b ##1 a) |-> c                  一致   2262 段里应当有报告
+ok    prop_and          (a |=> b) and (c |=> d)                       一致（另有 1436 段：同一拍的几次失败只报一次）   2951 段里应当有报告
+WRONG or_equal          a |=> (b ##1 c) or (c ##1 b)                  漏报 2698 段   2698 段里应当有报告
+        反例 a=0001000000000000  b=0000000000000000  c=0000000000000000   应在第 [4] 拍报告，实际在第 [] 拍
+WRONG or_unequal        a |-> (##1 b) or (##3 c)                      漏报 2079 段   2079 段里应当有报告
+        反例 a=0001000000000000  b=0000000000000000  c=0000000000000000   应在第 [6] 拍报告，实际在第 [] 拍
+WRONG and_equal         a |=> (b ##1 c) and (d ##1 b)                 漏报 2831 段，误报 1700 段   2901 段里应当有报告
+        反例 a=0010000000010000  b=0000000000000000  c=0000000000000000  d=0100000000000000   应在第 [3, 12] 拍报告，实际在第 [] 拍
+WRONG and_unequal       a |-> (##1 b) and (##3 c)                     误报 1905 段   2837 段里应当有报告
+        反例 a=0010000000010000  b=0000000000000000  c=0000000000000000  d=0100000000000000   应在第 [3, 12] 拍报告，实际在第 [3, 5, 12, 14] 拍
+ok    intersect_equal   a |=> (b ##2 c) intersect (1 ##1 d ##1 1)     一致（另有 1089 段：同一拍的几次失败只报一次）   2879 段里应当有报告
+WRONG throughout_goto   $rose(a) |-> a throughout b[->1]              误报 1604 段   2025 段里应当有报告
+        反例 a=0000000000010000  b=0000000000010000   应在第 [] 拍报告，实际在第 [12] 拍
+ok    throughout_delay  a |-> b throughout (##3 c)                    一致（另有 1568 段：同一拍的几次失败只报一次）   2907 段里应当有报告
+ok    throughout_range  a |-> b throughout (##[1:3] c)                一致（另有 1420 段：同一拍的几次失败只报一次）   2860 段里应当有报告
+ok    until             a |-> b until c                               一致（另有 723 段：同一拍的几次失败只报一次）   2368 段里应当有报告
+ok    until_with        a |-> b until_with c                          一致（另有 994 段：同一拍的几次失败只报一次）   2788 段里应当有报告
+ok    if_else           a |=> if (b) ##1 c else ##1 d                 一致   2649 段里应当有报告
+ok    rose_fell         $rose(a) |-> $fell(b)                         一致   2878 段里应当有报告
+ok    stable            a |=> $stable(b)                              一致   2416 段里应当有报告
+ok    past              a |-> $past(b)                                一致   2730 段里应当有报告
+ok    past2             a |-> $past(b, 2) || c                        一致   2329 段里应当有报告
+ok    cover_prop        C a ##[1:2] b                                 一致（另有 1180 段：同一拍的几次失败只报一次）   2582 段里应当有报告
+ok    cover_prop3       C a ##1 b[*2] ##1 c                           一致   861 段里应当有报告
+ok    cover_seq         S a ##[1:2] b                                 一致   2582 段里应当有报告
+-     range_then        a |-> ##[1:3] b ##1 c                         不支持：Unsupported: Bounded ranged cycle delay in a sequence prefix
+-     nonconsec         a |=> b [=2] ##1 c                            不支持：Usage of cycle delays requires default clocking (IEEE 1800-2023 14.11)
+-     intersect_range   a |-> (b[*1:5] ##1 c) intersect (1 ##3 1)     不支持：Unsupported: intersect with this variable-length operand
+-     within            a |-> (b ##1 c) within (1[*4])                不支持：Unsupported: within with ranged cycle-delay operand
+-     nexttime          a |-> nexttime b                              不支持：Unsupported: nexttime (in property expression)
+
+49 种能编译的写法里，14 种的结论不对；另有 5 种不支持

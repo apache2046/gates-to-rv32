@@ -1,0 +1,9 @@
+# 证明 VHDL 和 SystemVerilog 的两份计数器一样：先让两边都复位一拍，之后任何输入下输出都相同
+read_verilog build/vhdl/counter4_vhdl.v
+rename counter4 counter4_vhdl
+read_verilog -sv lang/counter4.sv
+proc
+# miter：两份电路接同样的输入，输出不同时 trigger 变成 1
+miter -equiv -flatten counter4 counter4_vhdl m
+hierarchy -top m
+sat -verify -seq 1 -tempinduct -prove trigger 0 -set-init-undef -set-at 1 in_rst 1 m

@@ -1,0 +1,22 @@
+指令测试的来源
+==============
+
+riscv-tests/          官方指令测试的一部分，和上游逐字节相同
+    仓库  https://github.com/riscv-software-src/riscv-tests
+    提交  d11abcf43810c3f3abcb3e033d4b7de165cd07e7（2026-12-19）
+    取了  LICENSE，isa/macros/scalar/test_macros.h，isa/rv32ui、rv32um、rv32ua、rv32uc、rv32mi 的 .S，
+          以及它们 #include 的 isa/rv64ui、rv64ua、rv64uc、rv64mi、rv64si 里的文件
+    没取  rv32mi/breakpoint（要有调试触发器 Sdtrig）、rv32mi/pmpaddr（要有物理内存保护 PMP）：课程的处理器没有这两样
+    许可  riscv-tests/LICENSE（BSD，The Regents of the University of California）
+
+riscv-test-env/       测试的公共头文件，和上游逐字节相同
+    仓库  https://github.com/riscv/riscv-test-env
+    提交  6de71edb142be36319e380ce782c3d1830c65d68（上面那个提交里 env 子模块指向的版本）
+    取了  LICENSE，encoding.h
+    许可  riscv-test-env/LICENSE（BSD，The Regents of the University of California）；encoding.h 自带 SPDX: BSD-3-Clause
+
+env/platform/         大地图的运行环境：riscv_test.h 改自 riscv-test-env 的 p/riscv_test.h（改了什么写在文件开头），link.ld 自己写的
+env/small/            小地图的运行环境：自己写的，不用 CSR
+course/               自己写的测试：中断（定时器、软件、外部）、CSR 地图、原子指令的角落。用课程的汇编器 rvasm 汇编
+hex/                  由 build.py 从上面这些生成；检查是否过期：python3 cpu/tests/build.py --check
+                      现有的 hex 用 xPack GNU RISC-V Embedded GCC 15.2.0-1 生成

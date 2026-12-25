@@ -1,0 +1,662 @@
+[[soc|上一章]]的系统能跑 C 程序了，可是程序要靠测试台塞进 RAM，键盘按快一点就丢字，搬一段内存要处理器一个字一个字地抄。这一章把这几样补齐：芯片自己从 flash 启动，中断控制器分清谁急谁不急，DMA 替处理器搬数据，最后接上一台显示器，看自己的芯片画出第一张画面。
+
+@fig periph_chip :: 这一章结束时的芯片。DMA 和显示控制器自己也是主设备，不用处理器帮忙就能读写内存。
+
+::: tip 第一遍可以怎么读
+这一章有五样东西，互相不大依赖。[[#irq|中断]]和 [[#plic|PLIC]] 先读，小内核和 Linux 都从它们来，先做{ex:ring}。
+
+其余的可以等用到再看：[[#video|把画面送上屏幕]]，做贪吃蛇之前；[[#dma|DMA]] 和[[#cohere|两边看到的内存不一样]]，做矩阵加速器之前；[[#pwm|PWM]]、[[#spi|SPI 和 flash]]、[[#boot|从 flash 启动]]，第八篇上板子之前。
+:::
+
+# 让外设来叫你 {#irq}
+
+上一章的 `uart_getc` 是{t:polling|轮询}：不停地看，直到有字进来。程序要是还有别的事做，看一眼就得走。两眼之间来了两个字，会怎样？
+
+::: lab soc 丢了几个字 {#typing}
+`typing.c` 每一轮先算一段正事，算完才看一眼串口。终端用最快的速度打一句话，每个字 160 个周期，连换行一共 44 个字。
+
+1. 关掉串口的 FIFO，只剩一个字节的位置：
+
+   @run cmd="make -s run-typing DEFS=-DMODE=0 PLUS=\"--max 90M\"" show="make run-typing DEFS=-DMODE=0" drop="Verilator" must="each round takes 4055 cycles, got 2 characters"
+
+2. 打开 16 个字节的 FIFO：
+
+   @run cmd="make -s run-typing DEFS=-DMODE=1 PLUS=\"--max 90M\"" show="make run-typing DEFS=-DMODE=1" drop="Verilator" must="got 35 characters"
+
+3. 来了字就中断，由处理函数把字搬进内存：
+
+   @run cmd="make -s run-typing DEFS=-DMODE=2 PLUS=\"--max 90M\"" show="make run-typing DEFS=-DMODE=2" drop="Verilator" must="got 44 characters: the quick brown fox jumps over the lazy dog"
+:::
+
+一轮正事 4,055 个周期，这段时间里能来 25 个字。1 个位置不够，16 个也不够，中间少了一截。第三种写法的主程序和前两种一样慢，却一个字也没有丢。
+
+@fig periph_layers :: 一个字从引脚走到主程序。越靠左越急，越靠右越从容。
+
+移位寄存器只等得起一个字的时间，所以由硬件来接；FIFO 等得起 16 个字，中断处理函数来得及；内存里的环形缓冲等得起 128 个字，主程序忙完一轮再来也不迟。**谁都不用跑得特别快，只要每一层等得起下一层。**
+
+## 处理函数和主程序之间 {#ring}
+
+软件里的{t:ringbuffer|环形缓冲}和[[stream#fifo|硬件的 FIFO]] 是同一个东西，一头放，一头取。
+
+@fig periph_ring :: 8 个位置的环形缓冲，里面有 3 个字。下标一直往上加，取余数才是位置。
+
+@code file=./sw/lib/serial.c from="^static uint32_t count" to="return c;" noln
+
+中断随时会来，两边同时在用它，为什么不用关中断？因为每个变量只有一个人写：`head` 只有放的一方改，`tail` 只有取的一方改。`put` 里的次序也要紧：先把字放好，再把 `head` 加 1。反过来写，对方可能正好在两句话之间来取，拿走的是一个还没有放进去的字。
+
+::: warn 只对“一个放、一个取”成立
+两个中断处理函数都往同一个缓冲里放，就会抢同一个 `head`。那时候要先关中断，或者用锁，[[kernel]]会讲。
+:::
+
+## 处理函数里面 {#handler}
+
+@code file=./sw/lib/serial.c from="^static void on_uart" to="^}" noln
+
+它先问“为什么叫我”，处理一件，再问，直到没有事为止。几处要留心：
+
+- 收 FIFO 里攒够 8 个就叫，不等到满。从中断到真的开始取，还会来字，留下的 8 个位置就是 1,280 个周期的余地。
+- `0x0c` 最容易漏。最后剩下 5 个字，永远凑不满 8 个，所以 16550 规定，4 个字的时间没有动静，也来一次中断。
+- 没有东西可发了，要关掉发送中断。以后再打开它的那一刻，空着的 FIFO 会马上引发一次中断，发送就这样重新开始。要是一直开着，就没有“打开的那一刻”了，后来放进缓冲的字没有人来发。
+
+::: lab soc 发送的时候还能干别的 {#sending}
+发 240 个字节，先由处理器守着发，再交给中断。主程序同时在做另一件事，看它做成了多少：
+
+@run cmd="make -s run-sending PLUS=\"--max 90M\"" show="make run-sending" keep="polling|interrupts" must="polling: +38467 cycles, main program worked 0%;;interrupts: 39722 cycles, main program worked 82% of the time, 15 handler calls"
+
+串口发 240 个字节要 240 × 160 = 38,400 个周期，用什么办法都快不了。差别在处理器：守着发，它什么也没干；交给中断，八成的时间还给了主程序。一次塞 16 个，所以 240 个字节只被打断 15 次。
+:::
+
+::: rule 驱动程序分三层 {#layers}
+1. 寄存器：每个寄存器一个名字，每一位的意思写在旁边。
+2. 轮询的函数：最短，最容易查错。刚上电的时候、出了错的时候，都靠它。
+3. 中断加缓冲：程序要同时做别的事，才用它。
+
+先写好、测好下面一层，再写上面一层。用{t:devicedriver|驱动程序}的人不必知道任何一个地址，那是第 1 层的事。
+:::
+
+# 谁先谁后：PLIC {#plic}
+
+处理器只有一根外部中断线，外设却有一堆。{t:plic|PLIC} 站在中间，做两件事：从等着的里面挑最急的一个；记住每一个走到了哪一步。
+
+@fig periph_plic :: 左边是一个中断源的一生。右边三个源里，优先级最高的 PWM 胜出，它又高过门限，处理器的中断线才举起来。
+
+| 寄存器 | 什么时候写 | 意思 |
+|---|---|---|
+| 优先级，每个源一个 | 开机时 | 0 – 7，越大越急；0 是永远不中断 |
+| enable | 开机时 | 哪些源算数 |
+| threshold | 随时 | 只有比它更急的，才打扰处理器 |
+| claim / complete | 每次中断 | 读：拿走最急的那个的编号；写回编号：处理完了 |
+
+外部中断来了以后，软件要做的是一个循环，{t:claimcomplete|认领、处理、完成}（`sw/lib/irq.c` 把它写成了一行 `for`）：
+
+```c
+uint32_t id;
+while ((id = PLIC_CLAIM) != 0) {    // 读：认领最急的那一个
+    on_source[id]();                // 去叫它登记过的处理函数
+    PLIC_CLAIM = id;                // 写回编号：处理完了
+}
+```
+
+硬件这边，挑最急的一个就是从小到大扫一遍：
+
+@code file=./rtl/plic.sv from="^        for \(int i = 1; i < N; i\+\+\)$" to="^            end" noln
+
+用 `>` 而不用 `>=`，一样急的时候编号小的留下，这是[规范](https://github.com/riscv/riscv-plic-spec)里“Interrupt Identifiers”一节定的。每个源的状态也只有两行：
+
+@code file=./rtl/plic.sv from="pending <= \(pending" to="busy    <=" noln
+
+@widget plicplay :: 两个中断源在等。先读 claim，再试试不放下外设的线就写回编号
+
+::: warn 先让外设放下手，再写回编号 {#order}
+complete 的意思是“可以再来了”。外设的线要是还举着，PLIC 马上又记下一次，处理函数白跑一趟。先清外设里的状态位，后写回编号。
+:::
+
+::: lab soc 一行写错，请求就丢了 {#plicbugs}
+1. 正确的版本：
+
+   @run cmd="make -s sim-plic" show="make sim-plic" keep="PASS" must="PASS  plic"
+
+2. `bugs/plic_forget.sv` 不把已经记下的请求留住。外设的线举一下就放下，处理器来问的时候，已经没有人知道了：
+
+   @run cmd="make -s sim-plic DUT=bugs/plic_forget.sv" show="make sim-plic DUT=bugs/plic_forget.sv" expect=2 keep="FAIL" must="FAIL  plic"
+
+3. `bugs/plic_tie.sv` 把 `>` 写成了 `>=`：
+
+   @run cmd="make -s sim-plic DUT=bugs/plic_tie.sv" show="make sim-plic DUT=bugs/plic_tie.sv" expect=2 keep="FAIL" must="FAIL  plic"
+:::
+
+## 慢的不要挡住急的 {#nest}
+
+`prio.c` 里有一件急事、一件慢事。急的是 PWM，每 2,000 个周期来一次，优先级 5。慢的是串口，发完一批就中断，处理函数要算一千多个周期，优先级 2。
+
+::: predict 优先级设对了，急事就不用等了吗
+串口的处理函数正跑到一半，PWM 来了。它最多要等多久？
+---
+@run cmd="make -s run-prio DEFS=-DNEST=0 PLUS=\"--max 90M\"" show="make run-prio DEFS=-DNEST=0" cwd=soc keep="urgent|waited" drop="Verilator" must="average, 1412 at worst"
+
+最长等了 1,412 个周期，差不多就是慢的那个从头做到尾的时间。PLIC 早就举手了，可是处理器一进 trap 就关掉了总开关。优先级只决定*下一个*是谁，不会打断正在做的。
+:::
+
+要让急事插队，得由慢的那个处理函数自己放行。[[trap#nest|第五篇]]做过一次：先把 `mepc` 和 `mstatus` 存到栈上，再打开 `MIE`。现在多一步，把 threshold 提到自己的优先级，不比自己急的仍然进不来。这叫{t:nestedirq|中断嵌套}：
+
+@code file=./sw/lib/plic.h from="^static inline void irq_let_in" to="^}" noln
+
+@gen periph_prio :: 急的那个中断等了多久。不许插队，200 次里有六十多次要等 200 个周期以上；允许插队，最长也只有 145 个周期。
+
+这里量时间的就是 PWM 自己：一圈走完就中断，计数器从 0 重新数，处理函数一进来读到的 `COUNT`，正好是它等了多久。
+
+# PWM：改到一半的样子不能出去 {#pwm}
+
+[[clocked#pwm|PWM]] 你早就写过。做成外设要多想一件事：软件什么时候都可能来改占空比，包括一圈走到一半的时候。
+
+@gen periph_regs pwm
+
+::: lab soc 多出来的一个脉冲 {#pwmglitch}
+1. 一圈 10 格，占空比从 3 改成 7，写进来的时候 `COUNT` 正走到 6。`bugs/pwm_now.sv` 拿刚写进来的数直接去比：
+
+   @run cmd="make -s sim-pwm DUT=bugs/pwm_now.sv" show="make sim-pwm DUT=bugs/pwm_now.sv" expect=2 keep="FAIL" must="一圈里升起来两次"
+
+   @wave vcd=./build/pwm.vcd run="make -s sim-pwm DUT=bugs/pwm_now.sv" expect=2 rows="clk dut.count=count:dec written=DUTY0:dec pin0=引脚" t0=150 t1=320 tick=10 edges=clk id=pwmbad :: 已经落下的引脚又升起来一次。接的是 LED，看不出来；接的是电机，会抖一下。
+
+2. 正确的版本里，每样设置有两份：软件写的，和电路正在用的。一圈走完才换：
+
+   @wave vcd=./build/pwm.vcd run="make -s sim-pwm" rows="clk dut.count=count:dec written=软件写的:dec in_use=正在用的:dec pin0=引脚" t0=150 t1=440 tick=10 edges=clk id=pwmgood :: 写进来的 7 先等着，到下一圈的第 0 格才换上。每一圈都只有一个脉冲。
+
+   @code file=./rtl/pwm.sv from="end else if \(!en \|\| wrap\)" to="^        end" noln
+:::
+
+{t:shadowreg|两份寄存器}这一招在[[bughunt]]的定时器里见过。凡是“用到一半不许变”的设置都该这样做，后面显示画面的起点也是。PWM 除了调亮度、转电机，还能当第二个定时器用，`IP` 那一位就是它的中断。
+
+# SPI 和 flash {#spi}
+
+断电以后，RAM 里什么也不剩。程序要存在 {t:norflash|flash} 里：它断电不丢，一颗八只脚的小芯片就有 16 MiB。和它说话用 {t:spi|SPI}，四根线：
+
+| 线 | 谁给 | 用处 |
+|---|---|---|
+| SCK | 主设备 | 时钟，只在传的时候才动 |
+| CS | 主设备 | 片选，低电平选中，每个设备一根 |
+| MOSI | 主设备 | 主设备送出去的数据 |
+| MISO | 被选中的从设备 | 从设备送回来的数据 |
+
+@fig periph_swap :: 两个移位寄存器首尾相连。图里主设备要送的是 `9f`，从设备要送的是 `ef`。
+
+SPI 没有“读”和“写”，只有*交换*：每送出去一个字节，一定收回来一个。想收，就得送，送什么都行，对方不看。移位器的核心只有这几行：
+
+@code file=./rtl/spi_shift.sv from="end else if \(busy\)" to="^        end$" noln
+
+上升沿两边采样，下降沿两边一起换下一位，数据在采样的前后各稳定半个 SCK 周期。这种约定叫*模式 0*。另外三种模式换了时钟平时的电平，或者换了采样的沿，道理一样。
+
+## flash 听得懂的几句话 {#flashcmd}
+
+@fig periph_flashcmd :: 每一格是一个字节。地址是 24 位，高位先走。
+
+@wave vcd=./build/spi.vcd run="make -s sim-spi" rows="flash.cs_n=CS sck=SCK mosi=MOSI miso=MISO" t0=160 t1=1540 tick=100 w=800 id=jedec :: 测试台里的第一条命令。先送 `9f`，再送三个空字节，换回来的是 `ef 40 18`。前 8 位的时候还没有轮到 flash 说话，MISO 悬空，靠上拉电阻保持 1。细细的红条是 flash 正在换下一位，SCK 的下降沿之后几 ns 才稳。
+
+::: lab soc 问它是谁 {#flashid}
+读 ID 的驱动照着图写就行。轮询，先不管快慢：
+
+@code file=./sw/lib/spi.c from="^uint32_t flash_id" to="^}" noln
+
+@run cmd="make -s run-flashid PLUS=\"--max 90M\"" show="make run-flashid" drop="Verilator" must="JEDEC ID ef4018;;16 words by command +2218 cycles;;through window +1289 cycles, same data"
+
+`ef` 是厂商，`40` 是类型，`18` 是容量：2 的 0x18 次方，16 MiB。读不出 ID，后面什么也不用试，先查四根线。
+:::
+
+写比读麻烦。flash 的一位只能从 1 变成 0；要变回 1，得把整个 4 KiB 的扇区一起擦掉，典型要 45 ms，最长 400 ms（[W25Q128JV 数据手册](https://cdn.sparkfun.com/assets/7/2/4/9/e/w25q128jv.pdf)第 9.6 节）。所以每次写、擦之前都要先送一条 `06`，说明不是误写；写完要不停地读状态，等它忙完。
+
+::: lab soc 断电也记得 {#boots}
+`boots.c` 数这块板子上电过几次。它利用了“1 可以直接写成 0”：每次上电，在后面添一个 `0x00`，整个扇区用完了才擦一次。
+
+@code file=./sw/apps/boots/boots.c from="while \(n < SECTOR" to="flash_write" noln
+
+`make twice-boots` 开机两次，第二次接着用第一次留下的 flash：
+
+@run cmd="make -s twice-boots PLUS=\"--max 90M\"" show="make twice-boots" drop="Verilator" must="power-on number 1;;power-on number 2"
+:::
+
+## 像内存一样读 flash {#window}
+
+上面的 `flash_read` 每个字节都要软件伺候。`spi.sv` 另外给了一个*窗口*：处理器去读 `0x2000_0000 + A`，硬件自己发命令，把 flash 的第 A 个字节起的一个字取回来。
+
+@run cmd="make -s sim-spi" show="make sim-spi" cwd=soc keep="窗口|PASS" must="重新开始 132 个周期，接着读 66 个周期;;PASS  spi"
+
+命令 8 位、地址 24 位、数据 32 位，一共 64 个 SCK，每个 2 个周期，加上选中的时间是 132 个。读完不放开片选，下一次要是正好接着往下读，flash 会自动送出下一个字，命令和地址都省了。
+
+::: fold 软件和窗口抢同一片 flash {#give}
+`spi.sv` 的第一版真的错过这么一次。窗口读完没有放开片选，这时软件要读 ID，去选中同一片 flash。片选从窗口手里直接交到软件手里，引脚上始终是低的，flash 以为上一条读命令还没有结束，继续往外送数据：
+
+@run cmd="make -s sim-spi DUT=bugs/spi_give.sv" show="make sim-spi DUT=bugs/spi_give.sv" cwd=soc expect=2 keep="FAIL" must="窗口用过之后，软件读到的 ID 是 7febd9"
+
+补上的状态叫 `GIVE`，它什么也不做，只空出一个周期，让片选真的回到高电平。两个用户共用一样东西的时候，交接的那一刻最容易出错。
+:::
+
+## 在 flash 里直接执行 {#xip}
+
+既然能像内存一样读，能不能不抄进 RAM，直接在里面执行？可以，这叫{t:xip|就地执行}（execute in place，XIP）。
+
+::: lab soc 慢多少 {#xiplab}
+同一个函数编译两份，一份在 RAM，一份在 flash：
+
+@run cmd="make -s run-xip PLUS=\"--max 90M\"" show="make run-xip" drop="Verilator" must="RAM .* 687 cycles for 513 instructions, 1\.3 each;;flash .* 42257 cycles for 513 instructions, 82\.3 each;;same result"
+
+相差六十多倍。在 flash 里执行的代码不占 RAM，适合只跑一遍的启动代码；常跑的要抄进 RAM，或者像很多单片机那样，在 flash 前面加一个 cache。
+:::
+
+::: deep 这个小程序抓到过处理器的一个错误 {#xipbug}
+它第一次运行时停住不动，最后做完的一条指令在 `0x2002_0008`。那是一条分支，跳去 `0x2002_000e`，那里是一条 32 位的 `mul`，前一半在一个字里，后一半在下一个字里。同一个函数在 RAM 里却好好的，所以不是程序的错。
+
+差别在取指。设备区的地址不许试探着读，`core_sys` 要等到“前面的指令都做完，而且取指队列是空的”才去取下一个字。可是 `mul` 的前一半正躺在队列里，队列永远不空，后一半就永远不去取。换掉这一行，程序就跑通了。
+
+为什么之前没有人碰到？随机程序和 Linux 都在 RAM 里执行，走的是另一条路；处理器自己的测试台里，设备区的地址一律回答出错，从来没有一条指令在那里执行过；启动 ROM 倒是在设备区，但它没有用压缩指令，不会有跨字的指令。**测了多少条指令不要紧，要紧的是有没有走到那个地方。**这正是[[testbench|功能覆盖率]]要回答的问题。
+:::
+
+# 从 flash 启动 {#boot}
+
+现在可以扔掉测试台这根拐杖了。复位以后，处理器从地址 `0x1000` 开始执行，那里是一块 4 KiB 的只读存储器，里面是{t:bootloader|引导程序}。
+
+@fig periph_boot :: 引导程序做的事。任何一步不对，都退到串口模式，等着别人送一份好的来。
+
+从 flash 搬程序的部分：
+
+@code file=./sw/boot/boot.c from="const uint32_t n = image\[1\]" to="return entry;" noln
+
+- 程序前面有 4 个字的头：魔数、长度、入口、{t:checksum|校验和}，合在一起叫一份*映像*（image）。*魔数*是一个约定好的数，用来认出“这里真的有一份程序”。flash 没有写过的地方读出来全是 `ff`，光看长度会以为有四十多亿个字，所以先认魔数。
+- 边抄边算校验和，对不上就不执行。跑一个坏掉的程序，比不跑更糟。
+- 跳过去之前要有一条 `fence.i`。刚写进 RAM 的是指令，它们还停在 D-cache 里，I-cache 不知道。
+
+::: lab soc 不靠测试台装程序 {#bootlab}
+1. RAM 里全是随机数，flash 里有 `hello`：
+
+   @run cmd="make -s boot-hello PLUS=\"--max 90M\"" show="make boot-hello" drop="Verilator" must="程序 298 个字;;boot: flash;;Hello from C!"
+
+2. 故意弄坏映像里的一位：
+
+   @run cmd="make -s boot-hello IMAGE=--break PLUS=\"--max 1M\"" show="make boot-hello IMAGE=--break" expect=2 keep="boot:|没有停机" must="flash checksum is wrong, serial"
+
+   它没有执行坏掉的程序，停在串口上等着，一直等到仿真的时间用完。
+
+3. flash 是空的，从串口送：
+
+   @run cmd="make -s serial-hello PLUS=\"--max 90M\"" show="make serial-hello" drop="Verilator" must="送出 1208 个字节;;ok;;Hello from C!"
+
+   `sw/upload.py` 先一直送字母 `U` 敲门，等 ROM 打印出问号，再把映像送过去。对着真的板子也是这个脚本，[[board]]会用到。
+:::
+
+ROM 出厂以后改不了，所以里面的程序越短越好，只做一件事：把真正的程序弄进 RAM。
+
+# DMA：不用处理器搬 {#dma}
+
+处理器搬一个字，要一条 `lw`、一条 `sw`，再加上改地址、判断、跳转。搬 16 KiB 是 36,888 个周期，平均每个字 9 个，这期间它什么也干不了。{t:dma|DMA}（direct memory access）是专门做这件事的电路：告诉它从哪里、到哪里、多少字节，它自己去读写内存，做完了举一下中断。
+
+@gen periph_regs dma
+
+@wave vcd=./build/dma.vcd run="make -s sim-dma PLUS=+wave" rows="dut.state=state:enum=IDLE/PICK/READ/WRITE/DESC dut.a_todo=请求 dut.got=收到一拍 dut.w_todo=写数据 dut.left=还剩几个字节:dec" t0=100 t1=720 tick=50 id=dma :: 搬 24 个字：先读 16 个到自己的缓冲里，再一次写出去；剩下 8 个再来一遍。写数据的时候没有响应，全部写完才回来一拍。
+
+一次搬完一整串再换方向，因为[[bus#perf|等待只付一次]]。多长的一串，由这几行决定：
+
+@code file=./rtl/dma.sv from="assign off     =" to="^    end" noln
+
+{t:burst} 的起点要按长度对齐，读和写用同一个长度，两头就都得对齐。差一个字，只好一个字一个字地搬。
+
+## 一串描述符 {#desc}
+
+往画面上贴一张小图，每一行都是连续的，行和行之间却隔着一段。每行启动一次 DMA 太啰嗦，把要做的事写成一张单子更好，单子上的每一项叫一个{t:descriptor|描述符}：
+
+@fig periph_desc :: 三行小图，三个描述符。处理器只启动一次。
+
+`NEXT` 指向下一项，0 表示没有了。网卡、硬盘、显卡都这样派活：处理器在内存里排好一串，设备自己去取。
+
+## 省下了多少 {#dmabench}
+
+@gen periph_dma :: 数据越长越划算。只搬 16 个字节，光是写寄存器、等它做完就超过了自己搬；到 16 KiB，对齐的快 4 倍，差一个字的只快 1.5 倍。
+
+第三条线说明了对齐值多少钱：同样 16 KiB，9,308 个周期变成 24,669 个。写驱动的时候让缓冲区对齐到 64 个字节，比什么优化都便宜。
+
+更大的好处图上看不出来：搬的时候处理器是空闲的，可以去做别的，做完了由中断通知。
+
+::: ask 为什么有一条线叫“加上照顾 cache”？
+因为 DMA 看到的内存，和处理器看到的，可能不是同一个样子。这是下一节的事。
+:::
+
+# 两边看到的内存不一样 {#cohere}
+
+`core_sys` 的 D-cache 是 write-back 的：处理器写的数先停在 cache 里，等那一行被换出去才写回内存。只有一个主设备的时候，谁也看不出来。DMA 绕过 cache 直接读写内存，麻烦就来了。
+
+::: lab soc 三种出错的样子 {#stale}
+`stale.c` 用 DMA 把 `a` 搬到 `b`，三次，每次 cache 的情形不一样。`copy()` 里的 `FIX` 决定管不管 cache：
+
+@code file=./sw/apps/stale/stale.c from="^static void copy" to="^}" noln
+
+1. 不管 cache：
+
+   @run cmd="make -s run-stale DEFS=-DFIX=0 PLUS=\"--max 90M\"" show="make run-stale DEFS=-DFIX=0" expect=2 drop="Verilator|^make|程序报告" must="just wrote: 1, should be 2;;just wrote: 0, should be 3;;a little later: 0, should be 4;;3 of 3 went wrong"
+
+2. 搬之前先照顾好 cache：
+
+   @run cmd="make -s run-stale DEFS=-DFIX=1 PLUS=\"--max 90M\"" show="make run-stale DEFS=-DFIX=1" drop="Verilator" must="all correct"
+:::
+
+@fig periph_cohere :: 三个错误，左边是 cache，下面是内存。每一次都是有人手里拿着旧的。
+
+第三种最阴险：DMA 做完的时候内存是对的，过了一会儿，不相干的代码挤掉了那一行，旧的数才盖上来。
+
+@widget cohere :: 自己走一遍。先看三个错误，再看正确的做法为什么要那样排
+
+所以有两个动作，对应两个时刻：
+
+| 什么时候 | 要做什么 | 不做会怎样 |
+|---|---|---|
+| 设备要读内存之前 | *写回*：把改过的行送回内存 | ① 设备读到旧的 |
+| 设备要写内存之前 | *作废*：那几行不许留在 cache 里，脏的更不许 | ② 处理器读到旧的；③ 脏行后来盖上去 |
+
+::: rule 先照顾 cache，再启动 DMA
+搬之前写回并作废，搬完之前谁也不去碰那块内存。cache 猜着提前读的处理器，搬完以后还要再作废一次；`core_sys` 从不提前读数据，一次就够。
+:::
+
+`core_sys` 没有只管一行的 cache 指令，能用的只有 `fence.i`：写回全部脏行，再全部作废。这是它自己的做法，规范只要求 `fence.i` 之后取指看得到新写的指令。一次七百到一千五百个周期，搬得少就不值得：图上那条线，1 KiB 的时候还不到没有照顾的一半。
+
+::: predict 换成 write-through 的 cache，还会错几个
+write-through 的 cache 每次写都马上送到内存，内存里永远是新的。不管 cache 的 `stale` 还会错几处？
+---
+@run cmd="make -s run-stale DEFS=-DFIX=0 HW=-GDC_WRITEBACK=0 PLUS=\"--max 90M\"" show="make run-stale DEFS=-DFIX=0 HW=-GDC_WRITEBACK=0" cwd=soc expect=2 drop="Verilator|^make|程序报告" must="just wrote: 2, should be 2;;just wrote: 0, should be 3;;1 of 3 went wrong"
+
+剩下第二个。没有脏行，就没有“还没写回”和“后来盖上去”；可是 cache 里照样会有旧的数。
+:::
+
+::: real 别的芯片怎么办
+- RISC-V 的 [Zicbom 扩展](https://github.com/riscv/riscv-isa-manual/blob/main/src/unpriv/cmo.adoc)有 `cbo.clean`、`cbo.inval`、`cbo.flush`，一次只管一行，正是给这种情形准备的。
+- 大一些的芯片让总线来管：设备每次访问，都先问一遍各个 cache 有没有更新的。这叫 {t:coherence|cache 一致性}，软件省心，硬件贵得多。
+- 缓冲区不要和别的变量共用一个 cache line。作废那一行，旁边的变量刚写的值也跟着没了。Linux 的[驱动指南](https://github.com/torvalds/linux/blob/master/Documentation/core-api/dma-api-howto.rst)专门警告过这一条。
+:::
+
+# 把画面送上屏幕 {#video}
+
+## 显示器只认时间 {#vga}
+
+VGA 接口没有地址，没有“第几行第几列”，显示器只知道：一个时钟一个像素，看到行同步就换行，看到帧同步就回到左上角。
+
+@fig periph_vga :: 一帧的全部时间。看不见的部分叫消隐，老式显像管要用这段时间把电子束拉回来，这个习惯一直留到了今天。
+
+标准的像素时钟是 25.175 MHz，`video.sv` 用 50 MHz 除以 2，差了 0.7%。按规定这超出了允许的 0.5%，实际上显示器大多照样认（[这一页](https://projectf.io/posts/video-timings-vga-720p-1080p/)也是这么说的，时序的数字同样来自那里）。
+
+## 帧缓冲和调色板 {#fb}
+
+显示器自己不记东西，每秒 59.5 次，每次都要把整幅画面从头送一遍。所以内存里要放一份完整的画面，叫{t:framebuffer|帧缓冲}。640 × 480，每个像素 3 个字节，是 921,600 个字节，对这颗芯片太大了。省两次：
+
+- 只存 320 × 240，显示的时候横竖各放大一倍；
+- 每个像素只存一个字节，它是{t:palette|调色板}里的编号，调色板有 256 种颜色，每种 24 位。
+
+这样一幅画面 76,800 个字节，画一个点就是写一个字节：`frame[y][x] = 5;`。
+
+## 赶在扫到之前取来 {#linebuf}
+
+像素必须一个接一个地送，晚一个都不行，可是内存什么时候有空，说不准。办法还是垫一层缓冲：`video.sv` 有两行的位置，一行正在显示，另一行正在从内存里取。
+
+@code file=./rtl/video.sv from="assign need" to="assign miss" noln
+
+@wave vcd=./build/video.vcd run="make -s sim-video" rows="dut.y=屏幕第几行:dec dut.de=可见 dut.busy=正在取 dut.row=取画面的第几行:dec dut.hsync=hsync" t0=349200 t1=405000 tick=8000 id=fetch :: 从消隐走进可见的部分，8 条扫描线。每两条线取一次，总比显示早一行。取一行 80 个字只用了一小段时间，其余时间总线是空的，留给处理器和 DMA。测试台让每个周期送一个像素，芯片上是每两个周期一个，宽裕一倍。
+
+取一行只有 80 个字、5 次 burst。总线再忙，只要 3,200 个周期之内轮得到它五次，画面就不会断。真的断了，`STATUS` 里的 `LATE` 会记下来，屏幕上那一行显示的是旧的内容。
+
+@gen periph_regs video
+
+::: lab soc 第一张画面 {#picture}
+`picture.c` 画一张测试图。画完以后要调用 `video_flush()`，道理就是上一节的第一种错误：像素还在 D-cache 里。
+
+@run cmd="make -s run-picture PLUS=\"--max 90M\"" show="make run-picture" drop="Verilator" must="two frames shown after \d+ cycles"
+
+@gen periph_shot picture :: 仿真里的显示器收到的画面，640 × 480，一个像素也没有改过。它只看 VGA 的几根线，自己数行、数像素，拼成一张 PNG。
+
+图上每一样都是为了抓错：四条边各一个像素宽，少一行少一列马上看得见；棋盘格一个像素一换，列要是错开一个，格子就花了；灰阶不均匀，说明调色板写错了。
+:::
+
+## 画到一半被扫到 {#tear}
+
+::: predict 直接画在正在显示的画面上
+`tear.c` 让一根竖条每帧往右走 24 个像素：先擦掉整幅画面，再在新的位置画出来。画的时候，显示控制器正好扫到画面中间。屏幕上会看到什么？
+---
+@gen periph_tear :: 上面一排，竖条断成两截：上半截是旧的位置，下半截是新的，中间擦掉了还没有画。下面一排每一帧都是完整的。
+
+一帧里既有旧的又有新的，这叫{t:tearing|撕裂}。
+:::
+
+办法和 PWM 的那两份寄存器一样：准备两块画面，永远画在没有显示的那一块上，画完了再请显示控制器换过去，这叫{t:doublebuffer|双缓冲}。
+
+@fig periph_double :: 软件什么时候登记都行，硬件等到{t:vblank|垂直消隐}才换。换下来的那一块，这时候才可以动。
+
+@code file=./sw/apps/tear/tear.c from="for \(int x = 24" to="^    }" noln
+
+::: fold 让它画点复杂的 {#mandel}
+`mandel.c` 用定点数算 Mandelbrot 集合，76,800 个像素，每个反复算到 48 步。算一幅要一千五百万个周期，50 MHz 下是 0.3 秒：
+
+@run cmd="make -s run-mandel PLUS=\"--max 90M\"" show="make run-mandel" cwd=soc drop="Verilator" must="76800 pixels in 149\d+ cycles, 194 per pixel"
+
+@gen periph_shot mandel :: 你的处理器，一条指令一条指令算出来的。想让一种计算快上几十倍，得给它配专门的硬件，[[accel]]会为另一种计算做一套。
+:::
+
+# 什么时候用哪一种 {#choose}
+
+| 做法 | 适合 | 这一章里的例子 |
+|---|---|---|
+| 轮询 | 马上就有结果；开机、排错的时候 | 写 flash 时等它忙完 |
+| 中断 | 不知道什么时候来，来了要赶快；每次的数据少 | 按键，定时 |
+| 中断加缓冲 | 一直有数据来，每次几个字节 | 串口的收发 |
+| DMA 加中断 | 一次几百个字节以上 | 往画面上贴图 |
+| 专门的主设备 | 一刻也不能停 | 显示控制器 |
+
+顺着这张表往下，处理器花在每个字节上的时间越来越少，硬件越来越多，出错的地方也越来越隐蔽。能用上面的，就不要用下面的。
+
+::: note 还有一种常见的总线：I²C
+温度传感器、时钟芯片多半接在 {t:i2c|I²C} 上，它只用两根线，靠地址区分设备，比 SPI 慢。[[fsm#ex|状态机那一章的练习]]里写过它的写时序。套上 `gpio.sv` 那样的 APB 外壳，就是一个外设。
+:::
+
+::: key
+- 每一层缓冲只要等得起下一层，就不会丢。硬件接一个字，FIFO 接一批，内存接一大批。
+- 一个放、一个取的环形缓冲不用关中断：每个下标只有一个人写，先放数据，后改下标。
+- PLIC 挑优先级最高的，一样高时编号小的赢。先清外设的状态，再写回编号。
+- 优先级决定下一个是谁；要打断正在做的，得由处理函数自己重新打开中断。
+- 软件随时会改的设置要有两份，在不会被看见的时刻才换上。
+- flash 的一位只能从 1 写成 0，变回 1 要整个扇区一起擦。
+- 引导程序先认魔数，再算校验和，跳过去之前要 `fence.i`。
+- DMA 读内存之前写回，写内存之前作废。`volatile` 管不了 cache。
+- 画面画在没有显示的那一块上，消隐的时候才换。
+:::
+
+::: pits
+| 每次读 ID 都是 `ffffff` | MISO 没有接上，或者片选没有拉低，读到的是上拉电阻 | 看波形：CS 低了没有，SCK 动了没有 |
+| ID 读出来像是错开了一位，比如 `77a00c` | 采样的沿不对，模式配错了 | 上升沿采样，下降沿换数据 |
+| flash 写进去的数和读出来的不一样，多出来一些 0 | 没有先擦。写只能把 1 变成 0 | 先擦扇区；改写之前把整个扇区读到 RAM |
+| 处理函数一次又一次地进来，主程序不动 | 外设的状态位没有清，或者先写回了编号 | 先清外设，再写 `PLIC_CLAIM` |
+| 收得到前几十个字，最后几个字总是不来 | 没有处理“等太久”那一种中断 | `IIR` 等于 `0x0c` 和 `0x04` 一样处理 |
+| 单步调试时是对的，全速跑时 DMA 搬来的数是旧的 | cache 里还留着旧的一行 | 启动 DMA 之前 `cache_sync()` |
+| DMA 的缓冲区旁边的变量偶尔变回旧值 | 它们和缓冲区在同一个 cache line 里 | 缓冲区对齐到 16 个字节，长度也是 16 的倍数 |
+| 画面上有一行一行的横条，动的时候更明显 | 总线太忙，行缓冲没有及时装好 | 读 `STATUS`，看 `LATE` |
+| 动的东西断成两截 | 画在了正在显示的那一块上 | 两块画面轮流用 |
+:::
+
+::: check
+- 我能算出一层缓冲等得起多少个周期，并且说清它的下一层来不来得及
+- 我能写出不用关中断的环形缓冲，讲清两句话为什么不能换次序
+- 给我几个源的优先级和 threshold，我能说出 claim 会读到几
+- 我能指着 SPI 的波形，一位一位念出正在传的字节
+- 我能说清引导程序的每一步防的是什么
+- 看到 DMA 之后数据不对，我能说出三种可能，以及怎样分辨
+- 我能从像素时钟算出帧率，从帧率算出要多少内存带宽
+:::
+
+::: quiz
+? 收 FIFO 有 16 个位置，攒够 8 个就中断，每个字 160 个周期。从中断发出到 FIFO 装满，有多少个周期？
+= 1280 | 1,280
+! 还能再来 8 个字：8 × 160。处理函数要在这之前开始取。
+? 三个源都在等：3 号优先级 2，7 号优先级 5，9 号优先级 5。读 claim，得到几？
+= 7
+! 7 号和 9 号一样急，编号小的赢。
+? 上一题的情形，threshold 是 5。会怎样？
+- 处理器的中断线举着，claim 读到 7
++ 中断线不举；但是软件这时去读 claim，还是读到 7
+- 中断线不举，claim 读到 0
+! 只有比 threshold 更急的才打扰处理器，5 不大于 5。规范写明，认领不受 threshold 影响。
+? flash 的某个字节现在是 `0x3c`，没有擦，直接写 `0x5a`。读出来是什么？（十六进制）
+= 0x18 | 18
+! 每一位只能从 1 变成 0，结果是两个数按位与：`0011_1100 & 0101_1010 = 0001_1000`。
+? 用 `03` 命令从任意地址读 4 个字节，SCK 一共要几个周期？
+= 64
+! 命令 8 位，地址 24 位，数据 32 位。
+? `dma.sv` 从 `0x8000_0010` 搬 32 个字节到 `0x8000_2008`。它一共读几次内存（几次 burst）？
+= 4
+! 两个地址的差是 8 的倍数，但不是 16 的倍数，每次最多 2 个字。8 个字要 4 次。
+? DMA 写完了缓冲区，处理器读到的还是旧的数。加上 `volatile` 以后仍然是旧的，为什么？
+- `volatile` 要写在 DMA 的寄存器上才有用
++ `volatile` 只保证每次都执行一条 load，load 照样命中 cache 里旧的那一行
+- 编译器的优化级别太高
+! 编译器和 cache 是两回事。`volatile` 管编译器，cache 要用写回和作废来管。
+? 双缓冲里，登记了新的画面以后马上去画原来的那一块，会怎样？
+- 没有问题，它已经不显示了
++ 在下一次消隐之前它仍然在显示，会撕裂
+- 显示控制器会报 `LATE`
+! 登记只是写进 `FRAME`，到消隐才换。所以要先 `video_wait()`。
+:::
+
+# 练习 {#ex}
+
+在 `soc` 目录里运行 `make grade-名字` 交作业；想看完整的输出，运行 `make ex-名字`。C 的练习在你的芯片上跑，RTL 的练习用这一章的测试台。
+
+::: ex ring ★ 环形缓冲的三个函数
+补全 `ex/ring/serial.c` 里的 `count`、`put`、`take`。测试程序一边忙别的，一边收 300 个字，再一口气发出去，一个都不许丢。然后每次晚一个周期，把 `put` 和 `take` 的每一处都打断一遍，看中断里的对方会不会拿到不该拿的东西。
++++ 提示
+下标一直往上加，不用清零。放在哪个位置，取余数就知道。
++++ 提示
+缓冲满的时候，`head` 和 `tail` 指着同一个位置，空的时候也是。用余数去比，这两种情形分不开；用没有取过余数的下标相减呢？
++++ 提示
+对方只看下标。所以先把东西放好，再动 `head`；先把东西拿走，再动 `tail`。写成一句 `data[head++ % SIZE] = c` 靠不住：C 没有规定这一句里哪一样先做。
++++ 解答
+@code file=./sol/ring/serial.c from="^static uint32_t count" to="return c;" noln
+
+`head - tail` 在下标绕过 2 的 32 次方的时候也是对的，无符号减法本来就是按 2 的 32 次方取余的。`SIZE` 必须是 2 的幂，不然绕回来的那一刻位置会跳。
+:::
+
+::: ex - ★ 换成 800 × 600
+800 × 600 的时序：一行 800 个可见像素，合计 1056；一帧 600 行可见，合计 628；像素时钟 40 MHz。算出：① 帧率；② 如果内存里只放 400 × 300、每个像素一个字节，一幅画面多大；③ 系统时钟就是 40 MHz 的话，取画面的一行最多可以用多少个周期。
++++ 提示
+帧率 = 像素时钟 ÷（一行的合计 × 一帧的合计）。
++++ 提示
+画面的一行占屏幕上几行？
++++ 解答
+① 40,000,000 ÷ (1056 × 628) = 60.3 帧每秒。② 400 × 300 = 120,000 个字节。③ 画面的一行占屏幕上两行，每个像素一个周期，所以是 2 × 1056 = 2,112 个周期，要取 100 个字。`dmabench` 里对齐的搬运，一个字要两个多周期（读一遍、写一遍），显示只读不写，更宽裕。
+:::
+
+::: ex wdt ★★ 看门狗
+程序跑飞了，谁来救它？{t:wdt|看门狗}是一个往下数的计数器，软件要按时来“喂”，数到 0 还没有人喂，它就复位整个系统。规格写在 `ex/wdt.sv` 的开头，把中间补全。
++++ 提示
+先列出三件互相独立的事：正在走吗，还剩几个周期，`bite` 还要保持几个周期。各用一个寄存器。
++++ 提示
+“一旦开始，软件就关不掉”和“走起来以后 LOAD 不许改”，防的都是跑飞的程序乱写。写 `CTRL` 的时候，写 0 应当怎样？
++++ 提示
+喂狗和数到 0 撞在同一个周期，算喂到了。用 `if … else if …` 的先后来表达。
++++ 解答
+@code file=./sol/wdt.sv from="logic kick, start" to="assign bite" noln
+
+`KICK` 要写特定的值，也是为了防跑飞：一个到处乱写 0 的程序，不该碰巧把狗喂饱。喂狗的那句话放在主循环里，不要放在定时器中断里，不然主程序死了，中断还在替它喂。
+:::
+
+::: ex blit ★★ 用描述符贴一张图
+补全 `ex/blit.c`：把一张 `w × h` 的小图贴到画面的 `(x, y)`。一行一个描述符，DMA 只启动一次。测试程序会和处理器贴的逐个像素比较，还要求快一倍以上。
++++ 提示
+第 `i` 行的源是 `&image[i * w]`，目的是 `&f[y + i][x]`。
++++ 提示
+描述符也在内存里，DMA 也要去读它。你刚写好它们，它们现在在哪里？
++++ 提示
+最后一个描述符的 `next` 是多少？
++++ 解答
+@code file=./sol/blit.c from="^void blit" to="^}" noln
+
+`cache_sync()` 一次照顾了三样东西：小图要写回，描述符也要写回，画面里旧的行要作废。它必须在描述符写完之后、启动之前。
+:::
+
+::: ex wordbuf ★★ 窗口记得上一个字
+从窗口一个字节一个字节地读字符串，四个字节在同一个字里，却要问 flash 四次。改 `ex/wordbuf/spi.sv`，让窗口记住刚读过的那个字，再读它的时候立刻回答。
++++ 提示
+`word` 里本来就留着上一次的数据。还缺两样：它是第几个字，它现在算不算数。
++++ 提示
+什么时候不算数？正在移进新的字节的时候，它是半新半旧的。还有一种情形和窗口没有关系。
++++ 提示
+软件可以选中 flash 去擦、去写。
++++ 解答
+@code file=./sol/wordbuf/spi.sv from="have <= \(n_in" to="if \(want_cs\[0\]\)" noln
+
+再加上 `IDLE` 里的一个判断：
+
+@code file=./sol/wordbuf/spi.sv from="else if \(have && kept" to="else if \(have && kept" noln
+
+这就是只有一行、一行只有一个字的 cache。漏掉 `want_cs[0]` 那一句，读到的就是改写之前的内容：和 DMA 那一节是同一个毛病。
+:::
+
+::: ex align ★★★ 不对齐也要快
+源和目的差一个字，`dma.sv` 就只能一个字一个字地搬。改 `ex/align/dma.sv`，让读看源的对齐，写看目的的对齐，两边各用各的长度。256 个字要从 1,537 个周期降到 800 个以下，250 串随机的描述符也要全部通过。
++++ 提示
+读进来的一串，不再正好等于写出去的一串。缓冲要能存下零头，也就是变成一个 FIFO。
++++ 提示
+“还没有读进来多少”和“还没有写出去多少”现在是两个数。
++++ 提示
+`PICK` 状态每次决定下一步：放得下一整串就读，放不下或者读完了就写。写的长度除了看对齐，还不能超过 FIFO 里有的。
++++ 提示
+填充的时候不从 FIFO 里取东西。随机测试里有一串描述符先填后搬，读指针要是多走了，后面全错。
++++ 解答
+每次能搬多长，读和写各算一次：
+
+@code file=./sol/align/dma.sv from="function automatic logic \[3:0\] longest" to="assign can_read" noln
+
+决定下一步：
+
+@code file=./sol/align/dma.sv from="end else begin                   // 放得下" to="^                    end" noln
+
+@run cmd="make -s ex-align SOL=1" show="make ex-align SOL=1" cwd=soc keep="搬 256|PASS" must="两头差一个字：605 个周期;;PASS  练习 align"
+
+头几次写是 1、2、4、8 个字，之后目的就对齐了，读和写都是 16 个字一串。
+:::
+
+::: terms
+devicedriver | device driver | 驱动程序 | 直接和某个外设打交道的那部分软件，别的代码只调用它的函数
+claimcomplete | claim / complete | 认领 / 完成 | 从中断控制器拿走一个中断的编号，处理完再写回去
+nestedirq | nested interrupt | 中断嵌套 | 处理一个中断的时候，允许更急的中断插进来
+spi | SPI | 串行外设接口 | 时钟、片选、两根数据线，主从双方同时交换一个字节
+norflash | NOR flash | NOR 闪存 | 断电不丢，能按字节读；写只能把 1 变成 0，擦要整个扇区一起擦
+xip | execute in place (XIP) | 就地执行 | 直接从 flash 取指令，不先抄进 RAM
+bootloader | bootloader | 引导程序 | 上电后最先执行的一小段程序，负责把真正的程序装进内存
+checksum | checksum | 校验和 | 由全部内容算出来的一个数，内容坏了，它多半就对不上
+dma | DMA | 直接存储器访问 | 由专门的电路搬运内存，不经过处理器
+descriptor | descriptor | 描述符 | 放在内存里的一条任务说明，写着从哪里、到哪里、多少、下一条在哪里
+coherence | cache coherence | cache 一致性 | 由硬件保证每个主设备看到的内存都是最新的
+framebuffer | framebuffer | 帧缓冲 | 内存里的一幅完整画面，显示控制器照着它送像素
+palette | palette | 调色板 | 颜色表，像素里存的是表里的编号
+vblank | vertical blanking | 垂直消隐 | 一帧送完到下一帧开始之间，屏幕上什么也不显示的时间
+tearing | tearing | 撕裂 | 一帧里上下两部分来自不同的画面
+doublebuffer | double buffering | 双缓冲 | 两块画面，一块显示，一块画，消隐时交换
+wdt | watchdog timer | 看门狗 | 没有人按时来重置，就复位系统的计时器
+:::
+
+::: cards
+环形缓冲为什么可以不关中断？ :: 一个放一个取，每个下标只有一个人写；先放数据，后改下标。
+UART 为什么要有“等太久”的中断？ :: 最后几个字凑不满触发的个数，没有它就没有人来取。
+PLIC 的 claim 和 complete 各做什么？ :: 读 claim 拿走最急的编号并记成处理中；写回编号表示处理完，可以再来。
+两个中断优先级一样，谁先？ :: 编号小的。
+优先级高的中断能打断正在运行的处理函数吗？ :: 不能，除非处理函数自己存好 `mepc`、`mstatus` 再打开 `MIE`。
+为什么 PWM 的占空比要有两份？ :: 软件写的那份等一圈走完才换上，引脚上不会多出脉冲。
+SPI 只想收一个字节，要做什么？ :: 送一个字节出去，内容随便。每次都是交换。
+JEDEC ID `ef 40 18` 里的 `18` 是什么意思？ :: 容量是 2 的 0x18 次方个字节，16 MiB。
+flash 为什么写之前要擦？ :: 写只能把 1 变成 0，擦才能变回 1，而且一擦就是一个扇区。
+引导程序跳到新程序之前为什么要 `fence.i`？ :: 刚写进去的指令还在 D-cache 里，I-cache 里可能是旧的。
+DMA 从内存读之前，cache 要做什么？ :: 写回。
+DMA 往内存写之前，cache 要做什么？ :: 作废，尤其不能留下脏行。
+`volatile` 能解决 DMA 的旧数据吗？ :: 不能。它只管编译器，load 还是会命中旧的 cache line。
+640 × 480 的帧率怎么算？ :: 像素时钟 ÷（800 × 525）。25 MHz 是 59.5 帧。
+撕裂是怎么来的，怎么消除？ :: 画到一半被扫到。用两块画面，消隐时交换。
+:::
+
+::: deep 想读原文
+- PLIC：[规范 1.0.0](https://github.com/riscv/riscv-plic-spec)，只有十几页。先读 Interrupt Gateways 和 Interrupt Claim Process 两节。
+- flash：[W25Q128JV 数据手册](https://cdn.sparkfun.com/assets/7/2/4/9/e/w25q128jv.pdf)第 8.1 节是全部命令的表，8.2.6 节是读数据的波形。`03` 最快 50 MHz，别的命令可以到 133 MHz，所以快的系统要改用 `0b`。
+- 四根数据线一起送，叫 quad SPI，送数据的那一段快 4 倍。同一本手册的 8.2.9 和 8.2.11 节。
+:::
+
+芯片现在像一个真正的单片机了：自己启动，自己搬数据，还能画画。接下来可以做一件好玩的东西，[[game|写一个贪吃蛇]]；也可以往下走，[[kernel|给它写一个小内核]]，让几个程序同时跑。

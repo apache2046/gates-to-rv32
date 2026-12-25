@@ -1,0 +1,8 @@
+$ yosys -q -p "read_verilog -sv cmds/in/blink.sv; synth_ecp5 -top blink -json build/cmds/blink5.json"
+| 综合。
+$ nextpnr-ecp5 --85k --package CABGA381 --json build/cmds/blink5.json --lpf cmds/in/blink.lpf --textcfg build/cmds/blink5.config --freq 25 --report build/cmds/blink5.rpt
+| 布局布线。引脚约束写在 `.lpf` 里；`--report` 写一份 JSON，脚本读它比读日志可靠。
+= Max frequency for clock
+> Max frequency.*PASS
+$ ecppack --compress build/cmds/blink5.config build/cmds/blink5.bit
+| 打包成位流。`--compress` 让下载快一些。

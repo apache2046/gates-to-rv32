@@ -1,0 +1,92 @@
+// 这份设备树描述的是 soc_top，可是抄错了四处，每一处都让内核在不同的地方出事。
+// 启动，看停在哪里、说了什么，改一处，再启动。硬件是什么样子，看 ../rtl/soc_top.sv 开头的地址表和 irq_src。
+/dts-v1/;
+
+/memreserve/ 0x80380000 0x10000;
+
+/ {
+    model = "soc_top, SystemVerilog x RV32";
+    compatible = "course,rv32-soc";
+    #address-cells = <2>;
+    #size-cells = <2>;
+
+    chosen {
+        bootargs = "earlycon=uart8250,mmio,0x10000000 console=ttyS0,115200";
+        stdout-path = "/soc/serial@10000000";
+    };
+
+    memory@80000000 {
+        device_type = "memory";
+        reg = <0x80000000 0x4000000>;
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        timebase-frequency = <1000000>;
+
+        cpu@0 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0>;
+            riscv,isa = "rv32imac";
+            mmu-type = "riscv,none";
+
+            cpu_intc: interrupt-controller {
+                compatible = "riscv,cpu-intc";
+                interrupt-controller;
+                #interrupt-cells = <1>;
+            };
+        };
+    };
+
+    soc {
+        compatible = "simple-bus";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+
+        finisher: syscon@100000 {
+            compatible = "syscon";
+            reg = <0 0x100000  0 0x1000>;
+        };
+
+        clint@2000000 {
+            compatible = "sifive,clint0", "riscv,clint0";
+            reg = <0 0x2000000  0 0x10000>;
+            interrupts-extended = <&cpu_intc 3>, <&cpu_intc 5>;
+        };
+
+        plic: interrupt-controller@c000000 {
+            compatible = "sifive,plic-1.0.0", "riscv,plic0";
+            reg = <0 0xc000000  0 0x400000>;
+            interrupts-extended = <&cpu_intc 11>;
+            interrupt-controller;
+            #interrupt-cells = <1>;
+            #address-cells = <0>;
+            riscv,ndev = <31>;
+        };
+
+        serial@10000000 {
+            compatible = "ns16550a";
+            reg = <0 0x10000000  0 0x100>;
+            clock-frequency = <10000000>;
+            interrupt-parent = <&plic>;
+            interrupts = <1>;
+        };
+    };
+
+    poweroff {
+        compatible = "syscon-poweroff";
+        regmap = <&finisher>;
+        offset = <0>;
+        value = <0x5555>;
+    };
+
+    reboot {
+        compatible = "syscon-reboot";
+        regmap = <&finisher>;
+        offset = <0>;
+        value = <0x7777>;
+    };
+};

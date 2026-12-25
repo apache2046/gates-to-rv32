@@ -1,0 +1,12 @@
+reset
+dmi w dmcontrol 1
+wait 2000                    # 等程序把数放好
+dmi w dmcontrol 80000001     # 停
+wait 60
+dmi w command 00220340       # 读 CSR 340，结果在 data0
+wait 60
+dmi w data1 80010000
+dmi w command 02210000       # 写存储器，4 个字节：data0 → data1 指的地方
+wait 200
+dmi r abstractcs             # cmderr 应当是 0
+dmi w dmcontrol 40000001     # 走

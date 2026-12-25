@@ -1,0 +1,533 @@
+断言说清了什么算对，可它只在仿真恰好走到出错的地方时才会响。走不走得到，全看激励的运气。这一章换一种工具：不写激励，直接问“*存不存在*一串输入，能让这条断言不成立？”得到的要么是一串能复现错误的输入，要么是一个对所有输入都有效的保证。还有第三种回答，“不知道”，那时该怎么办，这一章也会讲。
+
+@fig formal_idea :: 仿真一次走一条路。形式验证一层一层往下查，同一层的所有情形一起查，出错的那条路躲不掉。
+
+# 让求解器去开一把锁 {#lock}
+
+下面的电路是一把密码锁：每个周期送进一个字节，连着四个都对，`open` 就变成 1；错一个，从头来。密码没有直接写在代码里，每个字节要先搅乱，再和表里的数比较。
+
+@code file=./lock.sv from="^module lock" upto="ifdef FORMAL"
+
+要证明的话写在同一个文件的末尾，用 `ifdef FORMAL` 包起来，只有形式验证工具看得见：
+
+@code file=./lock.sv from="ifdef FORMAL" upto="^endmodule" noln
+
+- **`assume (rst)`** 告诉工具只考虑第一个周期复位的情形。除此之外，`key` 和以后的 `rst` 都由工具随便给。
+- **`a_never_open`** 故意断言“这把锁打不开”。工具要推翻它，就得把密码找出来。
+- `NAIVE` 那一行是个坑，等一下专门看。
+
+::: lab labs/formal 二十万次，还是一秒钟 {#open}
+1. 先用随机的字节去碰：
+
+   @run cmd="make sim-lock PLUS=+n=200000" drop="finish called" must="随机试了 200000 个字节，锁还是关着的"
+
+   四个字节要连着全对，碰巧的机会是 2<sup>32</sup> 分之一，平均要试 43 亿次左右。
+
+2. 换成 SymbiYosys，命令是 `sby`。它读一个配置文件：
+
+   @code file=./lock.sby noln
+
+   `mode bmc`、`depth 20` 的意思是从复位开始，最多往后查 20 步。`[engines]` 选求解器，也就是真正去找答案的那个程序；`[script]` 是给 Yosys 的命令，负责把代码读进来。一个文件里可以放几个任务，行首带 `open:` 的只对那个任务有效。
+
+   @run cmd="make fv-open" expect=2 drop="make:" must="a_never_open at lock.sv:46.* step 6;;DONE \(FAIL, rc=2\)"
+
+   在这里，`FAIL` 是好消息：断言被推翻了，也就是说它找到了打开锁的办法。
+
+3. 推翻断言的那串输入叫*反例*（counterexample），存成了一份波形：
+
+   @wave vcd=./build/lock_open/engine_0/trace.vcd run="make fv-open" expect=any rows="lock.clk=clk lock.rst=rst lock.key=key lock.step=step:dec lock.open=open" t0=0 t1=70 tick=10 edges=lock.clk cyc=步 noaxis tool="SymbiYosys 给出的反例" id=formal_lock :: 第 1 到第 4 步的 `key` 是 `65 13 86 ce`，这就是密码。第 5 步 `open` 变成 1；断言写在时钟沿上，要到下一个沿才看见它，所以报告里写的是 step 6。
+
+4. 信不过？拿回仿真里试：
+
+   @run cmd="make sim-lock PLUS=+k=651386ce" drop="finish called" must="PASS  lock"
+
+   `sby` 还顺手写好了一个 Verilog 测试台 `trace_tb.v`，运行 `make replay` 就能把反例在 Icarus 里重放一遍。
+:::
+
+::: predict 断言少写一个条件会怎样
+把断言写成 `NAIVE` 的样子，不带 `if (!first)`，用 `make fv-naive` 再跑一次。它在第几步失败？找到的还是密码吗？
+---
+@run cwd=labs/formal cmd="make fv-naive" expect=2 drop="make:" must="a_never_open at lock.sv:44.* step 1"
+
+第 1 步就失败，和密码毫无关系。复位生效之前，触发器里是什么都有可能，求解器当然挑“锁本来就开着”。在形式验证里，**没有写初值的寄存器等于“任意值”**。所以断言要从复位之后开始查。
+:::
+
+# 电路怎么变成一道题 {#sat}
+
+它不是一个一个试出来的。它把电路变成一组条件，再去解这组条件。
+
+*求解器*（solver）做的事很单纯：你列出一组条件，它回答有没有一组取值能同时满足，有就给出来。先拿一道小学应用题试试：
+
+@code file=./puzzle.smt2 noln
+
+@run cwd=labs/formal cmd="make smt-puzzle" must="^sat;;ji 23;;tu 12"
+
+`sat` 是“有解”，`unsat` 是“无解”。`assert` 在这里的意思是“加一个条件”，和 SystemVerilog 的断言无关。只会处理 0 和 1 的叫 SAT 求解器；还认识整数、多位的数和数组的叫 SMT 求解器，`.smt2` 就是给它看的格式，`smtbmc` 这个名字也从这里来。
+
+电路同样是一组条件：下一个状态、现在的状态、输入，三者之间必须满足固定的关系。要问“3 个周期之内到不到得了某个状态”，就把电路抄 3 份，首尾相接：
+
+@fig formal_unroll :: 把时间摊平。每个周期抄一份组合逻辑，前一份算出的状态交给后一份，时序电路就变成了一大块组合逻辑。
+
+照着这张图手写一遍。电路是一个 2 位的计数器：`en` 为 1 就加一，数到 2 回到 0。
+
+@code file=./unroll.smt2 noln
+
+@run cwd=labs/formal cmd="make smt-unroll" must="^unsat;;s3 #b10"
+
+第一问 `unsat`：3 个周期之内，*不管* `en` 怎么给，都到不了 3。第二问 `sat`，还附上一串能走到 2 的输入。
+
+*有界检查*（bounded model checking，BMC）的想法就这么多：展开 k 步，问有没有一组输入让某条断言不成立；没有，就再多展开一步。`sby` 替你做的是中间那些杂事：
+
+@fig formal_flow :: 一次形式验证的全过程。你写的是最左边两个文件，读的是右边的结论和反例。
+
+::: hist 有界检查从哪来
+这个办法由 Armin Biere 等人在 1999 年提出。在那之前，常用的做法是把电路到得了的状态集合整个存下来，状态一多，内存先不够用。改成“只查 k 步、交给求解器”之后，很多原来查不动的电路也查得动了，代价是它一般只能找错，不能证明没有错。这个代价[[#induction|后面]]再还。
+:::
+
+# 证明一个 FIFO {#fifo}
+
+换成真的设计。`fifo` 就是[[stream]]做过的那个，深度先取 4。形式验证的“测试台”长这样：
+
+@code file=./fifo_fv.sv from="^module fifo_fv" upto="// ── 盯住任意一个数据" noln
+
+- **没有激励。** 所有输入都是这个模块的端口，由求解器任意取值。
+- **检查器原样复用。** 仿真时用的 `fifo_chk` 再例化一次，断言一个字都没有改。
+- **唯一的假设**是第一个周期必须复位。
+
+`fifo_chk` 只管个数对不对。数据对不对，scoreboard 的办法是把写进去的全部存下来，对求解器来说太重了。这里有个省力得多的办法，*只盯一个*：
+
+@fig formal_track :: 任选一次写入，记下它的值和它前面排着几个。前面的都走了，就该轮到它，值必须原样不动。
+
+@code file=./fifo_fv.sv from="// ── 盯住任意一个数据" to="a_data: assert" noln
+
+`pick` 也是输入端口，所以盯哪一次由求解器决定。它会把每一种盯法都考虑到，这一条断言就管住了每一个数据：不丢、不重复、不乱序。
+
+::: lab labs/formal 找错，再说没有错 {#bugs}
+1. 先查一个有错的：`fifo_lap` 判断“满”的那一行只认了一半。
+
+   @run cmd="make fv-lap" expect=2 drop="make:" must="a_ready at fifo_chk.sv:37.* step 10"
+
+   @wave vcd=./build/fv_lap/engine_0/trace.vcd run="make fv-lap" expect=any rows="fifo_fv.clk=clk fifo_fv.rst=rst fifo_fv.in_valid=in_valid fifo_fv.in_ready=in_ready fifo_fv.out_valid=out_valid fifo_fv.out_ready=out_ready fifo_fv.count=count:dec dut.wr_ptr=wr_ptr:bin dut.rd_ptr=rd_ptr:bin" t0=0 t1=110 tick=10 edges=fifo_fv.clk cyc=步 noaxis tool="SymbiYosys 给出的反例" id=formal_lap :: 第 9 步队列里已经有 4 个，满了，`in_ready` 却还是 1。这时 `wr_ptr` 绕回了 `000`，`rd_ptr` 是 `100`，而错误的写法只认“写指针最高位为 1”。第 0 步是复位那个周期，里面的值由求解器随便取。
+
+   要碰到这个错，读指针得先走过 4 格，写指针还要正好多 4 个。没有人告诉求解器这一点。有界检查一步一步加深，在第一个能出错的深度停下，所以给出的总是*最短*的反例之一。
+
+2. `make fv-full32`、`fv-push`、`fv-elseif` 是另外三个错误版本，自己跑一遍，结果在[[#when|最后一节]]的表里。
+
+3. 正确的 FIFO：
+
+   @run cmd="make fv-bmc" drop="make:" must="DONE \(PASS, rc=0\)"
+
+   每一步有 12 位输入，12 步就是 2<sup>144</sup> 种，大约 10<sup>43</sup> 种输入序列。这个 `PASS` 说的是：*其中没有一种*能让任何一条断言不成立。
+:::
+
+::: rule 拿到反例，按这个次序看
+1. 哪条断言、第几步。写在时钟沿上的断言，说的是*前一步*的状态。
+2. 第 0、1 步的起点合理吗？不合理，多半是假设没有写好，不是设计错了。
+3. 从出错的那一步往前找，找到第一个“不该是这样”的信号。
+4. 真实的环境会给出这串输入吗？会，是设计错了；不会，是少了一条假设。
+:::
+
+# 从“12 步之内”到“永远” {#induction}
+
+有界检查的弱点写在名字里：第 13 步才发作的错误，深度 12 看不到。要说“永远”，得先想清楚电路能走到哪些状态。
+
+拿一个小得能画全的例子：4 位计数器，数到 9 回到 0，`en` 为 0 时停在原地。4 位编得出 16 个状态，从复位*到得了*的只有 0 – 9 这 10 个。要证明的话是：`q` 永远不等于 15。
+
+@widget stategraph :: 状态图：有界检查、归纳、不变式各看到了什么
+
+1. 停在“有界检查”，把 k 从 1 拉到 10。到 9 的时候，到得了的状态其实已经全部看过，可是它仍然只会说“9 步之内没有问题”。
+2. 切到“归纳”。它问的是另一件事：*随便*从哪里开始，只要连着 k 个状态都没有违反，下一个会不会违反？
+
+*归纳*（induction）和数学归纳法是同一个思路，分两步：
+
+@fig formal_induct :: 起步和递推都只涉及有限的几步，都能交给求解器。两件事都成立，断言就对任意长的时间成立。
+
+麻烦出在递推那一步。它的起点是任意一个守规矩的状态，包括从复位永远到不了的：
+
+@fig formal_space :: 左：有界检查从复位往外一圈一圈地查，圈外没有结论。右：归纳可以从绿色区域里任何一点起步，求解器专挑到不了的那种。
+
+::: lab labs/formal 归纳为什么会失败，三种修法 {#cnt}
+1. 对带 `en` 的计数器做归纳：
+
+   @run cmd="make cnt-induct" expect=2 drop="make:" must="a_not15;;DONE \(UNKNOWN"
+
+   `UNKNOWN` 不是“设计错了”，是“照现在给的条件，证明不了”。看它从哪里起步：
+
+   @wave vcd=./build/cnt_induct/engine_0/trace_induct.vcd run="make cnt-induct" expect=any rows="cnt.clk=clk cnt.en=en cnt.q=q:dec" t0=0 t1=70 tick=10 edges=cnt.clk cyc=步 noaxis tool="SymbiYosys 的归纳反例" id=formal_cnt :: 求解器从 14 出发，停了几个周期，再走一步到 15。每一步都符合电路的规则，只是真实的电路从复位出发永远到不了 14。
+
+2. 三种修法，各把归纳深度从 1 加到 8（✓ 证明成立，？ 没有结论）：
+
+   @run cmd="make cnt-table" must="每个周期都数 +？ +？ +？ +？ +？ +？ +✓ +✓;;多一个使能 en +？ +？ +？ +？ +？ +？ +？ +？;;不变式 q <= 9 +？ +✓;;回零条件写成 q >= 9 +？ +✓"
+
+   - **加深 k。** 没有 `en` 时，从 10 走到 14 最多 5 个状态，假设得够长，路就断了。有了 `en`，可以在 14 上停任意久，加多深都没有用。
+   - **加不变式。** 再断言一条 `q <= 9`。从 0 – 9 里任何一个出发，下一步还在 0 – 9，这样自己就能递推下去的断言叫*不变式*（invariant，也叫不变量）。它把 10 – 15 整个排除在起点之外。（全名是归纳不变式。`q` 不等于 15 也一直成立，可是光靠它自己推不到下一步，差的就是“归纳”两个字。）
+   - **改设计。** 回零条件从 `q == 9` 写成 `q >= 9`，10 – 15 一步就回到 0，不再有通向 15 的路。顺便得到一个掉进怪状态也能自己恢复的计数器。
+
+   实验台里 k 取 6 就够，这里的 `depth` 要写 7：写在时钟沿上的断言晚一步才报，所以总要多 1。
+:::
+
+## 给 FIFO 补上不变式 {#fifoproof}
+
+::: lab labs/formal 从 UNKNOWN 到 PASS {#prove}
+1. 对正确的 FIFO 做归纳，同样得到 `UNKNOWN`：
+
+   @run cmd="make fv-induct" expect=2 drop="make:" must="a_valid;;DONE \(UNKNOWN"
+
+   @wave vcd=./build/fv_induct/engine_0/trace_induct.vcd run="make fv-induct" expect=any rows="fifo_fv.clk=clk fifo_fv.in_valid=in_valid fifo_fv.out_valid=out_valid fifo_fv.out_ready=out_ready fifo_fv.count=count:dec dut.wr_ptr=wr_ptr:dec dut.rd_ptr=rd_ptr:dec" t0=0 t1=70 tick=10 edges=fifo_fv.clk cyc=步 noaxis tool="SymbiYosys 的归纳反例" id=formal_ind :: 最左边那一步：检查器的 `count` 是 1，两个指针却是 6 和 7，算下来队列里有 7 个。真实的电路里这两本账永远对得上，可是没有人告诉求解器。到第 5 步 `count` 减到了 0，`out_valid` 还是 1，断言不成立。
+
+2. 缺的就是“两本账对得上”这句话。再说清盯着的那个数据存在哪一格：
+
+   @code file=./fifo_fv.sv from="i_count: assert" to="i_slot: " noln
+
+   这几条要看 FIFO 内部，所以用了 `dut.wr_ptr` 这样的*层次引用*。Yosys 自带的前端不支持它，这个任务改用 `read_slang` 读代码。
+
+   @run cmd="make fv-prove" must="successful proof by k-induction;;DONE \(PASS"
+
+   **对任意输入、任意长的时间，这几条断言都成立。** 仿真跑多久都给不出这句话。
+
+3. 证明只对跑过的那组参数有效。4 深的证明了，不等于 16 深的也对，换几组再各证一遍：
+
+   @run cmd="make sizes" must="DEPTH = 64  WIDTH = 32  证明成立"
+
+4. 找不变式是最费脑筋的一步。有的引擎会自己找，把 `smtbmc yices` 换成 `abc pdr`，一条不变式都不给：
+
+   @run cmd="make fv-pdr" must="DONE \(PASS"
+
+   小设计上它经常直接成功。设计变大以后，还是要靠人给的不变式帮忙。
+:::
+
+::: hist IC3 和 PDR
+2010 年，Aaron Bradley 写了一个叫 IC3 的程序。它不展开电路，而是一条一条地学“哪些状态到不了”，学到的东西够用了，合起来就是一个不变式。当年它就在硬件模型检查竞赛里拿了第三名。后来 Berkeley 的几位研究者改进了它，给这个办法起名 PDR（property directed reachability），就是 `abc pdr` 里的那三个字母。
+:::
+
+# 假设写多了，错误就不见了 {#over}
+
+`assume` 用来排除真实环境不会给的输入。写漏了，你会看到一个不可能发生的反例，马上就知道。写多了，错误跟着一起被排除，*你什么也看不到*。
+
+@fig formal_over :: 假设画的是一个圈，求解器只在圈里找。圈画小了，圈外的错误不会有任何提示。
+
+::: lab labs/formal 一句图省事的话 {#easy}
+1. 有人嫌 back-pressure 麻烦，加了一句 `assume (out_ready)`：先假设下游总是肯收。四个错误版本再各跑一遍：
+
+   @run cmd="make easy" must="fifo_lap +第 10 步，a_ready +查不出来;;fifo_elseif +第 4 步，a_data +第 4 步，a_data;;3 个有错的设计"
+
+   “查不出来”就是 `sby` 给了 `PASS`。下游总是肯收，队列里最多待一个数据，从来不会满，而这三个错误都出在“满”的时候。
+
+2. 怎样知道自己写多了？问一句“满得了吗”。用 `mode cover` 跑同样的假设：
+
+   @run cmd="make fv-easy_cover" expect=2 drop="make:" must="unreached cover statements;;c_full at;;c_push at"
+
+   `c_full`、`c_push` 都到不了：在这个假设之下，队列根本不可能满。刚才那三个 `PASS` 什么也没有说明。
+:::
+
+::: rule 每加一条 assume，就跑一遍 cover
+把你关心的情形都写成 `cover`：满、空、等待、同一个周期又写又读。有一个到不了，就先别相信 `PASS`。
+:::
+
+## 让求解器替你造激励 {#cover}
+
+`cover` 不光能查假设。它问的是“能不能走到这里”，答案是一串输入，而且是最短的。
+
+::: lab labs/formal 最快几步能写满 {#fill}
+@run cmd="make fv-cover" must="c_done .* step 3;;c_full .* step 6"
+
+@wave vcd=./build/fv_cover/engine_0/trace1.vcd run="make fv-cover" rows="fifo_fv.clk=clk fifo_fv.rst=rst fifo_fv.in_valid=in_valid fifo_fv.in_ready=in_ready fifo_fv.out_ready=out_ready fifo_fv.count=count:dec" t0=0 t1=70 tick=10 edges=fifo_fv.clk cyc=步 noaxis tool="SymbiYosys 给出的激励" id=formal_fill :: 写满 4 格的最短办法：复位之后连写 4 个，一个也不读。
+
+想知道“这个状态到底进不进得去”“最快几步能到”，写一句 `cover` 比写一个测试台快。读别人的代码时尤其好用。
+:::
+
+# 设计太大怎么办 {#big}
+
+每多查一步，就多抄一份电路，题目越来越难。难到什么程度，量一量就知道：
+
+@gen formal_scale keys=uart,mul,ram,width :: 四组题目，每组只变一个参数，纵轴是处理器时间（秒）。串口的每一位多占一倍周期，要查的步数就多一倍，时间涨得比步数还快；按真实电路搭的乘法器，宽一位就上一个台阶。存储器再大，时间也不变，因为盯着的始终只有一个地址。FIFO 里也只盯一个数据，所以数据从 1 位加宽到 32 位，时间还不到两倍；宽到 128 位才明显变慢。
+
+对付的办法是*抽象*（abstraction）：把和要证明的话无关的东西缩小或者拿掉。
+
+| 办法 | 例子 | 为什么可以 |
+|---|---|---|
+| 缩短计数器 | 串口每一位真实要占 868 个周期，证明时用 2 – 8 个 | 状态机怎么走和这个数是几没有关系，“最后一个周期”这种边界照样有 |
+| 缩小存储器和位宽 | FIFO 用 4 深、8 位 | FIFO 从来不看数据是什么；再用 `make sizes` 换几组参数各证一遍 |
+| 只盯任意一个 | FIFO 里任选一次写入，存储器里任选一个地址 | 任选的那个对，就是每一个都对 |
+| 切断大乘法器 | `mulpipe.sby` 里一行 `cutpoint t:$mul`，把 `*` 的输出当成“任意值”，只证明它周围的握手 | 电路的行为只会变多；这样都没有错，原来的更没有错 |
+
+第三种办法在 `ram.sv` 里是这样写的。开锁时踩过的那个坑，这里反过来用：寄存器不写初值就是任意值，再让它保持不变，就成了“任选一个，选定不改”。
+
+@code file=./ram.sv from="logic \[AW-1:0\] a0" upto="^`endif" noln
+
+::: warn 另一种写法会悄悄失效 {#anyconst}
+很多资料把头两行写成一行：`(* anyconst *) logic [AW-1:0] a0;`。Yosys 自带的前端认它；换成 `read_slang`，这个属性被悄悄忽略，`a0` 变成*每个周期*都重新任选。同一个正确的存储器，两种前端给出两个结论，而且没有一句警告：
+
+@run cwd=labs/formal cmd="make ram-attr_native" must="successful proof by k-induction"
+@run cwd=labs/formal cmd="make ram-attr_slang" expect=2 drop="make:" must="i_mem at ram.sv.* step 2"
+
+寄存器的写法两种前端都认。自己查也容易：加一条 `assert (a0 == $past(a0))`，它要是失败了，`a0` 就不是常数。
+:::
+
+## 选哪个引擎 {#engines}
+
+`[engines]` 里的求解器有好几种，同一道题，快慢能差一百倍：
+
+@gen formal_engines :: 同一个 FIFO，三种题目。没有哪个引擎样样都快；给了不变式的 k 归纳，比让引擎自己去找不变式快得多。
+
+- 先用 `smtbmc yices`：有界检查、归纳、cover 它都会做。几分钟没有答案，换 `bitwuzla` 或者 `boolector`。
+- 只做有界检查，`abc bmc3` 常常更快。
+- 想要“永远”，又不想写不变式，试 `abc pdr` 和 `aiger rIC3`。
+- `[engines]` 里可以写好几行，`sby` 会同时开跑，谁先有答案就用谁的。
+
+换引擎为什么有用？各家动手求解之前都要先化简，化简的本事不一样，碰上合适的题目，差别就大了。同一道题，“移位相加的乘法器和一个乘号等价吗”，交给两个求解器：
+
+@gen formal_scale keys=shift,shifty id=formal_swap :: `bitwuzla` 把这道题化简完就没剩下什么了，32 位也不费力；`yices` 化简不动，位宽稍大就没有答案。换成{fig:formal_scale}里那种按真实电路搭的乘法器，`bitwuzla` 也一样吃力。
+
+# 改写前后，还是同一个电路吗 {#eqy}
+
+ALU 里左移、逻辑右移、算术右移各用一个移位器：
+
+@code file=./eq/alu.sv from="SLL:     y = a <<" to="SRA:     y = " noln
+
+你想合成一个，省些面积。左移没有自己的移位器了，先把 32 位的次序倒过来（`flip`），右移，再倒回来：
+
+@code file=./eq/alu_new.sv from="assign sh_in" to="assign sh_out" noln
+
+比较大小的写法也顺手换了。改完之后，测试全过，就能说没有改坏吗？
+
+*等价性检查*（equivalence checking）问的是：有没有一组输入，让两份电路的输出不一样？
+
+@fig formal_miter :: 两份电路吃同一组输入，比较输出。改写之前的那一份叫 gold，改写之后的叫 gate。
+
+这件事由 EQY 来做。配置文件说清三件事：两份代码各是谁，用什么办法证明。
+
+@code file=./eq/alu_naive.eqy noln
+
+::: lab labs/formal 改写一个 ALU {#alu}
+1. 直接跑：
+
+   @run cmd="make eqy-alu_naive" expect=2 drop="make:" must="Failed to prove equivalence of partition alu.lt;;alu.y"
+
+   先别怀疑设计。EQY 把两份代码里*同名*的内部信号配成对，一块一块分头证明，这样每一块都小。`lt` 在旧代码里只管有符号的小于，在新代码里兼管两种比较：名字一样，意思变了。告诉它别配这一对，在配置文件里加上：
+
+   @code file=./eq/alu.eqy from="match alu" to="gate-nomatch" noln
+
+   @run cmd="make eqy-alu" must="Successfully proved designs equivalent"
+
+   两个 32 位操作数加 4 位操作码，2<sup>68</sup> 种输入，结果全部一样，连没有定义的操作码也查过了。
+
+2. 故意改错一处，把比较写成 `<=`：
+
+   @run cmd="make eqy-alu_bad" expect=2 drop="make:" must="Failed to prove equivalence of partition alu.y"
+   @run cmd="make eqy-cex" must="改写前 +改写后"
+
+   两个数正好相等的时候才错。随机测试碰到两个相等的 32 位数，机会是 43 亿分之一；求解器一上来就给了一组。
+
+3. 手写的前缀加法器，和一个加号等价吗？
+
+   @run cmd="make eqy-add" must="Successfully proved designs equivalent"
+
+   这一块虽然叫 `adder.cout`，里面是 `sum` 和 `cout` 全部 33 位输出，它只挑了其中一个当名字。
+
+4. 综合前后呢？左边是 RTL，右边是同一份代码综合成门之后的网表：
+
+   @run cmd="make eqy-alu_synth" must="Successfully proved designs equivalent"
+:::
+
+凡是“改了实现、不改行为”的地方都用得上它：重构、综合、手工修改网表。它难在乘法器，{fig:formal_scale}已经看到了。
+
+# 什么时候用它，什么时候用仿真 {#when}
+
+把同样四个错误交给两种办法。随机测试每一格跑 40 个种子，每个 2000 个周期，“第几个周期”是发现时的中位数：
+
+@gen formal_matrix
+
+- 默认设置的随机测试，在 16 深的 FIFO 上一次也没有碰到前三个错误。队列缩成 4 深，才有一部分种子碰得到。*缩小设计，对仿真同样有用。*
+- `+mix` 让写入和读出的快慢不断变化，次次都抓得住。可是先得有人想到要加这个旋钮。
+- 有界检查没有旋钮，给出的又是最短的反例。
+
+| 适合形式验证 | 不适合 |
+|---|---|
+| 握手、FIFO、仲裁器、状态机、cache 控制器：小，角落多 | 大乘法器、浮点、加密：每一位都和所有位纠缠在一起 |
+| 接口的规矩说得清 | 让整个系统跑一段程序：要走几百万步 |
+| 改写前后、综合前后是否等价 | “什么算对”说不清的东西，比如画面好不好看 |
+| 仿真很难碰到的巧合 | 时序、功耗、亚稳态：它只看逻辑 |
+
+::: warn PASS 之前，先问四句话
+- **有断言吗？** 一条断言都没有，结论也是 `PASS`。`read_verilog` 忘了加 `-formal`，`ifdef FORMAL` 里的断言会整段消失，同样是 `PASS`。
+- **假设是不是写多了？** 跑一遍 `cover`。
+- **是多少步、哪组参数？** `mode bmc` 只管到 `depth`；4 深的结论不会自动变成 16 深的。
+- **它能失败吗？** 把设计故意改坏一处，看它抓不抓得住。
+:::
+
+还有一类话它不擅长：“请求*总有一天*会被应答”。这叫*活性*（liveness）；到目前为止查的都是“坏事永远不发生”，叫*安全性*（safety）。活性的反例是一条无限长的路，支持它的工具少得多。工程上通常改成有期限的说法：“别人最多先走 3 次，就一定轮到”。{ex:rr_fair} 就是这样做的。
+
+::: key
+- 形式验证问的是“存不存在一串输入能让断言不成立”。找到了就给出反例，找不到就是对所有输入都成立。
+- 有界检查把电路按周期展开成一大块组合逻辑交给求解器，它给出的是最短的反例，但只管到设定的步数。
+- 归纳证明“永远”：从复位起的几步没有问题，并且从任何连着 k 步守规矩的地方出发，下一步也守规矩。
+- 归纳得到 `UNKNOWN`，先看反例的起点是不是从复位到不了的状态。是，就缺一条不变式。
+- 不变式、加深 k、改设计，是三种修法。不变式最通用，PDR 一类的引擎会自己找。
+- `assume` 写漏了会看到假的反例，写多了什么也看不到。每加一条就跑一遍 `cover`。
+- 只盯任意一个数据、任意一个地址，就证明了每一个，设计变大时也不怎么变难。
+- 改写前后、综合前后是不是同一个电路，交给等价性检查。
+:::
+
+::: pits
+| 第 1 步就失败，反例里寄存器的初值很怪 | 没有写初值的寄存器是任意值，断言在复位生效之前就开始查了 | 假设第一个周期复位，断言用 `if (!first)` 避开它 |
+| 结论是 `DONE (UNKNOWN, rc=4)` | 归纳的递推那一步不成立 | 打开 `trace_induct.vcd` 看第 0 步；到不了的状态就补不变式 |
+| 故意改坏的设计也是 `PASS` | 假设写多了，或者断言根本没有读进去 | 跑 `cover`；检查 `read_verilog` 有没有 `-formal` |
+| `Assumptions are unsatisfiable!`，结论是 `ERROR` | 几条假设互相矛盾，一种输入都不剩 | 逐条去掉，找到打架的那两条 |
+| 只有警告 `Identifier '\dut.wr_ptr' is implicitly declared`，然后不变式在第 2 步失败 | 自带的前端不支持层次引用，把它当成了一根没有人驱动的新线 | 改用 `read_slang` |
+| 用了 `(* anyconst *)`，换成 `read_slang` 之后正确的设计也失败 | 这个属性被悄悄忽略，那个量每个周期都在变 | 写成没有初值、保持不变的寄存器，见[[#anyconst|前面]] |
+| 跑了十分钟没有动静 | 深度太大、位宽太大，或者里面有乘法器 | 先缩小参数，再换引擎 |
+| EQY 报内部信号不等价，输出看着没有问题 | 两份代码里同名的信号意思不同，被配成了一对 | 用 `gate-nomatch` 拆开，或者改名 |
+:::
+
+::: check
+- 我能说清“12 步之内 `PASS`”证明了什么、没有证明什么
+- 给我一份反例，我能找到第一个不对劲的信号，并判断是设计错了还是假设缺了
+- 我能用“到得了的状态”解释归纳为什么会失败
+- 我能给一个小计数器写出不变式，让 `UNKNOWN` 变成 `PASS`
+- 我能说出怎样发现自己假设过头了
+- 我能不看书写出“盯住任意一个数据”的三个寄存器各记什么
+- 我改完一段组合逻辑之后，会用 EQY 证明没有改坏
+:::
+
+::: quiz
+? 有界检查 `depth 20`，结论是 `PASS`。下面哪句话是对的？
+- 设计没有错误
++ 从复位开始的 20 步之内，在写下的假设之下，没有任何输入能违反写下的断言
+- 随机仿真了 20 次，都通过了
+! 三个限定缺一不可：步数、假设、断言。没有写成断言的事情，它一概不管。
+? 一个模块每个周期有 5 位输入，有界检查走 8 步，一共覆盖 2 的几次方种输入序列？
+= 40
+! 每步 2<sup>5</sup> 种，8 步相乘，指数相加：5 × 8 = 40。
+? 归纳得到 `UNKNOWN`，反例从 `count = 1`、`wr_ptr = 6`、`rd_ptr = 7` 出发。第一件事做什么？
+- 改 FIFO 的代码
+- 把 `depth` 从 6 加到 100
++ 判断这个起点从复位到不到得了
+! 到不了，就说明缺一条把 `count` 和指针联系起来的不变式。FIFO 可以停在原地任意久，加深 k 没有用。
+? 4 位计数器数到 11 回到 0，每个周期都数，要证明 `q` 不等于 15。实验台里的 k 至少取几，归纳才成立？
+= 4
+! 到不了的状态是 12、13、14、15。守规矩又通向 15 的路最长是 12 → 13 → 14，一共 3 个状态。要求连着 4 个都守规矩，就没有这样的路了。
+? 下面哪种情形最危险？
+- 假设写漏了，得到一个真实环境不会出现的反例
++ 假设写多了，得到 `PASS`
+- 求解器跑了一个小时没有结果
+! 第一种和第三种你都会马上知道有问题，第二种看上去和“证明成功”一模一样。
+? 证明 FIFO 不丢数据时，为什么盯住一个就够？
+- 其他数据和它走的是同一条路，大概率也对
++ 盯哪一个由求解器任选，它把每一种选法都考虑到了
+- 盯住全部数据在语法上写不出来
+! “任选一个都对”就是“每一个都对”。这不是抽查。
+? EQY 报 `alu.lt` 不等价，而 `alu.y` 是仅有的输出。能断定改坏了吗？
+- 能，已经找到一处不等价
++ 不能，`lt` 是内部信号，也许只是换了意思
+! EQY 按名字配对内部信号。先把这一对拆开，只看输出等不等价。
+:::
+
+# 练习 {#ex}
+
+::: ex cex2tb ★ 把反例变成测试
+运行 `make fv-elseif`，打开 `build/fv_elseif/engine_0/trace.vcd`（或者直接看提示 1 里的图）。先说清楚：求解器盯上的是哪个数据，它本来应当什么时候出现。然后在 `labs/formal/ex/cex2tb.sv` 里写几行 `step(…)`，把这串输入变成一个定向测试。它要在错误版本上报错，在正确的 FIFO 上通过。
++++ 提示
+@wave vcd=./build/fv_elseif/engine_0/trace.vcd run="make fv-elseif" expect=any rows="fifo_fv.clk=clk fifo_fv.rst=rst fifo_fv.in_valid=in_valid fifo_fv.in_data=in_data fifo_fv.out_valid=out_valid fifo_fv.out_ready=out_ready fifo_fv.out_data=out_data fifo_fv.pick=pick fifo_fv.tracking=tracking fifo_fv.picked=picked dut.rd_ptr=rd_ptr:dec" t0=0 t1=50 tick=10 edges=fifo_fv.clk cyc=步 noaxis tool="SymbiYosys 给出的反例" id=formal_elseif :: `fifo_elseif` 的最短反例。
+
+第 2 步同时发生了两件事。
++++ 提示
+反例里最后一步没有读，只是断言看到了错误的值。scoreboard 要等数据被读走才比较，所以测试还得多读一次。
++++ 解答
+第 1 步写进 `6f`。第 2 步同时做了两件事：读走 `6f`，写进 `7f`，而且 `pick` 是 1，盯上的就是 `7f`。它前面没有别人，第 3 步就该摆在 `out_data` 上，看到的却还是 `6f`：又写又读的时候，读指针没有前进。
+
+@code file=./sol/cex2tb.sv from="step\(1'b1, 8'h11" to="step\(1'b0, 8'h00" noln
+
+具体的数据是多少无所谓，要紧的是“同一个周期又写又读”。把反例变成一个永久的测试，这个错以后就再也溜不回来。
+:::
+
+::: ex seq101_fv ★ 证明一个序列检测器
+`seq101` 在最近三位输入是 1、0、1 时让 `hit` 为 1。`labs/formal/ex/seq101_fv.sv` 里已经有一个参考模型 `last3`，记着最近的三位；可是断言写的是“`hit` 永远是 0”。先看求解器怎样驳倒它，再把它改成正确的性质，直到归纳证明成立。
++++ 提示
+“`hit` 为 1 的时候最近三位是 101”只说了一半。反过来也要成立：最近三位是 101 的时候，`hit` 必须为 1。
++++ 提示
+`last3[0]` 是最新的一位，`last3[2]` 是最早的一位。`101` 正着读、倒着读都一样。
++++ 解答
+@code file=./sol/seq101_fv.sv from="a_hit: assert" to="a_hit: assert" noln
+
+这一次没有写任何不变式，归纳就通过了。原因是检测器的状态完全由最近三位决定：不管从哪个怪状态起步，喂进三位之后，两边一定对得上。深度不够就不行：
+
+@run cwd=labs/formal cmd="make seq-k K=3" must="UNKNOWN"
+@run cwd=labs/formal cmd="make seq-k K=4" must="归纳证明成立"
+
+FIFO 不一样，里面的数据想放多久就放多久，加深多少都冲不掉，所以离不开不变式。
+:::
+
+::: ex mutant ★★ 造一个随机测试发现不了的错
+`labs/formal/ex/mutant.sv` 是正确的 FIFO。请只改一处，让默认设置的随机测试（10 个种子，每个 2000 个周期）全部通过，而有界检查能找到反例。
++++ 提示
+回头看[[#when|两种办法的对照表]]：默认设置的随机测试，最少碰到的是哪种情形？
++++ 提示
+默认设置下读比写快，16 深的队列从来没有满过。和“满”有关的那一行，怎么改它都看不见。
++++ 解答
+@code file=./sol/mutant.sv from="assign full" to="assign full" noln
+
+故意改坏设计来考验测试，叫*变异测试*，改坏的版本叫变异体。如果一个变异体什么检查都抓不住，只有两种可能：这处改动其实没有改变行为（比如把 `'0` 写成 `3'd0`），或者*你的测试和断言有漏洞*。后一种正是要找的。比如让 FIFO 写入时丢掉最高位：去掉 `a_data`、只留 `fifo_chk`，有界检查照样 `PASS`，因为那几条断言并不知道写进去的是什么。
+:::
+
+::: ex rr_fair ★★ 证明仲裁器不会饿死谁
+“总有一天会轮到”没有期限，换成有期限的说法：一路开始等之后，别人最多先走 N − 1 次。在 `labs/formal/ex/rr_fair.sv` 里补上计数器和断言。裁判会用四个仲裁器来试：一个轮流的，两个会饿死人的，还有一个每一圈让 0 号多走一次。
++++ 提示
+`passed[i]` 记的是“第 i 路正在等的时候，别人已经走了几次”。什么时候它该归零？没有在等，或者刚刚轮到。
++++ 提示
+“走了一个”的意思是输出端传成了一次：`out_valid && out_ready`。如果这一次走的是第 i 路自己，上一条已经把它归零了。
++++ 解答
+@code file=./sol/rr_fair.sv from="for \(genvar" to="^    end" noln
+
+有界检查只看了 16 步。裁判最后还顺手用 `abc pdr` 试了一次“永远”，对正确的仲裁器也证明成立。注意合同那一条 `assume`：没有它，求解器会让请求举起来又放下，把计数器弄乱，那是上游不守规矩，不是仲裁器不公平。
+:::
+
+::: ex skid_fv ★★★ 用归纳法证明 skid buffer
+`skid2` 是两格的 skid buffer：输出格和备用格。`labs/formal/ex/skid_fv.sv` 里已经盯住了任意一个数据，断言 `a_data` 说它必须原样出来。有界检查能通过，归纳却停在 `UNKNOWN`。请补上不变式，只许加 `assert`，不许加 `assume`。
++++ 提示
+先看归纳的反例从哪里起步：盯着的数据“前面还有一个”，可是备用格里存的是什么？
++++ 提示
+两格的时候，“盯着的那个前面还有一个”只有一种摆法。用 `dut.` 开头的内部信号把这种摆法写成断言。
++++ 提示
+还有一种到不了的状态：备用格有东西，输出格却空着。
++++ 解答
+@code file=./sol/skid_fv.sv from="// 不变式" to="i_spare: " noln
+
+`i_spare` 是关键：没有它，归纳深度加到多少都通不过。`i_order` 是帮手，有了它，深度 2 就够，没有它要 3。写不变式的窍门是问自己：*数据现在到底存在哪里？* 把这句话翻译成断言，多半就是要找的那一条。
+:::
+
+::: terms
+formal_verification | formal verification | 形式验证 | 不写激励，用数学的办法对所有可能的输入判断断言成不成立
+solver | SAT / SMT solver | 求解器 | 给它一组条件，它回答有没有一组取值能同时满足，有就给出来
+bmc | bounded model checking (BMC) | 有界检查 | 把电路按周期展开若干步，问求解器有没有输入能让断言不成立
+counterexample | counterexample | 反例 | 能让断言不成立的一串输入，由求解器给出
+reachable_state | reachable state | 到得了的状态 | 从复位出发、经过某串输入能走到的状态
+k_induction | k-induction | k 归纳 | 起步加递推：任何连着 k 步守规矩的地方，下一步也守规矩，于是永远成立
+inductive_invariant | inductive invariant | 不变式 | 自己就能一步一步递推下去的断言，用来把到不了的状态排除在归纳的起点之外
+overconstraint | over-constraint | 过度约束 | 假设写得太多，把会出错的输入也排除了，结论成了没有意义的 PASS
+proof_abstraction | abstraction | 抽象 | 证明之前先把无关的部分缩小或拿掉，让求解器做得动
+liveness | liveness / safety | 活性 / 安全性 | “好事总会发生”和“坏事永远不发生”，形式验证工具多半擅长后一种
+:::
+
+::: cards
+有界检查 `depth 12` 的 `PASS` 证明了什么？ :: 从复位起 12 步之内，在写下的假设之下，没有输入能违反写下的断言。第 13 步它不管。
+形式验证里，没有写初值的寄存器是什么值？ :: 任意值，由求解器挑，所以断言要从复位之后开始查。
+归纳的递推从哪里起步？ :: 从任何一个满足断言的状态，包括从复位永远到不了的。
+`UNKNOWN` 是说设计错了吗？ :: 不是。是照现在给的条件证明不了，多半缺一条不变式。
+什么样的断言叫不变式？ :: 初始时成立，而且只靠它自己就能从一步推到下一步。
+归纳失败的三种修法？ :: 加不变式、加深 k、改设计让怪状态自己恢复。
+怎样发现假设写多了？ :: 用同样的假设跑 `cover`，看关心的情形到不到得了。
+怎样只用几个寄存器证明 FIFO 不丢数据？ :: 任选一次写入，记下它的值和前面排着几个，轮到它时必须原样出来。
+没有写任何断言，`sby` 给出什么结论？ :: `PASS`。所以要故意改坏一次，确认它能失败。
+`abc pdr` 和 `smtbmc` 的 k 归纳差在哪？ :: PDR 自己找不变式，k 归纳要人给。
+等价性检查里的 gold 和 gate 是什么？ :: 改写之前信得过的那一份，和改写之后想证明的那一份。
+“总有一天会轮到”怎样改写成好证明的断言？ :: 加上期限：“别人最多先走 N − 1 次”。
+:::
+
+::: deep 想再往下读
+- Biere、Cimatti、Clarke、Strichman、Zhu，[Bounded Model Checking](https://cse.usf.edu/~haozheng/teach/cda5416/doc/Biere2003-bmc.pdf)（Advances in Computers 第 58 卷，2003）：有界检查的综述，第 5 节讲怎样从“k 步之内”走到“永远”。
+- Een、Mishchenko、Brayton，[Efficient Implementation of Property Directed Reachability](https://www.cs.utexas.edu/~hunt/FMCAD/FMCAD11/papers/7.pdf)（FMCAD 2011）：PDR 怎样一条一条地学到不变式，前三页就能看懂大意。
+- SymbiYosys 的[入门页](https://yosyshq.readthedocs.io/projects/sby/en/latest/quickstart.html)也拿一个 FIFO 当例子，写法和这一章不同，对照着看正好。
+:::
+
+三样东西凑齐了：激励、断言、证明。下一章回到仿真这边，处理另一个问题：测试台自己越写越大之后，怎么组织。

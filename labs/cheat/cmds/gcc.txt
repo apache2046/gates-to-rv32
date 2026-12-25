@@ -1,0 +1,22 @@
+$ riscv-none-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -O1 -g -ffreestanding -nostdlib -nostartfiles -T cmds/in/link.ld -o build/cmds/prog.elf cmds/in/start.S cmds/in/prog.c -lgcc
+| 编译加链接。`-march` 只许用这些指令；`-ffreestanding` 没有操作系统；`-nostdlib -nostartfiles` 不要标准库和默认的启动代码；`-T` 自己的链接脚本；`-lgcc` 软件乘除法在这里面。
+$ riscv-none-elf-objdump -d -M no-aliases build/cmds/prog.elf
+| 反汇编。`-M no-aliases` 显示真正的指令，不显示 `li`、`ret` 这样的伪指令；`-S` 把 C 代码也夹在里面。
+= jalr\s+zero,0\(ra\)
+> jalr\s+zero
+$ riscv-none-elf-objcopy -O binary build/cmds/prog.elf build/cmds/prog.bin
+| 只留下要装进存储器的字节。
+$ riscv-none-elf-objcopy -O verilog --verilog-data-width=4 build/cmds/prog.elf build/cmds/prog.hex
+| 直接写成 `$readmemh` 能读的文件，每个数 4 个字节。
+$ riscv-none-elf-size build/cmds/prog.elf
+| 代码、数据各占多少字节。
+= text
+> .
+$ riscv-none-elf-nm -n build/cmds/prog.elf
+| 每个符号的地址，按地址排。程序跑飞了，拿 PC 来这里查它在哪个函数里。
+= 80000000 T _start
+> _start|main|sum|total
+$ riscv-none-elf-readelf -l build/cmds/prog.elf
+| 每一段装到哪个地址。
+= LOAD
+> LOAD

@@ -1,0 +1,12 @@
+# 练习 tune：不改 PicoRV32 的一行代码，只动它的参数，让它又快、又不超过面积的上限。
+# 每个参数写 0 或 1。它们的意思见 .tools/cores/picorv32/README.md 里 “Verilog Module Parameters” 一节；
+# LOOKAHEAD 是我们转接头的参数：用不用 look-ahead 接口。
+# 下面是最省面积的一组，慢得很。
+
+LOOKAHEAD         = 0      # 提前一个周期发出访问
+BARREL_SHIFTER    = 0      # 桶形移位器：移几位都是一次做完
+TWO_STAGE_SHIFT   = 0      # 移位分两种步子：一次 4 位，剩下的一次 1 位（BARREL_SHIFTER = 1 时没有作用）
+REGS_DUALPORT     = 0      # 寄存器堆有两个读口，rs1 和 rs2 一起读
+TWO_CYCLE_ALU     = 1      # ALU 前后加一级寄存器：频率高一点，每次运算多一个周期
+TWO_CYCLE_COMPARE = 1      # 同上，只管分支的比较
+CATCH             = 0      # 发现不对齐的地址和不认识的指令就停机

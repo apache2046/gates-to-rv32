@@ -1,0 +1,14 @@
+$ python3 -B ../../tools/doctor.py
+| 每件工具在不在、什么版本、有没有已知的毛病。
+= PASS
+> PASS
+$ python3 -B ../../tools/x.py yosys -V
+| 在课程的工具环境里运行一条命令，不用改自己的 `PATH`。
+= Yosys
+> Yosys
+$ python3 -B ../../tools/svcells.py rtl/popcount.sv
+| 一个模块综合成了哪些大块。
+$ python3 -B made.py --fpga fifo
+| 同上，再加上两种 FPGA 上各用多少资源。
+= ice40
+> fifo|ice40|ecp5|存储器

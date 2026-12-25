@@ -1,0 +1,11 @@
+# 练习 stops 的考题：程序 lost 已经停在那里，用你写的命令把三站都印出来
+# board: lost
+# after: 0.3
+# time: 60
+# expect: Station 12
+# expect: Museum 7
+# expect: Harbour 0
+# expect: 3 stops
+target extended-remote localhost:3333
+source build/stops.gdb
+stops &station

@@ -1,0 +1,13 @@
+$ sby -f --prefix build/cmds/stream formal/stream.sby cover
+| 跑一份 `.sby` 里的一个任务；不写任务名就全跑。`-f` 覆盖上一次的结果。
+= DONE \(PASS, rc=0\)
+> DONE
+$ sby --dumptasks formal/stream.sby
+| 列出文件里有哪些任务。
+= prove
+> .
+$ sby -f -d build/cmds/bad build/prove/fifo_ignores_full.sby bmc
+! 2
+| `-d` 指定结果放在哪个目录。有反例时退出码是 2，波形在 `engine_0/trace.vcd`。
+= counterexample trace
+> counterexample trace|DONE

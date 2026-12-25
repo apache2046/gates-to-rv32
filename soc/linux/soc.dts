@@ -1,0 +1,92 @@
+// soc.dts：这台机器里有什么、在什么地址。内核自己不会去找硬件，它只认这份清单。
+// python3 -B dts.py soc.dts -o build/soc.dtb 把它编译成内核认得的二进制。
+/dts-v1/;
+
+/memreserve/ 0x80380000 0x10000;                // 这 64 KiB 是固件和这份清单自己占着的，请内核绕开
+
+/ {
+    model = "soc_top, SystemVerilog x RV32";
+    compatible = "course,rv32-soc";
+    #address-cells = <2>;                       // 往下一层：地址用两个 32 位的数写，高位在前
+    #size-cells = <2>;                          //           大小也是
+
+    chosen {                                    // 不是硬件，是留给内核的话
+        bootargs = "earlycon=uart8250,mmio,0x10000000 console=ttyS0,115200";
+        stdout-path = "/soc/serial@10000000";
+    };
+
+    memory@80000000 {
+        device_type = "memory";
+        reg = <0 0x80000000  0 0x4000000>;      // 从 0x8000_0000 起 64 MiB
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        timebase-frequency = <10000000>;        // mtime 一秒走多少下
+
+        cpu@0 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0>;                          // hart 的编号
+            riscv,isa = "rv32imac";
+            mmu-type = "riscv,none";
+
+            cpu_intc: interrupt-controller {    // 处理器自己的三根中断线：3 软件、7 定时器、11 外部
+                compatible = "riscv,cpu-intc";
+                interrupt-controller;
+                #interrupt-cells = <1>;
+            };
+        };
+    };
+
+    soc {
+        compatible = "simple-bus";              // 下面的设备直接挂在总线上，挨个去找驱动
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;                                 // 总线上的地址就是处理器看到的地址
+
+        finisher: syscon@100000 {               // 关机口
+            compatible = "syscon";
+            reg = <0 0x100000  0 0x1000>;
+        };
+
+        clint@2000000 {
+            compatible = "sifive,clint0", "riscv,clint0";
+            reg = <0 0x2000000  0 0x10000>;
+            interrupts-extended = <&cpu_intc 3>, <&cpu_intc 7>;
+        };
+
+        plic: interrupt-controller@c000000 {
+            compatible = "sifive,plic-1.0.0", "riscv,plic0";
+            reg = <0 0xc000000  0 0x400000>;
+            interrupts-extended = <&cpu_intc 11>;
+            interrupt-controller;
+            #interrupt-cells = <1>;
+            #address-cells = <0>;
+            riscv,ndev = <31>;
+        };
+
+        serial@10000000 {
+            compatible = "ns16550a";
+            reg = <0 0x10000000  0 0x100>;
+            clock-frequency = <10000000>;       // 串口的时钟，内核靠它算分频系数
+            interrupt-parent = <&plic>;
+            interrupts = <10>;
+        };
+    };
+
+    poweroff {                                  // 关机：往关机口写 0x5555
+        compatible = "syscon-poweroff";
+        regmap = <&finisher>;
+        offset = <0>;
+        value = <0x5555>;
+    };
+
+    reboot {
+        compatible = "syscon-reboot";
+        regmap = <&finisher>;
+        offset = <0>;
+        value = <0x7777>;
+    };
+};

@@ -1,0 +1,28 @@
+[tasks]
+bmc
+induct
+inv
+safe
+
+[options]
+bmc:    mode bmc
+bmc:    depth 20
+induct: mode prove
+induct: depth 6
+inv:    mode prove
+inv:    depth 2
+safe:   mode prove
+safe:   depth 2
+
+[engines]
+smtbmc yices
+
+[script]
+inv:  read_verilog -formal -sv -DINVARIANT cnt.sv
+~inv: read_verilog -formal -sv cnt.sv
+chparam -set HOLD 1 cnt
+safe: chparam -set SAFE 1 cnt
+prep -top cnt
+
+[files]
+cnt.sv

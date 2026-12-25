@@ -1,0 +1,347 @@
+前两页是代码，这一页是工具：每件工具真正用得着的几条命令，它们常说的话是什么意思，哪些写法它们不认，哪些会悄悄算错。命令都在写书的电脑上跑过，显示的输出是原样抄来的。
+
+# 怎么用这一页 {#use}
+
+书里平时敲的是 `make 目标`。`make -n 目标` 只打印、不执行，能看到背后真正的命令；这一页讲的就是那些命令。
+
+@fig toolref_map :: 每件工具读什么、写什么。方框是工具，圆角的小签是文件，从左往右看。FPGA 那一行画的是 iCE40；换成 ECP5，后面三样是 `.config`、`ecppack`、`.bit`。
+
+| 卡在哪里 | 去哪里 |
+|---|---|
+| 想做一件事，不知道敲什么 | [[#want|命令索引]] |
+| 工具说了一句话，看不懂 | 那件工具下面的“它常说的话” |
+| 一种写法，不知道哪件工具认 | [[#matrix|支持矩阵]] |
+| 代码没有错，结果却不对 | [[#version|版本]]、[[#traps|工具的坑]] |
+| 一个名字怎么都编译不过 | [[#keywords|不能当名字的字]] |
+| 电路真的错了，要找出错在哪 | [[debug]] |
+
+命令放在 `labs/cheat/cmds/` 里，一件工具一个文件。换了电脑、换了版本，可以重跑一遍，看哪几条变了：
+
+@run cwd=labs/cheat cmd="python3 -B cmds.py iverilog slang sch" scope="labs/cheat/cmds.py,labs/cheat/cmds,labs/cheat/sim.py" must="PASS  iverilog;;PASS  slang;;PASS  sch"
+
+`make check-tools` 把这一页的命令、报错、坑全部重跑一遍，没有装的工具跳过，要几分钟。
+
+## 命令索引 {#want}
+
+@gen toolref_index
+
+# 版本 {#version}
+
+## 为什么钉在旧一个月的版本 {#pin}
+
+`tools/setup.py` 装的是 2026 年 11 月 24 日的工具合集，不是最新的。原因是新的那一份会算错。
+
+一个月之后的合集里，Icarus 改了 `always_comb` 的做法：块里只读了 `sum[31:0]`，就只盯着这 32 位，别的位变了不重算。想法没有错，但是漏了一种情况。同一时刻里，`sum` 可能先变成别的值，马上又变回来。块在中间那一刻算了一次；变回来的时候，没有人叫它再算。它就带着旧的结果停在那里，没有警告，也没有 `x`。
+
+同一个式子写成七种样子，各喂两万组随机输入，数它算错几次：
+
+@gen toolref_ivbug bad="420,1931,927"
+
+处理器里到处是 `insn[6:0]`、`sum[31:0]` 这样的写法。用那一版来仿真，正确的电路也会偶尔得出错误的结果，换一个程序又好了。你会花几天去找一个不存在的错误。
+
+- `python3 tools/doctor.py` 里有一道题专门问它：同一个式子用 `assign` 和 `always_comb` 各写一份，两千组随机输入，两边必须处处相同。答错了，它会说这个版本的仿真结果不可信。
+- 你自己装的那一份，用上面这张表的脚本来问：在 `labs/cheat` 里运行 `python3 -B ivbug/ivbug.py --bin system`。
+- *工具也是程序，也有 bug*。换版本之前，先用新的那一份把全部测试跑一遍，有一处不同就先查清楚。
+
+## 现在用的是哪一份 {#which}
+
+电脑上可能有两份 Icarus：课程的合集里一份，包管理器装的又一份。终端按 `PATH` 从左往右找，先找到谁就用谁。
+
+| 想知道 | 敲 |
+|---|---|
+| 用的是哪一份 | `command -v iverilog vvp` |
+| 一共有几份 | `type -a iverilog` |
+| 什么版本 | `iverilog -V`，看第一行 |
+| 课程的脚本看到的是哪一份 | `python3 -B version.py`，在 `labs/cheat` 里 |
+
+用一份编译、用另一份运行，`vvp` 会拒绝。编译结果里记着版本号，把它改掉，就能看到那句话：
+
+@run cwd=labs/cheat cmd="python3 -B version.py --mix" scope="labs/cheat/version.py,labs/cheat/sim.py,labs/cheat/verif/args.sv" must="VVP input file 13.0 can not be run with run time version 14.0;;WIDTH = 8（退出码 0）"
+
+- 第一次改成 13.0：前一个号码是编译用的，后一个是正在运行的。重新编译一次就好；要根治，就让 `iverilog` 和 `vvp` 来自同一个目录。
+- 第二次只改括号里的那一串，它照样运行。所以两个都自称 14.0 的开发版混在一起，`vvp` 看不出来，只能自己去看 `iverilog -V`：课程用的是 `s20260301-1285`，会算错的那一版是 `s20260301-1708`。
+
+课程的 Makefile 把合集放在 `PATH` 的最前面。想在终端里直接敲，用 `python3 tools/x.py 命令`，它替你做同一件事。
+
+# 仿真 {#sim}
+
+## Icarus Verilog {#iverilog}
+
+分两步：`iverilog` 把源文件编译成一个 `.vvp`，`vvp` 运行它。编译通常不到一秒，改一点、跑一次，用它最顺手。
+
+@gen toolref_cmds iverilog
+
+它常说的话：
+
+@gen toolref_msgs iverilog
+
+看中间那一栏。同样是 `sorry` 开头，*接着做*的两句没有事：它只是多算几次，或者少做一项检查。*停下*的那一句，是它真的不会。
+
+## Verilator {#verilator}
+
+它把电路翻译成 C++，再编译成一个程序。编译要几秒到几十秒，跑起来比 Icarus 快得多。哪怕不用它仿真，`--lint-only` 也该每次都跑：许多错误它不用激励就看得出来。
+
+`--binary` 已经包含了 `--timing`，测试台里的 `#10`、`@(posedge clk)` 才跑得动。断言在课程用的这个版本里默认打开，`--no-assert` 关掉；5.038 以前的版本默认是关的，要自己写 `--assert`。各章公用的规则 `labs/common.mk` 两个都写上，换个版本也不会出错。
+
+@gen toolref_cmds verilator
+
+它常说的话。带 `-Wall` 时，有一条警告就停下：
+
+@gen toolref_msgs verilator
+
+每条警告都有名字，就是 `%Warning-` 后面那一串大写。它自己会打印一个网址，`https://verilator.org/warn/` 后面加上这个名字，那里有完整的说明。
+
+## cocotb {#cocotb}
+
+@gen toolref_cmds cocotb
+
+## 看波形 {#viewer}
+
+@gen toolref_cmds wave
+
+`surfer` 和 `gtkwave` 是窗口程序，这里只核对过它们装好了、认哪些文件。第一次打开要点哪里，见[[toolbox#lab-sim|第一章的实验]]。波形里该看什么，见[[debug]]。
+
+# 综合与检查 {#synth}
+
+## Yosys {#yosys}
+
+它的参数很少，本事都在命令里。`-p` 后面是一串命令，用分号隔开，按次序执行：读文件、变成电路、化简、统计。
+
+@gen toolref_cmds yosys
+
+常用的 Yosys 命令：
+
+| 命令 | 做什么 |
+|---|---|
+| `read_verilog -sv 文件…` | 读源文件；`read_slang` 是另一个更完整的前端 |
+| `hierarchy -check -top 名字` | 定顶层。缺了模块就报错，用不到的丢掉 |
+| `proc` | 把 `always` 块变成选择器和触发器 |
+| `opt`、`opt_clean` | 化简，清掉没用的线 |
+| `memory -nomap` | 认出存储器，先不拆成触发器 |
+| `synth -top 名字` | 上面这些，再加上映射到门，一步做完。`-flatten` 压平层次 |
+| `stat`、`ltp -noff`、`check` | 数单元、最长的组合路径、查毛病 |
+| `write_json`、`write_verilog -noattr` | 写出网表，给 nextpnr、netlistsvg 或者 OpenSTA |
+| `chparam -set 名字 值 模块` | 改参数 |
+
+它常说的话：
+
+@gen toolref_msgs yosys
+
+::: warn 看到 implicitly declared 就停下来
+这是 Yosys 里最危险的一句警告。名字打错了、函数它不认识、结构体声明的位置不对，它都只说这一句，然后照着一根没有人驱动的线做出一个错的电路，退出码还是 0。放进脚本时加上 `-e "implicitly declared"`，让它变成错误。
+:::
+
+## slang {#slang}
+
+只检查，不仿真，也不综合。标准里允许的它几乎都认，报错又说得最清楚。遇到“到底是我写错了，还是工具不支持”，就去问它。
+
+@gen toolref_cmds slang
+
+## 画原理图 {#netlistsvg}
+
+@gen toolref_cmds sch
+
+# 证明 {#proof}
+
+## SymbiYosys {#sby}
+
+`.sby` 文件的五段各写什么，见[[cheat_verif#wrapper|外壳和 .sby]]。
+
+@gen toolref_cmds sby
+
+它常说的话。最后一行 `DONE` 里的词就是结论，退出码跟着它走：
+
+@gen toolref_says sby
+
+## EQY：两份电路等价吗 {#eqy}
+
+@gen toolref_cmds eqy
+
+## MCY：测试台有多严 {#mcy}
+
+它把电路改坏很多份，每一份只改一处，看你的测试台抓得住几份。
+
+@gen toolref_cmds mcy
+
+这个例子的第一版 `sim.sh` 报过一个满分：每一份都“抓住”了。打开日志才发现，改坏的电路没有一份编译得过，而脚本把编译失败也记成了 FAIL。现在编译失败单独算错误；第 1 份原封没动的电路，也必须通过。*一个检查全是好消息的时候，先看看它会不会报坏消息。*
+
+# FPGA {#fpga}
+
+三家的步骤一样：Yosys 综合成 `.json`，nextpnr 布局布线，再用各家自己的打包工具变成位流。三件事各做什么，见[[fpga]]和[[closure]]。
+
+## iCE40 {#ice40}
+
+@gen toolref_cmds ice40
+
+## ECP5 {#ecp5}
+
+@gen toolref_cmds ecp5
+
+## 高云 {#gowin}
+
+@gen toolref_cmds gowin
+
+## nextpnr 常说的话 {#pnrsay}
+
+@gen toolref_says pnr
+
+跑不到 `--freq` 要的频率时，日志末尾有一行 `ERROR: Max frequency for clock …`，退出码是 1，脚本到这里就停了。这一行容易看漏：结果文件照样写好，再往下还有一句 `Program finished normally`。只想量一量最快能跑多少，加两个选项。有了 `--timing-allow-fail`，`ERROR` 就变成 `Warning`，退出码是 0。有了 `--pcf-allow-unconstrained`（ECP5 是 `--lpf-allow-unconstrained`），引脚由工具随便挑，这样的结果不能下载到板子上。课程里量频率的脚本就是这样用的。
+
+## 下载到板子 {#load}
+
+@gen toolref_cmds load
+
+| 命令 | 做什么 |
+|---|---|
+| `openFPGALoader -b ulx3s blink.bit` | 写进 FPGA 里的 SRAM。断电就没了，调试时用它，快 |
+| `openFPGALoader -b ulx3s -f blink.bit` | 写进板子上的 flash，下次上电自己加载 |
+
+写这本书的电脑没有接板子，这两条没有真的下载过；参数抄自它自己的 `--help`。
+
+# 芯片 {#chip}
+
+## OpenSTA {#opensta}
+
+@gen toolref_cmds sta
+
+它读一份 Tcl 脚本。这是最小的、能跑的样子：
+
+@code file=labs/cheat/cmds/in/timing.tcl noln
+
+| 命令 | 做什么 |
+|---|---|
+| `read_liberty 库.lib` | 读工艺库：每种单元的延迟、建立时间、保持时间 |
+| `read_verilog 网表.v`、`link_design 顶层` | 读门级网表，把里面的单元和库对上 |
+| `create_clock -name 名字 -period 周期 [get_ports 端口]` | 定义时钟。单位跟着库，这里是 ns |
+| `set_input_delay`、`set_output_delay` | 输入在沿之后多久才到，输出要提前多久交出去 |
+| `set_clock_groups -asynchronous -group A -group B` | 两个时钟没有固定的关系，它们之间的路径不查 |
+| `report_checks -path_delay max` | 查建立时间，列出最慢的一条；`min` 查保持时间。`-from`、`-to` 只看某些端点 |
+| `report_checks` 后面再加 | `-group_path_count 5` 列最慢的 5 条；`-format end` 每条只占一行；`-fields {slew capacitance fanout}` 多列出转换时间、负载和接了几个输入 |
+| `report_wns`、`report_tns` | 最差的一条差多少，所有违例加起来差多少 |
+
+它常说的话：
+
+@gen toolref_says sta
+
+## 从 RTL 到版图 {#layout}
+
+LibreLane 依次调用 Yosys、OpenROAD、OpenSTA、Magic、Netgen 这些工具，把结果一站一站传下去。课程在 `asic/gds` 里给它包了一层 Makefile，第一次先装：`python3 tools/setup.py --gds`。
+
+@gen toolref_cmds layout
+
+每一步做什么，见[[gds]]；报告怎么读，见[[signoff]]。
+
+## ngspice {#ngspice}
+
+@gen toolref_cmds ngspice
+
+@code file=labs/cheat/cmds/in/rc.cir noln
+
+第一行永远是标题。把这份文件的第一行删掉，`v1` 就顶上去被当成标题，电路里没有了电源，测量失败，而退出码还是 0。完整的用法见[[spice]]。
+
+# 软件 {#sw}
+
+## gcc 与 binutils {#gcc}
+
+@gen toolref_cmds gcc
+
+它们常说的话：
+
+@gen toolref_says gcc
+
+## gdb 与 openocd {#gdb}
+
+@gen toolref_cmds gdb
+
+连上仿真里的处理器、连上板子，见[[gdb]]。这里没有连过真的硬件。
+
+## make {#make}
+
+@gen toolref_cmds make
+
+它常说的话：
+
+@gen toolref_says make
+
+## 课程自带的脚本 {#course}
+
+@gen toolref_cmds course
+
+# 支持矩阵 {#matrix}
+
+SystemVerilog 的标准有一千多页，没有哪件开源工具全部支持，每件支持的部分又不一样。这张表不是从文档里抄的：每种写法都有一小段带自检的代码，交给每件工具真的跑一遍。
+
+✓ 是运行以后自检通过；✗ 是明确报错；*算错*是收下了代码，结果不对；“读入”是读得进来，没有运行；综合工具本来就不读测试台，那些格子画短横。点一行，展开它的代码和每件工具的原话。
+
+@gen toolref_matrix n=178
+
+@gen toolref_sums want="design=39;bench=139;design.iverilog.ok=30;design.verilator.ok=38;design.yosys.ok=17;design.yosys.wrong=2;design.yosys_slang.ok=38;sim.iverilog.ok=39;sim.verilator.ok=117;sim.verilator.wrong=14"
+
+- *设计*那 39 项，Verilator 和 slang 前端各过 38 项，Icarus 30 项，Yosys 自带的前端只有 17 项，另有 2 项悄悄算错。
+- *测试台*那 139 项，Verilator 过 117 项，Icarus 39 项：类、约束、覆盖组、并发断言，它基本都不认。
+- 最要小心的不是 ✗，是*算错*。Verilator 有 14 项，大半是断言，[[#sva-wrong|下面]]一条一条给出改写。
+- 所以这本书的设计代码只用 Icarus 和 Yosys 自带的前端都认的写法，同一份文件哪件工具都能读。测试台先用 Icarus 认的写法，用到类、约束、覆盖组、并发断言时再换 Verilator。
+
+# 工具的坑 {#traps}
+
+下面每一条都有两份代码，一份踩进去，一份绕开，两份都真的跑过。换了工具版本，在 `labs/cheat` 里运行 `python3 -B traps.py`，它会说哪些坑已经填上了。
+
+@gen toolref_trapmap
+
+## 会崩溃的 {#crash}
+
+@gen toolref_traps how="崩溃"
+
+## 悄悄算错的 {#silent}
+
+这一组最值得记住：没有报错，只有一个不对的结果。
+
+@gen toolref_traps how="算错|只警告"
+
+## 明说不认的 {#reject}
+
+@gen toolref_traps how="不认"
+
+## 断言：收下却算错 {#sva-wrong}
+
+这一版 Verilator 有 14 种断言写法编译得过，没有任何警告，结论却不对。清单来自几千段随机波形和一份独立写成的参考模型逐个周期对账。右边的改写也这样核对过：两千段随机波形，第一次报告的周期和参考模型完全相同。
+
+@gen toolref_sva n=14
+
+改写的路子主要是三条：长度不定的拆成几条长度固定的；用 `and` 连起来的写成两条；“等到某件事为止”用一个寄存器自己记着。想让 Icarus 和 Yosys 也认，就把寄存器配上立即断言，[[cheat_verif#recipes|断言菜谱]]里每一条都有这种写法。
+
+还有五种它明说不支持：`##[1:3] b` 后面再接别的、`b[=2]`、长度不定的 `intersect`、`within`、`nexttime`。
+
+## 不能当名字的字 {#keywords}
+
+这 62 个字看着像普通的名字，其实是保留字。拿它当信号名，仿真器只说一句 `syntax error`，不会告诉你原因：
+
+@gen toolref_keywords n=62 yosys=47
+
+带红框的 47 个更麻烦：Yosys 自带的前端把它当成普通名字放过去了，综合一切正常，换到仿真器才出错。
+
+## 还有几条 {#more}
+
+*一长串加法，中间结果不要放在打包的二维向量里。* 每一级一变，整个向量就通知所有读它的人，级数越多越慢。32 级的乘法器：
+
+@run cwd=labs/cheat cmd="python3 -B packed.py" scope="labs/cheat/packed.py,labs/cheat/sim.py" must="错 0 次;;结果一样"
+
+*`(* anyconst *)` 只有 `read_verilog` 认。* 用 `read_slang` 读进来，它变成每个周期都能换的值，没有任何提示。同一个文件里两种写法，第 17 行查属性写的那个，第 18 行查寄存器写的那个：
+
+@run cwd=labs/cheat cmd="make anyconst" scope="labs/cheat/formal/anyconst.sv,labs/cheat/formal/anyconst.sby" must="verilog：PASS;;slang：FAIL  anyconst.sv:17"
+
+@code file=labs/cheat/formal/anyconst.sv from="anyconst \*\)" to="b <= b" noln
+
+- `program` 块在两个仿真器里都和普通模块一样，没有标准说的“排在设计更新之后运行”。这本书不用它。
+- Verilator 只有 0 和 1。没有复位的寄存器在它那里有一个确定的值，在 Icarus 里是 `x`：漏写复位要用 Icarus 来查，见[[debug#x|从 x 往回找]]。
+- 断言失败时，Icarus 只打印一行 `ERROR`，退出码还是 0，见[[cheat_verif#stop|停下来]]。
+
+# 规矩 {#rules}
+
+1. 先 `verilator --lint-only -Wall`，再仿真。
+2. 报错只看第一条，改完再编译一次。
+3. 警告不许留着：改掉，或者写明理由再关掉。
+4. 脚本看退出码，不看屏幕上有没有 PASS。
+5. 随机种子、工具版本写进日志，别人才能重现。
+6. 结果说不通的时候，换一件工具跑同一份代码。两件说的不一样，就找到了一半。
+7. 换版本之前，全部测试先跑一遍。

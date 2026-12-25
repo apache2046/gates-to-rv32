@@ -1,0 +1,32 @@
+# 能综合的设计，一行一个，五列：名字 | 顶层模块 | 源文件 | 宏和参数 | 说明
+#   源文件从课程根目录写起，按编译的先后排；可以写 *；{pdk} 会换成工艺库的名字（sky130、ics55、ihp）
+#   “@组名 = 文件 …” 给一组文件起名，后面写 @组名 就行
+#   宏写 -D名字=值；顶层模块的参数写 名字=值；keep=N：N 个字以上的存储器不摊成触发器，留着按 SRAM 算；
+#   drop=ret*：这些输出口只给验证看，综合时去掉；hide=ret：没有接出来的验证记录，不要让它的名字盖过真正的寄存器名
+# 源文件还不存在的设计可以先登记：make table 会写明“还没有”，文件到位以后不用改别的
+
+@core = cpu/common/alu_pkg.sv cpu/common/rv_pkg.sv cpu/common/alu.sv cpu/common/regfile.sv cpu/common/decoder.sv cpu/common/lsu.sv
+
+cover         | cover_demo    | asic/rtl/cover.sv                                              |                  | 四个输入的小式子
+alu           | alu           | cpu/common/alu_pkg.sv cpu/common/alu.sv                        |                  | 32 位 ALU
+regfile       | regfile       | cpu/common/regfile.sv                                          |                  | 寄存器堆，触发器
+regfile_31    | regfile       | asic/rtl/regfile_31.sv                                         |                  | 寄存器堆，触发器，不存 x0
+regfile_latch | regfile_latch | asic/cells/icg_{pdk}.sv asic/rtl/regfile_latch.sv              |                  | 寄存器堆，锁存器
+rf_ports      | rf_ports      | asic/rtl/rf_ports.sv                                           | R=2 W=1          | 32 个字的寄存器堆，读写口可选
+ram_ff        | ram_ff        | asic/rtl/ram_ff.sv                                             | WORDS=64 WIDTH=32 | 单口存储器，触发器
+ram_latch     | ram_latch     | asic/cells/icg_{pdk}.sv asic/rtl/ram_latch.sv                  | WORDS=64 WIDTH=32 | 单口存储器，锁存器
+reg_plain     | reg32         | asic/rtl/reg32.sv                                              | RESET=0 ENABLE=0 | 32 位寄存器，什么都不带
+reg_srst      | reg32         | asic/rtl/reg32.sv                                              | RESET=1 ENABLE=0 | 32 位寄存器，同步复位
+reg_arst      | reg32         | asic/rtl/reg32.sv                                              | RESET=2 ENABLE=0 | 32 位寄存器，异步复位
+reg_en        | reg32         | asic/rtl/reg32.sv                                              | RESET=0 ENABLE=1 | 32 位寄存器，带使能
+reg_en_srst   | reg32         | asic/rtl/reg32.sv                                              | RESET=1 ENABLE=1 | 32 位寄存器，使能加同步复位
+reg_en_arst   | reg32         | asic/rtl/reg32.sv                                              | RESET=2 ENABLE=1 | 32 位寄存器，使能加异步复位
+
+core_single   | synth_top     | @core cpu/single/core_single.sv cpu/tb/synth_top.sv            | -DCORE=core_single hide=ret  | 单周期处理器
+core_multi    | synth_top     | @core cpu/multi/regfile_1r.sv cpu/multi/core_multi.sv cpu/tb/synth_top.sv | -DCORE=core_multi -DONE_PORT hide=ret | 多周期处理器
+core_pipe     | synth_top     | @core cpu/pipe/core_pipe.sv cpu/tb/synth_top.sv                | -DCORE=core_pipe hide=ret    | 五级流水线
+core_trap     | synth_top     | @core cpu/trap/csr.sv cpu/trap/core_trap.sv cpu/tb/synth_top.sv | -DCORE=core_trap -DTRAPS hide=ret | 五级流水线 + 异常和中断
+core_trap_ret | core_trap     | @core cpu/trap/csr.sv cpu/trap/core_trap.sv                    |                              | 同一颗，退休记录接到芯片外面
+core_sys      | core_sys      | cpu/common/alu_pkg.sv cpu/common/rv_pkg.sv cpu/sys/rtl/sys_pkg.sv cpu/sys/rtl/*.sv | keep=64 drop=ret*,perf* | RV32IMAC，带 cache 和分支预测
+core_dual     | core_dual     | cpu/common/alu_pkg.sv cpu/common/rv_pkg.sv cpu/dual/dual_types.sv cpu/common/alu.sv cpu/common/decoder.sv cpu/common/lsu.sv cpu/dual/*.sv | drop=ret*,perf* | 双发射，RV32IM，带分支预测
+core_ooo      | core_ooo      | cpu/common/alu_pkg.sv cpu/common/rv_pkg.sv cpu/dual/dual_types.sv cpu/common/alu.sv cpu/common/decoder.sv cpu/common/lsu.sv cpu/dual/pma.sv cpu/dual/regfile2.sv cpu/dual/iqueue.sv cpu/dual/btb.sv cpu/dual/id_slot.sv cpu/dual/ex_slot.sv cpu/dual/muldiv.sv cpu/dual/csr.sv cpu/ooo/rat.sv cpu/ooo/rs.sv cpu/ooo/lsq_record.sv cpu/ooo/lsq.sv cpu/ooo/core_ooo.sv | drop=ret*,perf* | 乱序执行，RV32IM，带分支预测

@@ -1,0 +1,5 @@
+# 综合 FIFO，报告用了多少单元
+read_verilog -sv rtl/fifo.sv
+hierarchy -check -top fifo
+synth -top fifo -flatten
+stat

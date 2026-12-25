@@ -1,0 +1,6 @@
+# 练习 order：order/ 目录里有三段小程序 p1.sv、p2.sv、p3.sv。
+# 先不要运行，把每一段会打印出来的数按先后写在冒号后面，用空格隔开。
+# 写完运行 make ex-order（或者 python3 tools/grade.py simulator order）核对。
+1:
+2:
+3:

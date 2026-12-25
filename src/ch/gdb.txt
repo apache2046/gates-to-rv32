@@ -1,0 +1,582 @@
+`scores` 是一个四十行的程序：记三位选手的分数，再求和。Margaret 得了 1234 分，它印出来却是 1024。加几句 `printf` 也能查，可是每猜一次就要改程序、重新编译、从头再跑，而真正的芯片上有时连 `printf` 都还没有。这一章给处理器装上调试口，让真正的 GDB 连上来，当场停在改坏分数的那条指令上。
+
+[[debug]]讲的是*硬件*写错了怎样顺着波形追；这一章要查的是硬件上跑着的*程序*。
+
+::: tip 第一遍可以怎么读
+想先会用，读[[#first|先用起来]]、[[#watch|是谁改了分数]]、[[#crash|出事之后再来看]]和[[#fails|连不上的时候]]，先做{ex:stops}和{ex:stuck}。下次程序出错，马上就用得上。
+
+从[[#path|一条命令走过的路]]到[[#break|断点：换掉一条指令]]，讲这套硬件自己怎样做：四根线怎样变成一次读写，怎样从一个时钟过到另一个时钟，处理器怎样停下。这一篇后面用不到，可以第二遍看。
+:::
+
+# 先用起来 {#first}
+
+连上一颗芯片要三个程序。各开一个终端，都在 `soc/` 里：
+
+```
+make board            # 一块空板子，等人来连（真的板子就是插上电）
+make openocd          # 连上板子，等 GDB
+make gdb-scores       # 编译 scores，打开 GDB，连上去
+```
+
+不想开三个窗口，就在 `soc/debug/` 里运行 `make live-scores`：前两个放到后台，GDB 交给你，敲 `quit` 时一起收拾干净。开了三个窗口的，收工时先关 GDB，再关 OpenOCD，最后关板子。
+
+::: lab soc/debug 第一次连上 {#hello}
+下面是一次完整的调试，每一行都是真的。`(gdb)` 后面是敲进去的命令，写在 `sessions/first.gdb` 里，`make session-first` 照着走一遍。你在自己的 GDB 里一条一条敲，看到的一样。
+
+@run cmd="make -s session-first" show="make session-first" must="load size 1320;;Breakpoint 1, total;;#1 .* in main \(\);;name = \"Margaret\", score = 1024;;n=2, n@entry=3;;Value returned is \$\d+ = 2104;;Breakpoint 2, exit" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+1. `load` 把程序送进板子的 RAM。1,320 个字节全部从四根线上过去，测试台没有帮忙。
+2. `break total` 设一个{t:breakpoint|断点}，`continue` 放开处理器。它跑完 `crt0`，进了 `main`，停在 `total` 的门口。
+3. `backtrace` 问“是谁叫它来的”：`main` 的第 38 行。`print board` 把整个数组按 C 的结构体印出来。分数这时已经是 1024，坏在 `total` 之前。
+4. `next` 走一行，`info locals` 看局部变量，`info registers` 看寄存器。
+5. `set variable` 改内存，也改寄存器。`n` 正放在 `a1` 里，把它改成 2，`total` 就只加前两位：870 + 1234 = 2104。`finish` 跑到函数返回，返回值正是这个数。
+
+板子的屏幕上，最后一行也跟着变了：
+
+@run cmd="make -s session-first SHOW='--only --board'" show="make session-first SHOW='--only --board'" must="Margaret 1024;;total 2104" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+:::
+
+::: note 为什么用 -Og 编译
+`-Os` 会把变量合并掉、把几行代码搅在一起，GDB 就常常回答 `<optimized out>`。`-Og` 也优化，但是不动这些。`scores` 的 `app.mk` 里写着 `OPT_scores = -Og`。
+:::
+
+# 一条命令走过的路 {#path}
+
+GDB 不知道什么是 JTAG，芯片也不知道什么是变量。中间隔着好几层，每一层只听得懂自己的邻居。
+
+@fig gdb_layers :: 从 GDB 到处理器。越往右越懂电线，越往左越懂 C。下面一排在芯片里，除了处理器，都是这一章要做的。
+
+这一层一层下去，说的都是些什么？拿最平常的一句 `print/x board[1].score` 跟到底。
+
+## GDB 和 OpenOCD：一问一答 {#rsp}
+
+GDB 自己能把它说的话印出来：
+
+@run cmd="make -s session-packet SHOW='scans=board+20:7'" show="make session-packet SHOW='scans=board+20:7'" keep="Sending|received|print/x|0x400" must="Sending packet: \$m[0-9a-f]+,4#[0-9a-f]{2};;received: 00040000" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+- `board[1].score` 在哪里，是 GDB 从 ELF 的调试信息里查出来的：`board` 的地址加 20。
+- 问的话装在一个包里：`$` 开头，`m` 是读内存，后面是地址和字节数，`#` 后面是{t:checksum|校验和}，把中间每个字符的 ASCII 码加起来，只留低 8 位。
+- 回答是 4 个字节，照地址的次序排：`00 04 00 00`。[[isa|小端序]]，低位在前，所以是 `0x400`。
+
+这套{t:gdbremote|远程协议}只有几十种包，常见的不到十种：`m`、`X` 读写内存，`p`、`P` 读写寄存器，`Z0` 设断点，`vCont;c` 走，`vCont;s` 走一步。
+
+## OpenOCD 和芯片：一趟一趟扫描 {#scans}
+
+OpenOCD 收到这个包，要在四根线上办成它。它和 JTAG 接头之间的话最原始，一个字符动一次线：`0` – `7` 是三根输入线的新值，`R` 是看一眼 `tdo`。一趟扫描就是一百多个字符。仿真里的接头一边照做，一边把每一趟扫描翻译成人话。同一句 `print`，在它那里是这样：
+
+@run cmd="make -s session-packet SHOW='scans=board+20:7'" show="make session-packet SHOW='scans=board+20:7'" keep="dmi" must="写 data1;;写 command +02280000;;abstractcs = 00000002;;data0 = 00000400" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+左边两列是第几个时钟周期、第几个 `tck`。先把地址放进 `data1`，再写 `command` 让处理器去读，问一声做完没有，最后从 `data0` 取走结果。7 趟扫描，三百多个 `tck`，两千多个时钟周期，换来一个变量。
+
+这几个名字都是芯片里的寄存器。下面从引脚开始，一层一层把它们做出来。
+
+# 四根线，十六个状态 {#tap}
+
+{t:jtag|JTAG} 本来是给电路板检查焊点用的，[[dft]]会讲到。调试器借用了同一组引脚：
+
+| 线 | 方向 | 做什么 |
+|---|---|---|
+| `tck` | 进 | 时钟，由调试器给，想停就停 |
+| `tms` | 进 | 决定下一步去哪个状态 |
+| `tdi` | 进 | 数据，一位一位进来 |
+| `tdo` | 出 | 数据，一位一位出去 |
+
+两根数据线，要送的东西却有好几种：选哪个寄存器、寄存器的内容。怎么区分？靠 `tms` 走一个{t:tapfsm|状态机}，叫作 TAP 控制器。每来一个 `tck` 的上升沿，看一眼 `tms`，走一步。
+
+@widget tapstep :: 走一走 TAP。先按“读 IDCODE”，看红线怎样进到 Shift-DR、停在那里移 32 位、再绕出来
+
+状态虽多，规律很简单。左边两个是歇脚的地方，中间一列扫描*数据*寄存器，右边一列扫描*指令*寄存器，两列一模一样：
+
+1. Capture：把要送出去的值装进移位寄存器。
+2. Shift：每个 `tck` 移一位，从 `tdo` 出去一位，从 `tdi` 进来一位，低位先走。
+3. Update：移完了，新值这时才生效。
+
+指令寄存器 `ir` 只有 5 位，它选中哪一个数据寄存器，下一趟扫描碰的就是谁。
+
+@code file=soc/rtl/jtag_tap.sv from="always_ff @\(posedge tck\) begin" to="UPDATE_DR:" noln :: `soc/rtl/jtag_tap.sv`：数据寄存器这一列。每行两个去处，左边是 `tms` = 1
+
+把 `ir` 换成 `11`（选中 `dmi`，后面要用），波形是这样的：
+
+@wave vcd=./build/dtm.vcd run="make -s sim-dtm" must="PASS  dtm" rows="tck tms u_dtm.u_tap.state=状态:enum=TLR/Idle/Sel-DR/Cap-DR/Sh-DR/Ex1-DR/Pau-DR/Ex2-DR/Upd-DR/Sel-IR/Cap-IR/Sh-IR/Ex1-IR/Pau-IR/Ex2-IR/Upd-IR tdi tdo u_dtm.ir=ir" t0=1722 t1=2222 tick=40 edges=tck noaxis marks="1898:装进 00001;2018:每个沿移一位;2178:ir 换成 11" id=ir :: 一趟完整的指令扫描。`tdi` 上依次是 1、0、0、0、1，低位先走，就是 `11`；`tdo` 同时送出 1、0、0、0、0，也就是刚装进去的 00001。标准规定最低两位一定是 01，调试器靠它确认线接对了、链上有几位。
+
+::: ask 为什么 tdo 在下降沿变
+别的都在上升沿动，只有它在下降沿。对面也是在上升沿看 `tdo` 的。要是它也在上升沿变，对面采到的是前一位；线再长一点，采到哪一位都说不准。提前半个周期放好，两边都从容。
+:::
+
+::: predict 上电的时候，它在哪个状态？ {#five}
+没有复位线，16 个状态都有可能。调试器怎样把它带到一个知道的地方？
+---
+让 `tms` 一直是 1，走 5 步。不管从哪里出发，都会掉进 Test-Logic-Reset，再也不出来。这是标准画那张图时就设计好的。16 个起点，让求解器一次证完：
+
+@run cmd="make formal-tap" keep="DONE|returned" must="DONE \(PASS" strip="^SBY +[\d:]+ " cwd=soc/debug
+
+4 步够不够？让它找一个不够的例子（`make formal-tap T=cover`），马上找到了：从 Shift-IR 出发，4 个 1 只走到 Select-IR-Scan。
+:::
+
+# 从扫描到读写：DTM {#dtm}
+
+TAP 只管移位，移进来的位是什么意思，由{t:dtm|调试传输模块}（DTM）决定。`ir` 能选中四样东西：
+
+| `ir` | 寄存器 | 位数 | 做什么 |
+|---|---|---|---|
+| `01` | {t:idcode|IDCODE} | 32 | 这是什么芯片。复位后默认选中它 |
+| `10` | `dtmcs` | 32 | DTM 自己的情况：地址有几位，出过错没有 |
+| `11` | `dmi` | 41 | 一次读或写 |
+| 其他 | BYPASS | 1 | 不关我的事，让位流快点过去 |
+
+IDCODE 是 `10032001`：版本 1，型号 `0032`，厂商 0，最低位固定是 1。厂商号要向标准组织申请，这里没有，所以 OpenOCD 每次都会嘀咕一句 `mfg: 0x000 (<invalid>)`。
+
+真正干活的是 `dmi`。移进来 41 位，就是一次访问；移出去的 41 位，是*上一次*访问的结果。
+
+@fig gdb_scan :: 上面是一趟扫描的 41 位。下面是连着三趟：每一趟都一边送新的请求，一边收上一次的结果，所以最后要多走一趟空的。
+
+@code file=soc/rtl/jtag_dtm.sv from="assign start" to="assign addr" noln :: `soc/rtl/jtag_dtm.sv`：移完一趟，拆成一次读写
+
+::: rule 来得太早，后面的全部作废 {#sticky}
+调试器常常一口气发出几十趟扫描，最后才看结果。中间有一趟到的时候，上一次还没有做完，怎么办？这一趟当然不能做。可是只丢掉这一趟，接着做下一趟，内存里就会少一个字，后面的还全都错位。
+
+所以规范要求它*粘住*：从来早的那一趟起，回答一律是 `op` = 3，什么也不做，直到调试器写 `dtmcs` 把它清掉，再从断掉的地方重来。
+:::
+
+# 两个时钟，一座桥 {#cdc}
+
+`tck` 从芯片外面来，和系统时钟 `clk` 没有任何关系。DTM 在 `tck` 这边，Debug Module 在 `clk` 那边。直接把线拉过去，对面的触发器迟早会在信号变化的那一瞬间采样，进入[[latchff#meta|亚稳态]]。[[cdc]]整章都在讲这件事，这里用的是它的[[cdc#hs|握手]]：
+
+@fig gdb_bridge :: 40 根数据线不过同步器，只有 `req` 和 `ack` 两根过。数据先摆好，不许再动；对面看见 `req` 翻了，才来取。
+
+@code file=soc/rtl/dmi_cdc.sv from="always_ff @\(posedge tck\)" to="req +<=" noln :: `soc/rtl/dmi_cdc.sv`，`tck` 这边：摆好数据，同时翻 `req`
+
+@code file=soc/rtl/dmi_cdc.sv from="end else if \(dmi_valid\)" to="dmi_valid <= 1'b1" noln :: `clk` 那边：下面一段来取，上面一段下个周期交回结果
+
+@wave vcd=./build/dtm.vcd run="make -s sim-dtm" must="PASS  dtm" rows="--调试器这边 tck start u_cdc.req=req busy --芯片那边 clk u_cdc.req_c=req_c dmi_valid dmi_addr u_cdc.ack=ack --回到这边 u_cdc.ack_t=ack_t" t0=3972 t1=4112 tick=10 marks="4018:摆好数据，翻 req;4045:来取;4055:翻 ack;4098:做完了" id=cross :: 一次访问过桥。`req` 在 4018 ns 翻，两级同步器之后 `clk` 那边才看见；再过两个周期，结果和 `ack` 一起摆好。
+
+::: predict 隔一拍再翻 req，更稳妥吧？ {#late}
+“先把数据摆好，下一个 `tck` 再通知对面”，听上去更小心。会出什么事？
+---
+@run cmd="make -s sim-dtm SWAP=bugs/dmi_cdc__late.sv" show="make sim-dtm SWAP=bugs/dmi_cdc__late.sv" expect=fail must="tck 停在 Update-DR 之后，这次写就再也没有做" keep="FAIL"
+
+`tck` 是调试器给的，它发完最后一趟就停手了。没有下一个 `tck`，`req` 永远不翻，最后一条命令就留在桥的这一头。凡是跨过去的事，都要在*同一个沿*上交代完。[[cdc#stop|对面的时钟会停]]一节会再碰到它。
+:::
+
+还有一件小事：`req` 没有复位，上电时是 0 是 1 说不准，而那时 `tck` 可能一次也没有动过。所以 `clk` 那边在复位期间让 `ack` 跟着 `req` 走，不管它是几，都当作已经做过了。不然一上电，就会凭空做一次访问。
+
+::: lab soc/debug 三种查法，各看见什么 {#three}
+测试台 `tb/tb_dtm.sv` 让 `tck` 忽快忽慢，从比 `clk` 慢 20 倍到快 3 倍，还随机停一停；同步器换成会抛硬币的模型。调试器认为做了的每一次读写，对面必须恰好做一次：
+
+@run cmd="make -s sim-dtm" show="make sim-dtm" keep="PASS" must="PASS  dtm：TAP 的 32 条路都走过"
+
+再让工具在网表里逐处点名，有哪些线从一个时钟走到另一个：
+
+@run cmd="make -s clocks" show="make clocks" must="小结：2 处已同步，4 处有理由，0 处要处理"
+
+现在换上一份写错的：`req` 不过同步器，直接拿来比。
+
+@run cmd="make -s clocks SWAP=bugs/dmi_cdc__nosync.sv" show="make clocks SWAP=bugs/dmi_cdc__nosync.sv" expect=fail must="✗ 未同步 +u_cdc.req → dmi_valid;;小结" keep="req|小结"
+
+点名马上看出来了，原来写好的理由也对不上了。测试台也抓得住，因为它专门量了“数据摆好多久才有人来取”。形式验证却说没有错：
+
+@run cmd="make formal-cdc T=nosync" keep="DONE|returned" must="DONE \(PASS" strip="^SBY +[\d:]+ "
+
+不是工具坏了。证明用的模型里，只有同步器会犹豫；没有同步器，它就以为什么都不会犹豫。**证明只对模型里有的东西成立。**换成好的那一份，五条断言（不丢、不重、不错、结果也对）全部证完：`make formal-cdc`。
+:::
+
+# Debug Module：一排寄存器 {#dm}
+
+过了桥，就到了 {t:dbgmod|Debug Module}。对调试器来说，它是一排寄存器，每次读或写一个；这条通道叫 {t:dmi|DMI}。
+
+@fig gdb_dm :: 名字前面是 DMI 地址（十六进制）。上面两个管停和走，中间几个让处理器执行命令，下面一组自己上总线。
+
+不用 OpenOCD，自己写几行扫描也能用它。`play/halt.txt` 是一份剧本：打开调试模块，停下处理器，读 `x2`，放开。
+
+::: lab soc/debug 亲手停一次 {#play}
+@run cmd="make -s play-halt" show="make play-halt" must="80000001  haltreq dmactive;;halted version=3;;00221002  读寄存器 x2;;← data0 = 8;;resumeack running" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+- 写 `dmcontrol` 的最高位是“停”。再读 `dmstatus`，`halted` 是 1，停住了。
+- 写 `command`，就是命令处理器做一件事。`00221002` 拆开看：最高 8 位 0 表示读写寄存器，中间的 `22` 是“32 位，要传数据”，低 16 位 `1002` 是 `x2`。换成 `0x340` 就是 CSR `mscratch`。
+- 结果在 `data0` 里。这种命令叫{t:abstractcmd|抽象命令}：调试器只说要什么，处理器怎样做到，它不管。
+- 每一行右边的 `←` 是上一趟的结果，和前面那张图一样，晚一趟才到。
+:::
+
+命令会失败。没停就让它读寄存器，读一个不存在的 CSR，读一个没有内存的地址，都要有个说法：
+
+@code file=soc/rtl/debug_module.sv from="CHECK: begin" to="outcome = is_mem" noln :: `soc/rtl/debug_module.sv`：什么时候算做完，结局是什么
+
+结局记在 `abstractcs` 的 `cmderr` 里，出过一次错，后面的命令一律不执行，直到调试器把它清掉。道理和上面的“太早了”一样：几十条命令连着发，错了一条，不能装作没事接着往下做。
+
+::: note 放开之后，怎么知道它真的走过
+单步的时候，处理器走一条指令就又停下。调试器几千个周期以后来看，`halted` 是 1：是走过一步又停了，还是根本没有动？所以要有另一位 `resumeack`：发出放开的请求时清 0，处理器真的离开了才变 1。
+:::
+
+整个调试部分，从引脚到处理器的调试口，综合出来不到两千个单元：
+
+@run cmd="make -s synth" show="make synth" keep="cells$|DFF|\$_AND_|MUX" must="1[89]\d\d cells"
+
+# 处理器停下的那一刻 {#halt}
+
+`haltreq` 到了处理器门口，流水线里正有好几条指令做到一半。停在哪一条？
+
+@wave vcd=./build/forever.vcd run="make -s play-halt" must="halted" rows="TOP.soc_top.clk=clk soc_top.dbg_haltreq=haltreq u_core.take_dbg=take_dbg --流水线 u_core.x.valid=X有效 u_core.x.pc=X里的pc u_core.m.valid=M有效 u_core.m.pc=M里的pc --结果 soc_top.ret.valid=退休 soc_top.ret.pc=退休的pc soc_top.dbg_halted=halted u_debug.dpc=dpc" t0=7215 t1=7285 tick=10 edges=clk cycles bands="7245-7255:停在这里" id=halt :: 请求一到，M 里的那条指令就没有做：它的地址进了 `dpc`，它和后面的全部冲掉。前一条已经退休，不受影响。
+
+这和[[trap#decide|在 MEM 段处理中断]]是同一个办法：选中一条指令，它前面的全部做完，从它开始一条也没有做。不同的是不跳到 `mtvec`，而是停在原地，地址记在 `dpc` 里，将来从这里接着走。
+
+停下以后，处理器并没有断电。调试器要读 `x2`，就有一条“读 `x2`”的假指令走进空着的流水线：
+
+@wave vcd=./build/forever.vcd run="make -s play-halt" must="halted" rows="TOP.soc_top.clk=clk soc_top.dbg_cmd_valid=cmd_valid soc_top.dbg_cmd_ready=cmd_ready u_core.x.valid=X有效 u_core.m.valid=M有效 soc_top.dbg_rsp_valid=rsp_valid u_dm.data0=data0" t0=13425 t1=13505 tick=10 edges=clk cycles bands="13455-13465:X;13465-13475:M;13475-13485:交出结果" id=cmd :: 抽象命令借用流水线。读寄存器、读 CSR、读写内存走的都是这条路，用的是处理器自己的寄存器堆和 cache。
+
+所以停着的时候，调试器从这里看到的内存和程序看到的完全一样，包括 D-cache 里还没有写回去的部分。
+
+# 断点：换掉一条指令 {#break}
+
+断点听上去像是处理器有一张名单，每条指令都查一遍。其实多半不是。GDB 自己不说，那就绕过它，用 `monitor` 直接叫 OpenOCD 读内存：
+
+::: lab soc/debug 断点长什么样 {#ebreak}
+@run cmd="make -s session-ebreak" show="make session-ebreak" drop="^Loading|^Start|^Transfer|^7\s|_start|^Remote" must="mv\s+a3,a0;;: 86aa\s[\s\S]*: 9002\s[\s\S]*: 86aa;;= 1$" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+`total` 的第一条指令是 `86aa`，设了断点变成 `9002`，删掉断点又变回来。`9002` 就是 `c.ebreak`。处理器执行到它，不去 `mtvec`，而是进调试模式。`dcsr` 里记着原因，1 就是 `ebreak`。
+
+中间那次 `x/2i`，GDB 仍然说是 `mv`。它知道自己换过什么，替你遮住了。
+:::
+
+从断点往前走，也不能直接放开，那里还是一条 `ebreak`。GDB 的做法是：把原来的指令放回去，走一步，再换成 `ebreak`，然后才真的放开。你敲的一个 `continue`，在它那里是四件事。
+
+## 指令换了，处理器却没看见 {#stale}
+
+`9002` 写进了内存。可是处理器取指走的是 I-cache，里面还存着早先取来的 `86aa`。
+
+@fig gdb_stale :: 一条指令在三个地方各有一份。写进去的只有 D-cache 那一份，另外两份要靠写回和清空。
+
+这就是 `fence.i` 要做的事。这颗处理器每次被放开之前，自己先做一遍。要是忘了呢？`core_sys__resumeflush.sv` 就是忘了的那一版。同样的剧本：`is_prime` 每一圈都要调用，`printf` 要找到第 500 个质数才第一次调用，两处都设断点。
+
+::: predict 哪一个断点先停 {#hot}
+好的处理器当然停在 `is_prime`。不清 cache 的那一颗呢？
+---
+@run cmd="make -s session-stale" show="make session-stale" keep="Breakpoint \d," must="Breakpoint 1, is_prime" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+@run cmd="make -s session-stale SWAP=../cpu/sys/bugs/core_sys__resumeflush.sv" show="make session-stale SWAP=../cpu/sys/bugs/core_sys__resumeflush.sv" keep="Breakpoint \d,|print .a1|^\$2" must="Breakpoint 2, printf;;\$2 = 500" deps="soc/sim/jtag.cpp,cpu/sys/rtl,cpu/sys/bugs/core_sys__resumeflush.sv"
+
+它从断点 1 上踩过去几千次，一次也没有停，直到 `printf`；第二个参数 `a1` 这时已经是 500。`printf` 的指令还没有进过 I-cache，取到的才是新的。只看这一次调试，你会以为断点有时灵、有时不灵。
+:::
+
+## 硬件断点和单步 {#hw}
+
+有的地方写不进去，比如 ROM 和 flash。那就要硬件帮忙：处理器里有一张真的名单，每做一条指令，都和名单上的地址比一比。每一项要一个 32 位的比较器，所以很短，这颗处理器只有 2 项。用 `hbreak` 设{t:hwbreakpoint|硬件断点}。
+
+{t:singlestep|单步}也是硬件做的：`dcsr` 里有一位 `step`，放开以后做完一条指令就停。
+
+# 是谁改了分数 {#watch}
+
+回到开头的问题。进 `total` 之前分数就错了，是哪一条指令写坏的？不用猜，盯住它：
+
+::: lab soc/debug 盯住一个变量 {#watchlab}
+@run cmd="make -s session-watch SHOW=--stats" show="make session-watch SHOW=--stats" drop="^Loading|^Start|^Transfer|^7\s|_start|^Remote" must="Could not insert hardware watchpoint 2;;Old value = 1234\nNew value = 1024;;\$1 = 8;;&p->name\[8\]\n\$2 = (0x\w+)[\s\S]*&p->score\n\$3 = \(int \*\) \1;;0x4d2;;0x400;;处理器放开过 (7|8|9)\d 次" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+`watch` 设一个{t:watchpoint|监视点}。第一次失败了：这颗处理器的名单只能比指令的地址，不能比数据的地址。`set can-use-hw-watchpoints 0` 让 GDB 换一个笨办法：走一条指令，看一眼变量，再走一条。
+
+它停在 `set_name` 的循环里，正在抄 `"Margaret"`，`i` 是 8。`name[8]` 的地址和 `score` 的地址是同一个。
+:::
+
+@fig gdb_overflow :: 8 个字母占满了 `name`。结尾的 0 写到了 `score` 的最低字节上，`d2` 变成 `00`，1234 就成了 1024。
+
+`name` 只有 8 格，`Margaret` 连同结尾的 0 要 9 格。改成 `char name[12]`，或者抄的时候数着格子，都行。
+
+笨办法有代价。处理器放开过八十多次，每一次都要停、读、比、放。这里从设下监视点到出错只隔几十条指令，等得起；要是隔了一亿条，就要靠硬件，或者先用断点把范围缩小。
+
+::: real 能比数据地址的触发器
+商用的 RISC-V 核，名单里的每一项通常既能比指令的地址，也能比读写的地址，GDB 的 `watch` 就能全速跑。规范把这种单元叫 trigger，类型 2 和 6 都能设 `load`、`store` 两位。给 `core_sys` 加上它，要在访存的那一级多接两个比较器。
+:::
+
+# 出事之后再来看 {#crash}
+
+`lost` 是另一种毛病。它本该印两个时间，结果屏幕上什么也没有，程序也不结束。事情已经过去了，现在才接上调试器，还查得出来吗？
+
+::: lab soc/debug 验尸 {#postmortem}
+板子上先跑着 `lost`，过一会儿才连。没有 `load`，也没有复位。
+
+@run cmd="make -s session-crash" show="make session-crash" must="unexpected_trap \(cause=5;;trap_entry \(\);;frame did not save the PC;;\$2 = 0x4;;travel_time \(s=0x0, s@entry=\S+ <station>, hops=hops@entry=4\);;i = 3\nsum = 19;;name = \S+ \"Harbour\", minutes = 0, next = 0x0" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+它停在 `unexpected_trap` 里原地打转。`mcause` = 5，是 load 访问错误；`mtval` = 4，它想读地址 4。地址这么小，多半是空指针加了一点偏移：结构体里排在第 4 个字节的那个成员。
+:::
+
+可是 `backtrace` 走到 `trap_entry` 就断了，看不见是谁读的。`trap_entry` 是硬件跳进来的，不是谁调用的，GDB 按调用的规矩往回找，自然找不到。好在 [[soc#isr|trap.S]] 一进来就把 16 个寄存器存进了栈里，照着搬回来就行：
+
+@fig gdb_frames :: 左边是 GDB 看到的调用链，断在第 2 层。中间是 `trap.S` 存在栈里的寄存器，右边把它们放回原处。
+
+`trap.gdb` 里写了一条新命令 `before-trap` 做这件事，二十来行，多半是 `set $a0 = …`。之后 `backtrace` 就通了：`main` 叫 `travel_time` 走 4 站，走到 `i` = 3 时 `s` 已经是 0。三站的链表，走不出第 4 步。
+
+::: warn 搬过寄存器，就不要再 continue
+`before-trap` 把 `pc`、`sp` 都改了，现场已经不是原来的现场。看完就复位，或者重新 `load`。
+:::
+
+# 程序正跑着 {#live}
+
+## 连上去，看一眼，放开 {#attach}
+
+@run cmd="make -s session-attach" show="make session-attach" must="detached;;disconnect;;shell sleep;;^\$6 = 1$" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+`forever` 一直在找质数。GDB 连上来的那一刻，它停在循环的正中间；`detach` 之后接着跑，两秒后再连上来，`found` 变大了，最后一句的 1 就是“真的变大了”。没有复位，没有重新装程序。
+
+`detach` 只放开程序，线路还占着，要用 `disconnect` 挂断。OpenOCD 一次只接待一个 GDB，旧的没有挂断，新的就可能被拒绝。
+
+::: warn GDB 走了，处理器不一定接着跑
+OpenOCD 默认只管停，不管放。没有写明的话，`detach` 之后处理器一直停在那里。`openocd.cfg` 里这一句管这件事：`soc.cpu configure -event gdb-detach { resume }`。
+:::
+
+## 不停机，读一个变量 {#sba}
+
+有些程序停不得：电机还在转，通信有时限。Debug Module 自己也接在总线上，可以绕过处理器去读内存，叫作{t:sysbusaccess|系统总线访问}。隔 0.3 秒看一次 `found`：
+
+@run cmd="make -s session-live" show="make session-live" must="^found = (\d+)    running\nfound = \1    running\nfound = \1    running\nfound = \1    running\nfound = \1    running$" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+五次一模一样，程序却明明在跑。
+
+@fig gdb_paths :: 总线上只看得见 RAM。write-back 的 D-cache 把新值留在自己手里，等到那一行被挤出去才写回来。
+
+换成 write-through 的 D-cache，每次写都送到内存，数就活了：
+
+@run cmd="make -s session-live HW=-GDC_WRITEBACK=0" show="make session-live HW=-GDC_WRITEBACK=0" must="found = \d+    running" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+OpenOCD 一连上来就警告过：`Memory may not always appear consistent`，说的正是这件事。这份 `openocd.cfg` 里写着先走处理器、再走总线，所以停着的时候看到的总是对的。
+
+# 连不上的时候 {#fails}
+
+第一次接一块新板子，多半连不上。下面每一行都是故意弄坏以后真的跑出来的（`make fails`）：
+
+@gen gdb_fails
+
+从下往上查：线通不通（IDCODE 对不对）→ `dtmcs` 是不是 0 → `dmstatus` 的版本对不对 → 停不停得下来 → GDB。下面一层没有通，不要去看上面一层的报错。
+
+::: warn 先复位，再 load {#order}
+反过来，程序会丢：
+
+@run cmd="make -s session-reload" show="make session-reload" keep="gdb|^0x\w+:" must="(0x\w+): (.+)\n[\s\S]*\n\1: (?!\2)" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+`load` 是让处理器替你写的，一部分还留在 D-cache 里没有写回去。这时复位，cache 清空，那一部分就没了，第二次读到的是上电时的随机数。这里用 `monitor` 问，是因为 GDB 自己还记得刚写过的代码，`x/2i` 照样显示原来的指令。先 `monitor reset halt`，再 `load`，再 `continue`。
+:::
+
+# 接上真的 USB 接头 {#usb}
+
+这本书只在仿真里试过，下面这些没有在板子上验证。照原理，要改的只有 `openocd.cfg` 的第一段，芯片里的电路一行不动：
+
+```
+source [find interface/ftdi/um232h.cfg]     ;# 用 FT232H 模块，这个文件随 OpenOCD 一起来
+adapter speed 1000                          ;# tck 跑 1 MHz
+```
+
+- `tck` 在 FPGA 里要当作时钟来约束，最好接到能走时钟网络的引脚上；`tck` 和 `clk` 之间写成互不相关，见[[cdc#sta]]。
+- `tck` 不能太快：一次访问要过两次桥。`clk` 是 50 MHz 时，从 1 MHz 开始试，通了再往上加。
+- `tms`、`tdi` 要加上拉。没插接头的时候 `tms` 一直是 1，`tck` 上就算有一点干扰，TAP 也只会走到 Test-Logic-Reset，停在那里。
+- 地线要接，电平要一致。3.3 V 的接头不能直接接 1.8 V 的芯片。
+
+# 弄坏十四处 {#bugs}
+
+`bugs/` 里有十四份写错的版本，每一份只改了一处。十二份错在单个部件里，两个测试台全部抓得住：
+
+@run cmd="make -s bugs" show="make bugs" must="CHECK PASS：每一份都被测试台抓住"
+
+另外两份错在顶层的连线上：`haltreq` 忘了接，`clk` 没有给。单个部件的测试台根本看不到顶层，只有整个连起来才知道，[[#fails|前面那张表]]里已经见过它们。
+
+反过来，只靠连起来用一用，也不够。挑四份错在部件里的，装进整个系统，让 GDB 照剧本用一遍：装程序、断点、单步、改变量，一样不少。
+
+@run cmd="python3 -B bugs.py --gdb late nosync postinc pulse" must="dmi_cdc__late +抓住 +一切正常;;dmi_cdc__nosync +抓住 +一切正常;;debug_module__postinc +抓住 +一切正常;;debug_module__pulse +抓住 +不对劲" drop="CHECK" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+
+四份里有三份，GDB 用起来一点毛病也没有。**能用，不等于对。**`tck` 停得不巧，或者触发器正好采在变化的那一瞬间，才会露馅，而那多半是几个月以后，在别人的板子上。
+
+::: key
+- GDB 懂程序，OpenOCD 懂规范，JTAG 只管移位，Debug Module 只是一排寄存器：每一层只和邻居说话。
+- TAP 的 16 个状态只听 `tms` 一根线；不管在哪里，连走 5 个 1 一定回到复位。
+- `dmi` 每一趟扫描送出新的请求，收回上一次的结果；来得太早，要粘住，后面的全部作废。
+- 过桥的只有 `req` 和 `ack`。数据和 `req` 必须在同一个沿上交代完，因为 `tck` 随时会停。
+- 停下和处理中断是同一个办法：前面的做完，从选中的那条起一条也不做，地址记在 `dpc`。
+- 软件断点就是把一条指令换成 `ebreak`。换完要写回 D-cache、清掉 I-cache，不然处理器看不见。
+- 停着的时候走处理器读内存，看到的和程序一样；跑着的时候走总线，看不见 D-cache 里的新值。
+- GDB 用得好好的，不能说明调试模块是对的。
+:::
+
+::: pits
+| `scan chain interrogation failed: all zeroes` | `tdo` 一直是 0：线断了，没有上电，或者芯片里没有调试模块 | 先量电源和 `tdo`，不要去动 `openocd.cfg` |
+| `does not have valid IDCODE (idcode=0x20064002)`，正好是应有的两倍 | 每一位都错开了一位 | 看 `tdo` 是不是在 `tck` 的下降沿变 |
+| 断点设上了，程序却从上面跑过去 | I-cache 里还是旧指令；或者 GDB 打开的 ELF 不是板子上跑的那一份 | `compare-sections` 核对；放开之前要做 `fence.i` |
+| `Could not insert hardware watchpoint` | 硬件的名单满了，或者不支持比数据的地址 | `set can-use-hw-watchpoints 0`，或者用断点缩小范围 |
+| GDB 说 `Remote connection closed`，OpenOCD 说 `rejected 'gdb' connection` | 上一个 GDB 还没有挂断：另一个窗口开着，或者只用了 `detach` | 先 `disconnect`，或者退出那一个，再连 |
+| 变量显示 `<optimized out>` | 编译器把它合并掉了 | 用 `-Og` 重新编译 |
+| 不停机读变量，值一直不变 | 新值还在 D-cache 里 | 停下来读，或者让这段内存不进 cache |
+| `reset halt` 以后程序变成了乱码 | `load` 的内容还没有从 D-cache 写回去就复位了 | 先复位，再 `load` |
+:::
+
+::: check
+- 我能打开三个终端，从 `make board` 开始，让 GDB 停在 `main` 里。
+- 我能说出 `print x` 这一句在 GDB、OpenOCD、JTAG、Debug Module 各变成了什么。
+- 给我一串 `tms`，我能在图上指出 TAP 走到了哪个状态。
+- 我能解释 `req` 为什么不能晚一拍翻。
+- 程序死了，我能从 `mcause`、`mtval`、`mepc` 和栈里找回出事的那一行。
+- 我能说出不停机读内存时，为什么可能读到旧值。
+:::
+
+::: quiz
+? GDB 要读地址 `80000000` 起的 4 个字节，包的正文是 `m80000000,4`。`#` 后面的校验和是多少（两位十六进制）？
+= 55
+! 把 11 个字符的 ASCII 码加起来：`m` 是 6d，`8` 是 38，七个 `0` 是 7 × 30 = 150，逗号是 2c，`4` 是 34，一共 255（十六进制），留低 8 位是 55。
+
+? 从 Run-Test/Idle 出发，`tms` 依次是 1、1、0、0，TAP 走到哪里？
+- Shift-DR
+- Capture-IR
++ Shift-IR
+- Test-Logic-Reset
+! 1 到 Select-DR-Scan，1 到 Select-IR-Scan，0 到 Capture-IR，0 到 Shift-IR。只有一个 1 就是走 DR 那一列。
+
+? 发一趟 `dmi` 扫描读 `dmstatus`，这一趟收回来的 32 位数据是什么？
+- `dmstatus` 的值
++ 上一次访问的结果
+- 全 0
+- 随机数
+! 移出去和移进来同时进行。请求要等移完、过桥、做完，结果只能在下一趟带回来。
+
+? 处理器在 I-cache 里还留着旧指令。软件断点会怎样？
+- 停在断点的下一条
+- 引发非法指令异常
++ 处理器照旧执行原来的指令，断点像是不存在
+- GDB 报错
+! 取指看的是 I-cache。没有人清掉它，新写进内存的 `ebreak` 就永远取不到。
+
+? 没有数据触发器的处理器，GDB 怎样实现 `watch x`？
+- 把写 `x` 的那条指令换成 `ebreak`
+- 不停机，从总线上一直读 `x`
++ 一条一条单步，每步之后读一次 `x`
+- 做不到
+! 事先不知道哪条指令会写它，只好每条都看。所以慢几千倍。
+
+? 停着的时候 `print found` 是 1406，同一时刻从系统总线上读，却是 726。谁错了？
+- 总线读错了地址
+- GDB 用错了 ELF
++ 都没有错：新值在 D-cache 里，还没有写回 RAM
+- 处理器没有真的停下
+! 处理器自己读，先看 D-cache；总线那头只有 RAM。write-back 的 cache 允许两边不一样。
+:::
+
+# 练习 {#ex}
+
+都在 `soc/debug/` 里。写完运行 `make grade-名字`，结果会记到网页上。
+
+::: ex tap ★ 补上另一列
+`ex/tap.sv` 里，指令寄存器那一列的七行不见了。照着状态图补齐，测试台会把 32 条路全走一遍。
++++ 提示
+它和数据寄存器那一列形状完全相同，只有一个地方的去处不一样。
++++ 提示
+不一样的是 `SELECT_IR`：`tms` = 1 的时候不是再往右，而是回到 `TEST_LOGIC_RESET`。5 个 1 能回家，靠的就是这一条。
++++ 解答
+@code file=./sol/tap.sv from="SELECT_IR:" to="UPDATE_IR:" noln
+:::
+
+::: ex stops ★ 教 GDB 一条新命令
+`lost` 里的三个站串成一个链表。在 `ex/stops.gdb` 里写一条命令 `stops`，`stops &station` 要把每一站的名字和分钟数印出来，最后印一共几站。以后遇到链表，就不用一层一层地 `print *s->next->next` 了。
++++ 提示
+`$arg0` 是第一个参数。`set $s = $arg0` 之后，`$s->next` 就能用，GDB 记得它的类型。
++++ 提示
+循环写成 `while $s != 0` … `end`。`printf "%s %d\n", $s->name, $s->minutes` 和 C 里一样，只是没有括号。
++++ 解答
+@code file=./sol/stops.gdb noln lang=text
+
+以后可以把常用的命令攒在一个文件里，每次 `source` 进来。
+:::
+
+::: ex stuck ★★ 程序不动了
+`ex/stuck.c` 在一张排好序的表里找“不超过 x 的最后一个”，印出一行就没有声音了。`make live-stuck` 让它在板子上跑着，GDB 直接连上去。看它停在哪里，走几步，看看哪些变量变、哪些不变，再改 `ex/stuck.c`。
++++ 提示
+`info locals` 看一眼，`next` 四五次，再看一眼。
++++ 提示
+`lo` 和 `hi` 只差 1 的时候，`mid` 等于谁？接着 `lo = mid` 改变了什么？
++++ 解答
+`lo` = 3、`hi` = 4 时，`mid` 是 3，`lo = mid` 等于没有做，永远绕下去。让 `mid` 往上取整：
+
+@code file=./sol/stuck.c from="int mid" to="int mid" noln
+
+读代码也许要看半天，停下来看一眼变量，十秒钟就知道是哪个数不动了。
+:::
+
+::: ex peek ★★ 自己写扫描
+板子想好了一个数，放在 CSR `mscratch` 里，然后一直盯着内存的 `80010000`。那里出现同一个数，它才往下走。不用 OpenOCD，在 `ex/peek.txt` 里写几行扫描，把锁打开。写法照 `play/halt.txt`。
++++ 提示
+次序是：停下，读 CSR，写内存，放开。你不需要知道那个数是几。
++++ 提示
+读 CSR `340` 的命令是 `00220340`，结果留在 `data0`。写内存的命令是 `02210000`：把 `data0` 写到 `data1` 指的地方，4 个字节。
++++ 提示
+没有通过的时候，屏幕上是翻译过的每一趟扫描。看 `cmderr`：4 是处理器还没有停下，1 是上一条还没有做完，中间加一句 `wait 60`。
++++ 解答
+@code file=./sol/peek.txt noln lang=text
+
+数一直留在 `data0` 里，没有出过芯片。用系统总线去写就不行：程序一直在读这个地址，它早就进了 D-cache，总线上的新值它看不见。
+:::
+
+::: ex bridge ★★ 把桥的另一半写出来
+`ex/bridge.sv` 里，`dmi_cdc` 只剩 `tck` 这一边。写出 `clk` 那一边：同步 `req`，取数据，交结果，翻 `ack`。
++++ 提示
+三种情形写成一条 `if … else if`：复位、`dmi_valid` 正高着、`req_c` 和 `ack` 不一样。
++++ 提示
+`rdata` 和 `ack` 要在同一个沿上更新。先翻 `ack` 再放结果，`tck` 快的时候会读到上一次的数。
++++ 提示
+复位的时候 `ack` 该是几？想一想上电时 `req` 正好是 1，会发生什么。
++++ 解答
+@code file=./sol/bridge.sv from="always_ff @\(posedge clk\)" to="^endmodule" noln
+:::
+
+::: ex unwind ★★★ 让 backtrace 穿过 trap
+`before-trap` 会改掉现场。更好的办法是告诉 GDB 寄存器存在哪里，让它自己往回找。编译器给每个 C 函数都附了这样的说明，叫 CFI；汇编要自己写。`ex/unwind.S` 是 `trap.S` 的复制品，加上几行 `.cfi_` 开头的伪指令，让 `backtrace` 一路走到 `main`。
++++ 提示
+三件事要说：进来时的 `sp` 比现在高多少（`.cfi_def_cfa_offset`），每个寄存器存在哪里（`.cfi_offset ra, -64` 这样的，从原来的 `sp` 数起），返回地址在哪里。整段用 `.cfi_startproc` 和 `.cfi_endproc` 包起来。
++++ 提示
+普通函数的返回地址在 `ra`，这里在 `mepc`：`.cfi_return_column mepc`。再加一句 `.cfi_signal_frame`，GDB 就知道这一层不是被调用的。
++++ 提示
+写对了还是断？说明默认放进 `.eh_frame` 段，那是给程序运行时用的，这里的[[soc#ld|链接脚本]]在最后把它扔掉了。文件开头写 `.cfi_sections .debug_frame`，放到只给调试器看的段里，编译器给 C 函数写的说明也在那里。
++++ 解答
+@code file=./sol/unwind.S from="cfi_sections" to="cfi_offset ra" noln lang=asm
+
+后面还有 15 行 `.cfi_offset`，一个寄存器一行。现在的 `backtrace`：
+
+@run cmd="make -s ex-unwind SOL=1 && grep -E '^#|gdb. #' build/unwind.gdb.log" show="make ex-unwind SOL=1" must="<signal handler called>;;travel_time \(s=0x0;;main \(\)" strip="^\(gdb\) |=<optimized out>" deps="soc/sim/jtag.cpp,cpu/sys/rtl"
+:::
+
+::: ex - ★★★ 两颗处理器，一个调试模块
+很多芯片里不止一颗处理器。规范只要一个 Debug Module 管全部，`dmcontrol` 里有一个编号 `hartsel` 选中其中一颗。哪些寄存器要每颗一份，哪些全部共用？`dmstatus` 里为什么每种状态都有 `any` 和 `all` 两位？先自己列一张表。
++++ 提示
+想一想：选中 1 号去读寄存器的时候，0 号还停着吗？它的 `haltreq` 该由谁举着？
++++ 解答
+每颗一份的：`haltreq`、`resumeack`、`havereset`，还有接到处理器的那组线。共用的：`command`、`data0`、`data1`、`cmderr`，因为一次只执行一条命令，给 `hartsel` 选中的那一颗。换选别人的时候，0 号的 `haltreq` 要保持原样，不能跟着变。`any` 和 `all` 是给“一次选中好几颗”（`hasel`）准备的：全部停下要看 `allhalted`，有没有哪颗自己撞上断点要看 `anyhalted`。
+:::
+
+::: terms
+jtag | JTAG | 边界扫描接口 | 四根线的串行接口，本来用来测电路板，调试器也借它进到芯片里
+tapfsm | TAP controller | TAP 控制器 | 芯片里跟着 tms 走的 16 状态的状态机，决定现在是装、移，还是收
+idcode | IDCODE | 芯片识别码 | 32 位的只读寄存器，写着厂商、型号和版本
+dtm | debug transport module | 调试传输模块 | 把 JTAG 的扫描变成对调试寄存器的读写
+dmi | debug module interface | 调试模块接口 | 读写调试寄存器的通道，每次一个地址、32 位数据
+dbgmod | debug module | 调试模块 | 芯片里听调试器指挥、替它停下和查看处理器的那一块
+abstractcmd | abstract command | 抽象命令 | 写进 command 寄存器的一个数，让停着的处理器读写一个寄存器或者一处内存
+breakpoint | breakpoint | 断点 | 程序走到这里就停下的地方
+hwbreakpoint | hardware breakpoint | 硬件断点 | 由处理器里的比较器实现的断点，不改内存，个数很少
+watchpoint | watchpoint | 监视点 | 某个变量一变就停下
+singlestep | single step | 单步 | 放开处理器，做完一条指令就停
+gdbremote | GDB remote serial protocol | GDB 远程协议 | GDB 和调试服务器之间一问一答的文本协议
+sysbusaccess | system bus access | 系统总线访问 | 调试模块自己上总线读写内存，不用停下处理器
+:::
+
+::: cards
+GDB、OpenOCD、JTAG 接头各懂什么？ :: GDB 懂 C 程序；OpenOCD 懂调试规范；接头只懂扳线。
+TAP 靠哪根线走状态？ :: 只靠 tms，每个 tck 的上升沿看一次。
+怎样从不知道的状态回到复位？ :: tms = 1 连走 5 个 tck。
+tdo 为什么在下降沿变？ :: 对面在上升沿看它，提前半个周期放好，不会撞在一起。
+一趟 dmi 扫描收回来的是什么？ :: 上一次访问的结果，还有它做完没有。
+“太早了”为什么要粘住？ :: 调试器成批发扫描，漏掉一次又接着做下一次，后面就全部错位。
+数据和 req 为什么要同一个沿？ :: tck 随时会停，晚一拍翻的 req 可能永远等不到那一拍。
+软件断点是什么？ :: 把那条指令换成 ebreak，停下以后再换回来。
+断点为什么和 fence.i 有关？ :: 新写的 ebreak 在 D-cache 里，取指看的是 I-cache，要写回、清空，处理器才取得到。
+dpc 里是什么？ :: 停下时那条还没有做的指令的地址，放开以后从这里接着走。
+不停机读内存，可能差在哪里？ :: 走的是总线，看不见 D-cache 里还没有写回的新值。
+load 和复位，谁先谁后？ :: 先复位，再 load；反过来，还在 D-cache 里的那部分程序会丢。
+:::
+
+::: deep 想读原文
+- [RISC-V Debug Specification 1.0](https://github.com/riscv/riscv-debug-spec/releases/tag/1.0)，2025 年 2 月批准。这一章用到第 3 章（Debug Module）、第 4 章（处理器停下以后）和 6.1 节（JTAG）。网上不少教程照 0.13.2 写，寄存器大体相同。
+- OpenOCD 的 remote_bitbang 写法在它源代码的 `doc/manual/jtag/drivers/remote_bitbang.txt` 里，一页纸。仿真那一头是 `soc/sim/jtag.cpp`。
+:::
+
+芯片现在能跑、能连、能查了。[[accel|下一章]]换一个方向：给它加一块专门的硬件，让一件事快得多。

@@ -1,0 +1,32 @@
+# nextpnr 的典型的话
+$ yosys -q -p "read_verilog -sv cmds/in/blink.sv; synth_ice40 -top blink -json build/cmds/say.json"
+$ nextpnr-ice40 --hx8k --package ct256 --json build/cmds/say.json --pcf cmds/in/clk_only.pcf
+! 125
+= IO 'led' is unconstrained in PCF
+> is unconstrained
+| 顶层有一个端口，约束文件里没有写它接到哪个引脚
+| 在 `.pcf` 里补上。只想量频率，加 `--pcf-allow-unconstrained`
+$ nextpnr-ice40 --hx8k --package ct256 --json build/cmds/say.json --pcf cmds/in/no_pin.pcf
+! 125
+= does not have a pin named 'Z99'
+> does not have a pin
+| 这种封装上没有这个引脚
+| 多半是 `--package` 写错了，或者拿了另一块板子的约束文件
+$ nextpnr-ice40 --hx8k --package ct256 --json build/cmds/say.json --pcf cmds/in/blink.pcf --freq 600
+! 1
+= ERROR: Max frequency.*FAIL at 600\.00 MHz
+> ERROR: Max frequency
+| 布完线，最慢的一条路径也跑不到要求的频率
+| 看它前面打印的 Critical path，把那一段逻辑切开；或者降低 `--freq`。换个 `--seed` 只能救回百分之几
+$ yosys -q -p "read_verilog -sv cmds/in/blink.sv; chparam -set W 500 blink; synth_ice40 -top blink -json build/cmds/say500.json"
+$ nextpnr-ice40 --lp384 --package qn32 --json build/cmds/say500.json --pcf-allow-unconstrained
+! 125
+= ICESTORM_LC: +\d+/ +384 +1\d\d%
+> ICESTORM_LC: |Failed to expand
+| 装不下：右边的百分比超过了 100%
+| 换大一点的器件，或者看 `stat` 是谁占的。常见的原因是存储器没有做成块 RAM，拆成了触发器
+$ nextpnr-ice40 --hx8k --package ct256 --json build/cmds/say.json
+= No PCF file specified
+> No PCF file
+| 没有给约束文件，引脚由它随便放。它只警告，照样做完
+| 要下载到板子上，就一定要给。引脚放错，可能把两个输出顶在一起

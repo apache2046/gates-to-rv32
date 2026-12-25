@@ -1,0 +1,690 @@
+朴素的流水线只会做互不相干的指令。让软件垫 `nop`，答案是对了，可是更慢，还改了指令集的意思。这一章不动程序，动硬件：一共三种手段，加起来二十来行代码。装上以后，流水线会重新通过[[cpuverif]]的全部防线；然后把每一个多花的周期都找到主人；最后老老实实算一算，它到底比单周期快了没有。答案可能和你想的不一样。
+
+::: tip 第一遍可以怎么读
+[[#forward|forwarding]]、[[#stall|stall]]、[[#flush|flush]] 三节和[[#cpi|账本]]是主线，后面的每一颗流水线都从它们改起，不要跳。先做{ex:ledger}和{ex:sched}。
+
+其余几节各自成一块，第一遍看图和加粗的那一句就行：[[#early|早一点判定分支]]、[[#invariant|证明它永远成立]]、[[#speed|到底快了没有]]。自己动手改流水线之前，再回来细读[[#verify|同一套防线]]。
+:::
+
+# 三种手段 {#plan}
+
+[[pipe1|上一章]]留下两种麻烦：后一条读得太早，分支后面的两条进得太早。对付它们的办法只有三种：
+
+| 手段 | 什么时候用 | 怎么做 | 代价 |
+|---|---|---|---|
+| {t:forwarding}（前递） | 要的值已经算出来，只是还没写回 | 直接从后面的级间寄存器里拿 | 几个选择器，不花周期 |
+| {t:stall}（停顿） | 要的值还没有出来 | 让后一条原地等 | 每次 1 个周期 |
+| {t:flush}（冲刷） | 跟进来的两条不该执行 | 在它们改变任何状态之前作废 | 每次 2 个周期 |
+
+`core_pipe.sv` 里给它们各留了一个开关：`FORWARD`、`STALL`、`FLUSH`。上一章三个全关，这一章一个一个打开。每打开一个，就有一段原来算错的程序变对。
+
+# forwarding：值已经有了 {#forward}
+
+回到算错的 `hz_data.s`：`li t0, 5` 后面紧跟着 `addi t1, t0, 1`。`addi` 走到 EX、真正要用 `t0` 的那个周期，`li` 在哪里？在 MEM 段。它的 5 一个周期之前就算好了，正存在 `ex_mem.result` 里，还要再过两个周期才写得进寄存器堆。**值已经有了，只是不在寄存器堆里。** 那就别去寄存器堆拿：
+
+@fig pipe2_forward :: ALU 的每个操作数前面放一个三选一：寄存器堆读出来的、MEM 段那条的结果、WB 段那条的结果。上面写着这个周期三段里各是谁。
+
+选哪一路，靠比较寄存器的编号：
+
+@code file=./core_pipe.sv from="forwarding：离得最近" to="assign ex_rs2_data" noln
+
+四个条件各防一种错，一个也不能少：
+
+| 条件 | 少了它会怎样 |
+|---|---|
+| `ex_mem.valid` | MEM 段是个 bubble，把一个没有意义的数送了出去 |
+| `ex_mem.ctrl.reg_we` | `sw`、`beq` 不写寄存器，机器码里那 5 位是立即数的一部分，碰巧相等就会送错 |
+| `ex_mem.rd != 0` | 写 `x0` 的结果本来该丢掉，却被当成 `x0` 的值送了出去 |
+| `ex_mem.rd == id_ex.rs1` | 它写的正是我要读的，否则不关我的事 |
+
+::: predict 两段都对得上，听谁的
+```asm
+        li    t0, 1
+        li    t0, 2
+        add   a0, t0, t0
+```
+`add` 在 EX 时，MEM 段和 WB 段的指令都写 `t0`，四个条件都满足。该用哪一个？
+---
+用 MEM 段的，值是 2。程序的意思是“读最近一次写进去的值”，离得最近的那条才是最新的。所以代码里先问 `fwd1_mem`，再问 `fwd1_wb`，次序不能换。
+:::
+
+::: lab cpu/pipe 让第一段程序变对 {#fwdlab}
+1. 只打开 forwarding，另外两个还关着：
+
+   @run cmd="make cosim-hz_data STALL=0 FLUSH=0" must="共 14 个周期，10 条指令;;PASS  hz_data"
+
+   四条 `addi` 全对了。周期数还是 14：forwarding 不花时间。
+
+2. 时空图上，金色箭头从给的那一格指到用的那一格：
+
+   @gen pipe2_view prog=hz_data flags="STALL=0 FLUSH=0" t0=5 t1=14 id=v_fwd :: 第 8 个周期 `addi t1` 从 MEM 段拿，第 9 个周期 `addi t2` 从 WB 段拿。橙色的那一次发生在寄存器堆里，下面就讲。
+
+3. 和上一章算错时的波形比一比，`rs1_data` 还是旧的 100，真正用的 `ex_rs1_data` 已经是 5：
+
+   @wave vcd=./build/hz_data_pipe.vcd run="make -s pipewave-hz_data STALL=0 FLUSH=0" rows="clk mon.ex_no=EX:enum=·/li_100/nop/nop/nop/li_5/addi_t1/addi_t2/addi_t3/addi_t4/ebreak/?/? sys.dut.id_rs1_data=ID_读出的:dec sys.dut.fwd1_mem=fwd1_mem sys.dut.fwd1_wb=fwd1_wb sys.dut.ex_rs1_data=ex_rs1_data:dec sys.dut.alu_y=alu_y:dec" t0=65 t1=135 tick=10 edges=clk bands="75-85:~第 7 个周期;85-95:~第 8 个周期;95-105:~第 9 个周期;105-115:~第 10 个周期;115-125:~第 11 个周期" id=fwd :: 第 7、8 个周期 ID 段读出来的都是 100。到了 EX，`fwd1_mem`、`fwd1_wb` 先后为 1，换成了 5。
+
+4. 把优先级写反（`bugs/core_pipe__fwdprio.sv`，只改了第一个操作数），正好答错刚才那道题：
+
+   @run cmd="make cosim-pl_two BUG=core_pipe__fwdprio" expect=2 must="a0 = 00000004;;a0 = 00000003" drop="一致 |^make"
+
+   第一个操作数拿了旧的 1，第二个是对的 2，加起来是 3。
+:::
+
+## 距离是 3 的时候 {#bypass}
+
+距离 1 从 MEM 段拿，距离 2 从 WB 段拿。距离 3 呢？写的那条在 WB，读的那条在 ID，正在读寄存器堆：同一个周期里一边写、一边读。写要到时钟沿才生效，照理读到的是旧值。[[mem#regfile|当初做寄存器堆]]时留了一个参数 `BYPASS`：正在写的和要读的是同一个寄存器，就把 `wdata` 直接送出来。
+
+@fig pipe2_bypass :: 寄存器堆里的先写后读。它也是一种 forwarding，只是发生在寄存器堆内部。
+
+@code file=cpu/common/regfile.sv from="三个来源" to="BYPASS && we && raddr1" noln
+
+::: lab cpu/pipe 单独关掉先写后读 {#bypasslab}
+三个开关都开着，只把 `BYPASS` 关掉：
+
+@run cmd="make cosim-hz_data BYPASS=0" expect=2 must="第 8 条指令不一致;;t3 = 00000067" drop="一致 |^make"
+
+距离 1 和 2 都对，偏偏是隔得更远的 `t3` 错了。只看“越近越容易错”会漏掉它：每一种距离都要有一条自己的路。
+:::
+
+| 距离 | 用的时候，写的那条在哪里 | 值从哪里来 |
+|:--:|---|---|
+| 1 | MEM 段 | `ex_mem.result` |
+| 2 | WB 段 | `mem_wb.wb_data` |
+| 3 | 读寄存器时，它在 WB 段 | 寄存器堆先写后读 |
+| 4 以上 | 早就写完了 | 寄存器堆 |
+
+# 取数后马上用：stall {#stall}
+
+forwarding 有一个前提：要用的时候，值已经有了。取数指令不满足。
+
+::: lab cpu/pipe forwarding 也来不及 {#loadlab}
+1. `hz_load.s` 里，取数的下一条马上就用：
+
+   @code file=cpu/prog/hz_load.s noln
+
+   @run cmd="make cosim-hz_load STALL=0" expect=2 must="t2 = 000003ea;;t2 = 0000002a" drop="一致 |^make"
+
+   `t2` 应当是 1000 + 2，也就是 `0x3ea`，算出来的是 `0x2a`。`0x2a` 是 `0x28` + 2，而 `0x28` 是 `val` 的*地址*。
+
+2. 波形说明了为什么：
+
+   @wave vcd=./build/hz_load_pipe.vcd run="make -s pipewave-hz_load STALL=0" rows="clk mon.ex_no=EX:enum=·/auipc/addi_t0/nop/nop/lw_t1/addi_t2/lw_t3/sw/lw_a0/ebreak/?/? mon.mem_no=MEM:enum=·/auipc/addi_t0/nop/nop/lw_t1/addi_t2/lw_t3/sw/lw_a0/ebreak/?/? sys.dut.fwd1_mem=fwd1_mem sys.dut.ex_rs1_data=ex_rs1_data:hi sys.dut.load_data=load_data sys.dut.alu_y=alu_y" t0=65 t1=115 tick=10 edges=clk bands="75-85:~第 7 个周期;85-95:~第 8 个周期;95-105:~第 9 个周期" id=loadbad :: 第 8 个周期 `addi t2` 在 EX，`lw t1` 在 MEM。`fwd1_mem` 照常为 1，送过来的是 `ex_mem.result`；对取数指令来说，那是 ALU 算出来的地址。真正的数 `3e8` 这个周期才刚从存储器里读出来。
+:::
+
+@fig pipe2_loaduse :: 左：数在周期的末尾才有，用它的那条在同一个周期的开头就要。右：晚一个周期进 EX，就接得上了。
+
+::: predict 再拉一根线呢
+`load_data` 就在 MEM 段，这个周期已经读出来了。再拉一根线，把它直接送到 EX 的操作数前面，不就不用等了？
+---
+结果是对的，时钟会变慢。那样一个周期里要先读存储器，再过 ALU，最长的路变成了 MEM 加 EX 两段。好不容易切开的两段又接到了一起，为了少停几个周期，让*每一个*周期都变长，不划算。
+:::
+
+那就只能等。什么时候要等？EX 段是一条取数指令，而 ID 段的指令要读它的目的寄存器。这种情形叫 {t:loaduse}：
+
+@code file=./core_pipe.sv from="stall：EX 段是一条取数指令" to="assign stall" noln
+
+`stall` 为 1 的这个周期，三处一起动作：
+
+| | 平时 | `stall` = 1 |
+|---|---|---|
+| PC | 加 4 | 不变 |
+| IF/ID | 装入新取的指令 | 不变 |
+| ID/EX | 装入 ID 段那条 | 装入 bubble |
+
+前两行让 IF、ID 里的两条原地不动，第三行往 EX 塞一个 bubble。取数指令不受影响，照常往前走。这种由硬件自己发现、自己停下来的电路叫 {t:interlock}（互锁）。[[pipe1#software|上一章]]提到的 MIPS I 没有给取数配它，只好让编译器去躲。
+
+@gen pipe2_snap prog=hz_load t=7-9 id=snap_stall :: 连着三个周期的快照。第 7 个周期发现要等；第 8 个周期 IF、ID 里还是原来那两条，EX 里是 bubble；第 9 个周期 `lw t1` 到了 WB，`addi t2` 进 EX，正好接上。
+
+::: lab cpu/pipe 等一个周期 {#stalllab}
+1. 三个开关本来就都开着，命令后面什么也不加：
+
+   @run cmd="make cosim-hz_load" must="共 16 个周期，10 条指令;;PASS  hz_load"
+
+   对了。比不停的时候多 2 个周期：程序里有两处取数后马上用。
+
+2. 时空图上，被卡住的那条在 ID 出现两次，它后面那条在 IF 也出现两次：
+
+   @gen pipe2_view prog=hz_load t0=4 t1=16 id=v_stall :: 虚线框是多待的那个周期。每次 stall 之后，数都从 WB 段送过来。
+
+3. 波形上，`stall` 为 1 的那个时钟沿过后，`pc` 和 ID 都没有动，EX 里空了一格：
+
+   @wave vcd=./build/hz_load_pipe.vcd run="make -s pipewave-hz_load" rows="clk sys.dut.pc=pc mon.id_no=ID:enum=·/auipc/addi_t0/nop/nop/lw_t1/addi_t2/lw_t3/sw/lw_a0/ebreak/?/? mon.ex_no=EX:enum=·/auipc/addi_t0/nop/nop/lw_t1/addi_t2/lw_t3/sw/lw_a0/ebreak/?/? sys.dut.stall=stall:hi sys.dut.fwd1_wb=fwd1_wb sys.dut.ex_rs1_data=ex_rs1_data" t0=65 t1=115 tick=10 edges=clk bands="75-85:~第 7 个周期;85-95:~第 8 个周期;95-105:~第 9 个周期" id=loadgood :: 修好以后。第 9 个周期 `addi t2` 才进 EX，`fwd1_wb` 把 `3e8` 送了过来。
+:::
+
+## 忘了塞 bubble {#twice}
+
+三处动作里最容易漏的是第三处。前两处做了，指令确实停在 ID 没有动；可是 ID/EX 照样把它装了进去。于是它一边待在 ID，一边进了 EX。
+
+::: lab cpu/pipe 一条指令执行了两遍 {#twicelab}
+1. `arrsum.s` 把三个数加起来，每圈都是 `lw t0` 后面紧跟 `add a0, a0, t0`：
+
+   @run cmd="make cosim-arrsum BUG=core_pipe__nobubble" expect=2 must="a0 = 0000000a;;a0 = 00000028" drop="一致 |^make"
+
+2. 时空图画不出来，工具拒绝了：
+
+   @run cmd="make pipe-arrsum BUG=core_pipe__nobubble" expect=2 must="第 8 个周期 EX 段：记录是 pc=00000014 有效=1，按移动规则推出的是 空" drop="^make"
+
+3. 波形上看得见，同一条 `add` 在 EX 连着出现两次：
+
+   @wave vcd=./build/arrsum_pipe.vcd run="make -s pipewave-arrsum BUG=core_pipe__nobubble" rows="clk mon.id_no=ID:enum=·/auipc/addi/li_a2/li_a0/lw_t0/add_a0/addi_a1/addi_a2/bne/ebreak/?/? mon.ex_no=EX:enum=·/auipc/addi/li_a2/li_a0/lw_t0/add_a0/addi_a1/addi_a2/bne/ebreak/?/? sys.dut.stall=stall:hi sys.dut.ex_rs1_data=a0:dec sys.dut.ex_rs2_data=t0:dec sys.dut.alu_y=alu_y:dec" t0=65 t1=115 tick=10 edges=clk bands="75-85:~第 7 个周期;85-95:~第 8 个周期;95-105:~第 9 个周期" id=twice :: 第一遍，forwarding 送来的是地址 40；第二遍才是取到的 10。两遍都写回，`a0` 多加了一个 40。
+:::
+
+多数指令执行两遍和执行一遍，结果一样：`addi t2, t1, 2` 重做一次还是那个数。所以这个错误藏得很深。`make run-all` 只比停机时的寄存器，前面 15 个示例程序全部放过了它，到 `sort` 才露馅。
+
+# 跟错了路：flush {#flush}
+
+还剩控制 hazard：分支到 EX 才知道要不要跳，这时后面已经跟进来两条。
+
+::: lab cpu/pipe 作废进错的两条 {#flushlab}
+1. forwarding 和 stall 都开着，只关 flush：
+
+   @run cmd="make cosim-hz_branch FLUSH=0" expect=2 must="模拟器  00000024;;处理器  00000018" drop="一致 |^make"
+
+2. 三个全开：
+
+   @run cmd="make cosim-hz_branch" must="共 14 个周期，8 条指令;;PASS  hz_branch"
+
+   @gen pipe2_view prog=hz_branch t0=6 t1=14 ops=0 id=v_flush :: 第 8 个周期 `beq` 在 EX 判定成立，ID、IF 里的两条作废（红叉），第 9 个周期从目标地址重新取指。
+
+3. 波形上，`kill` 为 1 的时钟沿过后，ID 和 EX 同时变空：
+
+   @wave vcd=./build/hz_branch_pipe.vcd run="make -s pipewave-hz_branch" rows="clk sys.dut.pc=pc mon.id_no=ID:enum=·/li/li/nop/nop/nop/beq/addi_1/addi_2/addi_4/over/ebreak/?/? mon.ex_no=EX:enum=·/li/li/nop/nop/nop/beq/addi_1/addi_2/addi_4/over/ebreak/?/? sys.dut.redirect=redirect sys.dut.kill=kill:hi" t0=65 t1=125 tick=10 edges=clk bands="75-85:~第 7 个周期;85-95:~第 8 个周期;95-105:~第 9 个周期;105-115:~第 10 个周期" id=flushgood :: 修好以后。`addi_1`、`addi_2` 都没有走到 EX。
+:::
+
+代码只有一行，`kill` 为 1 时 IF/ID 和 ID/EX 都清成 bubble：
+
+@code file=./core_pipe.sv from="flush：EX 段改了 PC" to="assign kill" noln
+
+`ebreak` 和不认识的指令走的是同一条路：它们后面取进来的，也不该执行。
+
+## 为什么清掉就够了 {#undo}
+
+两条指令已经进了流水线，清掉它们，不用撤销它们做过的事吗？不用，因为它们什么都还没做：
+
+@fig pipe2_undo :: 会留下痕迹的动作只有三种，都在 EX 或更后面。被作废的两条还在 IF 和 ID。
+
+**把所有改变状态的动作都放到流水线的后半段，前半段的指令就随时可以反悔。** 流水线敢“先取了再说”，靠的就是这一条。[[trap]]处理异常，用的也是它。
+
+::: note 这其实是在猜
+IF 段每个周期都按 PC + 4 往下取，等于在*猜*每条分支都不成立。猜对了，一个周期也不浪费；猜错了，赔 2 个周期，这叫 {t:branchpenalty}（分支代价）。[[bpred]]会教它猜得更准。
+:::
+
+::: warn 只清 valid，行不行 {#onlyvalid}
+这里把整组寄存器清零。也可以只清 `valid` 一位，省掉许多复位的线；代价是，从此每一处会改变状态的地方都得记得看 `valid`。漏一处就是一个错误，后面的表里有两个：错误 I 漏在改向的条件上，作废了的跳转照样改了 PC；错误 J 漏在寄存器堆的写使能上，作废了的指令照样写了寄存器。
+:::
+
+两个信号对三处寄存器的作用，收在一张表里：
+
+| | PC | IF/ID | ID/EX |
+|---|---|---|---|
+| 平时 | 加 4 | 装入 | 装入 |
+| `stall`（取数后马上用） | 不变 | 不变 | bubble |
+| `kill`（改向、`ebreak`） | 目标地址；遇到 `ebreak` 就停住 | bubble | bubble |
+
+::: ask 要是两个同时为 1 呢
+在这条流水线里不会。`stall` 要求 EX 段是取数指令，`kill` 要求 EX 段是跳转、成立的分支或者 `ebreak`，而 EX 段只有一条指令。[[#invariant|后面]]会把这件事证明出来。
+
+别的结构里就可能同时出现，那时要让 `kill` 优先：等在 ID 里的那条本来就在错误的路上，不必再等。`core_pipe.sv` 的两个 `always_ff` 都把 `kill` 写在前面，正是这个意思。
+:::
+
+# 拨一拨三个开关 {#switches}
+
+下面这个部件里有五段短程序和三个开关。八种组合都在处理器的 RTL 上真的仿真过，这里显示的就是那些记录，不是另写的一个模型。
+
+@gen pipe2_lab
+@widget pipelab :: 五级流水线试验台：选一段程序，拨开关，点某一列看那个周期
+
+先猜，再拨：
+
+1. **连写两次**，三个开关全关。`a0` 会是多少？为什么不是 0，也不是 2？
+2. **取数后用**，只关 stall。`t0` 应当是 6，却变成了 37。这个数是怎么来的？
+3. **循环**，只关 flush。循环只转了一圈就停机了，是谁让它停的？
+4. **函数调用**，关掉 forwarding 和 stall，只开 flush。结果居然是对的，为什么？
+
+::: fold 四个答案
+1. 是 `x`。三条紧挨着，`add` 读 `t0` 的时候，两条 `li` 都还没有写回，寄存器堆里是从来没写过的值。
+2. `la a1, vals` 之后 `a1` 是 36。`lw t0, 0(a1)` 的地址也是 36，forwarding 送来的是地址，再加 1 就是 37。
+3. 圈尾的分支后面就是 `ebreak`。没有 flush，分支明明成立，紧跟着的 `ebreak` 照样执行，处理器就停了。
+4. 每次 `jal`、`ret` 都作废两条，等于在前后两条之间塞了两个 bubble，距离被拉开了；这段程序里剩下的依赖正好都够远。这是运气，不是正确。
+:::
+
+# 早一点判定分支 {#early}
+
+每次改向赔 2 个周期，是因为分支到 EX 才判定。有一种很常见的改法：把比较器搬到 ID 段，分支早一个周期见分晓，就只赔 1 个。`alt/core_pipe__brid.sv` 就是照这个想法改的，官方测试和随机程序的逐条对照都通过了。
+
+@gen pipe2_view prog=pl_loop flags="DUT=alt/core_pipe__brid.sv" t0=3 t1=15 id=v_early :: 同样是 1 + 2 + 3 的循环，分支在 ID 判定。每次改向只作废一条，可是分支自己在 ID 多等了一个周期，等 `addi` 走到 MEM 段，才拿得到新的 `t0`。（源程序里的 `ble t0, t1` 是伪指令，机器码是 `bge t1, t0`。）
+
+省下的那个周期，又还回去了。`addi t0, t0, 1` 后面紧跟 `ble t0, t1`：分支要在 ID 就用到 `t0`，而 `addi` 这时还在 EX 里算。硬把 ALU 的输出当拍接过来，加法、比较、改 PC 就连成了更长的一条路，所以这一版选择 stall 一个周期。
+
+@gen pipe2_early
+
+一半的程序快了，一半反而慢了，要看分支的前一条是不是正好在算它要比较的数。时钟也要付账：读寄存器、forwarding、比较、改 PC 全挤进了 ID 段，[[#speed|后面的表]]里它的频率在两块 FPGA 上都更低。**听上去一定赚的改动，也要量过才知道。** 这一颗不划算，正文里用的还是在 EX 判定的那一颗。
+
+# 同一套防线 {#verify}
+
+流水线和单周期执行同一套指令集，端口也一样。[[cpuverif]]搭的防线，在这个目录里原样再跑一遍：
+
+::: lab cpu/pipe 全部防线 {#verifylab}
+1. 官方指令测试和随机程序，逐条对照：
+
+   @run cmd="make rvtests random" must="41 / 41 通过，共 13121 条指令（14491 个周期）;;PASS  随机程序：20 个"
+
+2. 用 Verilator 跑得更多一些，200 个随机程序：
+
+   @run cmd="make vsim-random N=200" must="PASS" tail=2 scope="cpu/pipe/core_pipe.sv,cpu/common/*.sv,cpu/tb/machine.sv,cpu/tb/sim_main.cpp,tools/rvgen.py"
+
+3. 形式验证。流水线里一条指令要走五个周期，所以要看得比单周期更深，看 12 个周期：
+
+   @run cmd="make fv" must="PASS  形式验证.*从复位开始的 12 个周期之内" scope="cpu/pipe/core_pipe.sv,cpu/common/*.sv,cpu/tb/fv_core.sv,cpu/tb/rv_spec.sv,cpu/tb/fv.py"
+:::
+
+形式验证的环境一个字都没有改。它只看退休口，不知道里面有流水线；而它的两组断言正好对着这一章做的事。`a_reg1`、`a_reg2` 说“读到的一定是最近一次写进去的值”，管的是 forwarding 和 stall；`a_pc_chain` 说“前后两条的 PC 接得上”，管的是 flush。
+
+## 停住不动，也算错 {#alive}
+
+流水线多了一种单周期没有的毛病：`stall` 放不下来，后面的指令永远等在那里。比如 stall 的时候让 ID/EX 也停住，把 bubble 塞进了 EX/MEM：取数那条从此占着 EX，`stall` 一直是 1。跑程序能发现它，因为程序走不到头，会报超时。上面那套形式验证却看不出来：一条都不退休，[[cpuverif#limits|就没有断言可以违反]]。
+
+::: lab cpu/pipe 给“往前走”定一个期限 {#alivelab}
+1. 会停住的那一颗，`make fv` 照样通过：
+
+   @run cmd="make fv BUG=core_pipe__hang" must="PASS  形式验证"
+
+2. 再加一条断言：没有停机的时候，最多空 4 个周期，就得再退休一条。`ALIVE=1` 打开它：
+
+   @run cmd="make fv BUG=core_pipe__hang ALIVE=1" expect=2 must="被违反的断言 a_alive" keep="FAIL"
+
+3. 正确的流水线过得了：
+
+   @run cmd="make fv ALIVE=1" must="PASS  形式验证"
+:::
+
+新加的断言在 `cpu/tb/fv_core.sv` 的末尾，对每一颗处理器都能用，只有期限各不相同：
+
+@code file=../tb/fv_core.sv from="if \(rst\) \{idle, over\}" to="a_alive" noln hl="a_alive"
+
+“退休的每一条都对”，说的是坏事不会发生。“总会再退休一条”，说的是好事会发生，也就是{t:liveness|活性}。给它加上期限，它又变回第一种话：空档超过 4 个周期，就是坏事。这样一来，只看有限几个周期也查得了。
+
+::: ask 为什么是 4，不是 3 {#gap}
+看最长的空档在哪里。复位以后，第一条指令走完五段才退休，前面空着 4 个周期。跑起来以后反而短：load-use 空 1 个，改向空 2 个。用 `make fv ALIVE=1 MAXGAP=3` 试一试，正确的流水线也过不了，反例就在复位后的头几个周期。
+:::
+
+## 十二份改坏的流水线 {#bugs}
+
+照例准备一批只改坏一处的版本，都是写这一章的代码时真会犯的错。F、I、J 这三种，别人也确实犯过：[这份除错记录](https://timemeansalot.github.io/2023/07/27/mcu-verification/)的作者拿自己的五级 RV32 处理器和参考模型逐条对照，把找到的错误一个一个写了下来。
+
+@gen pipe2_bugs
+
+先看漏掉的：
+
+- **J 骗过了官方测试。** 作废了的指令写了寄存器，41 个程序照样全部通过，连逐条对照都没有一条不一致。原因[[#not41|下面]]细说。`fib` 抓到了它，是在停机后比寄存器的时候：退休记录里没有那次写。
+- **G 只有形式验证抓得到。** 一共就漏了一个 `rd != 0`，[[#blind|后面]]单说它。
+- **S1、S2 功能上没有错，只是慢。** 查功能的防线都不会说话，要靠[[#cpi|账本]]。
+
+::: deep J 是怎样混过去的 {#not41}
+官方测试不是没有防备。六条分支、`jal`、`jalr` 都有一项专门查作废的指令，`jal` 的那一项是这样的，最后 `ra` 应当是 3：
+
+```asm
+        li    ra, 1
+        jal   x0, 1f
+        addi  ra, ra, 1        # 下面这四条都不该执行
+        addi  ra, ra, 1
+        addi  ra, ra, 1
+        addi  ra, ra, 1
+1:      addi  ra, ra, 1
+        addi  ra, ra, 1
+```
+
+有了错误 J，`jal` 后面那条真的把寄存器堆里的 `ra` 从 1 改成了 2。可是跳到的那条已经在前一个周期读走了 1，接着又把自己的结果写进同一个 `ra`，痕迹就盖掉了。把 41 个程序都查一遍，每一次写坏的值后来怎么样了：
+
+@run cmd="make ghosts BUG=core_pipe__ghost" must="写了 388 次寄存器，360 次改变了里面的值;;  0 次  被一条正常的指令读到;;360 次  还没有人读到，就被正常的指令重新写掉"
+
+三百多次，次次都有正常的指令抢在前面。
+
+**通过了测试，只说明那些程序没有碰上。** 有一项检查专门对着这个错误，也不等于它抓得到。
+:::
+
+## 从波形认出它们 {#signs}
+
+逐条对照告诉你从第几条开始不对，接下来还得打开波形找原因。看流水线的波形有一个次序：**先看谁在哪里，再看值对不对。** 用 `make pipewave-名字` 生成的波形，每一段里是第几条指令都有一根线。凡是走错了位置的错误，光看 EX 那一根就认得出来：
+
+@gen pipe2_sign :: EX 段里依次是谁。每组上面一行来自正确的处理器，下面一行来自改坏的，红色是不一样的地方。
+
+| 波形上看到 | 去查 | 表里的 |
+|---|---|:--:|
+| `stall` 之后，EX 的编号跳过一个 | PC 的更新条件里有没有 `!stall` | F |
+| `stall` 之后，同一个编号连着出现两次 | ID/EX 有没有塞 bubble | H |
+| `redirect` 之后，EX 里冒出错路上的编号 | IF/ID 和 ID/EX 是不是都清了 | C |
+| EX 的编号是 0，`redirect` 却是 1 | 改向的条件里有没有 `valid` | I |
+| WB 的编号是 0，寄存器堆的 `we` 却是 1 | 写使能里有没有 `valid` | J |
+| 编号全对，操作数是个地址 | load-use 是不是漏了一个源寄存器 | B |
+| 编号全对，操作数是更早写的值 | forwarding 的优先级，寄存器堆的先写后读 | A、E |
+| 编号全对，只有存出去的值是旧的 | 存数的值是不是没有走 forwarding | D |
+| 编号全对，读 `x0` 得到的不是 0 | forwarding 的条件里有没有 `rd != 0` | G |
+
+## 仿真为什么漏了 G {#blind}
+
+错误 G 要同时碰上三件事才露得出来：有一条指令以 `x0` 为目的寄存器；它算出来的值不是 0；它走到 WB 段时，EX 段那条正好把 `x0` 当*第二个*操作数来读。把流水线关心的情形数一数：
+
+@gen pipe2_cover
+
+看最后一行。官方测试写过 `x0`，可是检查的时候 `x0` 总出现在第一个操作数的位置，就是倒数第二行的那 20 次。示例程序没有理由去写 `x0`。默认的 20 个随机程序也一次都没碰上。
+
+多跑一些呢？跑 500 个：
+
+@run cmd="make vsim-random BUG=core_pipe__fwdx0 N=500" expect=2 keep="没有通过$" must="500 个程序里有 4 个没有通过" scope="cpu/pipe/bugs/core_pipe__fwdx0.sv,cpu/common/*.sv,cpu/tb/machine.sv,cpu/tb/sim_main.cpp,tools/rvgen.py"
+
+能碰上，靠的是运气：500 个里只有 4 个。知道了盲区在哪里，就不必靠运气。生成器有一个旋钮，让一成的指令以 `x0` 为目的寄存器（表的最后一列）：
+
+@run cmd="make vsim-random BUG=core_pipe__fwdx0 N=500 GENFLAGS=\"--x0 0.1\"" show="make vsim-random BUG=core_pipe__fwdx0 N=500 GENFLAGS=\"--x0 0.1\"" expect=2 keep="没有通过$" must="500 个程序里有 53 个没有通过" scope="cpu/pipe/bugs/core_pipe__fwdx0.sv,cpu/common/*.sv,cpu/tb/machine.sv,cpu/tb/sim_main.cpp,tools/rvgen.py"
+
+53 个。看其中一个是怎么死的：
+
+@run cmd="make random BUG=core_pipe__fwdx0 GENFLAGS=\"--x0 0.1\"" show="make random BUG=core_pipe__fwdx0 GENFLAGS=\"--x0 0.1\"" expect=2 keep="FAIL|srl|beq|模拟器|处理器" must="srl zero, t3, ra;;sh zero, -4"
+
+`srl zero, t3, ra` 算出一个不是 0 的数，隔一条的 `sh zero, -4(s0)` 本该存 0，却把它存了进去。
+
+**形式验证发现了问题，覆盖统计说明了仿真为什么没发现，调整生成器之后仿真也能发现。** 三样工具各管一段，谁也替不了谁。
+
+## 证明它永远成立 {#invariant}
+
+形式验证说的是“12 个周期之内”。第 13 个周期呢？要说“永远”，得换一种证法，叫{t:induction|归纳}（induction），[[formal]]用过它：
+
+- *起点*：从复位开始的若干个周期里，要证的话都成立。
+- *归纳*：随便挑一个状态，只要这些话此刻都成立，下一个周期就还成立。
+
+两步都走得通，就永远成立。拿来证的话要说得准，这样的话叫{t:invariant|不变量}。流水线内部的八条写在 `pipe_inv.svh` 里，`make inv` 会把它们插进处理器的一个副本再去证：
+
+@code file=./pipe_inv.svh from="always_comb if \(started\)" to="^    end" noln
+
+::: lab cpu/pipe 归纳，和它的帮手 {#invlab}
+1. 八条一起证：
+
+   @run cmd="make inv" must="PASS  永远成立"
+
+   不到半分钟，就说完了“永远”。第 4 条回答了前面的问题：`stall` 和 `kill` 真的不会同时为 1。前三条说明，bubble 的控制信号全是 0，所以 forwarding 条件里的 `valid` 其实是双保险。
+
+2. 最想要的是最后一条 `i_next`：*EX 段的指令，正是 MEM 段那条算出来的下一条*，没有混进错路上的指令。它一步证不出来，要靠 `i_order`，而 `i_order` 又要靠 `i_pc`。拿掉 `i_pc` 试试：
+
+   @run cmd="make inv SKIP=i_pc" expect=2 must="PASS  起点;;FAIL  归纳.*i_order" drop="^make"
+
+   起点那一步仍然通过。`i_order` 并没有变假，刚才八条一起证的时候它还成立；是归纳走不下去了：求解器挑了一个 PC 和 ID 段对不上的状态作出发点。那种状态从复位走不到，可它不知道。`i_pc` 就是用来告诉它这件事的。
+
+3. 错误 C（flush 只作废了 IF 里的那条）：
+
+   @run cmd="make inv BUG=core_pipe__flush1" expect=2 must="i_next 不成立" drop="^make"
+:::
+
+回头看错误表里“不变量”那一列：C、F、H、I、J 都抓到了，A、B、D、E、G 一个也没有。不变量说的是“谁在哪里”，没有一条说到值对不对，所以选错了值它看不见。
+
+# 账本 {#cpi}
+
+流水线正确了，它到底多快？先看 {t:cpi}：平均每条指令几个周期。单周期永远是 1。流水线理想情况下也是 1，每次 stall 加 1 个周期，每次改向加 2 个。
+
+::: lab cpu/pipe 给每个周期记账 {#cpilab}
+1. 每个程序跑一遍，数出指令、周期、stall 和改向：
+
+   @run cmd="make cpi" must="每一行都满足：周期 = 指令 \+ 4 × 程序数 \+ stall \+ 2 × 改向;;sum +34 +56 +0 +9 +1\.65;;sieve +2785 +4419 +198 +716;;官方测试 ×41 +13121 +14491 +154 +526 +1\.10;;随机程序 ×20 +9199 +11416 +71 +1033"
+
+   最后一行不是口号。脚本对每个程序都验算了这个等式，对不上就报错。也就是说，**多出来的每一个周期都有着落。**
+
+2. 画成图：
+
+   @gen pipe2_cpi :: 平均每条指令的周期数，按去向拆开。程序越长，开头填满流水线的那 4 个周期越不起眼。
+:::
+
+- `sum` 每圈 3 条指令，圈尾一条成立的分支赔 2 个周期：(3 + 2) ÷ 3 ≈ 1.67，和量到的 1.65 对得上。循环越短，分支越贵。
+- `call` 里的 `twice` 只有 2 条指令，一去一回却要赔 4 个周期，比函数本身还贵。
+- `sort`、`copy` 多了一截 stall：它们一直在取数、马上用。
+- 官方测试大多是从头走到尾的直线代码，只有 1.10。
+
+记过一次账，就可以存下来当基准。`make perf` 每次重新量一遍，哪个程序的周期变多了就报 FAIL。前面的 S1、S2 就是这样抓到的。
+
+# 到底快了没有 {#speed}
+
+CPI 变大了，时钟变快了。快慢要看它们的乘积：
+
+::: rule 一个程序要跑多久
+时间 = 指令数 × CPI × 时钟周期。只盯着其中一项，会得出错误的结论。
+:::
+
+先看时钟。对付 hazard 的电路不花周期，却要花时间：
+
+@run cmd="make stages" must="最长的 44 级;;MEM +43 级;;WB +44 级" drop="综合之后"
+
+朴素的流水线，五段分别是 9、16、35、13、5 级。现在最长的从 35 级变成了 44 级，连原来很短的 MEM 和 WB 也到了四十多级：forwarding 把它们的结果接到 EX 的开头，从那里出发的路就要接着走完 EX，过比较器，决定改向，再去清 ID/EX。**切开的几段，被 forwarding 又接起来了一截。**
+
+放进 FPGA，把几颗核放在一起量（第一次运行要等很久，结果会存下来，下次立刻就有）：
+
+@run cmd="make speed SPEEDFLAGS=fpga" must="朴素流水线 +56\.0 MHz;;单周期 +38\.2 MHz;;朴素流水线 +65\.8 MHz;;五级流水 +50\.8 MHz" timeout=7200
+
+ECP5 上，朴素流水线 65.8 MHz，完整的 50.8 MHz：**三件套自己就吃掉了两成多的频率。** 和单周期的 38.2 MHz 比，只快了三分之一。再乘上周期数：
+
+@gen pipe2_time :: 短于虚线的才算比单周期快。八个示例程序都有循环或者调用，流水线全都更慢；只有接近直线代码的官方测试，它才占便宜。
+
+忙了两章，八个示例程序一个不落，全都变慢了。哪里不对？
+
+## 存储器一大，就不一样了 {#mem}
+
+上面的存储器只有 64 个字。单周期要求当拍就给出数据（[[single#asyncmem|为什么]]），只能用{t:lutram|分布式 RAM} 去拼，64 个字的时候它很快。真的程序装不进 64 个字。把存储器加大，再量：
+
+@gen pipe2_mem :: 单周期的频率随着存储器变大一路往下掉；流水线用的是块 RAM，大小几乎不影响它。
+
+流水线的取指和取数旁边就是寄存器，正好用得上{t:bram|块 RAM}，4096 个字还有五十多兆。单周期到 4096 个字，这块芯片已经放不下了。**流水线真正换来的，是能用又大又慢的存储器。**
+
+做成芯片也是一样。用 [[stdcell|sky130 的标准单元]]综合，把存储器读出的时间从 0 调到 6 ns：
+
+@gen pipe2_sky :: 单周期的一个周期里要等存储器两次，流水线只等一次。存储器稍微慢一点，流水线就赢了。
+
+存储器读出 2 ns 时，跑完 `sort` 的时间差不多是单周期的六成。这里没有算连线和时钟树，绝对的数字偏乐观；要看的是几条线谁高谁低、往哪边走。
+
+## 别人量出来的 {#ladder}
+
+不是只有这颗核这样。Bruno Levy 的教程 [From Blinker to RISC-V](https://github.com/BrunoLevy/learn-fpga/blob/master/FemtoRV/TUTORIALS/FROM_BLINKER_TO_RISCV/PIPELINE.md) 在同一类 FPGA 上，把一颗五级流水一步一步量了下来：
+
+| 教程里的版本 | CPI | 最高频率 | 每秒百万条 |
+|---|--:|--:|--:|
+| 只有 stall 和 flush | 2.193 | 50 MHz | 22.8 |
+| 加上寄存器堆先写后读 | 1.889 | 55 MHz | 29.1 |
+| 加上 forwarding | 1.426 | 40 MHz | 28.1 |
+
+forwarding 让 CPI 降了四分之一，频率也降了四分之一多，两边几乎抵消。教程接着列了几条提高频率的办法，其中一条是把寄存器编号的比较提前到 ID 段做好，结果存进触发器。这颗处理器也用得上。
+
+接下来还能从哪里省？看账本：`sieve` 每执行 100 条指令，要为改向赔掉 51 个周期。猜对分支，这一截就没有了，那是[[bpred]]的事。
+
+::: key
+- forwarding：值已经算出来、还没写回，就从 `ex_mem.result` 或 `mem_wb.wb_data` 直接拿。条件是那一段有指令、它写寄存器、写的不是 `x0`、写的正是我要读的；离得近的优先。
+- 距离 3 靠寄存器堆先写后读。每一种距离都要有自己的一条路。
+- 取数后马上用，值还不存在，只能 stall 一个周期：PC 和 IF/ID 不变，ID/EX 塞 bubble。漏了 bubble，指令会执行两遍。
+- 改向时作废 IF、ID 里的两条。它们还没有改变任何状态，清掉就够了。
+- 周期 = 指令 + 4 + stall + 2 × 改向。每一个多出来的周期都有着落。
+- 几道防线漏的不是同一批错误：官方测试放过了 J；官方测试、示例程序和默认的 20 个随机程序都放过了 G；查功能的防线全都看不见变慢。
+- 归纳能证明“永远”，常常要先补上帮手不变量。它只管你写出来的那几句话。
+- 时间 = 指令数 × CPI × 周期。对付 hazard 的电路要占用周期里的时间；流水线最大的好处是能用又大又慢的存储器。
+:::
+
+::: pits
+| `x0` 读出来不是 0，程序跑很久才出一次错 | forwarding 的条件漏了 `rd != 0` | 四个条件逐个对一遍，两个操作数、两个来源一共四处 |
+| 取数的下一条算出来的，是地址加加减减的结果 | 没有 stall，forwarding 送来的是 `ex_mem.result` | 看 `load_use` 有没有为 1；两个源寄存器都要查 |
+| 循环里的累加多加了一次，同一条指令在 EX 连着出现两个周期 | stall 时没有往 ID/EX 塞 bubble | stall 是三个动作，少一个都不行 |
+| stall 之后少执行了一条 | IF/ID 停住了，PC 没停 | PC 的更新条件里也要有 `!stall` |
+| 分支成立以后多执行了一条 | flush 只清了 IF/ID，没有清 ID/EX | 作废的是两条，两组都要清 |
+| 退休记录全部一致，停机时某个寄存器却不对 | 作废的指令没有退休，却写了寄存器 | 写使能里要有 `valid`，或者把整组清零 |
+| 仿真停不下来，PC 再也不动 | stall 时把 ID/EX 也停住了，取数指令留在 EX，stall 的条件一直成立 | 停住的只有 PC 和 IF/ID。EX 里换成 bubble，下个周期条件自然消失 |
+| 测试全过，只是比以前慢 | stall 或改向的条件放得太宽 | 用 `make perf` 和基准比，看多出来的是哪一类 |
+:::
+
+::: check
+- 给我两条指令和它们的距离，我能说出值从哪里来、要不要 stall
+- 我能不看书写出 `fwd1_mem` 的四个条件，并说出每个防什么
+- 我能画出 stall 前后连着三个周期，五段里各是谁
+- 我能解释为什么作废指令不需要撤销任何东西
+- 看到波形上同一条指令在 EX 连着出现两次，我知道该查哪一行代码
+- 给我指令数、stall 和改向的次数，我能算出周期数和 CPI
+- 我能说出归纳的两步，以及为什么有时要补一条帮手不变量
+- 听到“时钟快了三成，所以程序快了三成”，我能说出漏算了什么
+:::
+
+::: quiz
+? `add t0, t1, t2` 后面紧跟 `sub t3, t0, t4`。`sub` 在 EX 段用的 `t0` 来自哪里？
+- 寄存器堆
++ `ex_mem.result`
+- `mem_wb.wb_data`
+! 距离是 1：`sub` 在 EX 时，`add` 在 MEM，它的结果在 EX/MEM 里。
+? `lw t0, 0(a0)` 后面紧跟 `add t1, t0, t0`。为什么光靠 forwarding 不行？
+- `lw` 不写寄存器，不满足 forwarding 的条件
++ `add` 在周期的开头就要用，`lw` 到这个周期的末尾才读出来
+- forwarding 只支持寄存器运算
+! forwarding 只能送已经有的值。等一个周期，`lw` 到了 WB，就送得到了。
+? 一段程序执行了 1000 条指令，其中 100 次改向，50 次取数后马上用。五级流水线要多少个周期？
+= 1254
+! 1000 + 4 + 50 + 2 × 100 = 1254。
+? 分支成立时，IF、ID 里的两条直接清成 bubble，没有做任何撤销。为什么这样是对的？
+- 编译器保证分支后面放的是 `nop`
+- 寄存器堆在时钟沿会自动恢复
++ 改 PC、写存储器、写寄存器都在 EX 或更后面，它们还没走到
+! 改变状态的动作都在流水线的后半段。在那之前作废一条指令，不留任何痕迹。
+? `stall` 为 1 的那个周期，如果只让 PC 和 IF/ID 不变，忘了往 ID/EX 塞 bubble，会怎样？
+- 处理器永远停在这里
++ 被卡住的那条执行两遍，第一遍用的操作数还是错的
+- 后面丢掉一条指令
+! ID/EX 照常装入 ID 段那条，它下个周期还在 ID，于是又装入一次。
+? 有人把分支提前到 ID 段判定，每次改向只赔 1 个周期。`addi t0, t0, -1` 后面紧跟 `bnez t0, loop`，成立时一共多花几个周期？
+- 1 个
++ 2 个
+- 0 个
+! 改向赔 1 个；`t0` 还在 EX 里算，分支要在 ID 等它一个周期。加起来还是 2 个。
+? 一份流水线通过了全部官方测试、随机程序和形式验证，却比上个版本慢了一成。哪道检查会报警？
+- 把形式验证看得更深
+- 再多跑一万个随机程序
++ 把周期数和存下来的基准比
+! 功能没有错，查功能的检查跑多少都不会说话。
+? 归纳那一步失败，起点那一步通过了 10 个周期；把起点加深到 30 个周期，还是没有反例。接下来先试什么？
+- 断定工具出错了，换一个求解器
+- 断定这条不变量是假的，放弃它
++ 看看归纳的反例从什么状态出发，再写一条帮手不变量，把走不到的状态排除掉
+! 归纳失败，只说明从*某个*状态走一步会出错，那个状态未必走得到。起点加深了还是没有反例，就先怀疑它走不到。
+? 甲核 40 MHz，CPI 是 1.0；乙核 60 MHz，CPI 是 1.6。同一个程序，乙的用时是甲的几倍？（保留两位小数）
+= 1.07
+! (1.6 ÷ 60) ÷ (1.0 ÷ 40) = 1.067。时钟快了一半，程序反而慢了 7%。
+:::
+
+# 练习 {#ex}
+
+::: ex ledger ★ 先算再量
+不运行，先读源码。`cpu/prog/call.s` 和 `cpu/pipe/prog/max.s` 各执行几条指令，stall 几次，改向几次？用公式算出周期数，填进 `cpu/pipe/ex/ledger.txt`。检查时和仿真的结果比。
++++ 提示
+改向包括 `jal`、`jalr`（`ret` 就是它）和*成立的*分支。不成立的分支一个周期也不多花。
++++ 提示
+`max.s` 每圈都有 `lw t0` 紧跟着 `ble t0, …`，所以每圈 stall 一次。`ble` 只在“不比当前的大”时成立：把 5 个数顺着走一遍，数数成立了几次。别忘了 `la` 占两条指令。
++++ 解答
+@file file=./sol/ledger.txt :: 八个数和推算过程
+
+@run cmd="make cpi CPIPROGS=\"call max\"" show="make cpi CPIPROGS=\"call max\"" must="call +15 +31 +0 +6;;max +32 +55 +5 +7"
+:::
+
+::: ex slow ★ 两份变慢的处理器
+`bugs/core_pipe__slow1.sv` 和 `core_pipe__slow2.sv` 能通过全部的功能检查，可都比原来慢。不看源码，用工具找出原因：多花的是 stall 还是改向，由哪一类指令引起，在指定的程序上多用几个周期。答案填进 `cpu/pipe/ex/slow.txt`。
++++ 提示
+`make perf BUG=core_pipe__slow1` 会列出每个变慢的程序，以及变的是哪一项。看看没有变慢的程序里缺哪一类指令。
++++ 提示
+`make pipe-mem BUG=core_pipe__slow1` 画出时空图：谁在等？它真的要用前一条的结果吗？
++++ 解答
+@run cmd="make perf BUG=core_pipe__slow1" expect=2 must="mem：周期 24 → 32、stall 0 → 8" keep="变慢了"
+
+`slow1` 只多了 stall，变慢的都是有取数指令的程序。`mem.s` 里取数之后并没有马上用，却也停了：它见到取数指令就停，没有看后一条用不用。
+
+@run cmd="make perf BUG=core_pipe__slow2" expect=2 must="改向" keep="变慢了"
+
+`slow2` 只多了改向：分支不成立时，它也改向到下一条，把后面两条作废再重新取。多做的这些事都不会算错，所以查功能的防线一声不吭。
+:::
+
+::: ex sched ★★ 重新排队，消掉 stall
+`cpu/pipe/ex/sched.s` 在完整的流水线上 stall 3 次。只调整指令的先后，不增不减，让它一次也不停，结果不变。这是编译器每天在做的事。
++++ 提示
+哪几条 `lw` 的后面紧跟着用它的人？有没有别的指令，既不依赖它、又迟早要做，可以挪到中间？
++++ 提示
+四条 `lw` 之间互不相关，可以全部提到最前面。
++++ 解答
+@code file=./sol/sched.s noln from="la    s0" to="ebreak"
+
+@run cmd="make ex-sched SOL=1" must="15 条指令，19 个周期，stall 0 次;;PASS  sched"
+
+22 个周期变成 19 个，指令一条没少。提前取数也有代价：四个数要同时占着四个寄存器。
+:::
+
+::: ex knobs ★★ 拧旋钮，抓住 G
+在 `cpu/pipe/ex/knobs.txt` 里写一行随机程序的旋钮，要求：只跑 20 个程序，就能抓到错误 G，又不冤枉正确的处理器。能用的旋钮见 `python3 tools/rvgen.py --help`。
++++ 提示
+G 要有人写 `x0`，还要有人在恰好的位置把 `x0` 当第二个操作数读。哪一个是稀缺的？对照[[#blind|覆盖表]]。
++++ 提示
+`--near` 管的是“源寄存器多半取自最近写过的”。写过 `x0` 算不算“最近写过的”？拧它有用吗？试一试再下结论。
++++ 解答
+@file file=./sol/knobs.txt :: 一行就够
+
+@run cmd="make ex-knobs SOL=1" must="错误 G 被抓住了;;PASS  knobs"
+
+读 `x0` 的机会本来就不少（比较、存 0、`mv` 都会用到），缺的是写 `x0` 的指令，因为正常的程序不这么写。生成器的默认值照着正常程序定，盲区也就和正常程序一样。
+:::
+
+::: ex - ★★ 值不值得切成六段
+EX 最长，有人想把它切成 EX1、EX2 两段，变成六级流水。先算账再动手。随机程序那 20 个一共执行 9199 条指令，stall 71 次，改向 1033 次，用了 11416 个周期；其中有 1876 条指令要用前一条刚算出来的结果（[[#blind|覆盖表]]第一行）。六级流水大约要多少个周期？时钟要快多少才不亏？
++++ 提示
+分支在 EX2 才见分晓，改向要作废几条？开头填满流水线要几个周期？
++++ 提示
+运算的结果到 EX2 的末尾才有。紧挨着的下一条在 EX1 的开头就要用，差几个周期？取数后马上用呢？
++++ 解答
+- 填满流水线：每个程序 5 个周期，20 个程序 100 个。
+- 改向作废 3 条：3 × 1033 = 3099。
+- 距离 1 的运算结果，每次多等 1 个周期：1876。
+- 取数后马上用，每次等 2 个周期：2 × 71 = 142。
+
+9199 + 100 + 3099 + 1876 + 142 = 14416 个周期，是 11416 的 1.26 倍，还没算距离为 2 的取数。所以时钟至少要快 26% 才打平，也就是最长的路要从 44 级降到 35 级以下；而 forwarding 和改向那条路切成两段之后，还要多加几个选择器。
+
+账上最大的一项是改向，3099 个周期：流水线越长，分支预测就越要紧。涨得最多的却是距离 1 的运算，从 0 涨到 1876：EX 一切开，紧挨着的两条运算也要等了。
+:::
+
+::: ex memfwd ★★★ 存数可以晚一点再拿
+`lw t0, 0(a1)` 后面紧跟 `sw t0, 0(a2)`，现在要 stall 一个周期。其实不必：`sw` 在 EX 段只用 `rs1` 算地址，要存的值到 MEM 段才用得上，而那时 `lw` 正好在 WB。改 `cpu/pipe/ex/memfwd/core_pipe__memfwd.sv`，补上从 WB 到 MEM 的 forwarding，把 stall 的条件放宽。`copy` 的 stall 必须从 64 次降到 32 次，全部防线照样通过。
++++ 提示
+先改 stall 的条件，让它放行“ID 段是存数指令、只有 `rs2` 对得上”的情形，跑 `make cosim-copy DUT=ex/memfwd/core_pipe__memfwd.sv`，看看存出去的是什么。
++++ 提示
+MEM 段要知道自己那条 `sw` 存的是哪个寄存器：`rs2` 的编号要带进 EX/MEM。然后写出第五组 forwarding 条件，四个条件一个也别少。
++++ 提示
+退休记录里的 `rs2_data` 是在 EX 段填的，那时拿到的是地址，不是数。`mem_wdata` 也一样。两个都要在 MEM 段用新的值重填，否则逐条对照会说你读错了寄存器。
++++ 解答
+@code file=./sol/memfwd/core_pipe__memfwd.sv from="memfwd：前一条正好在 WB" to="assign store_data" noln
+@code file=./sol/memfwd/core_pipe__memfwd.sv from="memfwd：存数指令只在算地址" to="late_store\)\);" noln
+
+@run cmd="make ex-memfwd SOL=1" must="copy：stall 32 次，712 个周期;;PASS  memfwd" timeout=3600 scope="cpu/pipe/sol/memfwd/core_pipe__memfwd.sv,cpu/pipe/judge.py"
+
+`rd != 0` 这一条，写的时候很容易忘。忘了它，示例、官方测试、60 个随机程序全都通过，只有形式验证的 `a_mem` 会说话：和错误 G 一模一样。
+:::
+
+::: terms
+forwarding | forwarding | forwarding（前递） | 值还没写回寄存器堆，就从后面的级间寄存器里直接拿来用
+stall | stall | 停顿 | 让一条指令和它后面的都在原地等，前面的照常走
+flush | flush | 冲刷 | 把已经取进来、不该执行的指令作废
+loaduse | load-use hazard | 取数后马上用 | 取数指令的下一条就要用取到的数，值还没出来，只能等
+interlock | interlock | 互锁 | 硬件自己发现 hazard 并让流水线停下来等的电路
+branchpenalty | branch penalty | 分支代价 | 猜错一次分支要白费的周期数，这颗处理器是 2
+induction | induction | 归纳 | 先证明一开始成立，再证明每走一步还成立，合起来就是永远成立
+:::
+
+::: cards
+三种手段各在什么时候用？ :: 值已经有了：forwarding。值还没出来：stall。指令不该执行：flush。
+forwarding 的四个条件？ :: 那一段有指令（`valid`），它写寄存器（`reg_we`），写的不是 `x0`，写的正是我要读的。
+MEM 段和 WB 段都对得上，用谁的？ :: MEM 段的。离得最近的那条最新。
+距离 1、2、3 的值各从哪里来？ :: `ex_mem.result`；`mem_wb.wb_data`；寄存器堆先写后读。
+取数后马上用，为什么必须等？ :: 数到 MEM 段的末尾才读出来，后一条在同一个周期的开头就要。
+stall 的三个动作？ :: PC 不变，IF/ID 不变，ID/EX 装入 bubble。
+stall 时忘了塞 bubble 会怎样？ :: 被卡住的那条执行两遍，第一遍用的操作数还是错的。
+分支成立时作废几条？为什么不用撤销？ :: IF、ID 里的两条。它们还没走到会改变状态的段。
+周期数的公式？ :: 指令 + 4 + stall + 2 × 改向。
+怎样让形式验证抓住“停住不动”的处理器？ :: 加一条带期限的断言：没有停机，最多空 4 个周期，就得再退休一条。
+归纳法的两步？ :: 起点成立；从任意一个满足它的状态走一步，仍然成立。
+归纳失败、起点却通过，先想什么？ :: 不变量可能是真的，只是缺一条帮手，把走不到的状态排除掉。
+一个程序的运行时间等于什么？ :: 指令数 × CPI × 时钟周期。
+流水线为什么能用块 RAM，单周期不能？ :: 块 RAM 要到下个时钟沿才给数据。流水线的读口旁边本来就有寄存器，单周期当拍就要。
+:::
+
+现在的处理器能正确执行任何一段正常的程序。可是真实的程序会出岔子：遇到不认识的指令，访问没有对齐的地址，或者定时器到点了要它放下手里的活。[[trap|下一章]]给它装上应付意外的能力，用的还是这一章的道理：改变状态的动作都在后半段，所以前面的随时可以作废。

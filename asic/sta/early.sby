@@ -1,0 +1,38 @@
+# 提前算好的 forwarding 选择，是不是每个周期都和现算的一样？指令和数据随便取，时间任意长
+# early、flat：对的，要证明出来      early_stall、early_shift：写错的，要找到反例
+[tasks]
+early       good
+flat        good
+early_stall wrong
+early_shift wrong
+
+[options]
+good:  mode prove
+good:  depth 3
+wrong: mode bmc
+wrong: depth 12
+wrong: expect fail
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal alu_pkg.sv rv_pkg.sv alu.sv regfile.sv decoder.sv lsu.sv csr.sv
+early:       read -formal early.sv
+flat:        read -formal flat.sv
+early_stall: read -formal early_stall.sv
+early_shift: read -formal early_shift.sv
+prep -top core_trap
+
+[files]
+../../cpu/common/alu_pkg.sv
+../../cpu/common/rv_pkg.sv
+../../cpu/common/alu.sv
+../../cpu/common/regfile.sv
+../../cpu/common/decoder.sv
+../../cpu/common/lsu.sv
+../../cpu/trap/csr.sv
+early.sv       rtl/early/core_trap.sv
+flat.sv        rtl/flat/core_trap.sv
+early_stall.sv rtl/early_stall/core_trap.sv
+early_shift.sv rtl/early_shift/core_trap.sv

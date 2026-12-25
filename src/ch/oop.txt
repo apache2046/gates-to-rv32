@@ -1,0 +1,688 @@
+[[testbench]]里的测试台已经会掷骰子、会自己判对错、会数覆盖率。可它是一个写到底的 `module`：激励、检查、统计挤在一起，每来一个新要求，就在同一个地方再插一个 `if`。这一章换一种搭法：把一笔一笔的数据写成 `class`，把送、取、看、比、统计拆成几个互不相识的零件，再用它们抓住六个写错的 FIFO。不要求你学过面向对象，每个概念都从一个具体的麻烦讲起。
+
+::: tip 第一遍可以怎么读
+这一章和下一章（[[uvm]]）是工业界的做法，后面的处理器和系统都不依赖它们。想先往下走，可以跳到 [[cocotb]] 或者[[bughunt|抓虫大赛]]，要用到 `class` 的时候再回来。读的话，前三节（到[[#handle|变量里装的是 handle]] 为止）要慢，那里的错误最常犯；[[#param|带类型参数的 class]]、[[#solver|求解要付多少]]和[[#holes|覆盖率的洞]]可以放到第二遍。
+:::
+
+# 一个 drive 装不下了 {#trouble}
+
+那个测试台每个时钟周期调用一次 `drive`，掷几次骰子，决定四根线各是 0 还是 1：
+
+@code file=labs/testbench/tb_random.sv from="task automatic drive" to="endtask" noln
+
+又送来两份写错的 FIFO，编号 E 和 F。先用旧的测试台试，旋钮用默认的：
+
+@run cwd=labs/testbench cmd="make random DUT=../oop/bugs/fifo_zero.sv" scope="labs/testbench/tb_random.sv,labs/testbench/fifo_cov.sv,labs/oop/bugs/fifo_zero.sv" expect=2 keep="PASS|FAIL" must="FAIL  random：2255 ns，第 113 次读出 ff，应当是 00"
+@run cwd=labs/testbench cmd="make random DUT=../oop/bugs/fifo_timeout.sv" scope="labs/testbench/tb_random.sv,labs/testbench/fifo_cov.sv,labs/oop/bugs/fifo_timeout.sv" keep="PASS|FAIL" must="PASS  random：种子 1，2000 个周期"
+
+E 抓住了，F 放过了。F 的毛病要队首的数据在出口白等十几个周期才会发作，而默认的旋钮是“每个周期有 75% 的机会读”。连着 12 个周期都不读，机会是 4 的 12 次方分之一，一千六百多万分之一。
+
+把旋钮换成 `+mix` 也能抓住它，可那是碰运气。你心里想的其实是一句话：*读几个，停十几个周期，再读*。手里的旋钮却只会说“每个周期有多大的机会”。再看几件想让它做的事：
+
+- 四分之三的数据是 `00` 或 `ff`，专挑边角。
+- 一阵子一个接一个地送，一阵子每隔十几个周期才送一个。
+- 读的一侧有自己的节奏，和写的一侧没有关系。
+
+三句话说的都是“一笔”“一阵子”，没有一句说的是“这个周期”。**要让测试台听得懂这样的话，它就得在高一层的地方想事情。**
+
+@fig oop_levels :: 同一段时间的两种说法。上面一行是 transaction：先空几个周期，再送一个什么数。下面是信号。driver 把上面的翻译成下面的，monitor 反过来。
+
+一次完整的动作叫一笔 *transaction*。出主意、判对错的代码只谈 transaction，碰信号的事全交给 driver 和 monitor。这两个名字你见过，不过那时它们是同一个 `module` 里的两段代码，共用一堆变量。这一章把它们拆开：
+
+@fig oop_layers :: 这一章要搭成的样子，读到最后再回来对照。左边一路管写，右边一路管读，各有各的 generator 和 driver。零件之间只通过 mailbox 和信号打交道，谁也不直接认识谁。
+
+# 一包数据，加上用它的函数 {#class}
+
+一笔 transaction 有两样东西：送什么（`data`），送之前空几个周期（`gap`）。最直接的写法是两个变量。可是它要经过好几双手：产生它的、送它的、打印它的。哪天要多带一样东西，比如校验位，每一双手的参数表都得改。
+
+用 [[compose|struct]] 把它们捆成一个变量，能解决一半。`class` 再多走一步：**把数据和用这些数据的函数放在一起**。
+
+@code file=labs/oop/steps/txn.sv from="class txn;" to="endclass" noln marks="bit \[7:0\] data;=>①;;function new=>②;;this.data = data=>③;;function string str=>④"
+
+- **①** 成员。每造一个 `txn`，就有自己的一份 `data` 和 `gap`。
+- **②** 构造函数。造的时候自动执行一次，用来填初值。`gap` 后面写了 `= 0`，不给就当 0。
+- **③** `this` 指“正在造的这一个”。成员和参数同名，靠它分清楚。
+- **④** 方法。它直接用 `data` 和 `gap`，不用别人传进来。
+
+写好一个 `class`，还什么东西都没有。它是一张图纸，照着图纸造出来的才叫*对象*（object）。
+
+@fig oop_object :: 图纸只有一份，对象要几个造几个。每个对象有自己的数据，函数大家共用。
+
+::: lab labs/oop 造两笔 transaction {#txn}
+这一章全部用 Verilator 仿真，Icarus 只认得 `class` 最基本的写法，[[#support|后面有一张表]]。
+
+@run cmd="make step-txn" scope="labs/oop/steps/txn.sv" drop="finish" must="刚声明时，a 里什么都没有：null;;a：先空 3 个周期，再送 5a;;b：先空 4 个周期，再送 c3;;PASS  txn"
+
+看第一行：`txn a;` 只是声明了一个变量，对象还没有造。真正造出来的是 `a = new(8'h5A, 3);` 那一句，在仿真*运行的时候*。
+:::
+
+这一点和 `module` 完全不同，值得列出来对照：
+
+| | `module` | `struct` | `class` |
+|---|---|---|---|
+| 什么时候有的 | 仿真开始之前就例化好了 | 声明变量的时候 | 运行到 `new` 的时候 |
+| 有几个 | 代码里例化几个就几个 | 一个变量一份 | 随时可以再造，几千个也行 |
+| 里面能放什么 | 端口、`always`、别的模块 | 只有数据 | 数据和函数，没有端口，没有 `always` |
+| 能不能变成电路 | 能 | 能 | 不能，只用在测试台里 |
+
+# 变量里装的是 handle {#handle}
+
+::: predict 取出来的四个数是什么
+造一笔 transaction，填上编号放进队列；改成下一个编号，再放。放四次，然后依次取出来看：
+
+@code file=labs/oop/steps/handle.sv from="t = new;  " to="^        end" noln
+---
+四个全是 03。
+
+`t` 里面装的不是那包数据，是一个指着它的记号，叫 *handle*（句柄）。`q.push_back(t)` 放进去的也是 handle。`new` 只执行了一次，从头到尾只有一个对象，四个位置指着它，最后一次写进去的是 3，取出来就全是 3。
+:::
+
+这是用 `class` 写测试台时最常犯的错。用下面的部件一行一行地走一遍，三段程序都看完，后面就不会再上当：
+
+@widget handlebox :: 一行一行地执行，看 handle 指着谁
+
+@fig oop_handles :: 左：复制 handle，两个变量一个对象。中：`new a` 照着旧的再造一个。右：放进队列的四个 handle 指着同一个对象。
+
+::: lab labs/oop 几种写法各会怎样 {#handlelab}
+1. 和图对照着看：
+
+   @run cmd="make step-handle" scope="labs/oop/steps/handle.sv" drop="^verilator|/sim |finish" must="b = a      改了 b，a 也变成 22;;内容都是 22 和 22，a == b 却是 0;;只 new 一次： 03 03 03 03;;每次都 new： 00 01 02 03"
+
+   第二行也要留意：两个对象内容一模一样，`a == b` 却是 0。比的是“是不是同一个”，不是“内容一不一样”。要比内容，就比 `a.data == b.data`。
+
+2. 忘了 `new` 就去用，`t` 里还是 `null`：
+
+   @run cmd="make step-handle PLUS=+null" scope="labs/oop/steps/handle.sv" expect=2 keep="Error" head=1 must="handle.sv:14: Null pointer dereferenced"
+
+   看到 `Null pointer dereferenced`，就去那一行找哪个变量还没有造。
+:::
+
+::: rule 放出去之前，先 new
+要放进队列、mailbox，或者交给别的线程的，每一笔都单独 `new` 一个，或者拷贝一个。
+:::
+
+对象用完了不用删。再也没有变量指着它，仿真器会自己把它收走。
+
+::: warn new a 只拷贝一层 {#shallow}
+对象里面要是还装着别的对象的 handle，`new p` 只照抄那个 handle，里面的对象没有多出来一个。两份拷贝于是又连在了一起：
+
+@run cwd=labs/oop cmd="make step-shallow" scope="labs/oop/steps/shallow.sv" keep="len" drop="^verilator" must="改了 q 的 len，p 的 len 成了 9;;改了 q 的 len，p 的 len 还是 4"
+
+第二行用的是自己写的 `copy()`，把里面那一个也造一份新的：
+
+@code file=labs/oop/steps/shallow.sv from="class packet" to="endclass" noln
+
+所以要拷贝的 `class`，习惯上都自己带一个 `copy()`。
+:::
+
+# 换一种数据，别的一个字不动 {#inherit}
+
+现在有了会产生 `txn` 的 generator，要求来了：只在某一个测试里，数据专挑 `00` 和 `ff`。
+
+在 `txn` 里加一个开关和一个 `if`？第二个要求再加一个开关，第十个要求来的时候，没有人敢再动它。把 `txn` 整个抄一份改名？那产生它、送它、打印它的代码也都要抄一份。
+
+第三种办法叫*继承*（inheritance）：说清楚“和 `txn` 一样，只有这一点不同”。
+
+@code file=labs/oop/tb/txn.svh from="^class corner_txn" to="^endclass" noln
+
+`extends txn` 之后，`txn` 有的成员和方法它全都有，这里只写不同的那一点。`txn` 叫父类，`corner_txn` 叫子类。
+
+关键在下一步。generator 手里那个变量声明的是 `txn`，把一个 `corner_txn` 交给它，`t.shape()` 执行的是谁的？
+
+@fig oop_virtual :: 同一个变量、同一个对象。函数前面有没有 `virtual`，决定了看变量的声明，还是看对象本身。
+
+::: lab labs/oop 写不写 virtual 的差别 {#inheritlab}
+父类和子类各有一个 `plain()`（没写 `virtual`）和一个 `shape()`（写了）：
+
+@run cmd="make step-inherit" scope="labs/oop/steps/inherit.sv" drop="^verilator|/sim |finish" must="c：data = ff，corner_txn 的 plain，corner_txn 的 shape;;t：data = ff，txn 的 plain，corner_txn 的 shape;;父类自己写的 both\(\)：txn 的 plain，corner_txn 的 shape;;\$cast 返回 0"
+
+- 第二行：通过 `t` 去调用，`plain()` 走到了父类，`shape()` 走到了子类。
+- 第三行更有意思：父类自己的代码里写了一句 `shape()`，执行的也是子类的。写父类的时候，子类还不存在呢。
+- 最后一行：父类的 handle 要转回子类，得用 `$cast` 当场检查。指着的不是那一种，就返回 0。
+:::
+
+**打算让子类改写的函数，前面一律写 `virtual`。** 忘了写不会报错，只是通过父类的 handle 去调用时，走到的总是父类那一份，子类像没有写过一样。
+
+## 换一张蓝图 {#blueprint}
+
+有了 `virtual`，generator 就能写成这样，以后再也不用动它：
+
+@code file=labs/oop/tb/generator.svh from="task run" to="endtask" noln hl="blueprint"
+
+它不直接 `new txn`，而是手里拿着一个样品，叫*蓝图*（blueprint）：让蓝图随机一次，拷贝一份送出去。它从来不问这张蓝图到底是哪一种。
+
+@fig oop_blueprint :: 换一张蓝图，generator 产生的东西就变了。
+
+于是一个新的测试只有几行：
+
+@code file=labs/oop/tb/tests.svh from="^class corner_test" to="^endclass" noln
+
+`base_test` 里已经写好了搭环境、跑、报告的过程，中间留了一个什么也不做的 `tune()`，子类在这里换蓝图。这个套路值得记住：**父类定好步骤，在会变的地方留一个空的 `virtual` 函数，子类只填那个空。** 前面的 `shape()` 也是这样一个空。
+
+## 同一套代码，装不同的东西 {#param}
+
+比对的办法总是一样：期望的排队，来一个对一个。可是这次比的是字节，下次是字符串。给 `class` 加一个参数，参数可以是*类型*：
+
+@code file=labs/oop/steps/param.sv from="class checker_q" to="endclass" noln hl="type T|static"
+
+@run cwd=labs/oop cmd="make step-param" scope="labs/oop/steps/param.sv" keep="字节|造过" must="字节：对 1，错 1；字符串：对 1，错 0;;造过 2 个字节比对器，1 个字符串比对器"
+
+`static` 的成员不属于哪一个对象，而是这一种 `class` 共有一份，用 `类名::名字` 就能看到，不用先造对象。注意 `checker_q #(bit [7:0])` 和 `checker_q #(string)` 是两种不同的类，各数各的。
+
+::: note 读别人的代码还会遇到的词
+| 写法 | 意思 |
+|---|---|
+| `super.new()` | 先把父类那一部分造好，写在子类构造函数的第一句 |
+| `local`、`protected` | 只有自己能用；自己和子类能用。别人碰了编译就报错 |
+| `virtual class` | 抽象类，只许继承，不许直接 `new` |
+| `pure virtual function` | 只有名字没有内容，子类必须写 |
+| `extern function` | 内容写在 `class` 外面，用 `类名::函数名` 接上 |
+:::
+
+# 说清规矩，让工具去想 {#rand}
+
+激励要一阵快、一阵慢。不用 `class` 的时候是这样写的：
+
+@code file=labs/oop/tb_plain.sv from="function automatic int new_max_gap" to="endfunction" noln
+@code file=labs/oop/tb_plain.sv from="if \(left == 0\) begin" to="^            end" noln
+
+`max_gap` 是这一阵里每笔之间最多空几个周期，`left` 是这一阵有几笔。能用，可是读起来费劲：想知道“什么样的组合是允许的”，得把每一步掷骰子的次序在脑子里走一遍。规矩一多，还要操心先掷谁、后掷谁、掷出来不合规矩怎么办。
+
+换一种说法：*只写规矩，不写步骤*。
+
+@code file=labs/oop/tb/scene.svh from="^class scene" to="^endclass" noln
+
+`rand` 标出要随机的变量，`constraint` 写它们之间必须成立的关系。调用 `randomize()`，工具去找一组全部满足的值。规矩里最常用的几种：
+
+| 写法 | 意思 |
+|---|---|
+| `len inside {[1:4], 8, 16}` | 只能是 1 到 4、8 或 16 |
+| `addr % 4 == 0;  addr + len <= 64;` | 任何算式都行，几个变量可以互相牵扯 |
+| `write -> len <= 4` | 左边成立时，右边也得成立；左边不成立就不管 |
+| `gap dist {0 := 8, [12:15] :/ 4}` | 按权重抽。`:=` 是每个值各得这么多，`:/` 是整段平分 |
+| `soft addr >= 32` | 软的：和别的规矩冲突时，让它让路 |
+| `unique {a, b, c}` | 互不相同 |
+
+::: lab labs/oop 每种规矩抽八次 {#randlab}
+一个数据包有长度 `len`、地址 `addr`、读写 `write`，规矩就是上面表里的几条。打印成“长度@地址”，后面 `w` 是写，`r` 是读：
+
+@run cmd="make step-rand" scope="labs/oop/steps/rand.sv" drop="^verilator|/sim |finish" must="固定 write = 1  ：  4@32w;;临时加一条 with ：  8@8r;;Unsatisfied constraint: 'constraint c_len;;randomize\(\) 返回 0，len 保持原来的 99"
+
+- 前两行地址全都不小于 32，那是软约束在起作用。第三行用 `randomize() with { addr < 16; len == 8; }` 临时加了两条，软的那条就让路了。
+- 第三行没有一个 `w`：长度是 8，写的时候又不许超过 4，所以只剩读。没有哪条规矩说它只能读，是两条合起来推出来的。
+- 最后要求 `len > 20`，和 `c_len` 矛盾。`randomize()` 返回 0，变量*保持原样*，仿真接着往下跑。Verilator 多给了两行警告，指出是哪两条在打架。
+:::
+
+::: warn randomize() 的返回值一定要看
+不看返回值，矛盾的约束就会让同一组旧数据反复送出去，测试照样通过。写成 `if (p.randomize() == 0) $fatal(…);`。
+:::
+
+## 合法，不等于机会均等 {#prob}
+
+::: predict flag 是 1 的机会有多大
+`flag` 是 1 位，`gap` 是 4 位，都是 `rand`，只有一条规矩：`flag -> gap == 0`。抽一千次，`flag` 大约有几次是 1？
+---
+不是五百次，是六十次左右。
+
+标准规定的是“每一组*合法的组合*机会均等”。`flag` 为 0 时，`gap` 有 16 种；`flag` 为 1 时，`gap` 只能是 0，只有 1 种。一共 17 种，`flag` 为 1 的占 1/17，约 5.9%。
+:::
+
+@widget solvespace :: 勾选几条规矩，看合法的组合还剩哪些，每一种的机会是多少
+
+想让 `flag` 一半一半，就加一句 `solve flag before gap;`，意思是先掷 `flag`，再按它去掷 `gap`。合法的组合一种没多、一种没少，变的只是机会：
+
+@gen oop_hist order :: 1000 次里 `gap` 各出现几次。前一张只有 `flag -> gap == 0` 一条规矩；后一张加了 `solve … before`，`flag` 有一半是 1，`gap` 就有一半以上是 0。
+
+@run cwd=labs/oop cmd="make step-hist" scope="labs/oop/steps/hist.sv" keep="flag" drop="^verilator" must="flag -> gap == 0：1000 次里 flag 为 1 的有 59 次;;再加 solve flag before gap：519 次"
+
+::: real 标准这样说，工具未必照办 {#bias}
+这两张图里还藏着两件事，都是 Verilator 这一版的脾气：
+
+- 前一张*太*整齐了：17 种组合各出现 58 到 60 次，真的掷骰子做不到。组合不多的时候，它先把合法的组合全部列出来，打乱次序一个一个地发，发完再来一轮。
+- 后一张里 `flag` 确实一半一半，可是 `flag` 为 0 的那一半里，`gap` 本该均匀，实际上 1 到 4 比 12 到 15 多出一倍。写了 `solve … before`，它就换成另一种求解办法，后定的那个变量会偏向小的数。
+
+产生的值每一个都合法，偏的只是机会。合不合法可以相信工具，*机会要自己量*。
+:::
+
+要直接指定机会，用 `dist`：
+
+@gen oop_hist dist :: 前一张没有约束，16 个值大致均匀。后一张用 `dist` 说清楚想要的样子：一半是 0，四成是 1 到 3，剩下的挤在 12 到 15，中间的一次也没有。
+
+**写完约束，抽一千次画一张直方图。**
+
+## 谁在解，要付多少 {#solver}
+
+Verilator 自己不会解约束。它把规矩写成一段文字，交给另一个程序 z3，就是[[formal]]用过的那一类求解器：
+
+@fig oop_solve :: `randomize()` 一次的全过程。两头的函数是空的，由你来填。
+
+每求解一次，都要和另一个程序一问一答，所以并不便宜。`make cost` 量的是同一件事的六种写法，用两个求解器各量一遍：
+
+@gen oop_cost
+
+没有约束的 `rand` 变量不用问求解器，直接填随机数，便宜几千倍。所以这一章的 `txn` 一条约束都没有，间隔由一颗骰子换算出来：
+
+@code file=labs/oop/tb/txn.svh from="^class txn" to="^    endfunction" noln
+
+约束只写在 `scene` 里：一个*场景*管几十笔，几十笔才求解一次。`make slow` 是每一笔都求解的版本，可以自己比一比。
+
+::: tip 三种随机各管一层
+- 每一笔都要做、规矩简单的：不写约束，在 `post_randomize` 里换算。
+- 几十笔做一次、规矩互相牵扯的：写成约束。
+- 每个测试才变一次的：写成旋钮，由测试去改。
+:::
+
+# 几件事同时做 {#threads}
+
+看一眼开头那张图：两个 generator、两个 driver、一个 monitor、一个 scoreboard，都要同时跑，还得有人盯着别让它永远跑下去。`initial` 块可以写好几个，可是 `class` 里没有 `initial`。`class` 里用 `fork`：里面的每一支都是一个新的[[simulator#processes|进程]]，也叫*线程*（thread）。
+
+@fig oop_fork :: 三种收法，差别只在发起的那一方什么时候往下走。
+
+::: lab labs/oop 放出去，再收回来 {#forklab}
+1. 对照着图看时刻：
+
+   @run cmd="make step-fork" scope="labs/oop/steps/fork.sv" drop="^verilator|/sim |finish" must="30 ns  甲 做完\n   30 ns  往下走;;80 ns  超时;;80 ns  马上往下走;;120 ns  都回来了"
+
+2. 中间那一种就是*看门狗*：正事和计时各放一支，`join_any` 等到先完的一个，`disable fork` 把剩下的停掉。每个测试台都该有它。
+
+3. 循环里放线程时，每一支要有自己的变量，写 `automatic int k = i;`。不写，几支共用同一个 `i`，等它们真正开始跑，`i` 早就数完了。
+:::
+
+::: warn disable fork 停掉的是全部
+它停的是当前线程放出去的*所有*线程，不只是最近那个 `fork` 里的。monitor 要是也从这里放出去，会被一起停掉，之后什么都查不到，也没有提示。[[cheat_verif#timeout|速查页]]有量过的例子。
+:::
+
+## 快的等慢的：mailbox {#mailbox}
+
+generator 一瞬间就能产生一千笔，driver 送一笔却要好几个周期。用一个普通队列接在中间，driver 就得不停地问“有了没有”。`mailbox` 是一个会让人等的队列：
+
+@gen oop_boxline :: 最多装两件的 mailbox。producer 放完 0 和 1 就满了，停在 `put` 那里，consumer 取走一件，它才放得进下一件。
+
+- `box.put(x)`：满了就停在这一句，等有空位。
+- `box.get(x)`：空了就停在这一句，等有东西。
+- `box.try_get(x)`：不等，拿不到就返回 0。
+
+`new(2)` 是最多装两件，不写就不限。`mailbox #(txn)` 说明里面装的是 `txn`，它也是一个带类型参数的 `class`。
+
+::: lab labs/oop 少写一个 automatic {#boxlab}
+producer 在循环里 `new`，看上去每一圈都造了新的：
+
+@code file=./steps/mailbox.sv from="for \(int i = 0; i < 5" to="^        end" noln hl="static|automatic"
+
+换成 `once` 那一行试试（`PLUS=+oops`）：
+
+@run cmd="make step-mailbox PLUS=+oops" scope="labs/oop/steps/mailbox.sv" expect=2 keep="取出|FAIL" drop="^verilator" must="10 ns       取出 0;;20 ns       取出 0;;50 ns       取出 0;;FAIL  mailbox：取出来的次序不对"
+
+又是同一个对象。在 `initial` 块里声明变量时给初值，标准规定它是 `static` 的：整个仿真只初始化一次，不管循环转几圈。标准也要求这时把 `static` 写出来，可是漏写了，工具只给一条警告就放行（Verilator 的叫 `IMPLICITSTATIC`），很容易没看见。改法是写 `automatic`，或者把声明和 `t = new(i);` 分成两行。
+:::
+
+::: note 另外两样 {#sem}
+*semaphore* 是一把钥匙：`key.get(1)` 拿不到就等，用完 `key.put(1)` 还回去。两个线程共用一条总线时用它。没有它，两边的话会混在一起：
+
+@run cwd=labs/oop cmd="make step-semaphore" scope="labs/oop/steps/semaphore.sv" keep="依次" must="AAAAbbbb（8 ns）"
+@run cwd=labs/oop cmd="make step-semaphore PLUS=+nokey" scope="labs/oop/steps/semaphore.sv" expect=2 keep="依次" must="AbAbAbAb（4 ns）"
+
+*event* 只传一个“到了”：一边 `-> done;`，另一边 `@(done);`。先触发、后去等，就永远等不到，和 [[fsmd#proto|`done` 只高一个周期]]是同一个毛病。
+:::
+
+# class 怎样碰到信号 {#vif}
+
+driver 总得去拉高 `in_valid`。可是 `class` 没有端口，也不能例化在电路旁边；它是运行时才造出来的，电路早在那之前就接好了。
+
+办法是给它一个指着信号的 handle。先用 [[compose|interface]] 把 FIFO 两侧的信号收成一束，再把这一束的 handle 交给 driver：
+
+@code file=labs/oop/tb/driver.svh from="^class in_driver" to="^    endfunction" noln hl="virtual fifo_if"
+
+`virtual fifo_if` 是“指着某一个 `fifo_if` 实例的 handle”。这里的 `virtual` 和前面虚方法的 `virtual` 只是同一个词，意思没有关系。顶层例化好 `fifo_if bus`，把 `bus` 传进来就行。
+
+## 沿上的竞争，交给 clocking {#clocking}
+
+driver 和 DUT 等的是同一个上升沿。[[simulator#race]]讲过，同一个沿上一个写、一个读，先后没有规定，就是竞争。那里的办法是在下降沿改，或者用 `<=`。`interface` 里可以把这件事一次说死：
+
+@code file=labs/oop/tb/fifo_if.sv from="clocking drv" to="endclocking" noln
+
+- `input #1step`：读到的是时钟沿到来*之前*那一刻的值，和[[sva#sampling|断言的采样值]]是同一个。
+- `output #1`：写出去的在时钟沿之后 1 ns 才改变。
+- `@(vif.drv)` 就是等下一个时钟沿。
+
+::: lab labs/oop 三种驱动，三个触发器 {#clocklab}
+三个一样的触发器，三个 driver 都在 25 ns 的上升沿送出 `a1`，写法各不相同：
+
+@code file=./steps/clocking.sv from="case \(how\)" to="endcase" noln
+
+@run cmd="make step-clocking" scope="labs/oop/steps/clocking.sv" keep="沿过后" must="25 ns 的沿过后：q = a1（=）  00（<=）  00（clocking）;;35 ns 的沿过后：q = a1（=）  a1（<=）  a1（clocking）"
+
+@wave vcd=./build/clocking.vcd run="make step-clocking" rows="clk --用“=” b1.d=d:hex b1.q=q:hex --用“<=” b2.d=d:hex b2.q=q:hex --用clocking b3.d=d:hex b3.q=q:hex" t0=10 t1=50 tick=5 edges=clk marks="25:抢跑了" id=clockwave :: 第一个触发器在 25 ns 那个沿上就收下了 `a1`：这一次恰好是 driver 先跑。另外两个晚一个周期，是对的。`clocking` 的 `d` 在沿之后 1 ns 才变，波形上看得最清楚。
+:::
+
+driver 的主体现在读得懂了：
+
+@code file=labs/oop/tb/driver.svh from="task run" to="endtask" noln marks="todo.get=>①;;repeat=>②;;in_valid <= 1'b1=>③;;while=>④;;in_valid <= 1'b0=>⑤"
+
+- **①** 没有活就在这里等。
+- **②** 先空几个周期，再动手。
+- **③ ④** 举起 `valid` 和数据，等到某个时钟沿上 `ready` 也是 1。
+- **⑤** 放下 `valid`。要是下一笔的 `gap` 是 0，紧接着又会执行 **③**。同一时刻对同一根线写两次 `<=`，后写的算数，所以连着送的几笔之间，`valid` 不会掉下来。
+
+::: lab labs/oop 同一段激励，两种样子 {#talk}
+`talk` 测试换了一张会说话的蓝图：它也是 `txn` 的子类，`shape()` 里只有一句打印。送 6 笔，记下波形：
+
+@run cmd="make class TEST=talk N=6 SEED=16 WAVE=1" scope="labs/oop/tb,labs/oop/fifo.sv" drop="^verilator|/sim |finish" must="先空 2 个周期，再送 1e;;先空 0 个周期，再送 c1;;先空 1 个周期，再送 78"
+
+@wave vcd=./build/class.vcd run="make class TEST=talk N=6 SEED=16 WAVE=1" rows="clk --写入一侧 bus.in_valid=in_valid bus.in_ready=in_ready bus.in_data=in_data:hex --读出一侧 bus.out_valid=out_valid bus.out_ready=out_ready bus.out_data=out_data:hex" t0=35 t1=175 tick=10 edges=clk id=talkwave :: 和上面六行逐条对照：空两个周期，`1e`；紧接着 `c1`；空一个周期，`78`……这就是开头那张图的实物。读出一侧有自己的节奏，不等写的一侧。
+:::
+
+monitor 做相反的事：每个时钟沿看一眼，发现握手成功，就说“写进了一个 5a”。它不问 driver 想做什么，只相信自己看到的。driver 写错了，也是它先发现。
+
+@code file=labs/oop/tb/monitor.svh from="task run" to="endtask" noln
+
+# 什么算测到了 {#cover}
+
+[[testbench]]用一排计数器记“哪些情形出现过”。两三个量还好办，要看它们的*组合*就啰嗦了：队列有四种满的程度，写的一侧有三种动作，两两组合要开一个 4 × 3 的数组，还要自己记住哪几格不可能。
+
+`covergroup` 把这件事变成声明：说清有哪几种情形，计数和组合交给工具。
+
+@code file=labs/oop/tb/coverage.svh from="cp_level: coverpoint" to="cp_out: coverpoint" noln
+@code file=labs/oop/tb/coverage.svh from="level_in: cross" to="^        \}" noln
+
+- `coverpoint` 盯着一个量，`bins` 把它的取值分成几个*仓*（bin）。每采样一次，落进哪个仓，哪个就记一次。
+- `cross` 自动造出两组仓的全部组合。
+- `ignore_bins` 把不可能的组合拿掉，不算进分母。
+- 覆盖率 = 碰到过的仓 ÷ 全部的仓。几个覆盖点再取平均。
+
+::: lab labs/oop 一边采样，一边看百分比 {#coverlab}
+队列的满空分三种，写不写分两种，组合有 6 种。调用 `sample()` 七次：
+
+@run cmd="make step-cover" scope="labs/oop/steps/cover.sv" drop="^verilator|/sim |finish" must="level= 0 push=1  →  cp_level  33.3%  cp_push  50.0%  both  16.7%  合计  33.3%;;level= 5 push=1 .*合计  50.0%;;level=16 push=0 .*合计 100.0%"
+
+第三行一个数都没变：5 和 1 落在同一个仓里，再来多少次也不涨。**覆盖率数的是“几种”，不是“几次”。**
+:::
+
+再看完整的环境。跑 1000 笔，打印每个仓碰到了几次：
+
+@gen oop_crossgrid :: 1000 笔之后的三组组合。灰色的格子不可能出现，用 `ignore_bins` 去掉了。右边红色的那一格是 0。
+
+::: predict 右边那个 0，再跑一万笔会不会有
+`blocked` 是上游想写、队列不让写；`idle` 是出口没有东西可读。两件事能在同一个周期发生吗？
+---
+不能。写不进去，说明队列满了；队列满了，出口就一定有东西可读。
+
+跑多少笔都是 0。这一格和左边灰的那几格一样，本来就不该算，只是写的人漏掉了。加上一条 `ignore_bins`（`make class CLOSED=1`），覆盖率才到得了 100%：
+
+@run cwd=labs/oop cmd="make class" scope="labs/oop/tb,labs/oop/fifo.sv" keep="功能覆盖" must="功能覆盖 98.6%"
+@run cwd=labs/oop cmd="make class TEST=corner CLOSED=1" scope="labs/oop/tb,labs/oop/fifo.sv" keep="功能覆盖" must="功能覆盖 100.0%"
+:::
+
+::: rule 覆盖率停住不动的时候，先问那个洞合不合理
+真的到不了，写成 `ignore_bins`，并在旁边写一句为什么。到得了却没到，去改激励，不要去改覆盖的定义。
+:::
+
+::: tool 仓的明细要 --coverage-user
+百分比在仿真里随时可以问。想知道*每个仓各碰到几次*，编译时要加 `--coverage-user`，仿真结束才会写出一个数据文件，`make cov` 用 `covlist.py` 把它排成表。少了这个选项，没有任何提示，只是文件不在那里。
+:::
+
+# 装起来 {#env}
+
+零件齐了。`tb/` 里每个文件只管一件事：
+
+@gen oop_files
+
+`env` 把它们造出来，用 mailbox 接好，再一起放出去：
+
+@code file=labs/oop/tb/env.svh from="task run" to="endtask" noln marks="join_none=>①;;wait \(sb=>②;;repeat=>③;;disable fork=>④"
+
+- **①** 六个线程一起放出去，不等它们。两个 driver、monitor 和 scoreboard 是停不下来的循环，两个 generator 送完 n 笔就结束。
+- **② ③** 两支里先完的算数：要么全部对上（或者已经出错），要么看门狗等急了。
+- **④** 全部停掉，包括 **①** 放出去的六个。这里要的正是这个效果。
+
+::: lab labs/oop 六份写错的 FIFO {#hunt}
+A 到 D 是[[testbench]]的老面孔，E 和 F 是新来的。两个测试各跑 1000 笔，正确的那一份也要跑：
+
+@run cmd="make hunt" scope="labs/oop/tb,labs/oop/fifo.sv,labs/oop/bugs,labs/oop/hunt.py" must="正确的  fifo.sv          base：通过；corner：通过;;错误 E  fifo_zero.sv     base：抓住了，第 165 次读出 f8，应为 00；corner：抓住了，第 21 次读出 90，应为 00;;错误 F  fifo_timeout.sv  base：抓住了，第 401 次;;PASS  hunt：抓住 6 / 6"
+
+- 错误 E：写 `00` 的时候没有真的写进去。均匀随机平均 256 个数里才有一个 `00`，要等到第 165 次；专挑边角的 `corner`，第 21 次就撞上了。
+- 错误 F：队首的数据等了 12 个周期没人取，就被当作没人要，扔掉了。
+:::
+
+## 覆盖率的洞，会不会真的漏掉错误 {#holes}
+
+把 1000 笔减到 200 笔：
+
+@run cwd=labs/oop cmd="make hunt N=200 TESTS=base" scope="labs/oop/tb,labs/oop/fifo.sv,labs/oop/bugs,labs/oop/hunt.py" expect=any keep="错误 [EF]" must="错误 F  fifo_timeout.sv  base：通过"
+
+@run cwd=labs/oop cmd="make cov N=200" scope="labs/oop/tb,labs/oop/fifo.sv,labs/oop/covlist.py" keep="cp_stall|one|short_|long_|huge_|合计" must="huge_ +0;;合计 32 / 41"
+
+F 漏掉了。同一次运行的覆盖表里，`huge_`（队首等过 12 个周期以上）那个仓正好是空的。这是碰巧吗？换不同的笔数、不同的种子，跑 60 次：
+
+@gen oop_holes :: 40 个仓全部碰到的那些次，六个错误一个也没有漏。只碰到 38 个以下的那些次，没有一次抓全。
+
+再拿三个仓，分别去对三个错误：
+
+@gen oop_pairs
+
+最右边两列说得很清楚：**仓是空的，对应的错误就一定漏掉，一次例外都没有。** 中间两列则提醒你另一半：仓碰到了，*几乎*都能抓住，但有三次没有。那三次也查得清：
+
+@run cwd=labs/oop cmd="make holes PLUS=+why" scope="labs/oop/tb,labs/oop/fifo.sv,labs/oop/bugs,labs/oop/covlist.py,labs/oop/holes.py" keep="例外" must="漏掉错误 E：写过 00 的是：第 10 笔，写进还没有用过的格子;;300 笔，种子 1，漏掉错误 F：队首最长等了 12 个周期;;300 笔，种子 3，漏掉错误 F：队首最长等了 12 个周期"
+
+- F 要等到第 13 个周期才动手，那两次最长只等了 12 个，差一个。
+- E 那一次，`00` 写进一个从来没用过的格子。Verilator 是[[simulator#twostate|二值仿真]]，那一格本来就是 0，写没写进去看不出来。
+
+仓的边界划在哪里，也会放过错误：“等过 12 个周期以上”要是写成 13，“写过 00”要是写成“往原来不是 00 的格子里写过 00”，三次例外就都不是例外了。
+
+所以覆盖率的用法是反过来的。它不能证明你测够了，只能明确地告诉你哪里还没有测。
+
+# 值不值得 {#worth}
+
+同一个 FIFO，同样的激励、检查和覆盖，不用 `class` 写到底是 `tb_plain.sv` 一个文件。两边放在一起：
+
+@gen oop_worth
+
+`class` 的版本长了一大截，编译慢得多，跑得也慢，抓住的错误却是一样的六个。只看这张表，它输了。它换来的东西在别处：
+
+| 要加的要求 | 一个 `module` 写到底 | 分层的 `class` |
+|---|---|---|
+| 数据专挑边角 | 改 `push_side`，加一个开关 | 加一个子类、一个测试，旧文件不动 |
+| 再加一种节奏 | 改 `new_max_gap`，再加一个开关 | 加一个 `scene` 的子类 |
+| 换一个接口相同的 DUT | 改例化 | 改例化 |
+| 接口多了一根线 | 改激励、检查两处 | 改 driver、monitor，别的不动 |
+| 几个人一起写 | 都在改同一个文件 | 各写各的零件 |
+
+::: tip 什么时候用它
+一个小模块、一两个人、几种激励：普通的测试台更短、更快，还能用 Icarus。激励的花样会越来越多，或者同一套接口要测好几个设计、要交给别人接着写，分层才值得。
+:::
+
+## 哪些写法哪里能用 {#support}
+
+下面是逐项量出来的，不是抄来的，全表在 `labs/sv_features/matrix.txt`：
+
+@gen oop_support
+
+`class` 13 项、随机与约束 21 项、覆盖组 14 项，Verilator 全部通过。Icarus 有最基本的 `class`，没有 `virtual` 方法、约束、覆盖组和 mailbox，所以这一章的测试台它跑不了。
+
+::: key
+- 测试台在两层上工作：出主意和判对错的代码谈 transaction，碰信号的只有 driver 和 monitor。
+- `class` 是图纸，`new` 出来的才是对象；变量里装的是 handle，复制变量不会复制对象。
+- 放进队列或 mailbox 的每一笔，都要有自己的 `new`。
+- 子类只写不同的那一点；打算让子类改写的函数前面写 `virtual`，父类的代码就能走到子类那里。
+- 约束写的是规矩，不是步骤。合法的组合机会均等，单个变量的机会未必是你想的那样。
+- 每求解一次都要问外面的求解器。每一笔都做的随机不写约束。
+- `class` 通过 `virtual interface` 碰到信号，`clocking` 规定沿之前读、沿之后写，竞争就没有了。
+- 覆盖率数的是碰到过几种情形。空着的仓对应的错误一定漏掉；满了也不保证没有错。
+:::
+
+::: pits
+| 取出来的几笔全是最后一笔 | 只 `new` 了一次，放进去的是同一个对象 | 每一笔都 `new`，或者放一份拷贝 |
+| `Null pointer dereferenced` | 变量声明了，没有 `new` | 看报错那一行用到的 handle 是谁该造的 |
+| 子类写了函数，却从来没有执行 | 父类那个函数前面没有 `virtual`，或者名字、参数写得不一样 | 父类加 `virtual`，对一遍名字和参数 |
+| 数据一直不变，测试照样通过 | 约束互相矛盾，`randomize()` 返回 0，没有人看返回值 | 返回 0 就 `$fatal` |
+| 循环里的 `new` 只执行了一次 | 声明时给初值的变量是 `static` 的 | 写 `automatic`，或者声明和赋值分两行 |
+| 仿真停不下来，也不报错 | 某个线程停在 `get` 或 `@` 上，没有人会来叫醒它 | 每个等待都配一支看门狗 |
+| 覆盖率停在 98% 附近不动 | 有一个组合本来就不可能 | 想清楚为什么，写成 `ignore_bins` |
+:::
+
+::: check
+- 给我一段放进队列四次的代码，我能说出取出来的四个数，并画出 handle 指着谁
+- 我能给 `txn` 写一个子类，让它送出我想要的数据，而不改动别的文件
+- 我能说出去掉 `virtual` 之后会发生什么，为什么没有报错
+- 我能写一组约束，并估算某个变量取某个值的机会，再用直方图核对
+- 我能画出 `join`、`join_any`、`join_none` 三种收法的时间线
+- 我能不看书写出一个 valid / ready 的 driver 主体
+- 看到一个空着的仓，我能判断是激励不够，还是它本来就不可能
+:::
+
+::: quiz
+? `txn a = new; txn b = a; b.data = 5; a.data = 7;` 之后，`b.data` 是几？（填数字）
+= 7
+! `b = a` 复制的是 handle，两个变量指着同一个对象，最后写进去的是 7。
+? `flag` 1 位，`gap` 4 位，规矩是 `flag -> gap <= 2`，没有别的约束。`flag` 为 1 的机会是多少？
+- 1/2
++ 3/19
+- 3/16
+! `flag` 为 0 时 `gap` 有 16 种，为 1 时有 3 种，一共 19 种组合，机会均等，占 3 种。
+? generator 里写着 `txn t; … t.shape();`，`t` 指着一个 `corner_txn`。`txn` 里的 `shape` 前面没写 `virtual`。会怎样？
+- 编译报错
+- 执行 `corner_txn` 的 `shape`
++ 执行 `txn` 的 `shape`，没有任何提示
+! 没有 `virtual`，就看变量声明成什么类型。这种错误不会报出来，只会让子类“不起作用”。
+? 为什么这一章的 `txn` 一条约束都不写？
+- 约束只能写在 `scene` 里
++ 每一笔都求解太慢，没有约束的 `rand` 直接填随机数，便宜几千倍
+- Verilator 不支持
+! 约束可以写在任何 `class` 里，只是每次都要和外面的求解器打一个来回。规矩简单的，在 `post_randomize` 里换算就行。
+? monitor 发现 `in_valid` 和 `in_ready` 都是 1，才说“写进了一个”。为什么不直接让 driver 告诉 scoreboard 它送了什么？
+- driver 没有 mailbox
++ driver 说的是它想送的，monitor 说的是真正发生的；driver 自己写错了，只有 monitor 看得出来
+- 那样仿真会变慢
+! 检查要以信号为准。driver 忘了等 `ready`、多送一次，由它自己来报告是发现不了的。
+? 200 笔的测试全部通过，覆盖率 79%。最准确的说法是？
+- FIFO 大概率没有问题
+- 覆盖率太低，测试结果作废
++ 空着的那些仓对应的情形，这一次根本没有测到
+! 通过只对测到过的情形有意义。空仓指出了接下来该往哪里补激励。
+? `join_any` 之后写 `disable fork;`，是为了什么？
+- 让先完成的那一支再跑一遍
++ 把没做完的那几支停掉，不然它们还在后面跑
+- 等所有线程都结束
+! `join_any` 只是不再等，没做完的线程照样活着。看门狗要是不停掉，过一会儿会误报超时。
+:::
+
+# 练习 {#ex}
+
+在 `labs/oop/` 里做，改 `ex/` 下的文件，用 `make grade-名字` 检查。
+
+::: ex copies ★ 两处都出在 handle 上
+`ex/copies.sv` 里有两个 `class`：`generator` 往 mailbox 里放 n 笔，`differ` 回答“这一笔比上一笔大多少”。两个都不对，改好它们。
++++ 提示
+先看 `generator`。`new` 执行了几次？放进去的是几个对象？
++++ 提示
+`differ` 用 `last = t` 记住上一笔。测试台下一次用的要是同一个对象、只改了 `data`，`last.data` 会变成多少？
++++ 解答
+@code file=./sol/copies.sv from="task run" to="endtask" noln
+@code file=./sol/copies.sv from="class differ" to="endclass" noln
+
+一个是该造新的没有造，一个是该存拷贝却存了 handle。毛病是同一个。
+:::
+
+::: ex incr ★ 写一个数数的子类
+补全 `ex/incr.sv`：让送出去的数据依次是 `00`、`01`、`02`……间隔照旧随机，`tb/` 下的文件一个字都不许改。
++++ 提示
+父类的 `post_randomize` 最后调用了 `shape()`，它就是留给子类填的那个空。
++++ 提示
+“数到几了”要记在哪里？generator 每次都对*同一张*蓝图调用 `randomize()`，所以蓝图自己记得住。
++++ 提示
+不要去改写 `post_randomize`。改写了它，父类里算间隔的那一行就不会执行了。
++++ 解答
+@code file=./sol/incr.sv from="class incr_txn" to="endclass" noln
+:::
+
+::: ex burst ★★ 四条规矩，一个分布
+补全 `ex/burst.sv` 的约束，让每次 `randomize()` 都产生合法的 burst：地址对齐，长度 1 到 16，不跨过 256 字节的块，写的时候不超过 8，而且大约一半只传 1 个数据。规矩在文件开头。
++++ 提示
+先不管分布，把四条规矩一条一条写上去，每写一条跑一遍。测试台会说出第一条不满足的是什么。
++++ 提示
+“不跨过块”：块内的偏移 `addr[7:0]` 加上总字节数 `len * 4`，不超过 256。`4` 和 `256` 都没有写位宽，是 32 位的常数，整个式子就按 32 位算，和不会绕回去。要是处处写明位宽，比如 `{len, 2'b00}` 和 `8'd255`，最宽的只有 8 位，加出来的和绕回去变小，跨过去的也拦不住。
++++ 提示
+`len dist {1 := 50, [2:16] :/ 50}`：1 占一半，2 到 16 平分另一半。标准只在没有别的约束时保证这个比例，而这里长的 burst 能放的地方少，换一个工具就可能被带偏。加一句 `solve len before addr, write;`，先定长度，就说清楚了。
++++ 解答
+@code file=./sol/burst.sv from="class burst" to="endclass" noln
+:::
+
+::: ex monitor ★★ 只看，不动
+补全 `ex/monitor.sv` 的 `run()`：盯着一条 valid / ready 通道，每成功传一个字节就记一笔，写明它等了几个周期；同时数一数对方违反了几次“没被收下之前不许撤、不许换”。
++++ 提示
+每个时钟沿只有三种情形：握手成功；`valid` 举着没被收下；没有 `valid`。先把第一种写对，测试台会告诉你收到了几条。
++++ 提示
+要判断违规，得记住上个周期的事：上个周期是不是举着没被收下？那时的数据是什么？
++++ 解答
+@code file=./sol/monitor.sv from="task run" to="endtask" noln
+:::
+
+::: ex cover ★★ 给仲裁器写覆盖
+`ex/cover.sv` 是一个两路仲裁器的覆盖组，三个覆盖点只写了一个。补上另外两个：两路同时请求时谁赢了；上一次选了这路、这一次选了那路，两种换法都出现过。测试台每一步都算好了应有的百分比。
++++ 提示
+“同时请求时才算”，写成 `coverpoint gnt iff (…)`，条件不成立的周期不计数。
++++ 提示
+“从 01 变成 10”是一种跳变，仓可以写成 `bins x = (2'b01 => 2'b10);`，看的是相邻两次采样。两种换法各写一个仓，不要合写成 `bins x[] = (…), (…);`：标准说那也是两个仓，这一版 Verilator 却只造一个，算出来偏高。
++++ 解答
+@code file=./sol/cover.sv from="covergroup cg" to="endgroup" noln
+:::
+
+::: ex pressure ★★★ 三百笔，一个都不许漏
+`base` 测试跑 300 笔，常常碰不齐 40 个仓。补全 `ex/pressure.sv`：同样 300 笔，换三个种子，每次都要碰齐 40 个仓，还要抓住全部六个错误。可以改场景，可以给两侧各配一个，可以换蓝图，不许改 `tb/`。
++++ 提示
+先跑一遍，看是哪几个仓空着、漏掉的是哪几个错误。它们多半是同一件事的两面。
++++ 提示
+队列要满，写得快、读得慢；要空，反过来。两侧各掷各的骰子，凑到一起要靠运气。让两侧照着同一张“节目单”走。
++++ 提示
+`pre_randomize()` 在求解之前自动执行。用它数一数“轮到第几个节目了”，再让约束看着这个数决定快慢。
++++ 解答
+@code file=./sol/pressure.sv from="class my_scene" to="^endpackage" noln
+
+写这道题时，第一版答案靠的是改权重，20 个种子里有 2 个过不了。照着节目单走之后，40 个种子全部通过。**要的是一个确定的情形，就直接安排它，不要指望把概率调高。**
+:::
+
+::: terms
+transaction | transaction | transaction | 一次完整的动作，比如“空两个周期，送一个 5a”；测试台高的那一层只谈它，不谈信号
+sv_class | class | 类 | 数据加上用这些数据的函数，是一张图纸；只用在测试台里，不能变成电路
+sv_object | object | 对象 | 照着 class 用 new 造出来的一个实例，有自己的一份数据
+sv_handle | handle | 句柄 | 变量里装的、指着某个对象的记号；复制它不会复制对象
+inheritance | inheritance | 继承 | 说明“和那个 class 一样，只有这几点不同”，用 extends
+virtual_method | virtual method | 虚方法 | 通过父类的 handle 调用时，按对象本身的类型决定执行哪一份的函数
+blueprint | blueprint | 蓝图 | generator 手里的样品，每次随机一下再拷贝一份送出去；换一个样品，产生的东西就变了
+constraint | constraint | 约束 | 几个随机变量之间必须成立的关系，由求解器去找满足的取值
+constrained_random | constrained random | 约束随机 | 只写规矩、由工具在合法范围里随机抽取的激励
+scenario | scenario | 场景 | 接下来一段流量是什么样子，一个场景管几十笔 transaction
+sv_mailbox | mailbox | mailbox | 会让人等的队列：满了放不进去，空了取不出来，都停下来等
+semaphore | semaphore | semaphore，信号量 | 一把或几把钥匙，拿到的才能进去，用来轮流使用同一样东西
+sv_thread | thread | 线程 | fork 放出去的一支，和别的几支同时执行
+virtual_interface | virtual interface | virtual interface | 指着某一个 interface 实例的 handle，class 靠它碰到信号
+clocking_block | clocking block | clocking 块 | 规定一组信号在时钟沿之前多久读、之后多久写，用来消除竞争
+covergroup | covergroup | 覆盖组 | 声明有哪些情形要出现，由工具计数的一组覆盖点
+crosscov | cross coverage | 交叉覆盖 | 几个覆盖点的仓两两组合，看每种组合出现过没有
+:::
+
+::: cards
+`class` 和对象是什么关系？ :: 图纸和照着图纸造出来的东西。`new` 一次造一个。
+`b = a` 复制了什么？ :: 复制了 handle。两个变量指着同一个对象。
+怎样复制对象？ :: `b = new a;`，只拷贝一层；里面还有对象，就自己写 `copy()`。
+放进队列四次，取出来全一样，为什么？ :: 只 `new` 了一次，四个 handle 指着同一个对象。
+`a == b` 比的是什么？ :: 是不是同一个对象，不是内容。
+函数前面写 `virtual` 有什么用？ :: 通过父类的 handle 调用，也会走到子类那一份。
+想让子类能改写，父类怎么写？ :: 在会变的地方留一个空的 `virtual` 函数。
+约束矛盾时 `randomize()` 做什么？ :: 返回 0，变量保持原样，仿真继续跑。
+没写 `solve … before` 时，机会怎么分？ :: 每一组合法的组合机会均等。
+`:=` 和 `:/` 差在哪里？ :: `:=` 每个值各得这么多权重，`:/` 整段平分。
+`join_any` 之后要跟一句什么？ :: `disable fork;`，把没做完的停掉。
+mailbox 满了，`put` 会怎样？ :: 停在那里等，直到有人取走一件。
+`class` 没有端口，怎样碰到信号？ :: 通过 `virtual interface`。
+`clocking` 里 `input #1step` 是什么意思？ :: 读时钟沿到来之前那一刻的值。
+scoreboard 为什么只听 monitor 的？ :: monitor 说的是真正发生的事，driver 说的只是它想做的。
+覆盖率 100% 说明什么？ :: 列出来的情形都出现过。没列出来的、碰到了但没查对的，它不知道。
+:::
+
+::: deep 延伸阅读
+- 语言标准 IEEE 1800-2023，可以在 [Accellera 的页面](https://www.accellera.org/downloads/ieee)上免费取得：第 8 章 class，第 9.3.2 节 fork，第 14 章 clocking，第 15 章 mailbox 和 semaphore，第 18 章约束随机，第 19 章覆盖。
+- Verilator 的[语言支持说明](https://verilator.org/guide/latest/languages.html)：每个版本能用什么，以它为准。
+:::
+
+这一章的几个零件是手写的：造蓝图、按名字挑测试、用 mailbox 接线、数错误、决定什么时候收工。每家公司都写过一遍，写法各不相同，零件互相接不上。下一章的 UVM 就是大家商量好的同一套零件。

@@ -1,0 +1,16 @@
+[options]
+mode prove
+vcd off
+aigsmt none
+
+[engines]
+abc pdr
+
+[script]
+read_rtlil mutated.il
+read -formal miter.sv
+prep -top miter
+
+[files]
+mutated.il
+miter.sv

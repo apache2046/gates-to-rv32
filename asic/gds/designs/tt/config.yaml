@@ -1,0 +1,16 @@
+# 在本机把 Tiny Tapeout 的一格做成版图：make -C asic/gds tt
+# 提交时用不到这个文件。官方的服务器从 info.yaml 自动生成下面这几项，再和 src/config.json 合在一起；在本机跑就自己写出来。
+# 这几项照官方工具 tt-support-tools 里的 librelane_user_config() 写，提交号见 SOURCE.txt。
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: tt_um_yourname_counter8
+VERILOG_FILES:
+  - dir::src/project.v
+  - dir::src/counter.sv
+DIE_AREA: [0, 0, 161.00, 111.52]                        # 一格的大小，µm
+FP_DEF_TEMPLATE: dir::local/tt_block_1x1_pg.def         # 43 个引脚各在哪里，由它规定
+VDD_PIN: VPWR
+GND_PIN: VGND
+RT_MAX_LAYER: met4                                      # 第 5 层金属留给整颗芯片用

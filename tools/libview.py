@@ -1,12 +1,15 @@
-"""看标准单元库的 Liberty（.lib）文件：单元统计、时序单元、单个单元的时序表、三个工艺角对比。
+"""看标准单元库的 Liberty（.lib）文件：单元统计、时序单元、单个单元的时序表、三个工艺角对比，以及查表插值。
 
     python3 tools/libview.py census  [LIB]          库名、单位、工作条件、各类单元的个数
     python3 tools/libview.py seq     [LIB]          每种时序单元一行（触发器 / 锁存器 / 时钟门控）
     python3 tools/libview.py cell    NAME [LIB]     一个单元：面积、引脚、时序弧、约束、一张完整的 cell_rise 表
+    python3 tools/libview.py text    NAME [LIB]     这个单元在 .lib 里的原文（长表和功耗部分略去）
+    python3 tools/libview.py delay   NAME [LIB] --slew 0.1 --load 0.01 [--arc A:Y] [--edge rise|fall]
+                                                    查延迟表并插值，每一步都写出来（单位 ns、pF）
     python3 tools/libview.py corners NAME           同一个单元在 tt / ss / ff 三个工艺角的关键数字
 
 LIB 可以写 tt / ss / ff（所选工艺库的三个工艺角），也可以写 .lib 文件路径；不写就是 tt。
---pdk 选工艺库：sky130（默认）或 ics55（55 nm 的 ICsprout55，见 tools/pdks.py）。
+--pdk 选工艺库：sky130（默认）、ics55 或 ihp，见 tools/pdks.py。
 NAME 可以写短名（nand2_1、NAND2X1）或全名（sky130_fd_sc_hd__nand2_1、NAND2X1_9TSVT）。
 每个子命令都可以加 --json，输出给程序读的 JSON。
 
@@ -31,7 +34,7 @@ import pdks
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "build" / "libcache"
-CACHE_VERSION = 4
+CACHE_VERSION = 5
 P = pdks.get("sky130")          # 当前选的工艺库；main() 按 --pdk 改
 
 KIND_LABEL = {"comb": "组合逻辑", "ff": "触发器", "latch": "锁存器", "cg": "时钟门控", "other": "其他"}
@@ -42,7 +45,7 @@ DELAY_TYPES = {"combinational", "combinational_rise", "combinational_fall", "thr
                "three_state_disable_rise", "three_state_disable_fall", "rising_edge", "falling_edge",
                "preset", "clear"}
 TYPE_LABEL = {
-    "combinational": "组合", "rising_edge": "上升沿触发 → 输出", "falling_edge": "下降沿触发 → 输出",
+    "combinational": "组合", "combinational_rise": "组合，只管上升", "combinational_fall": "组合，只管下降", "rising_edge": "上升沿触发 → 输出", "falling_edge": "下降沿触发 → 输出",
     "clear": "异步清零 → 输出", "preset": "异步置位 → 输出",
     "three_state_enable": "三态打开", "three_state_disable": "三态关闭",
     "setup_rising": "建立（上升沿）", "setup_falling": "建立（下降沿）",
@@ -358,13 +361,14 @@ def load(path: Path) -> dict:
         except (OSError, ValueError):
             pass
     t0 = time.time()
-    print(f"解析 {path.name}（{st.st_size / 2**20:.1f} MB，只在第一次）…", file=sys.stderr, flush=True)
+    if sys.stderr.isatty():
+        print(f"解析 {path.name}（{st.st_size / 2**20:.1f} MB，只在第一次；55 nm 的库有一百多 MB，要等半分多钟）…", file=sys.stderr, flush=True)
     data = summarize_library(path)
-    tmp = cache.with_name(cache.name + ".tmp")
+    tmp = cache.with_name(f"{cache.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     os.replace(tmp, cache)
-    print(f"  {len(data['cells'])} 个单元，用时 {time.time() - t0:.1f} s；摘要缓存在 {cache.relative_to(ROOT)}",
-          file=sys.stderr)
+    if sys.stderr.isatty():
+        print(f"  {len(data['cells'])} 个单元，用时 {time.time() - t0:.1f} s；摘要缓存在 {cache.relative_to(ROOT)}", file=sys.stderr)
     return data
 
 
@@ -428,13 +432,10 @@ def rng(lo, hi) -> str:
     return f"{lo:.4f} … {hi:.4f}"
 
 
-def idx_range(ix: list[float], unit: str = "") -> str:
-    return f"{ix[0]:g} … {ix[-1]:g} {unit}（{len(ix)} 点）".replace(" （", "（") if ix else "-"
-
-
 def us(unit: str | None) -> str:
-    """库头里的单位写成 "1ns"、"1pf"：去掉前面的 1，表头里写 ns、pf。"""
-    return re.sub(r"^1(?=[A-Za-z])", "", unit or "")
+    """库头里的单位写成 "1ns"、"1pf"：去掉前面的 1，pf 写成 pF。"""
+    s = re.sub(r"^1(?=[A-Za-z])", "", unit or "")
+    return {"pf": "pF", "ff": "fF"}.get(s, s)
 
 
 def unit_of(lib: dict, var: str | None) -> str:
@@ -470,7 +471,9 @@ def census(lib: dict) -> dict:
         funcs_all |= {(k, f) for f in fs}
         kinds.append({"kind": k, "label": KIND_LABEL[k], "cells": len(cs), "functions": len(fs),
                       "function_names": fs})
+    ge = next((c for c in lib["cells"] if c["short"] == P["nand"]), None)
     return {"library": lib["library"], "file": lib["file"], "delay_model": lib["delay_model"],
+            "ge_cell": P["nand"], "ge_area": ge["area"] if ge else None,
             "units": lib["units"], "operating_conditions": lib["operating_conditions"],
             "default_operating_conditions": lib["default_operating_conditions"], "nom": lib["nom"],
             "cells": len(lib["cells"]), "functions": len({f for _, f in funcs_all}),
@@ -481,15 +484,15 @@ def print_census(d: dict) -> None:
     u = d["units"]
     print(f"库名      {d['library']}")
     print(f"文件      {shown(d['file'])}")
-    print(f"延时模型  {d['delay_model']}")
-    print(f"单位      时间 {u['time']}，电容 {u['capacitance']}，电压 {u['voltage']}，"
-          f"电流 {u['current']}，漏电功耗 {u['leakage_power']}，电阻 {u['resistance']}；"
-          f"面积没有单位属性（按惯例是 µm²）")
-    for oc in d["operating_conditions"]:
+    print(f"延迟模型  {d['delay_model']}")
+    print(f"单位      时间 {u['time']}，电容 {u['capacitance']}，电压 {u['voltage']}，漏电 {u['leakage_power']}；面积照惯例是 µm²")
+    for oc in [o for o in d["operating_conditions"] if None not in (o["process"], o["voltage"], o["temperature"])]:
         mark = "（默认）" if oc["name"] == d["default_operating_conditions"] else ""
         print(f"工作条件  {oc['name']}{mark}：process {oc['process']:g}，voltage {oc['voltage']:g} V，"
               f"temperature {oc['temperature']:g} °C")
     print(f"单元总数  {d['cells']}（去掉表示驱动强度的后缀后是 {d['functions']} 种功能）")
+    if d["ge_area"]:
+        print(f"门当量    1 GE = 最小的两输入与非门 {d['ge_cell']} 的面积 = {d['ge_area']:g} µm²")
     print()
     rows = []
     for k in d["kinds"]:
@@ -572,17 +575,16 @@ def seq(lib: dict) -> dict:
 
 
 def print_seq(d: dict) -> None:
-    print(f"{d['library']}：每种时序功能一行，取最小驱动强度作代表；面积 µm²")
-    yes = lambda b: "是" if b else ""
-    rows = [[r["cell"], f4(r["area"]), r["kind_label"], r["clock"], ",".join(str(x) for x in r["drives"]),
-             yes(r["async_reset"]), yes(r["async_set"]), yes(r["enable"]), yes(r["scan"]),
-             yes(r["inverted_output"]), " ".join(r["outputs"])] for r in d["rows"]]
-    print(table(["单元", "面积", "种类", "时钟沿 / 使能电平", "驱动强度", "异步复位", "异步置位", "使能",
-                 "扫描", "反相输出", "输出"], rows, right={1}, indent=""))
+    print(f"{d['library']}：每种时序功能一行，列的是最小号")
+    rows, special = [], [r["cell"] for r in d["rows"] if r["cell"].startswith("lpflow")]
+    for r in d["rows"]:
+        if r["cell"] in special:
+            continue
+        has = [name for name, on in (("异步复位", r["async_reset"]), ("异步置位", r["async_set"]), ("使能", r["enable"]), ("扫描", r["scan"]), ("反相输出", r["inverted_output"])) if on]
+        rows.append([r["cell"], f4(r["area"]), r["kind_label"], r["clock"], " ".join(str(x) for x in r["drives"]), "、".join(has)])
+    print(table(["单元", "面积 µm²", "种类", "什么时候动作", "大小号", "另外带着"], rows, right={1}, indent=""))
     n = {k: sum(1 for r in d["rows"] if r["kind"] == k) for k in ("ff", "latch", "cg")}
-    print(f"\n触发器 {n['ff']} 种，锁存器 {n['latch']} 种，时钟门控 {n['cg']} 种。")
-    print("异步复位 / 置位 = ff 组的 clear / preset；使能 = next_state 引用了自身状态（或有 DE 引脚）；"
-          "\n扫描 = next_state 含 SCD / SCE（或有 test_cell）；反相输出 = 有 Q_N / QN 引脚。")
+    print(f"\n触发器 {n['ff']} 种，锁存器 {n['latch']} 种，时钟门控 {n['cg']} 种" + (f"（没有列出低功耗设计专用的 {'、'.join(special)}）" if special else ""))
 
 
 # ───────────────────────────── cell ─────────────────────────────
@@ -630,13 +632,8 @@ def _rf(g: dict, rise: str, fall: str) -> tuple[str, str]:
     return r, f
 
 
-def _idx_cols(lib: dict, g: dict, keys: tuple[str, ...]) -> tuple[str, str]:
-    t = next((g["tables"][k] for k in keys if k in g["tables"]), None)
-    if not t:
-        return "-", "-"
-    a = f"{var_label(t['var1'])} {idx_range(t['idx1'], unit_of(lib, t['var1']))}" if t["idx1"] else "-"
-    b = f"{var_label(t['var2'])} {idx_range(t['idx2'], unit_of(lib, t['var2']))}" if t["idx2"] else "-"
-    return a, b
+def _dims(t: dict) -> str:
+    return f"{len(t['idx1'])} × {len(t['idx2'])}" if t["idx2"] else f"{len(t['idx1'])} 个点"
 
 
 def print_cell(d: dict) -> None:
@@ -644,16 +641,13 @@ def print_cell(d: dict) -> None:
     tu, cu = us(u["time"]), us(u["capacitance"])
     if d["note"]:
         print(f"（{d['note']}）")
-    print(f"单元      {c['name']}")
-    print(f"库        {d['library']}（{shown(d['file'])}）")
-    print(f"种类      {KIND_LABEL[c['kind']]}")
-    print(f"面积      {f4(c['area'])} µm²（Liberty 不写面积单位；按惯例是 µm²）")
+    print(f"单元      {c['name']}（{KIND_LABEL[c['kind']]}），库 {d['library']}")
+    print(f"面积      {f4(c['area'])} µm²")
     if c["leakage"] is not None:
-        print(f"漏电功耗  {g4(c['leakage'])} {us(u['leakage_power'])}（cell_leakage_power，"
-              f"库头 leakage_power_unit : {u['leakage_power']}）")
+        print(f"漏电功耗  {g4(c['leakage'])} {us(u['leakage_power'])}")
     for s in c["ff"] + c["latch"]:
         attrs = "，".join(f"{k} : {v}" for k, v in s.items() if k not in ("type", "vars"))
-        print(f"{s['type']} 组    ({', '.join(s['vars'])})  {attrs}")
+        print(f"{s['type']} 组{' ' * (6 - len(s['type']))} {attrs}")
     for s in c["statetable"]:
         print(f"statetable ({', '.join(s['vars'])})  table : {s.get('table')}")
     if c["clock_gating"]:
@@ -661,46 +655,130 @@ def print_cell(d: dict) -> None:
     print("\n引脚")
     rows = []
     for p in c["pins"]:
-        cap = f"{p['capacitance']:.6f}" if p["capacitance"] is not None and p["direction"] != "output" else ""
+        cap = f"{p['capacitance'] * 1000:.2f}" if p["capacitance"] is not None and p["direction"] != "output" else ""
         fn = p["function"] or (f"state_function: {p['state_function']}" if p["state_function"] else "")
         if p["three_state"]:
             fn += f"（three_state: {p['three_state']}）"
-        extra = "时钟" if p["clock"] else ""
-        rows.append([p["name"], p["direction"], cap, fn, extra])
-    print(table(["引脚", "方向", f"电容（{cu}）", "功能", "备注"], rows, right={2}))
-    print("  电源引脚：" + "，".join(f"{p['name']} {p['pg_type']}" for p in c["pg_pins"]))
+        rows.append([p["name"], {"input": "输入", "output": "输出", "inout": "双向", "internal": "内部"}.get(p["direction"], p["direction"]), cap, fn, "时钟" if p["clock"] else ""])
+    print(table(["引脚", "方向", "输入电容（fF）", "功能", ""], rows, right={2}))
+    if c["pg_pins"]:
+        print("  电源引脚：" + "，".join(f"{p['name']}" for p in c["pg_pins"]))
 
     if d["delay_arcs"]:
-        print(f"\n延时弧（{tu}；范围是整张查找表的最小 … 最大，几个 when 条件合在一起）")
+        print(f"\n时序弧：从哪个引脚到哪个引脚，延迟是多少（{tu}，整张表里的最小 … 最大）")
         rows = []
         for g in d["delay_arcs"]:
             r, f = _rf(g, "cell_rise", "cell_fall")
-            i1, i2 = _idx_cols(d, g, ("cell_rise", "cell_fall"))
-            rows.append([f"{g['related_pin']} → {g['pin']}", g["type"], TYPE_LABEL.get(g["type"], ""),
-                         "/".join(g["senses"]), r, f, g["count"], i1, i2])
-        print(table(["弧", "timing_type", "含义", "timing_sense", "上升 cell_rise", "下降 cell_fall",
-                     "条件数", "表的 index_1", "表的 index_2"], rows, right={6}))
-        print(f"  index_1 的单位 {tu}，index_2（输出负载）的单位 {cu}：每条弧都是一张二维查找表。")
+            rows.append([f"{g['related_pin']} → {g['pin']}", TYPE_LABEL.get(g["type"], g["type"]), r, f])
+        print(table(["弧", "类型", "输出上升", "输出下降"], rows, right={2, 3}))
+        t = next((g["tables"][k] for g in d["delay_arcs"] for k in ("cell_rise", "cell_fall") if k in g["tables"]), None)
+        if t and t["idx2"]:
+            print(f"  每条弧是一张 {_dims(t)} 的表：输入转换时间 {t['idx1'][0]:g} … {t['idx1'][-1]:g} {tu}，输出负载 {t['idx2'][0]:g} … {t['idx2'][-1]:.4g} {cu}")
     if d["constraints"]:
-        print(f"\n约束（{tu}；rise / fall 指被约束引脚的跳变方向）")
+        print(f"\n约束（{tu}，整张表里的最小 … 最大）")
         rows = []
         for g in d["constraints"]:
             r, f = _rf(g, "rise_constraint", "fall_constraint")
-            i1, i2 = _idx_cols(d, g, ("rise_constraint", "fall_constraint"))
-            rows.append([g["pin"], g["related_pin"], g["type"], TYPE_LABEL.get(g["type"], ""), r, f, i1, i2])
-        print(table(["引脚", "相对引脚", "timing_type", "含义", "rise_constraint", "fall_constraint",
-                     "表的 index_1", "表的 index_2"], rows))
+            rows.append([g["pin"], TYPE_LABEL.get(g["type"], g["type"]) + ("" if g["related_pin"] == g["pin"] else f"，相对 {g['related_pin']}"), r, f])
+        print(table(["引脚", "约束", "引脚上升", "引脚下降"], rows, right={2, 3}))
     gr = c["grid"]
     if gr and c["kind"] == "comb":
-        when = f"，when {gr['when']}" if gr["when"] else ""
-        print(f"\n第一条弧 {gr['related_pin']} → {gr['pin']} 的完整 cell_rise 表（{tu}{when}）")
-        print(f"  index_1 = {var_label(gr['var1'])}（{unit_of(d, gr['var1'])}）："
-              + ", ".join(f"{x:g}" for x in gr["idx1"]))
-        print(f"  index_2 = {var_label(gr['var2'])}（{unit_of(d, gr['var2'])}）："
-              + ", ".join(f"{x:g}" for x in gr["idx2"]))
-        head = ["index_1 \\ index_2"] + [f"{x:g}" for x in gr["idx2"]]
-        rows = [[f"{gr['idx1'][i]:g}"] + [f"{v:.4f}" for v in row] for i, row in enumerate(gr["values"])]
+        print(f"\n{gr['related_pin']} → {gr['pin']}，输出上升的完整延迟表（{tu}" + (f"，条件 {gr['when']}" if gr["when"] else "") + f"）：竖着是输入转换时间（{tu}），横着是输出负载（{cu}）")
+        head = [""] + [f"{x:.4g}" for x in gr["idx2"]]
+        rows = [[f"{gr['idx1'][i]:.4g}"] + [f"{v:.4f}" for v in row] for i, row in enumerate(gr["values"])]
         print(table(head, rows, right=set(range(len(head)))))
+
+
+# ───────────────────────────── text：原文 ─────────────────────────────
+
+def raw_text(path: Path, full: str) -> list[str]:
+    """一个单元在 .lib 里的原文。只留得下来看的部分：功耗表整组略去，时序表只留开头的坐标和第一行数值。"""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r'^[ \t]*cell\s*\(\s*"?' + re.escape(full) + r'"?\s*\)\s*\{', text, re.M)
+    if not m:
+        sys.exit(f"{path.name} 里没有 {full}")
+    depth, out, skip = 0, [], None
+    lines = iter(text[m.start():].split("\n"))
+    for line in lines:
+        bare = re.sub(r'"[^"]*"', '""', line)
+        opens, closes = bare.count("{"), bare.count("}")
+        g = re.match(r"\s*(\w+)\s*\(", bare)
+        if skip is None and opens and g and g.group(1) in ("internal_power", "leakage_power", "pg_pin", "receiver_capacitance"):
+            skip, name = depth, g.group(1)
+        if skip is None and line.strip():
+            t = line.rstrip().replace("\t", "    ")
+            while t.rstrip().endswith("\\"):                    # 续行接成一行，太长的截断
+                t = t.rstrip()[:-1].rstrip() + " " + next(lines, "").strip()
+            out.append(re.sub(r"(\d+\.\d*?[1-9])0+\b|(\d+)\.0+\b", lambda k: k.group(1) or k.group(2), t))
+        depth += opens - closes
+        if skip is not None and depth <= skip:
+            if not out[-1].strip().startswith("… " + name):
+                out.append(" " * (4 * depth + 4) + f"… {name} 略 …")
+            skip = None
+        if depth <= 0:
+            break
+    ind = min(len(t) - len(t.lstrip()) for t in out)
+    return [t[ind:] for t in out]
+
+
+def print_text(path: Path, full: str) -> None:
+    print(f"{shown(str(path))}（末尾多余的 0 已去掉）")
+    for t in raw_text(path, full):
+        print(t if len(t) <= 88 else t[:86] + "…")
+
+
+# ───────────────────────────── delay：查表、插值 ─────────────────────────────
+
+def _segment(xs: list[float], x: float) -> int:
+    """x 落在 xs 的哪两点之间；超出两端时取最靠边的一段（按它外推，时序工具也这样做）。"""
+    return max(0, min(bisect.bisect_right(xs, x) - 1, len(xs) - 2))
+
+
+def delay_steps(lib: dict, name: str, slew: float, load: float, arc: str | None, edge: str) -> dict:
+    c, note = find_cell(lib, name)
+    arcs = [a for a in c["arcs"] if a["type"] in DELAY_TYPES and f"cell_{edge}" in a["tables"]]
+    if arc:
+        src, _, dst = arc.partition(":")
+        arcs = [a for a in arcs if a["related_pin"] == src and (not dst or a["pin"] == dst)]
+    if not arcs:
+        sys.exit(f"{c['short']} 没有这条时序弧：{arc or ''} {edge}")
+    a = arcs[0]
+    out = {"cell": c["short"], "arc": [a["related_pin"], a["pin"]], "when": a["when"], "edge": edge, "slew": slew, "load": load,
+           "units": lib["units"], "note": note, "library": lib["library"]}
+    for key, tab in (("delay", f"cell_{edge}"), ("transition", f"{edge}_transition")):
+        t = a["tables"].get(tab)
+        if not t:
+            continue
+        xs, ys, v = t["idx1"], t["idx2"], t["rows"]
+        i, j = _segment(xs, slew), _segment(ys, load)
+        fy = (load - ys[j]) / (ys[j + 1] - ys[j])
+        fx = (slew - xs[i]) / (xs[i + 1] - xs[i])
+        r0 = v[i][j] + fy * (v[i][j + 1] - v[i][j])
+        r1 = v[i + 1][j] + fy * (v[i + 1][j + 1] - v[i + 1][j])
+        out[key] = {"table": tab, "idx1": xs, "idx2": ys, "rows": v, "i": i, "j": j, "x": [xs[i], xs[i + 1]], "y": [ys[j], ys[j + 1]],
+                    "corner": [[v[i][j], v[i][j + 1]], [v[i + 1][j], v[i + 1][j + 1]]], "fx": fx, "fy": fy, "r": [r0, r1], "value": r0 + fx * (r1 - r0),
+                    "outside": not (xs[0] <= slew <= xs[-1] and ys[0] <= load <= ys[-1])}
+    return out
+
+
+def print_delay(d: dict) -> None:
+    q, tu, cu = d["delay"], us(d["units"]["time"]), us(d["units"]["capacitance"])
+    print(f"{d['cell']}：{d['arc'][0]} → {d['arc'][1]}，输出{'上升' if d['edge'] == 'rise' else '下降'}（表 {q['table']}），库 {d['library']}")
+    print(f"输入转换时间 {d['slew']:g} {tu}，输出负载 {d['load']:g} {cu}（{d['load'] * 1000:g} fF）")
+    if q["outside"]:
+        print("注意：这个点在表的外面，下面是按最靠边的两格外推的，不可靠。")
+    (a, b), (c, e) = q["corner"]
+    (x0, x1), (y0, y1), (r0, r1) = q["x"], q["y"], q["r"]
+    print("\n围住这个点的四格：")
+    print(table(["", f"负载 {y0:g}", f"负载 {y1:g}"], [[f"转换时间 {x0:g}", f"{a:.5f}", f"{b:.5f}"], [f"转换时间 {x1:g}", f"{c:.5f}", f"{e:.5f}"]], right={1, 2}))
+    print(f"\n① 沿负载方向，走了全程的 ({d['load']:g} − {y0:g}) / ({y1:g} − {y0:g}) = {q['fy']:.3f}")
+    print(f"     上面一行  {a:.5f} + {q['fy']:.3f} × ({b:.5f} − {a:.5f}) = {r0:.5f}")
+    print(f"     下面一行  {c:.5f} + {q['fy']:.3f} × ({e:.5f} − {c:.5f}) = {r1:.5f}")
+    print(f"② 沿转换时间方向，走了全程的 ({d['slew']:g} − {x0:g}) / ({x1:g} − {x0:g}) = {q['fx']:.3f}")
+    print(f"     {r0:.5f} + {q['fx']:.3f} × ({r1:.5f} − {r0:.5f}) = {q['value']:.5f}")
+    print(f"\n延迟 {q['value'] * 1000:.1f} ps")
+    if "transition" in d:
+        print(f"输出的转换时间用同样的办法查 {d['transition']['table']}：{d['transition']['value'] * 1000:.1f} ps。它是下一级门的“输入转换时间”")
 
 
 # ───────────────────────────── corners ─────────────────────────────
@@ -723,8 +801,8 @@ def lookup(t: dict, x: float, y: float | None) -> float:
     return _interp1(t["idx1"], col, x)
 
 
-def pick_metrics(c: dict) -> list[tuple[str, str, str, dict, str]]:
-    """一个单元要比较的几个数：(键, 标签, 所属的弧, timing 组, 表名)。"""
+def pick_metrics(c: dict) -> list[tuple[str, str, dict, str]]:
+    """一个单元要在各工艺角之间比较的几个数：(键, 说明, timing 组, 表名)。"""
     delays = [a for a in c["arcs"] if a["type"] in DELAY_TYPES]
     out = []
     if c["kind"] in ("ff", "latch", "cg"):
@@ -737,116 +815,60 @@ def pick_metrics(c: dict) -> list[tuple[str, str, str, dict, str]]:
         hold = next((a for a in cons if a["pin"] == dpin and a["type"].startswith("hold")), None)
         if arc:
             name = f"{arc['related_pin']} → {arc['pin']}"
-            out += [("clk_to_q_rise", f"{name} 上升 cell_rise", name, arc, "cell_rise"),
-                    ("clk_to_q_fall", f"{name} 下降 cell_fall", name, arc, "cell_fall")]
-        for key, lab, a in (("setup", "建立", setup), ("hold", "保持", hold)):
+            out += [("clk_to_q_rise", f"时钟到输出 {name}，输出上升", arc, "cell_rise"), ("clk_to_q_fall", f"时钟到输出 {name}，输出下降", arc, "cell_fall")]
+        for key, lab, a in (("setup", "建立时间", setup), ("hold", "保持时间", hold)):
             if a:
-                name = f"{lab} {a['pin']}（对 {a['related_pin']}，{a['type']}）"
-                out += [(f"{key}_rise", f"{lab} {a['pin']}↑ rise_constraint", name, a, "rise_constraint"),
-                        (f"{key}_fall", f"{lab} {a['pin']}↓ fall_constraint", name, a, "fall_constraint")]
+                out += [(f"{key}_rise", f"{lab}，{a['pin']} 上升", a, "rise_constraint"), (f"{key}_fall", f"{lab}，{a['pin']} 下降", a, "fall_constraint")]
     elif delays:
         a = delays[0]
         name = f"{a['related_pin']} → {a['pin']}"
-        out += [("delay_rise", f"{name} 上升延时 cell_rise", name, a, "cell_rise"),
-                ("delay_fall", f"{name} 下降延时 cell_fall", name, a, "cell_fall")]
+        out += [("delay_rise", f"延迟 {name}，输出上升", a, "cell_rise"), ("delay_fall", f"延迟 {name}，输出下降", a, "cell_fall")]
     return out
 
 
-def corners(name: str) -> dict:
-    cells, libs = [], []
+def point(lib: dict, name: str, slew: float | None = None, load_pf: float | None = None) -> dict[str, tuple[str, float | None]]:
+    """一个单元在一个工作点上的几个数：键 → (说明, 数值)。不给工作点就用 pdks.py 里那个库的常用值。"""
+    slew = P["slew"] if slew is None else slew
+    load_pf = P["load_ff"] / 1000 if load_pf is None else load_pf
+    out = {}
+    for key, label, arc, tab in pick_metrics(find_cell(lib, name)[0]):
+        t = arc["tables"].get(tab)
+        out[key] = (label, None if t is None else lookup(t, slew, load_pf if key.startswith(("clk", "delay")) else slew))
+    return out
+
+
+def corners(name: str, slew: float | None = None, load_pf: float | None = None) -> dict:
+    """同一个单元、同一个工作点，在三个工艺角各查一次表（双线性插值）。"""
+    slew = P["slew"] if slew is None else slew
+    load_pf = P["load_ff"] / 1000 if load_pf is None else load_pf
+    res = {"cell": "", "kind": "", "units": None, "slew": slew, "load": load_pf, "corners": [], "metrics": []}
+    per = []
     for tag in ("tt", "ss", "ff"):
         lib = load(resolve_lib(tag))
         c, _ = find_cell(lib, name)
-        cells.append(c)
-        libs.append(lib)
-    res = {"cell": cells[0]["name"], "kind": cells[0]["kind"], "units": libs[0]["units"],
-           "corners": [], "metrics": []}
-    for tag, lib, c in zip(("tt", "ss", "ff"), libs, cells):
-        oc = next((o for o in lib["operating_conditions"] if o["name"] == lib["default_operating_conditions"]),
-                  lib["operating_conditions"][0] if lib["operating_conditions"] else {})
-        res["corners"].append({"tag": tag, "library": lib["library"], "file": lib["file"],
-                               "operating_conditions": oc, "area": c["area"], "leakage": c["leakage"]})
-    per = [{k: (lab, grp, a, tk) for k, lab, grp, a, tk in pick_metrics(c)} for c in cells]
-    for key, (label, grp, arc0, tk) in per[0].items():
-        t0 = arc0["tables"].get(tk)
-        if not t0:
-            continue
-        x, y = t0["mid_index"]
-        m = {"key": key, "label": label, "arc": grp, "table": tk, "type": arc0["type"], "when": arc0["when"],
-             "common_point": {"from": "tt", "index_1": x, "index_2": y, "var1": t0["var1"], "var2": t0["var2"]},
-             "corners": []}
-        for tag, p in zip(("tt", "ss", "ff"), per):
-            item = p.get(key)
-            t = item[2]["tables"].get(tk) if item else None
-            m["corners"].append(None if t is None else {
-                "tag": tag, "value": t["mid"], "index_1": t["mid_index"][0], "index_2": t["mid_index"][1],
-                "position": t["mid_pos"], "at_common_point": lookup(t, x, y)})
-        res["metrics"].append(m)
+        res["cell"], res["kind"], res["units"] = c["short"], c["kind"], lib["units"]
+        res["corners"].append({"tag": tag, "library": lib["library"], "file": lib["file"], "cond": P["cond"][tag], "area": c["area"], "leakage": c["leakage"]})
+        per.append(point(lib, name, slew, load_pf))
+    for key, (label, _) in per[0].items():
+        res["metrics"].append({"key": key, "label": label, "values": [item[key][1] if key in item else None for item in per]})
     return res
 
 
-def corner_name(library: str) -> str:
-    """库名里表示工艺角的那一段：sky130_fd_sc_hd__tt_025C_1v80 → tt_025C_1v80，
-    ICsprout55_9TSVT_tt_v1p2_25c_basic_nldm → tt_v1p2_25c。"""
-    m = re.search(r"(?:^|_)((?:tt|ss|ff|sf|fs)_[^_]+_[^_]+)", library)
-    return m.group(1) if m else library
-
-
-def _point(units: dict, var1, x, var2, y) -> str:
-    lib = {"units": units}
-    s = f"{var_label(var1)} {x:g} {unit_of(lib, var1)}"
-    if y is not None:
-        s += f"，{var_label(var2)} {y:g} {unit_of(lib, var2)}"
-    return s
-
-
 def print_corners(d: dict) -> None:
-    cs, u = d["corners"], d["units"]
-    tu = us(u["time"])
-    print(f"单元 {d['cell']}（{KIND_LABEL[d['kind']]}）在三个工艺角")
-    head = ["", *[f"{c['tag']}  {corner_name(c['library'])}" for c in cs]]
-    oc = lambda c: (f"{c['operating_conditions'].get('process', 0):g} / {c['operating_conditions'].get('voltage', 0):g}"
-                    f" V / {c['operating_conditions'].get('temperature', 0):g} °C")
-    rows = [["process / 电压 / 温度", *[oc(c) for c in cs]],
-            ["面积（µm²）", *[f4(c["area"]) for c in cs]],
-            [f"漏电功耗（{us(u['leakage_power'])}）", *[g4(c["leakage"]) for c in cs]]]
+    u, tu, cu = d["units"], us(d["units"]["time"]), us(d["units"]["capacitance"])
+    print(f"{d['cell']}（{KIND_LABEL[d['kind']]}）在三个工艺角。工作点：输入和时钟的转换时间 {d['slew']:g} {tu}，输出负载 {d['load']:g} {cu}")
+    rows = [["电压，温度", *[c["cond"] for c in d["corners"]]], ["面积（µm²）", *[f4(c["area"]) for c in d["corners"]]],
+            [f"漏电功耗（{us(u['leakage_power'])}）", *[g4(c["leakage"]) for c in d["corners"]]]]
     for m in d["metrics"]:
-        rows.append([f"{m['label']}（{tu}）", *[f4(x["value"]) if x else "-" for x in m["corners"]]])
-    print("\n① 各角查找表正中间那一格（7×7 表第 4 行第 4 列，3×3 表第 2 行第 2 列）")
-    print(table(head, rows, right={1, 2, 3}, indent=""))
-    if d["metrics"]:
-        print("\n  这一格对应的 index 值（各角的表 index 不一样，所以①不是同一个工作点）：")
-        seen: dict[str, list[str]] = {}
-        for m in d["metrics"]:
-            for x in m["corners"]:
-                if x:
-                    s = _point(u, m["common_point"]["var1"], x["index_1"], m["common_point"]["var2"], x["index_2"])
-                    tags = seen.setdefault(f"{m['arc']}：{s}", [])
-                    if x["tag"] not in tags:
-                        tags.append(x["tag"])
-        for k, tags in seen.items():
-            print(f"    {'/'.join(tags):8s}  {k}")
-        rows = []
-        for m in d["metrics"]:
-            rows.append([f"{m['label']}（{tu}）",
-                         *[f4(x["at_common_point"]) if x else "-" for x in m["corners"]]])
-        print("\n② 同一个工作点：在 tt 那一格的 index 值上，对每个角的表做双线性插值")
-        print(table(head, rows, right={1, 2, 3}, indent=""))
-        pts = {}
-        for m in d["metrics"]:
-            cp = m["common_point"]
-            pts.setdefault(_point(u, cp["var1"], cp["index_1"], cp["var2"], cp["index_2"]), []).append(m["table"])
-        for p, tabs in pts.items():
-            print(f"  工作点 {p}（{'、'.join(dict.fromkeys(tabs))}）")
-    w = next((m["when"] for m in d["metrics"] if m["when"]), None)
-    if w:
-        print(f"  这条弧带条件 when {w}：取的是文件里它的第一个 timing 组")
+        rows.append([f"{m['label']}（{tu}）", *["-" if v is None else f"{v:.3f}" for v in m["values"]]])
+    print(table(["", "典型 tt", "慢 ss", "快 ff"], rows, right={1, 2, 3}, indent=""))
+
 
 # ───────────────────────────── main ─────────────────────────────
 
 def main() -> None:
     global P
-    ap = argparse.ArgumentParser(description="看 Liberty 标准单元库（sky130 或 ICsprout55）。",
+    ap = argparse.ArgumentParser(description="看 Liberty 标准单元库（sky130、ICsprout55 或 IHP SG13G2）。",
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
@@ -860,16 +882,38 @@ def main() -> None:
     p.add_argument("lib", nargs="?", help="tt / ss / ff 或 .lib 路径（默认 tt）")
     p = sub.add_parser("corners", help="一个单元在 tt / ss / ff 的对比", parents=[common])
     p.add_argument("name")
+    p.add_argument("--slew", type=float, help="输入和时钟的转换时间，ns")
+    p.add_argument("--load", type=float, help="输出负载，pF")
+    p = sub.add_parser("text", help="一个单元在 .lib 里的原文", parents=[common])
+    p.add_argument("name")
+    p.add_argument("lib", nargs="?", help="tt / ss / ff 或 .lib 路径（默认 tt）")
+    p = sub.add_parser("delay", help="查延迟表并插值", parents=[common])
+    p.add_argument("name")
+    p.add_argument("lib", nargs="?", help="tt / ss / ff 或 .lib 路径（默认 tt）")
+    p.add_argument("--slew", type=float, default=0.1, help="输入转换时间，ns")
+    p.add_argument("--load", type=float, default=0.01, help="输出负载，pF")
+    p.add_argument("--arc", help="时序弧，写成 A:Y；不写就取第一条")
+    p.add_argument("--edge", choices=("rise", "fall"), default="rise", help="输出的跳变方向")
     a = ap.parse_args()
     P = pdks.get(a.pdk)
 
     try:
         if a.cmd == "corners":
-            d = corners(a.name)
+            d = corners(a.name, a.slew, a.load)
             printer = print_corners
+        elif a.cmd == "text":
+            path = resolve_lib(a.lib)
+            c, _ = find_cell(load(path), a.name)
+            if a.json:
+                print(json.dumps(raw_text(path, c["name"]), ensure_ascii=False))
+            else:
+                print_text(path, c["name"])
+            return
         else:
             lib = load(resolve_lib(a.lib))
-            if a.cmd == "census":
+            if a.cmd == "delay":
+                d, printer = delay_steps(lib, a.name, a.slew, a.load, a.arc, a.edge), print_delay
+            elif a.cmd == "census":
                 d, printer = census(lib), print_census
             elif a.cmd == "seq":
                 d, printer = seq(lib), print_seq

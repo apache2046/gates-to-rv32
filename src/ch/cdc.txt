@@ -1,0 +1,886 @@
+到这里为止，每个电路都只有一个时钟。真实的系统很少这样：摄像头和调试器各带各的时钟来，按钮干脆没有时钟。信号从一个时钟走到另一个时钟的地方，仿真全过，时序报告没有违例，板子却每隔几小时死一次，重启又好了。
+
+这一章先把这种错看清楚：它从哪里来，多久来一次，平时的工具为什么看不见。然后一样一样地学对接的办法：一位电平、一个脉冲、一个字、一串数据，最后是复位和时钟本身。每一样都有写错的版本，你会亲手把它弄坏。
+
+::: tip 第一遍可以怎么读
+主线是[[#window|为什么会采错]]、[[#sync2|两级同步器]]和[[#rules|三条规矩]]，然后是四种过桥的办法：[[#bus|格雷码]]、[[#pulse|脉冲]]、[[#hs|握手]]、[[#afifo|异步 FIFO]]，再看[[#reset|复位]]，最后用[[#choose|该用哪一种]]那张表收尾。先做{ex:syncn}和{ex:pick}。
+
+[[#mtbf|多久出一次错]]的公式和手算、两处形式证明、[[#clkmux|换一个时钟]]、[[#tools|工具各能看见什么]]，第一遍知道有这回事就行。等自己的设计真的有了两个时钟，再回来细看。
+:::
+
+# 两个时钟，没有关系 {#why}
+
+一个设计里为什么会有好几个时钟？
+
+- 外面来的数据自带时钟。摄像头送一个像素，就在自己的时钟线上给一个沿；调试器的时钟 TCK，快慢和停走都由电脑那头的软件决定。
+- 各部分想跑的速度不同。处理器要快，计时用的计数器 32 kHz 就够，慢的那部分省电。
+- 有的输入没有时钟。按钮什么时候按下，不会先问你的时钟。
+
+用两块都标着 100 MHz 的晶振行不行？也不行，没有两块晶振真的一样快。晶振的误差用 ppm（百万分之一）来说，差 50 ppm，就是每 20,000 个周期错开一整个周期。
+
+@fig cdc_slide :: 两个快慢差一点点的时钟。沿和沿之间的距离每个周期都在变，隔一阵就会正好撞上。
+
+所以“两个时钟没有关系”的准确意思是：**一个时钟的沿，可以落在另一个时钟周期里的任何位置，而且迟早每个位置都会碰到。** 这样的两个时钟也叫*异步*的。
+
+由同一个时钟管着的所有触发器，合起来叫一个*时钟域*（clock domain）。信号从一个时钟域走到另一个，叫*跨时钟域*（clock domain crossing，CDC）。按钮这类没有时钟的输入，当成来自一个谁也不认识的域。
+
+[[timing]]那笔账在这里算不下去了。t_cq + 最慢的逻辑 + t_su ≤ T，靠的是知道“发射沿到捕获沿隔多久”。两个时钟没有关系，这个间隔就可以是任意小，再快的电路也赶不上。换一种办法：承认它会撞上，让撞上也不出事。
+
+# 采样撞上了变化 {#window}
+
+[[latchff#meta]]说过，`d` 在时钟沿附近的一小段窗口里变，触发器就说不准存进去的是旧值还是新值，偶尔还会停在中间犹豫一阵，这叫{t:metastable|亚稳态}。时钟没有关系时，撞进窗口躲不掉，但可以算出多久撞一次：
+
+@fig cdc_window :: 红色的是窗口，每个时钟沿一个。`d` 随便什么时候变，总有几次正好落进去。
+
+> **每秒撞上几次 = T<sub>W</sub> × f<sub>c</sub> × f<sub>d</sub>**
+
+T<sub>W</sub> 是窗口有多宽，f<sub>c</sub> 是采样时钟的频率，f<sub>d</sub> 是信号每秒变几次。拿[[spice]]里仿真过的那只触发器来算：T<sub>W</sub> 约 33 ps（怎么量的，[[#tau|后面]]讲）。时钟 100 MHz，信号每秒变一千万次，33 × 10<sup>−12</sup> × 10<sup>8</sup> × 10<sup>7</sup> = 33,000。**每秒三万多次。** 它不是稀罕事，是每时每刻都在发生的事。
+
+撞上之后会出什么错？跨时钟域的麻烦可以归成三类：
+
+1. 同一个信号接到几只触发器，有的采到新值，有的采到旧值。
+2. 几位一起变，每一位各自采到新的或旧的，拼出一个从来没有过的数。
+3. 变化太短，对面的两个沿之间它来了又走，漏掉了；对面的时钟更快时，又会被数好几遍。
+
+先看第一类。
+
+::: lab labs/cdc 普通仿真说没事 {#raw}
+1. 一个三个状态的小状态机，用独热码：`go` 变成 1 就去 RUN，变回 0 就经过 BACK 回到 IDLE。`go` 来自别的时钟，这个版本没有管这件事，直接拿来用：
+
+   @code file=./bugs/onehot_raw.sv from="assign go_s" to="dffm .* u2" noln
+
+2. 测试台让 `go` 在随机的时刻变 1000 次，每个周期都查一遍状态是不是恰好有一位是 1：
+
+   @run cmd="make -s sim-onehot DUT=bugs/onehot_raw.sv" keep="go 变了|^PASS|^FAIL" must="坏掉 0 次;;PASS  onehot"
+
+3. 测试台一个字不改，只换一种触发器的仿真模型：
+
+   @run cmd="make -s sim-onehot DUT=bugs/onehot_raw.sv META=1" expect=fail keep="ns：|go 变了|^PASS|^FAIL" must="596 ns：st = 011;;坏掉 37 次;;FAIL  onehot"
+
+   @wave vcd=./build/onehot.vcd run="make -s sim-onehot DUT=bugs/onehot_raw.sv META=1" expect=any rows="clk go dut.next=next:bin st:bin" t0=568 t1=632 tick=10 edges=clk marks="594.2:离沿只有 0.8 ns" bands="595-605:同时在两个状态里" id=raw :: `go` 在 595 ns 的沿之前 0.8 ns 才变。三只触发器的输入 `next` 同时从 `001` 变成 `010`，可是第 1 位采到了新值，第 0 位采到的还是旧值，拼成 `011`。
+:::
+
+第一次为什么看不出来？普通的 RTL 仿真里，触发器总是整整齐齐的：`d` 哪怕在沿之前 1 皮秒才变，所有触发器也都采到新值。真实的触发器不是这样，窗口里的变化，每一只各凭运气。第二次用的模型就多了这一点运气：
+
+@code file=labs/cdc/cells.sv from="always @\(d\) begin" to="always_ff .* : d;" noln :: `cells.sv` 里触发器的仿真模型：输入在时钟沿之前 1 ns 以内变过，这一只触发器就抛一次硬币，决定采旧值还是新值
+
+真正的窗口只有几十皮秒，这里放大到 1 ns，好让仿真碰得到。硬币用固定的种子，所以每次运行的结果都一样。编译时加上 `META=1` 才打开它，综合时没有这一段。
+
+::: warn 仿真全过，不代表跨时钟域是对的
+这一章所有写错的版本，大多能通过普通仿真。模型关着的时候得到的 PASS，对跨时钟域什么也说明不了。
+:::
+
+# 两级同步器 {#sync2}
+
+[[clocked]]消抖按钮之前，先让信号穿过两只触发器。现在来看它凭什么管用。
+
+想法很简单：既然窗口里的变化说不准，就先派*一只*触发器单独去面对它，给它整整一个周期定下来，然后所有人都用它定下来的结果。
+
+@code file=labs/cdc/sync2.sv from="logic m;" to="^    end" noln
+
+@wave vcd=labs/cdc/build/sync2.vcd cwd=labs/cdc run="make -s sim-sync2 META=1" must="PASS  sync2" rows="clk d dut.m=m q" t0=40 t1=160 tick=10 edges=clk marks="51:早早就变了;94.6:离沿 0.4 ns;134.6:离沿 0.4 ns" id=sync2 :: 94.6 ns 的变化撞进了窗口，硬币说“旧”，`m` 要到下一个沿才跟上；134.6 ns 也撞上了，硬币说“新”。两次 `q` 都跟上了，只差一个周期。
+
+撞上了，采到旧值还是新值都不要紧：`d` 不会马上变回去，这个沿没有采到，下个沿一定采到。要紧的是*所有人看到的是同一个 `q`*。
+
+::: lab labs/cdc 第二个沿，还是第三个沿 {#sync2}
+1. 让 `d` 在随机的时刻变 2000 次，数一数 `q` 在第几个上升沿之后跟上：
+
+   @run cmd="make -s sim-sync2 META=1" keep="第 2 个沿|最短|^PASS" must="第 2 个沿之后 q 跟上 1914 次，第 3 个沿之后 86 次;;最短 10\.0 ns，最长 21\.0 ns"
+
+2. 给刚才的状态机补上同步器，硬币照样抛：
+
+   @code file=./onehot.sv from="sync2 u_sync" to="sync2 u_sync" noln
+
+   @run cmd="make -s sim-onehot META=1" keep="go 变了|^PASS|^FAIL" must="坏掉 0 次;;PASS  onehot"
+:::
+
+时钟周期是 10 ns。所以从 `d` 变到 `q` 变，要 1 到 2 个周期，到底是几个，事先谁也不知道。同步器的承诺要分清楚：
+
+| 它保证 | 它不保证 |
+|---|---|
+| 大家看到的是同一个干净的 0 或 1 | 在哪个周期看到 |
+| 只要 `d` 保持得够久，迟早看得到 | 很短的脉冲也看得到 |
+| 这一位是对的 | 几位各过各的同步器，会在同一个周期到 |
+
+右边一列的每一行，后面都有一节来对付。
+
+# 多久出一次错 {#mtbf}
+
+“定下来”是有条件的：第一级要是停在半空，过了一个周期还没有倒向哪一边，第二级就又撞上了一次。
+
+@fig cdc_settle :: 第一级从采样到第二级来看它，中间有将近一个周期。去掉触发器自己要用的两小截，剩下的 S 都是留给它稳定的。
+
+所以 S = T − t_cq − t_su。[[spice#meta]]量过，每多等一段固定的时间 τ，还没有稳定下来的机会就小到原来的 1/e。把两件事合起来，就是平均多久出一次错（mean time between failures，MTBF）：
+
+> **MTBF = e<sup>S/τ</sup> ÷ (T<sub>W</sub> × f<sub>c</sub> × f<sub>d</sub>)**
+
+分母是每秒撞上几次，分子是要撞多少次，才有一次等了 S 还没有稳定。这个公式的来历，[Ginosar 2011 年的综述](http://www.cs.unc.edu/~montek/teaching/Comp790-Fall11/Home/Home_files/ginosar-tutorial-dt-2011.pdf)和 [Golson 2014 年的文章](https://trilobyte.com/pdf/golson_snug14.pdf)都从头推了一遍。τ 和 T<sub>W</sub> 是触发器自己的脾气，要从晶体管那里量。
+
+## 量出 τ 和窗口 {#tau}
+
+::: lab labs/cdc 离临界点越近，出来得越晚 {#tau}
+`make tau` 用 ngspice 仿真工艺库里的 `dfxtp_1`：先找到刚好存得进和刚好存不进的那个临界点，再一次比一次更靠近它，看 `q` 比平时晚多少。三个工艺角各量一遍，要等几分钟，结果存在 `tau.json` 里，没有装 ngspice 也能接着往下做。
+
+@gen cdc_tau :: 横轴每往右一格，离临界点就近 4 倍。三个工艺角都落在直线上：每近 4 倍，多等的时间一样长。
+
+直线的斜率就是 τ：典型角 56.1 ps，和[[spice#meta]]量到的 55.8 ps 对得上；慢角 225.8 ps。把直线往左延长到“晚 0 ps”的地方，那里离临界点的距离就是窗口的一半（临界点两边都算上，要乘 2），得到 33.3 ps 和 47.9 ps。
+:::
+
+慢角的 τ 是典型角的 4 倍。普通的延迟可没有差这么多，同一只触发器的 t_cq 只从 335 ps 变成 663 ps。停在正中间时，锁存器里的晶体管只有一半的电源电压来推动自己，慢角的电源本来就低，一半就更接近阈值电压，几乎没有力气把偏差放大。**同步器一定要按最慢的工艺角来算。**
+
+## 手算一遍 {#hand}
+
+慢角，采样时钟 400 MHz，信号每秒变一千万次。触发器的 t_cq 是 663 ps，t_su 是 273 ps（库里查的）。
+
+1. 每秒撞上：47.9 × 10<sup>−12</sup> × 4 × 10<sup>8</sup> × 10<sup>7</sup> = 191,600 次。
+2. 周期 2500 ps，S = 2500 − 663 − 273 = 1564 ps，是 τ 的 6.9 倍。
+3. 还没稳定的比例：e<sup>−6.9</sup>，差不多千分之一。
+4. 每秒 191,600 次的千分之一，是一百九十次上下。
+
+也就是说，平均*五毫秒*就出一次错。让程序再算一遍：
+
+@run cwd=labs/cdc cmd='make -s mtbf M="--fc 400 --fd 10"' must="每秒 191,600 次;;S = 1 × \(2500 − 663 − 273\) = 1564 ps，是 τ 的 6\.9 倍;;= 5\.3 毫秒"
+
+同一只触发器，换几个频率：
+
+@run cwd=labs/cdc cmd="make -s mtbf" must="100 +7\.2 × 10\^61 年 +1\.8 × 10\^5 年;;200 .* 11 分钟 +1,421 年;;400 +1,556 年 +5\.3 毫秒 +5\.4 秒"
+
+::: predict 频率减半，会好多少
+还是慢角、两级、每秒变一千万次。时钟从 400 MHz 降到 200 MHz，周期长了一倍。MTBF 会从 5.3 毫秒变成多少？
+---
+11 分钟，好了十几万倍。周期从 2500 ps 变成 5000 ps，S 从 1564 变成 4064，多出来的 2500 ps 是 11 个 τ，e<sup>11</sup> 约六万；撞上的次数又少了一半，合起来将近十三万倍。
+
+**S 在指数上。** 周期、级数差一点点，结果差好几个数量级。
+:::
+
+再加一级，等于又给它一个 S。画出来更清楚，纵轴是对数：
+
+@gen cdc_life :: 信号每秒变一千万次时，一个同步器平均多久出一次错。黄线是 10 年。慢角、两级的那条红线，在 130 MHz 以前就掉到了黄线下面。
+
+@widget mtbf :: 换一换触发器、频率、级数，看能撑多久
+@gen cdc_flops
+
+::: note 平均 10 年，不等于前 10 年没事
+MTBF 是平均。Golson 特意提醒：MTBF 是 10 年的东西，十年里至少出一次错的可能性是 1 − 1/e，约 63%，头一年就有将近 10%。而且芯片上的同步器不止一个，每一个都会错，要除以个数。所以要让 MTBF 比使用年限长出好几个数量级，才算够。
+:::
+
+::: deep 这个公式忽略了什么 {#mtbf-limits}
+- **多级时怎样加。** 上面把每一级的 S 直接相加，这是 [Chen 等人 2010 年的文章](https://www.eecg.utoronto.ca/~vaughn/papers/fpga2010_metastability.pdf)推出的写法，他们说明这样算偏保守：实际只会更好。
+- **窗口假设两边对称。** `make tau` 只量了存进新值的那一边，另一边按一样宽算。
+- **只有触发器自己。** 两级之间的走线会占掉一部分 S，也会给 `m` 添电容，让 τ 变大。所以布局时两级要挨着放。
+- **信号要真的随机。** 公式假设变化均匀地落在周期里。如果两个时钟的频率成简单的比例，变化可能总落在窗口附近，结果会差很多。Golson 的文章里引了一个 40 nm 芯片因此出故障的例子。
+
+算得对不对？两篇文章里各有几个算好的例子，用同一段程序重算一遍：
+
+@run cwd=labs/cdc cmd="make -s mtbf M=--papers" must="算出 4\.3 × 10\^29 年;;算出 34 小时;;PASS  mtbf：六个例子都对得上"
+:::
+
+# 用同步器的三条规矩 {#rules}
+
+同步器只有两只触发器，用错的办法却不少。规矩有三条：
+
+@fig cdc_rules :: 上面一行是错的，下面一行是对的。
+
+## 规矩一：从触发器直接过去 {#rule1}
+
+::: lab labs/cdc 从来没有同时成立过 {#rule1}
+`clk_a` 域有两个条件 `x`、`y`，`clk_b` 域想知道是不是两个都成立。最顺手的写法是先与起来，再同步：
+
+@code file=./bugs/both_comb.sv from="and2w u_and" to="sync2 u_sync" noln
+
+测试台让 `x` 和 `y` 轮流为 1，每次都在同一个沿上交接，从来没有同时为 1。`and2w` 是一个与门，仿真时带着走线的延迟：一根线 0.5 ns，另一根 0.1 ns。
+
+@run cmd="make -s sim-both_cross DUT=bugs/both_comb.sv META=1" expect=fail keep="ns：|交接|^PASS|^FAIL" must="383\.8 ns：both_b 变成了 1;;“两个都成立” 52 次"
+
+@wave vcd=./build/both_cross.vcd run="make -s sim-both_cross DUT=bugs/both_comb.sv META=1" expect=any rows="clk_a dut.x_a=x_a dut.y_a=y_a dut.both=both clk_b dut.u_sync.m=m both_b" t0=360 t1=394 tick=5 edges=clk_b marks="375.3:毛刺" id=rule1 :: 375 ns 时 `x_a` 降、`y_a` 升，`x_a` 走得慢，与门冒出一个 0.4 ns 宽的{t:glitch|毛刺}。`clk_b` 的沿正好落在旁边，把它当真了。
+:::
+
+同一个时钟域里，毛刺不要紧，沿到来之前它早就过去了。跨时钟域没有这个保证，对面什么时候来看都有可能。所以进同步器之前，要先在自己的时钟域里存一级：
+
+@code file=labs/cdc/both_cross.sv from="and2w u_and" to="sync2 u_sync" noln
+
+## 规矩二：第一级只接第二级 {#rule2}
+
+`m` 可能还停在半空，除了下一只触发器，谁也不许用它。两只触发器之间也不要放任何逻辑，布局时要挨在一起，因为走线用掉的时间是从 S 里扣的。
+
+## 规矩三：只同步一次 {#rule3}
+
+::: predict 两根选择线，各过各的同步器
+`clk_b` 域要在两路数据 `d0` = `a0` 和 `d1` = `0b` 里选一路，由 `clk_a` 域决定选哪一路。选择信号是独热码：`use0`、`use1` 恰好一个是 1。两根线都是触发器的输出，都规规矩矩过了两级同步器，前两条规矩都守了：
+
+@code file=labs/cdc/bugs/sel_each.sv from="sync2 u_sync0" to="assign y" noln
+
+切换的时候，`clk_b` 域可能选出什么来？
+---
+两根线在同一个沿上变，一根变 1，一根变 0。要是它们都撞进了窗口，一根早一个周期到，一根晚一个周期到，中间就有一个周期是 `00` 或者 `11`：
+
+@run cwd=labs/cdc cmd="make -s sim-sel_cross DUT=bugs/sel_each.sv META=1" expect=fail keep="ns：|切换|^PASS|^FAIL" must="412\.9 ns：sel_b = 11，选出来的是 ab;;选错 23 个周期"
+
+选出来的是 `ab`：两路数据或在了一起，谁也没有送过这个数。
+:::
+
+@wave vcd=labs/cdc/build/sel_cross.vcd cwd=labs/cdc run="make -s sim-sel_cross DUT=bugs/sel_each.sv META=1" expect=any rows="clk_a sel_a:bin clk_b dut.u_sync0.m=m0 dut.u_sync1.m=m1 sel_b:bin y" t0=395 t1=428 tick=5 edges=clk_b bands="412.45-419.75:两个都是 1" id=rule3 :: 405 ns 两根线一起变，离 `clk_b` 的沿只有 0.15 ns。第 1 根的第一级 `m1` 当场采到了新值，第 0 根的 `m0` 晚了一个周期。
+
+几个分别同步过来的信号，到了对面又合在一起用，叫*汇聚*（reconvergence）。每个同步器单看都没有错，错在它们之间：谁早谁晚，说不准。同一个信号被两个同步器各同步一遍，也是这种错。
+
+**必须一致的东西，过去时只能有一位。** 选择信号只有两种情形，送一位 `pick` 过去，到了对面再译成两根线，它们就不可能对不上：
+
+@code file=labs/cdc/sel_cross.sv from="sync2 u_sync" to="assign y" noln
+
+@run cwd=labs/cdc cmd="make -s sim-sel_cross META=1" keep="切换|^PASS|^FAIL" must="选错 0 个周期;;PASS  sel_cross"
+
+# 好几位的值 {#bus}
+
+两位都会对不上，一个 4 位的计数值就更不用说了。
+
+::: lab labs/cdc 读到一个没有过的数 {#bus}
+1. `clk_a` 域的计数值每 16 个周期加 1，每一位各过一个同步器，`clk_b` 域每个周期读一次：
+
+   @run cmd="make -s sim-cnt_cross DUT=bugs/cnt_bin.sv META=1" expect=fail keep="发送端|^PASS|^FAIL" must="从 7（0111）变到 8（1000），接收端读到了 12（1100）;;没有过的值” 16 次"
+
+   从 7 到 8，四位一起变。最高位采到了新的 1，第 2 位采到的还是旧的 1，拼起来是 12。
+
+2. 换成格雷码再过去：
+
+   @run cmd="make -s sim-cnt_cross META=1" keep="接收端|^PASS|^FAIL" must="没有过的值” 0 次;;PASS  cnt_cross"
+:::
+
+{t:graycode|格雷码}在[[comb]]见过：相邻的两个数只差一位。
+
+@gen cdc_gray
+
+只有一位在变，这一位采到旧值，读到的就是旧的数；采到新值，读到的就是新的数。没有第三种可能。拖一拖就明白了：
+
+@widget graycross :: 拖动采样时刻，看两种编码各会采到什么
+
+从二进制换过去只要一个异或，变回来是把高位一路异或下来：
+
+@code file=labs/cdc/gray_cnt.sv from="logic \[W-1:0\] bin_next" to="^    end" noln
+
+@code file=labs/cdc/cnt_cross.sv from="for \(genvar" to="^    end" noln
+
+`gray` 自己也是触发器的输出，不能到了对面门口再现算，那样又会有毛刺，这是规矩一。
+
+## 证明一次只变一位 {#gray-fv}
+
+“一次只变一位”是这个办法的命根子，值得证明。把它写成断言：
+
+@code file=labs/cdc/gray_cnt.sv from="if \(past_valid" to="^        end" noln
+
+::: lab labs/cdc 两条断言，全部的情形 {#gray-fv}
+@run cmd="make -s formal-gray" keep="successful proof|failed assertion|DONE" must="fv_gray_good\] summary: successful proof by k-induction;;fv_gray_bug\] summary:   failed assertion gray_cnt\.a_onebit;;fv_gray_bug\] DONE \(FAIL, rc=0\)"
+
+`good` 是正确的版本，证明对任意长的运行都成立。`bug` 把二进制直接当成格雷码送出去，同一条断言几步之内就找到了反例，说明这条断言不是摆设。
+:::
+
+格雷码能用，有三个条件：
+
+- 数值每次最多加 1 或减 1。任意的数据换成格雷码没有意义，下一个数可能差很多位。
+- 一圈的个数是 2 的幂。从 9 回到 0 的十进制计数器，回头那一步会变好几位。（个数是别的偶数时，要换个地方起步：只用格雷码正中间的那一段，头尾才仍然只差一位。）
+- 复位也算一次变化。从 13 一下子回到 0，不止一位在变，所以复位的时候对面不能正在用它。
+
+## 几位到得不能差太多 {#skew}
+
+还有一个条件藏得更深。每一位走的线不一样长，到对面的时刻有先有后。
+
+::: lab labs/cdc 有一根线绕了远路 {#skew}
+计数值每个周期都加 1（发送时钟的周期是 10 ns）。让第 0 位比别的位晚到 8 ns，再试晚到 12 ns：
+
+@run cmd='make -s sim-cnt_cross META=1 PLUS="+every=1 +late=8"' keep="发送端|接收端|^PASS|^FAIL" must="没有过的值” 0 次;;PASS"
+
+@run cmd='make -s sim-cnt_cross META=1 PLUS="+every=1 +late=12"' expect=fail keep="发送端|接收端|^PASS|^FAIL" must="没有过的值” 697 次;;FAIL"
+:::
+
+晚 12 ns 就错：第 0 位上一次的变化还在路上，别的位下一次的变化已经到了，两次变化叠在一起，又变成两位同时在变。**最快和最慢的一位之间，不能差过发送时钟的一个周期。** 这一条综合工具不会自动保证，要写成约束，[[#sta|后面]]会写。
+
+# 一个脉冲 {#pulse}
+
+`clk_a` 域说“到点了”，发一个周期宽的脉冲，`clk_b` 域要不多不少正好知道一次。直接送进同步器行不行？先看多宽的脉冲对面才看得见。
+
+@gen cdc_width :: 接收时钟的周期是 10 ns。脉冲比一个周期窄，就可能整个落在两个沿之间，没有人看见；要宽过一个周期再加上窗口，才次次都能收到。
+
+工程上常留到一个半接收周期以上。而发送端一个周期宽的脉冲有多宽，由发送时钟说了算：
+
+::: lab labs/cdc 发一百个，收到几个 {#pulse}
+1. 直接同步脉冲。发送时钟 10 ns，接收时钟 33 ns：
+
+   @run cmd="make -s sim-pulse_sync DUT=bugs/pulse_naive.sv" expect=fail keep="发了|^PASS|^FAIL" must="发了 100 个，收到 36 个"
+
+   反过来，发送时钟 33 ns，接收时钟 10 ns：
+
+   @run cmd='make -s sim-pulse_sync DUT=bugs/pulse_naive.sv PLUS="+ta=33 +tb=10 +gap=4"' expect=fail keep="发了|^PASS|^FAIL" must="发了 100 个，收到 340 个"
+
+2. 换一种送法，两个方向都是一个不多，一个不少：
+
+   @run cmd="make -s sim-pulse_sync META=1" keep="发了|^PASS|^FAIL" must="发了 100 个，收到 100 个;;PASS"
+
+   @run cmd='make -s sim-pulse_sync META=1 PLUS="+ta=33 +tb=10 +gap=4"' keep="发了|^PASS|^FAIL" must="发了 100 个，收到 100 个;;PASS"
+:::
+
+新的送法是：**不送脉冲，送“电平翻了一次”。** 脉冲来一次，`tog_a` 就翻一次，然后一直保持，对面的时钟再慢也看得见。对面把它同步过来，发现和上个周期不一样，就知道来过一次。
+
+@fig cdc_toggle :: 脉冲变成电平，过桥，再变回脉冲。
+
+@code file=labs/cdc/pulse_sync.sv from="logic tog_a" to="assign pulse_b" noln
+
+@wave vcd=labs/cdc/build/pulse_sync.vcd cwd=labs/cdc run="make -s sim-pulse_sync META=1" must="收到 100 个" rows="clk_a pulse_a dut.tog_a=tog_a clk_b dut.tog_b=tog_b pulse_b" t0=270 t1=530 tick=20 edges=clk_b marks="290:第一个脉冲;410:第二个脉冲" id=toggle :: 每来一个 `pulse_a`，`tog_a` 翻一次。`tog_b` 每变一次，`pulse_b` 就给出一个 `clk_b` 周期宽的脉冲。
+
+翻得太快也不行。两次翻转要是都落在对面的两个沿之间，电平翻过去又翻回来，对面什么也没看见：
+
+@run cwd=labs/cdc cmd='make -s sim-pulse_sync META=1 PLUS="+gap=3"' expect=fail keep="发了|^PASS|^FAIL" must="每 3 个周期一个脉冲：发了 100 个，收到 82 个"
+
+这里相邻两个脉冲只隔 30 ns，比接收时钟的周期 33 ns 短。**相邻两个脉冲至少要隔开一个接收周期再加窗口**，工程上按两三个周期留。做不到，就说明发送端得等对面的回话，那是下一节。
+
+# 握手：一次送一个字 {#hs}
+
+任意的 8 位数，格雷码帮不上忙。办法是反过来想：*不让数据过同步器*。数据摆在那里一直不动，只把“摆好了”这一位送过去；对面看到这一位时，数据早就稳了，直接拿走就是。拿走之后回一句“我拿走了”，发送端才换下一个。
+
+@fig cdc_hsfig :: 只有 `req` 和 `ack` 过同步器，各翻一次代表一件事。数据线直接连过去，靠规矩保证采它的时候它不在变。
+
+@code file=labs/cdc/cdc_hs.sv from="// ── clk_a 域" upto="^endmodule" noln
+
+两边都是[[stream]]的 valid / ready，外面看不出里面过了一座桥。
+
+::: lab labs/cdc 一去一回要多久 {#hs}
+测试台随机地写、随机地读，和一个队列逐个比对，5000 个字：
+
+@run cmd="make -s sim-cdc_hs META=1" keep="写入|平均|^PASS|^FAIL" must="写入 5000 个，读出 5000 个;;平均每 58\.6 ns 送过去一个;;PASS  cdc_hs"
+
+@wave vcd=./build/cdc_hs.vcd run="make -s sim-cdc_hs META=1" rows="wclk=clk_a in_valid=a_valid in_ready=a_ready dut.hold=hold dut.req_a=req_a rclk=clk_b dut.req_b=req_b out_valid=b_valid out_data=b_data dut.ack_b=ack_b dut.ack_a=ack_a" t0=98 t1=212 tick=10 marks="105:摆好数据，翻 req;127.75:采数据;135:翻 ack;155:可以送下一个" id=hs :: 送一个字的全过程。`7c` 在 105 ns 摆好，`clk_b` 域到 127.75 ns 才采它，那时它已经稳了 20 多纳秒；`ack` 回到 `clk_a` 域，155 ns 起才接受下一个。
+:::
+
+两个时钟谁快谁慢都没有关系，这是它最大的好处。代价是慢：请求过去要两个 `clk_b` 周期，确认回来要两个 `clk_a` 周期，送一个字要好几个周期。
+
+## 省掉回话会怎样 {#hs-timer}
+
+有人嫌回话慢，改成送出去之后数 8 个周期，就当对面一定收到了。默认的两个时钟下，5000 个字全对。把接收时钟放慢到 33 ns：
+
+@run cwd=labs/cdc cmd='make -s sim-cdc_hs DUT=bugs/hs_timer.sv META=1 PLUS="+tr=33 +pop=100"' expect=fail keep="第 .* 个读出来|写入|^PASS|^FAIL" must="第 2 个读出来是 a8，应当是 5b;;FAIL"
+
+8 个周期是照着某一种频率数出来的。哪天有人改了时钟，这段代码一个字没动，就错了。**跨时钟域的电路里，“等几个周期应该够了”总是靠不住，要等一个确认。**
+
+## 对面的时钟会停 {#stop}
+
+调试器用一根叫 TCK 的时钟线把命令一位一位移进芯片，这根线什么时候动、动几下，由电脑那头决定。一条命令刚送完，TCK 可能就停了。命令能过去吗？
+
+::: lab labs/cdc 送完就停 {#stop}
+1. 写完第 13 个字，写时钟停 1000 ns：
+
+   @run cmd='make -s sim-cdc_hs META=1 PLUS="+stop=13 +n=40"' keep="停了|写入|^PASS|^FAIL" must="停之前写了 13 个字，这时对面拿到了 13 个;;PASS"
+
+   拿到了。`hold` 和 `req_a` 在同一个沿上写好，之后的事全在 `clk_b` 域，不再需要 `clk_a` 的任何一个沿。
+
+2. 再看一个“更稳妥”的版本：先把数据写进 `hold`，让它多稳一个周期，下一个周期才翻 `req_a`：
+
+   @code file=./bugs/hs_late.sv from="go_a <= a_valid" to="if \(go_a\)" noln
+
+   平时它一个字也不会错，停一次时钟就露馅了：
+
+   @run cmd='make -s sim-cdc_hs DUT=bugs/hs_late.sv META=1 PLUS="+stop=13 +n=40"' expect=fail keep="停了|还有|^PASS|^FAIL" must="这时对面拿到了 12 个;;还有 1 个字没有过来"
+
+   数据摆好了，“摆好了”这句话还差一个时钟沿才说得出口，而那个沿不来了。
+:::
+
+回话的方向也一样：`ack` 要等 TCK 再走起来才收得到，所以调试器每次来取结果，都要先看一眼“上一条做完没有”。[[gdb]]里的调试模块就是照这个办法接的。
+
+::: note 用的时候绝对不变的值
+软件先写好波特率的分频数，再启动发送器，启动之后就不许再改。这样的值叫*准静态*（quasi-static）：对面开始用它的时候，它早就稳了，可以不加同步器直接用。但“启动之后不许改”是一条规矩，电路里看不出来，要写进文档，再写一条断言守着，也要告诉检查工具。启动信号自己，仍然要过同步器。
+:::
+
+# 异步 FIFO {#afifo}
+
+摄像头的像素一个接一个地来，等不起一去一回。这时用 FIFO：写入端按自己的时钟写，读出端按自己的时钟读，中间一块存储把两边隔开。
+
+[[stream]]的同步 FIFO 是“一块存储加两个指针”，靠比较指针判断空和满。换成两个时钟，存储和指针都不用变，难处只有一个：读出端要看写指针，写入端要看读指针，而它们都在对面。指针是每次加 1 的计数值，正好可以用格雷码过桥：
+
+@fig cdc_fifo :: 异步 FIFO。数据写进存储就不动了，过桥的只有两个指针。
+
+读出端判断空，写入端判断满，各在自己的时钟域里：
+
+@code file=labs/cdc/afifo.sv from="// 满：写指针" to="assign full" noln
+
+@code file=labs/cdc/afifo.sv from="assign empty" to="assign empty" noln
+
+满的判断多想一步。写指针比读指针正好多走一圈，二进制里是“最高位不同，其余相同”。换成格雷码，次高位等于二进制的最高两位相异或，也跟着反过来，所以是*最高两位都不同，其余相同*。
+
+过桥的指针总是旧的，会不会误判？会，但都错在安全的一边：
+
+- 读出端看到的写指针偏旧，可能明明有数，却以为空，晚一点再读而已。
+- 写入端看到的读指针偏旧，可能明明有空位，却以为满，晚一点再写而已。
+
+**空和满都只会多报，不会漏报。** 数据本身不过同步器也是因为这个：写指针过来的时候，那个数早就写好了；没有读走之前，满标志又拦着不让人覆盖它。
+
+::: lab labs/cdc 五千个字 {#afifo}
+@run cmd="make -s sim-afifo META=1" keep="写入|平均|^PASS|^FAIL" must="写入 5000 个，读出 5000 个;;平均每 14\.4 ns 送过去一个;;PASS  afifo"
+
+@wave vcd=./build/afifo.vcd run="make -s sim-afifo META=1" rows="wclk in_valid in_data dut.wbin=wbin:dec dut.wgray=wgray:bin rclk dut.wgray_r=wgray_r:bin dut.rbin=rbin:dec out_valid out_ready out_data" t0=98 t1=178 tick=10 marks="105:写进第一个;120.45:读出端看见了" id=afifo :: 开头几个字。105 ns 写进 `7c`，`wgray` 从 `0000` 变成 `0001`；两个 `rclk` 沿之后读出端看见了它，`out_valid` 变 1。
+:::
+
+## 没有用格雷码的 FIFO {#afifo-bin}
+
+::: predict 把指针改成二进制，会错在哪里
+`bugs/afifo_bin.sv` 只改了一处：指针不换格雷码，二进制的各位直接过同步器。打开硬币，读出来的数据会错吗？
+---
+它确实会失败，但看清楚失败的是什么：
+
+@run cwd=labs/cdc cmd="make -s sim-afifo DUT=bugs/afifo_bin.sv META=1" expect=fail keep="ns：|写入|^PASS|^FAIL" must="读出端说能读 5 个，实际只存着 3 个;;FAIL"
+
+错的是 `out_count`：“现在能读几个”。要是把这一条检查关掉，只比对数据：
+
+@run cwd=labs/cdc cmd='make -s sim-afifo DUT=bugs/afifo_bin.sv META=1 PLUS="+nocount"' keep="写入|^PASS|^FAIL" must="写入 5000 个，读出 5000 个;;PASS"
+
+5000 个字全对。是运气好吗？下一节请求解器来回答。
+:::
+
+## 证明它 {#afifo-fv}
+
+仿真只试了几种频率、一串硬币。形式验证可以把这些都交给求解器去挑：两个时钟什么时候走、走多快、隔多久，每一枚硬币是正是反，全由它来定，专挑能出错的那一种。
+
+同步器换成这样一个模型：
+
+@code file=labs/cdc/sync2_fv.sv from="\(\* gclk" to="^    end" noln
+
+`gclk` 是证明工具的最小时间步，`wclk` 和 `rclk` 都是普通的输入，可以在任何一步变。然后在流过去的字里任意挑一个做上记号，盯着它：
+
+@code file=labs/cdc/afifo_fv.sv from="a_full:" to="a_count:" noln
+
+::: lab labs/cdc 所有的时钟，所有的硬币 {#afifo-fv}
+@run cmd="make -s formal-afifo" keep="summary: engine|failed assertion|reached cover|DONE" must="fv_afifo_good\] summary: engine_0 \(abc pdr\) returned PASS;;fv_afifo_early\] summary:   failed assertion afifo_fv\.a_order;;fv_afifo_bin\] summary:   failed assertion afifo_fv\.a_count;;fv_afifo_flags\] summary: engine_0 \(abc pdr\) returned PASS;;reached cover statement afifo_fv\.c_full;;reached cover statement afifo_fv\.c_out"
+
+- `good`：正确的版本，四条断言对任意的时钟、任意长的运行都成立（深度 4，数据留 1 位宽：每一位走的都是同样的路，一位对了，多少位都对）。
+- `seen`：确认断言查的那些情形真的走得到，装满过，做了记号的字也排着队读出来过。
+- `bin`：二进制指针，`a_count` 被推翻。
+- `flags`：还是二进制指针，去掉 `a_count` 这一条，只看空、满和数据。**证明通过了。**
+- `early`：另一个错误版本，下面说。
+:::
+
+`flags` 的结果看着反常，值得想一想。空和满只问“两个指针相不相等”。写指针从 3 走到 4 时，对面拼出来的数不管多离谱，只要不等于读指针，至少说明写指针*动过了*，新的字确实已经写好，读它没有错。所以在“每一位要么旧、要么新”的前提下，只比较相等是安全的；一旦拿它做减法、比大小，比如“能读几个”“快满了没有”，就全错了。
+
+那还要不要格雷码？要。能读几个、快满了没有，几乎每个 FIFO 都用得上；“一次只变一位”看一眼就能检查，而“只比较相等，所以拼错了也没关系”，下一个改代码的人多半不知道。
+
+::: note 证明工具还抓到了我的一个错
+`good` 第一次跑没有通过。求解器找到的反例里，读出端的几个时钟沿全挤在写指针归零*之前*，同步器里留着上电时的乱值，复位松开以后就被当成了真的写指针。FIFO 的复位要这样做：两边都复位，等两边的指针都归零，再各走几个沿，让同步器里的旧值流干净，然后才松开。`afifo_fv.sv` 里现在就是这样写的。
+:::
+
+## 指针不能比数据先走 {#afifo-early}
+
+`early` 是这样改出来的：写存储器的那条路太长，有人把写地址和数据先存一级，下一个周期才写进 `mem`。指针没有跟着晚一个周期，于是指针先到，数据后到。
+
+@run cwd=labs/cdc cmd='make -s sim-afifo DUT=bugs/afifo_early.sv META=1' keep="写入|^PASS|^FAIL" must="PASS  afifo"
+
+@run cwd=labs/cdc cmd='make -s sim-afifo DUT=bugs/afifo_early.sv META=1 PLUS="+tw=10 +tr=3"' expect=fail keep="ns：|写入|^PASS|^FAIL" must="第 1 个读出来是 xx;;FAIL"
+
+读时钟 7.3 ns 时没有事，3 ns 时读到了还没写进去的单元。仿真要碰巧试到那种频率才抓得住，求解器不用碰巧，它自己会把读时钟的沿塞到最坏的地方。
+
+## 要多深 {#depth}
+
+写入端一口气写 120 个字，每个 100 MHz 的周期一个；读出端 50 MHz，每个周期读一个。FIFO 要多深，写入端才不用停？
+
+写完 120 个字要 1200 ns，这段时间读出端读走 1200 ÷ 20 = 60 个，剩下 60 个要有地方放。可是读出端要晚几个周期才看见第一个字，写指针过桥的时间也得算上，所以还要多留几个。
+
+@run cwd=labs/cdc cmd='make -s sim-afifo META=1 DEPTH=128 PLUS="+n=120 +push=100 +pop=100 +tw=10 +tr=20"' keep="写入|^PASS|^FAIL" must="最多同时存着 62 个，写入端等了 0 个周期"
+
+62 个。深度得是 2 的幂，取 64；取 32 的话，写入端要停 63 个周期。
+
+即使两边一样快，也不能太浅。指针一去一回都要过同步器，写入端要过好几个周期才知道空出了位置：
+
+@gen cdc_speed
+
+深度 4 时，写入端常常以为满了，其实是读指针还在路上。深度 8 就跑满了。
+
+## 只复位一边 {#halfrst}
+
+最后一个常见的错：系统的一半重启了，另一半没有。
+
+@run cwd=labs/cdc cmd='make -s sim-afifo META=1 PLUS="+halfrst"' expect=fail keep="ns：|写入|^PASS|^FAIL" must="读出端说能读 4 个，实际只存着 1 个;;FAIL"
+
+写指针回到 0，读指针还停在原来的地方，两边对“现在有几个”的看法从此不一样了。异步 FIFO（还有握手、脉冲同步器）*两边必须一起复位*。
+
+# 复位也要跨过来 {#reset}
+
+[[clocked]]留了一句话没有展开：芯片里常用异步复位，要配一个小电路才安全。现在可以说清楚了。
+
+异步复位的“开始”不怕晚也不怕早，一来就生效，连时钟都不用有，这正是它的好处。怕的是“松开”：松开的时刻离时钟沿太近，这个沿算不算已经出了复位，每只触发器又是各凭运气。这和 `d` 撞进窗口是同一回事，也有自己的两个时间：松开之后要离*下一个*沿够远，叫*恢复时间*（recovery）；离*刚过去的*沿够远，叫*移除时间*（removal）。
+
+::: lab labs/cdc 松开得不巧 {#ring}
+1. 四只触发器接成一个环，一个 1 在里面转圈。复位把它放回 `0001`。让复位在随机的时刻松开，试 500 次：
+
+   @run cmd="make -s sim-ring_top DUT=bugs/ring_raw.sv META=1" expect=fail keep="第 .* 次|复位 500|^PASS|^FAIL" must="第 7 次复位之后，环里是 0000;;环坏掉 26 次"
+
+   @wave vcd=./build/ring_top.vcd run="make -s sim-ring_top DUT=bugs/ring_raw.sv META=1" expect=any rows="clk arst_n st:bin" t0=908 t1=988 tick=10 edges=clk marks="954.7:离沿 0.3 ns 松开" id=ringraw :: 第 0 位在 955 ns 已经出了复位，采进第 3 位的 0；第 1 位还算在复位里，仍然是 0。那个 1 丢了，环从此是空的。
+
+2. 换成先过复位同步器：
+
+   @run cmd="make -s sim-ring_top META=1" keep="复位 500|^PASS|^FAIL" must="环坏掉 0 次;;PASS  ring_top"
+:::
+
+*复位同步器*还是两只触发器，但接法不同：引脚接在它们的异步复位脚上，数据端接死 1。
+
+@code file=labs/cdc/rst_sync.sv from="logic r1" to="dffr u2" noln
+
+@wave vcd=labs/cdc/build/ring_top.vcd cwd=labs/cdc run="make -s sim-ring_top META=1" must="PASS  ring_top" rows="clk arst_n dut.u_rst.r1=r1 dut.rst_n=rst_n st:bin" t0=140 t1=240 tick=10 edges=clk marks="153.6:立刻有效;184.9:引脚松开;205:跟着时钟松开" id=ringgood :: 引脚一拉低，`rst_n` 不等时钟，立刻跟着低。引脚在 184.9 ns 松开，离 185 ns 的沿不到 0.1 ns，`r1` 没有赶上，晚一个周期才变 1，`rst_n` 再晚一个周期。环里的四只触发器看到的 `rst_n`，是在时钟沿之后整整齐齐松开的。
+
+**开始不等时钟，松开跟着时钟**，英文叫 asynchronous assert, synchronous deassert。松开的时刻既然从时钟沿出发，恢复时间和移除时间就又能算、能查了。
+
+@fig cdc_resets :: 每个时钟域各用一个复位同步器。
+
+每个时钟域要有自己的一个，拿 `clk_sys` 域的 `rst_n` 去复位 `clk_pix` 域的触发器，等于没有同步。松开有先后时，让收数据的一边先出复位，发数据的一边后出，头几个数据就不会掉在地上。
+
+## 同一个时钟，两个复位 {#rdc}
+
+只有一个时钟也会出这种事。看门狗发现 a 部分死了，只把 a 复位，b 部分照常工作，还在每个周期抄 a 的状态：
+
+@run cwd=labs/cdc cmd="make -s sim-rdc_top DUT=bugs/rdc_raw.sv META=1" expect=fail keep="ns：|单独复位|^PASS|^FAIL" must="936 ns：b 域抄到了 00;;抄到不存在的状态 11 次"
+
+看门狗一喊，a 的触发器不等时钟就清零，它们的输出当场就变，可能正好变在 b 采样的窗口里。这叫*复位域跨越*（reset domain crossing，RDC）：源触发器会被一个异步复位随时清掉，目的触发器却不归这个复位管。这个版本让看门狗的信号先过同步器再去复位 a，开始和松开就都跟着时钟了：
+
+@run cwd=labs/cdc cmd="make -s sim-rdc_top META=1" keep="单独复位|^PASS|^FAIL" must="抄到不存在的状态 0 次;;PASS"
+
+要是 a 的时钟可能不走，不能等它，就反过来做：先告诉 b“别看 a 了”，过几个周期再复位 a。
+
+# 换一个时钟 {#clkmux}
+
+芯片平时用慢时钟省电，有活干时换成快的。时钟也是一根线，用一个二选一来换，会怎样？
+
+::: lab labs/cdc 剪断了一个脉冲 {#clkmux}
+1. 在随机的时刻来回切换 1000 次，量 `clk_out` 上最窄的脉冲：
+
+   @run cmd="make -s sim-clkmux DUT=bugs/clkmux_naive.sv" expect=fail keep="切换|^PASS|^FAIL" must="最窄的高脉冲 0\.01 ns，最窄的低脉冲 0\.02 ns"
+
+   @wave vcd=./build/clkmux.vcd run="make -s sim-clkmux DUT=bugs/clkmux_naive.sv" expect=any rows="clk_a clk_b sel clk_out" t0=162 t1=206 tick=5 marks="180.6:切换" id=muxbad :: 180.6 ns 切换。`clk_a` 刚变低，`clk_b` 正高着，`clk_out` 立刻又冒上去，1.9 ns 之后跟着 `clk_b` 落下来。
+
+   时钟上多出一个沿，而且窄得不够触发器用：有的触发器动了，有的没有动。
+
+2. 正确的版本：
+
+   @run cmd="make -s sim-clkmux META=1" keep="切换|^PASS|^FAIL" must="最窄的高脉冲 3\.65 ns，最窄的低脉冲 3\.65 ns;;PASS"
+:::
+
+正确的版本守两条规矩：**先关旧的，再开新的；开和关都只在那个时钟为低的时候动。**
+
+@fig cdc_mux :: 两条支路一模一样。每条支路要等对方关好，再过一级同步，在自己的时钟变低时打开。
+
+@code file=labs/cdc/clkmux.sv from="assign a_want" to="assign clk_out" noln
+
+@wave vcd=labs/cdc/build/clkmux.vcd cwd=labs/cdc run="make -s sim-clkmux META=1" must="PASS  clkmux" rows="clk_a clk_b sel dut.a_on=a_on dut.b_on=b_on clk_out" t0=162 t1=224 tick=5 marks="180.6:想换;190:a 关了;197.1:b 开了" id=muxgood :: 同一次切换。`clk_a` 把手上这个脉冲走完才关，`clk_b` 等自己变低才开，中间空了一小段，但没有半截脉冲。
+
+这个电路是 [Mahmud 2003 年的文章](https://us.design-reuse.com/articles/5827/techniques-to-make-clock-switching-glitch-free.html)里的第二种，专给两个没有关系的时钟用。它有一个脾气要知道：旧时钟要还在走，才关得掉。
+
+@run cwd=labs/cdc cmd='make -s sim-clkmux PLUS="+stopa"' expect=fail keep="停住|^PASS|^FAIL" must="来了 0 个上升沿;;切换永远完不成"
+
+`clk_a` 停了，`a_on` 就再也等不到那个下降沿，`b` 也就永远不敢开。所以换时钟的次序是：先确认新时钟稳了，换过去，看到换成了，才能关掉旧的。
+
+# 工具各能看见什么 {#tools}
+
+跨时钟域的错，要靠几种工具凑起来抓。先看两种还没有用过的。
+
+## 时序分析：先告诉它没有关系 {#sta}
+
+把异步 FIFO 综合成 sky130 的门级网表，告诉 OpenSTA 两个时钟的周期，别的什么也不说：
+
+::: lab labs/cdc 三种约束 {#sta}
+1. 只声明 `wclk` 10 ns、`rclk` 7 ns：
+
+   @run cmd="make -s sta-afifo" must="20\.000   20\.000   clock wclk \(rise edge\);;21\.000   21\.000   clock rclk \(rise edge\);;0\.547   slack \(MET\)"
+
+   它把两个时钟当成从 0 时刻一起出发的，数出两种沿最近的一对：发射在 20 ns，捕获在 21 ns，中间只有 1 ns，然后认真地去查这 1 ns 够不够。这里够了，换个设计可能就不够，工具就会拼命去救一条根本没有意义的路。
+
+2. 声明两个时钟没有关系：
+
+   @run cmd="make -s sta-afifo MODE=groups" must="set_clock_groups -asynchronous;;No paths found"
+
+   这回一条路也不查了。对普通的两级同步器这就对了；对格雷码指针还差一点，[[#skew|几位之间不能差太多]]，这件事现在没有人管。
+
+3. 不查两个时钟沿之间的关系，但每根线从头到尾不许超过 5 ns：
+
+   @run cmd="make -s sta-afifo MODE=bound" keep="约束|max_delay|slack|第 . 位|PASS|FAIL" must="4\.547   slack \(MET\);;第 3 位  0\.319 ns;;PASS  最快和最慢的一位差 0\.031 ns"
+
+   假设版图上第 0 位绕了 12 ns 的远路：
+
+   @run cmd="make -s sta-afifo MODE=bound FAR=12" keep="改成|slack|第 . 位|PASS|FAIL" must="slack \(VIOLATED\);;FAIL  最快和最慢的一位差 12\.001 ns"
+:::
+
+第三种的写法：
+
+@code file=labs/cdc/sta_cross.tcl from="set_false_path -hold -from \[get_clocks wclk" to="set_max_delay 5 .* wclk\]" noln :: 反方向也要写一遍
+
+Vivado 里的 `set_max_delay -datapath_only` 说的是同一件事：只量数据走的路，不管两边时钟的早晚。OpenSTA 没有这个开关，用 `-ignore_clock_latency` 加上“不查 hold”代替。`-hold` 那一句不能省，否则它又会去算那两个时钟的沿。
+
+::: warn set_clock_groups 会盖掉别的约束
+声明了 `set_clock_groups -asynchronous`，这两个时钟之间的 `set_max_delay` 就不再起作用。要管格雷码各位的先后，就不要对这一对时钟用它。
+:::
+
+复位的松开，也要看有没有人查：
+
+@run cwd=labs/cdc cmd="make -s sta-ring_raw" must="有 4 个异步复位（置位）脚;;No paths found"
+
+@run cwd=labs/cdc cmd="make -s sta-ring" keep="──|Startpoint|recovery|removal|slack" must="library recovery time;;9\.743   slack \(MET\);;library removal time;;0\.040   slack \(MET\)"
+
+复位直接来自引脚的版本，工具一条路径也没找到：它不知道引脚什么时候变，就*不声不响地跳过了*。过了复位同步器的版本，松开从触发器出发，恢复和移除都查到了。移除只剩 0.04 ns，布线之后多半要靠插缓冲器来补。**“没有违例”和“没有查”，在报告的最后一行看上去一样。**
+
+## 结构检查：看有没有照规矩走 {#struct}
+
+时序分析不管的事，可以换个角度查：不问时间，只看结构。把网表里每一条从一个时钟域到另一个时钟域的路找出来，看它是不是照规矩过去的。`tools/cdccheck.py` 是一个两百多行的教学版，前面几章的 `make clocks-NAME` 用的也是它：
+
+::: lab labs/cdc 逐处点名 {#struct}
+1. 两根选择线各过各的那个版本：
+
+   @run cmd="make -s cdc-sel_cross DUT=bugs/sel_each.sv" deps="tools/cdccheck.py" expect=fail must="已同步 +use0_a → u_sync0\.m;;✗ 汇聚 +use0_b、use1_b → y;;1 处要处理"
+
+2. 看门狗直接接复位的那个版本：
+
+   @run cmd="make -s cdc-rdc_top DUT=bugs/rdc_raw.sv" deps="tools/cdccheck.py" expect=fail must="✗ 复位域 +u_a0\.q → u_b0\.q;;✗ 复位没有同步 +rst、wdog"
+
+3. 异步 FIFO，这次是对的版本：
+
+   @run cmd="make -s cdc-afifo" deps="tools/cdccheck.py" must="已同步 +wgray\[\*\];;必须保证一次只变一位;;输出混了两个域;;理由：;;小结：2 处已同步，1 处有理由，0 处要处理"
+:::
+
+第三个例子里有两件事要留意。工具看见 `wgray` 的四位各过各的同步器，但它不知道这是不是格雷码，只能提醒你。它还发现 `out_data` 直接来自对面写的存储器，这不合规矩，可是有道理，于是有人把理由写在 `waive/afifo.txt` 里：
+
+@code file=labs/cdc/waive/afifo.txt noln
+
+这叫*豁免*（waiver）。设计越大，这种报告越长，豁免也越多，所以每一条都要写清楚理由，让别人能复查。设计改了，那条路没有了，豁免还留着，这个工具就会报“理由过期了”，免得它哪天盖住一个真的错。
+
+公司里用的商业检查工具，第一步做的是同一件事，只是认得的同步办法更多。它们还多做两步：给每一处跨越配好断言，用形式验证或者仿真去查那里的约定有没有守住；把前面那种抛硬币的模型自动插进仿真，把已有的测试再跑一遍。流片之前，这份报告和时序报告一样，要有人看完、签字。整套做法是什么样子，可以看 Infineon 和 Cadence 的几位工程师写的[一篇公开的文章](https://arxiv.org/pdf/2406.06533)。
+
+## 一张表 {#matrix}
+
+这一章的 12 个错误版本，每一种工具都用默认参数跑一遍：
+
+@gen cdc_matrix
+
+@run cwd=labs/cdc cmd="make -s matrix" keep="对的版本" must="仿真和静态检查都没有报错;;时序分析说 clkmux 有 -0\.031 ns 的违例"
+
+横着看，竖着看，能看出几件事：
+
+- *静态检查*（Verilator）和*时序分析*，12 个一个也没有看见。时序分析还对*正确的* `clkmux` 报了一个违例，因为它在两个没有关系的时钟之间硬算。
+- *普通仿真*只看见两个，都是和窗口无关的错。
+- *结构检查*看得见没有照规矩走的地方，看不懂数据的含义：二进制还是格雷码，电平还是脉冲，对它都一样。
+- *加上硬币的仿真*看得见的最多，但只看得见测试台走到过的情形。
+- `hs_timer`、`hs_late`、`afifo_early` 这三个，结构完全合规，硬币也抓不住。它们错在*协议*：对面更慢、时钟停住、读得更快时才露馅。要换着用法去试，或者去证明。
+
+没有一种工具够用。实际的做法是：结构检查必须干净，每一条豁免有理由；协议的部分写成断言，能证明的证明；仿真时打开硬币，两个时钟的频率比要扫一遍。
+
+# 该用哪一种 {#choose}
+
+@fig cdc_pickfig :: 先问过去的是什么，再问它的脾气。
+
+| 过去的是 | 用 | 代价和条件 |
+|---|---|---|
+| 一位电平 | 两级同步器，时钟快就三级 | 晚 1 – 2 个周期；要保持一个半接收周期以上 |
+| 一个脉冲 | 翻转的电平 + 同步器 + 比较 | 相邻两个要隔开两三个接收周期 |
+| 每次加 1 的计数值 | 格雷码，逐位同步 | 一圈是 2 的幂；各位先后不差过一个发送周期 |
+| 偶尔一个字，或者要回话 | 握手 | 一个字要好几个周期 |
+| 连着来的一串数据 | 异步 FIFO | 要存储器；深度要算；两边一起复位 |
+| 用的时候绝对不变的值 | 不同步 | 规矩要写明，要有断言守着 |
+| 复位 | 复位同步器，每个域一个 | 松开晚两个周期 |
+| 时钟本身 | 无毛刺切换 | 换的时候旧时钟还得在走 |
+
+最后一条经验：**跨时钟域的地方越少越好，而且要集中。** 把它们收在几个名字醒目的小模块里，别的模块一律只有一个时钟。这样检查工具好查，读代码的人也好查。
+
+::: key
+- 两个时钟没有关系，沿与沿的距离迟早会碰到每一种，撞进窗口躲不掉。
+- 普通仿真里的触发器从不犹豫，所以跨时钟域的错在那里大多看不见。
+- 两级同步器给第一级留出将近一个周期去稳定。MTBF = e<sup>S/τ</sup> ÷ (T<sub>W</sub> f<sub>c</sub> f<sub>d</sub>)，要按最慢的工艺角算，再除以同步器的个数。
+- 同步器从触发器接过来，第一级只接第二级，一个信号只同步一次。
+- 几位的值不能一位一位地过去，除非它是一次只变一位的格雷码。
+- 脉冲变成翻转的电平再过去；任意的数据摆着不动，让请求和确认过去；连续的数据用异步 FIFO。
+- 异步复位的开始不等时钟，松开要跟着时钟，每个时钟域各一个复位同步器。
+- 时序分析、结构检查、仿真、证明，各看见一部分，缺一不可。
+:::
+
+::: pits
+| 板子几小时死一次，重启就好，仿真怎么跑都过 | 有信号没过同步器就用了，或者一个信号同步了两次 | 先跑结构检查，再打开亚稳态模型仿真 |
+| 计数值偶尔跳到一个离谱的数，下一次读又对了 | 二进制的各位分别同步 | 换成格雷码；不是计数值就用握手 |
+| 对面的事件比发出去的少，或者多出几倍 | 直接同步了一个周期宽的脉冲 | 送翻转的电平，或者用握手 |
+| 换了一个时钟频率，原来好好的接口开始丢数据 | 代码里有“等几个周期应该够了” | 改成等对面的确认 |
+| 时序报告没有违例，结构检查却报了一堆 | 时序分析没有查那些路，或者查的是没有意义的沿 | 看报告里有没有 `No paths found`；给异步时钟写 `set_clock_groups` |
+| 复位松开后，状态机有时停在不存在的状态 | 异步复位直接来自引脚 | 每个时钟域加一个复位同步器 |
+| FIFO 在系统重启一半之后，读出一堆旧数据 | 只复位了一边 | 两边一起复位，保持到同步器里的旧值流干净 |
+| 切换时钟时偶尔死机 | 用二选一切换时钟，剪出了半截脉冲 | 换成先关后开、在低电平时动作的切换电路 |
+:::
+
+::: check
+- 给我时钟频率、数据变化的频率、τ 和 T<sub>W</sub>，我能算出两级同步器平均多久出一次错
+- 我能写出两级同步器，说清它保证什么、不保证什么
+- 看到一段跨时钟域的代码，我能指出它违反了三条规矩里的哪一条
+- 我能写出二进制和格雷码的互换，说出格雷码能用的三个条件
+- 我能画出异步 FIFO 的结构，解释为什么空和满只会报早不会报晚
+- 我能写出复位同步器，说清开始和松开各跟着谁
+- 我能给两个异步的时钟写出约束，说出 `set_clock_groups` 之后还有什么没人管
+- 别人说“仿真过了，时序也过了”，我知道跨时钟域这边还该问什么
+:::
+
+::: quiz
+? 采样时钟 200 MHz，信号每秒变 5 百万次，窗口 T<sub>W</sub> = 40 ps。平均每秒撞进窗口多少次？（只填数字）
+= 40000 | 40,000 | 40 000
+! 40 × 10<sup>−12</sup> × 2 × 10<sup>8</sup> × 5 × 10<sup>6</sup> = 40,000。
+? τ = 50 ps，同步器原来是两级。时钟周期不变，每多一级多出 1000 ps 的稳定时间。改成三级，MTBF 大约变成原来的多少倍？
+- 2 倍
+- 20 倍
++ e<sup>20</sup> 倍，约五亿倍
+! 多出来的 1000 ps 是 20 个 τ，它在指数上：e<sup>20</sup> ≈ 4.9 × 10<sup>8</sup>。
+? 两级同步器的输入在时钟沿附近变了，第一级采到了旧值。会怎样？
+- 这次变化丢了
++ 只要输入还保持着，下一个沿会采到新值，只是晚一个周期
+- `q` 会停在半空，直到复位
+! 同步器不保证哪个周期看到，只保证迟早看到、大家看到的一样。前提是输入保持得够久。
+? 一个 8 位的配置值，软件随时会改，对面的时钟域一直在用。下面哪种接法是对的？
+- 每一位各过一个两级同步器
+- 换成格雷码，再每一位过一个两级同步器
++ 用握手送过去，对面收到确认有效才更新自己的那一份
+! 任意的改动可能同时变好几位，换成格雷码也一样，因为下一个值不一定是加 1。
+? 异步 FIFO 的写入端看到的读指针是几个周期以前的。后果是什么？
+- 可能覆盖还没有读走的数据
++ 可能明明有空位，却以为满了，多等几个周期
+- 读出端会读到重复的数据
+! 读指针只会往前走，旧的只会偏小，算出来“还占着”的只会偏多。错在安全的一边。
+? 为什么两根独热的选择线，各过一个两级同步器还是会出错？
+- 两级不够，要三级
++ 它们可能差一个周期到，中间会出现 `00` 或 `11`
+- 独热码不能跨时钟域，要换成二进制
+! 每个同步器都有 1 到 2 个周期的不确定。必须一致的几位，要合成一位再过去，或者用握手。
+? 只写了 `create_clock` 两句，两个时钟其实没有关系。时序工具会怎样处理它们之间的路？
+- 报错，要求说明关系
+- 自动跳过
++ 当成同时从 0 出发的两个时钟，找出最近的一对沿来查
+! 所以要用 `set_clock_groups` 或者 `set_max_delay` 告诉它。引脚来的复位才会被悄悄跳过。
+? 复位同步器的两只触发器，数据端和异步复位端各接什么？
+- 数据端接引脚，复位端接系统复位
++ 第一级的数据端接死 1，两级的异步复位端都接引脚
+- 数据端接 0，异步置位端接引脚
+! 引脚一有效，两级立刻清零；松开以后，1 要一级一级走过来，所以松开跟着时钟。
+:::
+
+# 练习 {#ex}
+
+::: ex syncn ★ 级数可以选的同步器
+补全 `ex/syncn.sv`：参数 `STAGES` 是几，就串几只触发器。测试台同时例化 2、3、4 级各一个，数 `q` 是不是正好在第 `STAGES` 个沿之后跟上；仿真过了，再过一遍结构检查。
++++ 提示
+可以用一个 `STAGES` 位宽的寄存器，每个沿把 `d` 从一头移进来，这是一个移位寄存器。
++++ 提示
+输出取最后移到的那一位。中间的每一位都不要接到别处去，否则就违反了规矩二。
++++ 解答
+@code file=./sol/syncn.sv from="logic \[STAGES" to="assign q" noln
+:::
+
+::: ex pick ★ 八种情形，各选一种
+`ex/pick.txt` 里列了八种要过时钟域的东西，从消抖过的按钮到切换时钟。在每行后面填上该用哪一种结构的编号，运行 `make ex-pick`。填错了，它会说这个选择会在哪里出问题。
++++ 提示
+先问：过去的是一位还是好几位？是一直保持的，还是闪一下就没的？是连着来，还是偶尔来一个？
++++ 提示
+“能用”不等于“合适”。一位消抖过的电平用握手也能送过去，但太重了。
++++ 解答
+| 情形 | 选 | 理由 |
+|---|:--:|---|
+| 按钮 | 1 | 一位电平，保持几毫秒以上 |
+| 像素 | 4 | 连着来，握手来不及 |
+| 到点了 | 2 | 一个周期宽，隔几微秒一次，离得够远 |
+| 调试命令 | 3 | 一次一条，要等回话；对面的时钟还可能停 |
+| 分频数 | 6 | 用的时候不变 |
+| 写了多少个字 | 5 | 每次加 1 的计数值 |
+| 复位 | 7 | 每个时钟域一个 |
+| 换时钟 | 8 | 过去的是时钟本身 |
+:::
+
+::: ex cdcbad ★★ 四处都写错了
+`ex/cdcbad.sv` 把 `clk_a` 域的四样东西送到 `clk_b` 域，标着 ① 到 ④ 的四处都不对，普通仿真里却一切正常。先运行 `make cdc-cdcbad DUT=ex/cdcbad.sv`，看结构检查说了什么，再逐处改对。④ 是一个任意的 4 位数，和 `a_req` 没有关系，结构检查只给了一句提醒，要你自己判断。可以用现成的 `sync2` 和 `cdc_hs`。
++++ 提示
+① 少了什么？② 违反规矩一；③ 违反规矩三。
++++ 提示
+②：与门的结果先在 `clk_a` 域里存一级。③：只同步一次，结果分给两个输出。
++++ 提示
+④：任意的数据要握手。记住上次送过去的是哪个值，现在的和它不一样，就把 `a_valid` 拉高；对面收到新的，再更新 `level_b`。
++++ 解答
+@code file=./sol/cdcbad.sv from="logic flag_a" upto="^endmodule" noln
+
+① 的错仿真看不出来，因为计数器的触发器没有带硬币，是结构检查点出来的。④ 正好相反，结构检查觉得没有大问题，是仿真抓到的。
+:::
+
+::: ex stages ★★ 几级才够
+写一个 Python 函数：给出时钟频率、数据变化的频率、触发器的参数、同步器的个数、要用多少年、能接受多大的风险，返回最少要几级。检查程序不比对答案，而是验算：你给的级数，风险要在限度以内；再少一级就要超过限度。
++++ 提示
+平均每年出错 r 次的事，n 年里一次也不出的可能性是 e<sup>−rn</sup>。先由风险算出 MTBF 至少要多长。
++++ 提示
+再由 MTBF 的公式反过来求 S：两边取对数，S = τ × ln（MTBF × 每秒撞上的次数）。最后看它是几个“每级多出来的时间”。
++++ 解答
+@code file=./sol/stages.py from="def stages" to="return max" noln
+
+@run cwd=labs/cdc cmd="make -s ex-stages SOL=1" must="400 MHz、工艺角 ss、1000 个、10 年、风险 0\.01：8 级;;PASS  stages：64 组都对"
+
+慢角 400 MHz 要 8 级。这不是正常的设计，而是在说：这种触发器不该在这个频率上做同步。实际会换放大能力更强的触发器，或者让同步器用慢一些的时钟。
+:::
+
+::: ex space ★★ 还能连着写几个
+写入端想一口气写 4 个字，中途不停。它需要知道 FIFO 现在还有几个空位。`ex/space.sv` 是带着这个输出的异步 FIFO，请补上 `in_space`：可以少报，不许多报。测试台看到它不小于 4 才开始一次突发写，中途绝不应当被挡住。
++++ 提示
+空位 = 深度 − 存着的个数，存着的个数 = 写指针 − 读指针。在 `wclk` 域里，你手上的读指针是哪一个？
++++ 提示
+同步过来的是格雷码，不能直接做减法，先变回二进制。千万不要直接用 `rbin`，它在对面。
++++ 解答
+@code file=./sol/space.sv from="logic \[AW:0\] rbin_w" to="assign in_space" noln
+:::
+
+::: ex clkmux3 ★★★ 三个时钟之间切换
+骨架用与或门在三个时钟之间选，会有毛刺。照着 `clkmux.sv` 的办法，改成三条支路。`want` 是独热码，来自寄存器，两次改动之间隔得足够久。测试台在 10 ns、7.3 ns、33 ns 三个时钟之间随机切换 600 次，查两件事：没有窄脉冲；换完以后出来的真的是选中的那个。仿真过了，再过一遍结构检查：别的时钟域来的信号，都要先过同步器。
++++ 提示
+每条支路和 `clkmux` 里的一样：先一级上升沿触发器，再一级下降沿触发器，最后和时钟相与。
++++ 提示
+`clkmux` 里每条支路等一个对手关好。现在有两个对手，要等它们*都*关好。
++++ 提示
+下降沿触发器可以写成 `dffr u2 (.clk(!clk_in[i]), …)`。用 `for` 循环生成三条支路时，另外两条的编号是 `(i + 1) % 3` 和 `(i + 2) % 3`。
++++ 解答
+@code file=./sol/clkmux3.sv from="logic \[2:0\] go" upto="^endmodule" noln
+:::
+
+::: ex - ★★ 每个周期都发一个脉冲
+{lab:pulse}里，发送时钟 10 ns、接收时钟 33 ns 时，每 3 个周期一个脉冲就会丢。反过来，发送时钟 33 ns、接收时钟 10 ns，*每个周期*都发一个脉冲（`PLUS="+ta=33 +tb=10 +gap=1"`），会丢吗？先想清楚再运行。如果接收时钟是 30 ns 呢？
++++ 提示
+每个周期都有脉冲时，`tog_a` 每个 `clk_a` 周期翻一次。它的每一段高、每一段低各有多宽？
++++ 解答
+不会丢：
+
+@run cwd=labs/cdc cmd='make -s sim-pulse_sync META=1 PLUS="+ta=33 +tb=10 +gap=1"' keep="发了|^PASS|^FAIL" must="每 1 个周期一个脉冲：发了 100 个，收到 100 个;;PASS"
+
+`tog_a` 变成一个周期 66 ns 的方波，每一段保持 33 ns，比三个接收周期还长，每次翻转都看得见。接收时钟 30 ns 时，每一段只比一个接收周期长 3 ns，还大于窗口，刚好够用，但余量很小；两个时钟再接近一点，就会开始丢。
+:::
+
+::: terms
+clockdomain | clock domain | 时钟域 | 由同一个时钟管着的所有触发器
+cdc_term | clock domain crossing (CDC) | 跨时钟域 | 信号从一个时钟域走到另一个时钟域
+asyncclocks | asynchronous clocks | 异步时钟 | 没有固定关系的两个时钟，沿与沿的距离可以是任意值
+mtbf | mean time between failures | 平均无故障时间 | 平均多久出一次错；同步器的 MTBF 随稳定时间按指数变长
+resolution | metastability time constant τ | 亚稳态时间常数 | 每多等一个 τ，还没有稳定的机会就小到 1/e
+reconverge | reconvergence | 汇聚 | 几个分别同步过来的信号又在同一处逻辑里合用，彼此可能差一个周期
+togglesync | toggle / pulse synchronizer | 脉冲同步器 | 把脉冲变成翻转的电平再过时钟域
+quasistatic | quasi-static signal | 准静态信号 | 对面使用期间保证不变的信号，可以不同步
+asyncfifo | asynchronous FIFO | 异步 FIFO | 两头各用一个时钟的 FIFO，指针换成格雷码过时钟域
+recovery | recovery time | 恢复时间 | 异步复位松开之后，到下一个时钟沿至少要隔多久
+removal | removal time | 移除时间 | 刚过去的时钟沿之后，异步复位至少还要保持多久
+resetsync | reset synchronizer | 复位同步器 | 让复位立刻有效、跟着时钟松开的两级触发器
+rdc | reset domain crossing (RDC) | 复位域跨越 | 源触发器会被一个异步复位随时清掉，目的触发器不归它管
+clockmux | glitch-free clock mux | 无毛刺时钟切换 | 先关旧时钟再开新时钟，都在低电平时动作
+clockgroups | clock groups | 时钟组 | 告诉时序工具哪些时钟之间没有关系，不用查它们之间的路
+waiver | waiver | 豁免 | 对检查工具报出的一处问题写明理由，以后不再报
+:::
+
+::: cards
+两个时钟“没有关系”是什么意思？ :: 一个时钟的沿可以落在另一个时钟周期里的任何位置，迟早每个位置都会碰到。
+普通仿真为什么看不见跨时钟域的错？ :: 仿真里的触发器从不犹豫，所有触发器总是采到同一个值。
+每秒撞进窗口多少次？ :: T_W × 采样时钟频率 × 数据每秒变几次。
+MTBF 的公式？ :: e^(S/τ) ÷ (T_W × f_c × f_d)，S = 周期 − t_cq − t_su。
+用同步器的三条规矩？ :: 源头是触发器；第一级只接第二级；一个信号只同步一次。
+什么是汇聚？ :: 分别同步过来的几个信号又合在一起用，可能差一个周期。
+格雷码过时钟域的三个条件？ :: 每次最多变 1；一圈是 2 的幂；复位的跳变也不能让对面看见。
+格雷码各位到达的时刻最多能差多少？ :: 不到发送时钟的一个周期。
+一个脉冲怎样过时钟域？ :: 变成翻转的电平，同步过去，和上个周期比较，不同就是来过一次。
+握手过桥时，数据为什么不用同步？ :: 看到请求时数据早已稳定，确认回去之前发送端不许改它。
+异步 FIFO 的满，用格雷码怎样判断？ :: 最高两位都不同，其余各位相同。
+异步 FIFO 的空和满会不会判断错？ :: 只会多报，不会漏报，因为看到的对方指针只会偏旧。
+复位同步器做什么？ :: 开始不等时钟，立刻有效；松开跟着时钟，每个时钟域一个。
+无毛刺切换时钟的两条规矩？ :: 先关旧的再开新的；只在时钟为低的时候开关。
+`set_clock_groups -asynchronous` 之后还缺什么？ :: 没有人管格雷码各位的先后，要另外用 `set_max_delay` 限制。
+:::
+
+时钟和复位都管好了，电路就能一直稳定地跑下去。跑着就要用电：每一次翻转都在给电容充电放电，时钟树自己就是最大的一笔。下一章来算功耗。

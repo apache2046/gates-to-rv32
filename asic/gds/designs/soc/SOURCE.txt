@@ -1,0 +1,4 @@
+sky130_sram_1kbyte_1rw1r_32x256_8.mag：一块 SRAM 宏的外形和引脚，里面的电路没有画出来，只给 DRC 用。
+    宏由 OpenRAM 生成，上游是 https://github.com/efabless/sky130_sram_macros，许可证 Apache-2.0（见 LICENSE）。
+    2026-12-25 从工艺库里它的 LEF 转来（在 Magic 里 lef read，再 save），格式变了，尺寸没有动。
+这个目录里的其他文件都是自己写的；sram_stub.v 只照抄了宏的端口名。

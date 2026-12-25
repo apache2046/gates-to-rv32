@@ -1,0 +1,39 @@
+# Icarus Verilog
+$ iverilog -g2012 -Wall -s tb_counter -o build/cmds/a.vvp rtl/counter.sv verif/tb_counter.sv
+| 编译。`-g2012` 按 SystemVerilog 读；`-Wall` 打开警告；`-s` 指定顶层；`-o` 是结果放哪里。
+$ vvp -n build/cmds/a.vvp
+| 运行。`-n` 让 `$stop` 直接结束，不停下来等你打命令。
+= PASS  tb_counter
+> PASS
+$ vvp -n build/cmds/a.vvp +n=50 +vcd
+| 文件名后面的 `+名字=值` 传给测试台，用 `$value$plusargs` 读。
+= 核对 100 次
+> PASS
+$ vvp -n build/cmds/a.vvp +n=50 +vcd -fst
+| 波形写成 FST，小得多。注意这几个是给仿真的选项，要写在文件名*后面*。
+= PASS
+$ iverilog -g2012 -s tb_score -DDUT=skid -o build/cmds/b.vvp rtl/skid.sv verif/tb_score.sv
+| `-D名字=值` 定义一个宏。
+$ iverilog -g2012 -s args -Pargs.WIDTH=16 -o build/cmds/c.vvp verif/args.sv
+| `-P顶层.参数=值` 改顶层模块的参数。
+$ iverilog -g2012 -s two_regs -y rtl -Y .sv -o build/cmds/d.vvp rtl/two_regs.sv
+| `-y 目录 -Y .sv`：缺了哪个模块，自己去这个目录里找同名的文件。
+$ iverilog -g2012 -Wall -t null rtl/fifo.sv
+| `-t null` 只检查，不生成任何东西。
+$ iverilog -g2012 -E -o build/cmds/pre.sv verif/show/random.sv
+| `-E` 只做预处理。宏展开成什么样、`include` 搬进来了什么，看一眼就知道。
+$ iverilog -g2012 -t null -f cmds/in/files.f
+| 文件多了，写进一个清单，一行一个，也可以写 `+incdir+目录`、`+define+名字=值`。Verilator 的 `-f` 认同一份清单。
+$ iverilog -g2012 -gspecify -o build/cmds/e.vvp cmds/in/not_cell.sv && vvp -n build/cmds/e.vvp
+| `-gspecify` 打开 `specify` 里写的延迟，标准单元的模型用它，门级仿真时要加。不加，延迟是 0。
+= a 变化之后 3 ns，y 才变
+> 才变
+$ iverilog -t null rtl/mux2.sv
+! 1
+| 忘了写 `-g2012` 就是这样。文件名是 `.sv` 也没有用，它还是按老的 Verilog 读，说的话又看不出原因。
+= cannot be driven by a continuous assignment
+> cannot be driven
+$ iverilog -V
+| 看版本。只有第一行有用。
+= Icarus Verilog version 14\.0
+> Icarus Verilog version

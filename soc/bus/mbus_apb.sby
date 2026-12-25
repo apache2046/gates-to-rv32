@@ -1,0 +1,33 @@
+# mbus_apb 的形式验证：sby -f mbus_apb.sby bmc | prove | cover | skip（skip 换上写错的桥）
+[tasks]
+bmc   good
+prove good
+cover good
+skip  bad
+
+[options]
+bmc:   mode bmc
+bmc:   depth 16
+skip:  mode bmc
+skip:  depth 16
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc yices
+
+[script]
+plugin -i slang
+prove:  read_slang -DINVARIANTS --top apb_fv mbus_pkg.sv mbus_apb.sv mbus_rules.sv apb_rules.sv apb_fv.sv
+~prove: read_slang --top apb_fv mbus_pkg.sv mbus_apb.sv mbus_rules.sv apb_rules.sv apb_fv.sv
+prep -top apb_fv
+
+[files]
+../rtl/mbus_pkg.sv
+good: ../rtl/mbus_apb.sv
+skip: mbus_apb.sv bugs/mbus_apb_skip.sv
+../rtl/mbus_rules.sv
+../rtl/apb_rules.sv
+fv/apb_fv.sv

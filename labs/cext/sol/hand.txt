@@ -1,0 +1,13 @@
+# 答案
+# op=01 funct3=010：c.li，rd = 01010 = x10，立即数 000001
+4505 = c.li a0, 1
+# op=01 funct3=000：c.addi，rd = 00010 = sp，立即数 110000 = -16，函数开头挪栈指针
+1141 = c.addi sp, -16
+# op=10 funct3=110：c.swsp，rs2 是 ra，偏移 uimm[5:2] = 0011：12
+c606 = c.swsp ra, 12(sp)
+# op=10 funct3=100，第 12 位是 1，rs2 不是 0：c.add，rd 是 a0，rs2 是 a1
+952e = c.add a0, a1
+# op=10 funct3=100，第 12 位是 0，rs2 是 0：c.jr，rs1 是 ra，就是 ret
+8082 = c.jr ra
+# op=00 funct3=010：c.lw，rs1' = 011 是 a1，rd' = 010 是 a0，偏移只有第 2 位是 1：4
+41c8 = c.lw a0, 4(a1)

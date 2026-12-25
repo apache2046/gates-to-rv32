@@ -1,0 +1,235 @@
+
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+   0:   lui     sp,0x10
+   4:   auipc   ra,0x0
+   8:   jalr    ra,540(ra) # 220 <main>
+   c:   ebreak
+
+00000010 <block>:
+  10:   addi    sp,sp,-304 # fed0 <K+0xfb38>
+  14:   sw      s0,300(sp)
+  18:   addi    s0,sp,32
+  1c:   sw      s1,296(sp)
+  20:   sw      s2,292(sp)
+  24:   sw      s3,288(sp)
+  28:   addi    s1,s0,0
+  2c:   addi    a5,s0,0
+  30:   addi    a3,sp,96
+  34:   lw      a4,0(a1)
+  38:   addi    a5,a5,4
+  3c:   addi    a1,a1,4
+  40:   rev8    a4,a4
+  44:   sw      a4,-4(a5)
+  48:   bne     a3,a5,34 <block+0x24>
+  4c:   lw      t6,68(sp)
+  50:   lw      t5,72(sp)
+  54:   lw      t3,76(sp)
+  58:   lw      t1,80(sp)
+  5c:   lw      a7,84(sp)
+  60:   lw      a1,88(sp)
+  64:   lw      a6,92(sp)
+  68:   lw      a2,32(sp)
+  6c:   addi    t4,s0,4
+  70:   addi    a3,t4,0
+  74:   addi    s3,s0,196
+  78:   addi    t0,a2,0
+  7c:   lw      a2,0(a3)
+  80:   rori    t2,a1,0x11
+  84:   rori    a4,a1,0x13
+  88:   rori    s2,a2,0x7
+  8c:   rori    a5,a2,0x12
+  90:   xor     a5,a5,s2
+  94:   xor     a4,a4,t2
+  98:   srli    s2,a2,0x3
+  9c:   srli    t2,a1,0xa
+  a0:   xor     a4,a4,t2
+  a4:   xor     a5,a5,s2
+  a8:   add     a5,a5,a4
+  ac:   add     a5,a5,t0
+  b0:   addi    a4,a6,0
+  b4:   add     a6,a5,t6
+  b8:   sw      a6,60(a3)
+  bc:   addi    a3,a3,4
+  c0:   addi    t6,t5,0
+  c4:   addi    t5,t3,0
+  c8:   addi    t3,t1,0
+  cc:   addi    t1,a7,0
+  d0:   addi    a7,a1,0
+  d4:   addi    a1,a4,0
+  d8:   bne     s3,a3,78 <block+0x68>
+  dc:   addi    t2,sp,0
+  e0:   addi    a5,sp,0
+  e4:   addi    t0,a0,0
+  e8:   addi    a4,a0,0
+  ec:   lw      a3,0(a4)
+  f0:   addi    a5,a5,4
+  f4:   addi    a4,a4,4
+  f8:   sw      a3,-4(a5)
+  fc:   bne     s0,a5,ec <block+0xdc>
+ 100:   lui     a1,0x0
+ 104:   addi    a1,a1,920 # 398 <K>
+ 108:   lw      a2,0(sp)
+ 10c:   lw      a3,16(sp)
+ 110:   lw      s0,28(sp)
+ 114:   lw      t3,20(sp)
+ 118:   lw      t1,24(sp)
+ 11c:   lw      a7,4(sp)
+ 120:   lw      a6,8(sp)
+ 124:   lw      t5,12(sp)
+ 128:   addi    t6,a1,256
+ 12c:   jal     zero,14c <block+0x13c>
+ 130:   addi    a6,a7,0
+ 134:   addi    t1,t3,0
+ 138:   addi    a7,a2,0
+ 13c:   addi    t3,a3,0
+ 140:   addi    a2,a4,0
+ 144:   addi    a3,a5,0
+ 148:   addi    t4,t4,4
+ 14c:   lw      s2,0(s1)
+ 150:   lw      a4,0(a1)
+ 154:   rori    s1,a3,0x6
+ 158:   rori    a5,a3,0xb
+ 15c:   xor     a5,a5,s1
+ 160:   rori    s1,a3,0x19
+ 164:   add     a4,a4,s2
+ 168:   xor     a5,a5,s1
+ 16c:   add     a5,a5,a4
+ 170:   and     s1,t3,a3
+ 174:   andn    a4,t1,a3
+ 178:   xor     a4,a4,s1
+ 17c:   add     a5,a5,a4
+ 180:   add     a5,a5,s0
+ 184:   rori    a4,a2,0xd
+ 188:   rori    s0,a2,0x2
+ 18c:   xor     a4,a4,s0
+ 190:   rori    s0,a2,0x16
+ 194:   xor     a4,a4,s0
+ 198:   xor     s0,a7,a6
+ 19c:   and     s1,a7,a6
+ 1a0:   and     s0,s0,a2
+ 1a4:   xor     s0,s0,s1
+ 1a8:   add     a4,a4,a5
+ 1ac:   addi    a1,a1,4
+ 1b0:   add     a5,t5,a5
+ 1b4:   add     a4,s0,a4
+ 1b8:   addi    s1,t4,0
+ 1bc:   addi    s0,t1,0
+ 1c0:   addi    t5,a6,0
+ 1c4:   bne     t6,a1,130 <block+0x120>
+ 1c8:   sw      t1,28(sp)
+ 1cc:   sw      t3,24(sp)
+ 1d0:   sw      a3,20(sp)
+ 1d4:   sw      a5,16(sp)
+ 1d8:   sw      a6,12(sp)
+ 1dc:   sw      a7,8(sp)
+ 1e0:   sw      a2,4(sp)
+ 1e4:   sw      a4,0(sp)
+ 1e8:   addi    a0,a0,32
+ 1ec:   lw      a5,0(t0)
+ 1f0:   lw      a4,0(t2)
+ 1f4:   addi    t0,t0,4
+ 1f8:   addi    t2,t2,4
+ 1fc:   add     a5,a5,a4
+ 200:   sw      a5,-4(t0)
+ 204:   bne     t0,a0,1ec <block+0x1dc>
+ 208:   lw      s0,300(sp)
+ 20c:   lw      s1,296(sp)
+ 210:   lw      s2,292(sp)
+ 214:   lw      s3,288(sp)
+ 218:   addi    sp,sp,304
+ 21c:   jalr    zero,0(ra)
+
+00000220 <main>:
+ 220:   lui     a5,0x0
+ 224:   addi    a5,a5,920 # 398 <K>
+ 228:   lw      a3,276(a5)
+ 22c:   lw      a4,280(a5)
+ 230:   lw      a7,256(a5)
+ 234:   lw      a6,260(a5)
+ 238:   lw      a0,264(a5)
+ 23c:   lw      a1,268(a5)
+ 240:   lw      a2,272(a5)
+ 244:   lw      a5,284(a5)
+ 248:   addi    sp,sp,-64
+ 24c:   sw      a3,20(sp)
+ 250:   sw      a5,28(sp)
+ 254:   sw      a7,0(sp)
+ 258:   lui     a5,0x8
+ 25c:   sw      a6,4(sp)
+ 260:   sw      a0,8(sp)
+ 264:   sw      a1,12(sp)
+ 268:   sw      a2,16(sp)
+ 26c:   sw      a4,24(sp)
+ 270:   lw      a4,0(a5) # 8000 <K+0x7c68>
+ 274:   sw      s4,40(sp)
+ 278:   addi    a5,a5,4
+ 27c:   addi    s4,a4,72
+ 280:   andi    s4,s4,-64
+ 284:   sw      ra,60(sp)
+ 288:   sw      s0,56(sp)
+ 28c:   sw      s1,52(sp)
+ 290:   sw      s3,44(sp)
+ 294:   sw      s5,36(sp)
+ 298:   add     a3,s4,a5
+ 29c:   add     a5,a4,a5
+ 2a0:   bgeu    a4,s4,2b0 <main+0x90>
+ 2a4:   sb      zero,0(a5)
+ 2a8:   addi    a5,a5,1
+ 2ac:   bne     a5,a3,2a4 <main+0x84>
+ 2b0:   lui     s5,0x8
+ 2b4:   add     a3,s5,a4
+ 2b8:   slli    a5,a4,0x3
+ 2bc:   addi    a4,zero,-128
+ 2c0:   sb      a4,4(a3)
+ 2c4:   rev8    a5,a5
+ 2c8:   add     a4,s5,s4
+ 2cc:   sw      a5,0(a4)
+ 2d0:   csrrs   s1,mcycle,zero
+ 2d4:   csrrs   s0,minstret,zero
+ 2d8:   addi    s3,zero,0
+ 2dc:   beq     s4,zero,300 <main+0xe0>
+ 2e0:   andi    a1,s3,-4
+ 2e4:   addi    a1,a1,4
+ 2e8:   add     a1,a1,s5
+ 2ec:   addi    a0,sp,0
+ 2f0:   addi    s3,s3,64
+ 2f4:   auipc   ra,0x0
+ 2f8:   jalr    ra,-740(ra) # 10 <block>
+ 2fc:   bltu    s3,s4,2e0 <main+0xc0>
+ 300:   csrrs   a0,mcycle,zero
+ 304:   csrrs   a1,minstret,zero
+ 308:   lui     a2,0x0
+ 30c:   addi    a2,a2,900 # 384 <main+0x164>
+ 310:   addi    a4,zero,0
+ 314:   lui     a6,0x10000
+ 318:   addi    a7,zero,64
+ 31c:   srai    a5,a4,0x3
+ 320:   slli    a5,a5,0x2
+ 324:   add     a5,sp,a5
+ 328:   lw      a5,0(a5)
+ 32c:   addi    t1,zero,7
+ 330:   andn    a3,t1,a4
+ 334:   slli    a3,a3,0x2
+ 338:   srl     a5,a5,a3
+ 33c:   andi    a5,a5,15
+ 340:   add     a5,a2,a5
+ 344:   lbu     a5,0(a5)
+ 348:   addi    a4,a4,1
+ 34c:   sb      a5,0(a6) # 10000000 <K+0xffffc68>
+ 350:   bne     a4,a7,31c <main+0xfc>
+ 354:   addi    a5,zero,10
+ 358:   sb      a5,0(a6)
+ 35c:   lw      ra,60(sp)
+ 360:   sub     a1,a1,s0
+ 364:   lw      s0,56(sp)
+ 368:   lw      s3,44(sp)
+ 36c:   lw      s4,40(sp)
+ 370:   lw      s5,36(sp)
+ 374:   sub     a0,a0,s1
+ 378:   lw      s1,52(sp)
+ 37c:   addi    sp,sp,64
+ 380:   jalr    zero,0(ra)

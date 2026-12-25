@@ -1,0 +1,41 @@
+# mbus_xbar 的形式验证：
+#   sby -f mbus_xbar.sby bmc      从复位起 8 个周期
+#   sby -f mbus_xbar.sby prove    归纳：任意多个周期
+#   sby -f mbus_xbar.sby cover    走得通
+#   sby -f mbus_xbar.sby nolock   换上写错的 mbus_port（nolock、early），看多少步就被抓住
+[tasks]
+bmc    good
+prove  good
+cover  good
+nolock bad
+early  bad
+
+[options]
+bmc:   mode bmc
+bad:   mode bmc
+bmc:   depth 8
+bad:   depth 8
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 14
+
+[engines]
+smtbmc yices
+
+[script]
+plugin -i slang
+prove:  read_slang -DINVARIANTS --top xbar_fv mbus_pkg.sv arb_rr.sv mbus_port.sv mbus_err.sv mbus_xbar.sv mbus_rules.sv xbar_fv.sv
+~prove: read_slang --top xbar_fv mbus_pkg.sv arb_rr.sv mbus_port.sv mbus_err.sv mbus_xbar.sv mbus_rules.sv xbar_fv.sv
+prep -top xbar_fv
+
+[files]
+../rtl/mbus_pkg.sv
+../rtl/arb_rr.sv
+../rtl/mbus_err.sv
+../rtl/mbus_xbar.sv
+../rtl/mbus_rules.sv
+fv/xbar_fv.sv
+good:   ../rtl/mbus_port.sv
+nolock: mbus_port.sv bugs/mbus_port_nolock.sv
+early:  mbus_port.sv bugs/mbus_port_early.sv

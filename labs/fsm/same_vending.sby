@@ -1,0 +1,30 @@
+# 证明三种写法的售货机对任何投币序列都给出同样的输出
+#   make same-vending            正确的三段式
+#   make same-vending LATE=1     换上晚了一个周期的那份三段式，应当找到反例
+[tasks]
+good
+late
+
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+read_verilog -sv vending.sv
+rename vending v_two
+read_verilog -sv vending_one.sv
+rename vending v_one
+good: read_verilog -sv vending_three.sv
+late: read_verilog -sv vending_three_late.sv
+rename vending v_three
+read_verilog -formal -sv same_vending.sv
+prep -top same_vending
+
+[files]
+vending.sv
+alt/vending_one.sv
+alt/vending_three.sv
+bugs/vending_three_late.sv
+same_vending.sv

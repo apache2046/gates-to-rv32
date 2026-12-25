@@ -1,224 +1,163 @@
-# asic/ —— 第 17 – 19、21 章：工艺库和标准单元（17）、综合到 sky130 或 55 nm 的 ICsprout55（18）、静态时序分析（19）、上电复位（21）
-#   make census              工艺库里有多少单元，各是哪一类
-#   make flops               库里的触发器、锁存器、时钟门控单元
-#   make cell C=nand2_1      一个单元：面积、引脚、延时表
-#   make lef C=nand2_1       它的外形和引脚位置；make spice C=nand2_1  它里面的晶体管
-#   make corners C=dfxtp_1   同一个单元在三个工艺角下的数字
-#   make synth TOP=alu       把一个设计综合成标准单元。TOP：alu regfile regfile_latch rv32_single rv32_pipe rv32_core ram1k por
-#       CORNER=tt|ss|ff        用哪个工艺角的库（默认 tt）      DETAIL=1  列出最长路径上的每一级
-#   make sram                开源的 SRAM 硬宏有多大（sky130）
-#   make sim-rflatch         锁存器版寄存器堆的仿真（Icarus）
-#   make check               上面几样各跑一遍（sky130）；make check-ics55  ICsprout55 的几样
-#   以上都可以加 PDK=ics55，换成 ICsprout55（单元名也换成它的，比如 C=NAND2X1、C=DFFQX1）
-# 先要有工艺库：在课程根目录运行 python3 tools/setup.py --pdk（sky130）、python3 tools/setup.py --ics55（ICsprout55）
-ROOT := $(abspath ..)
+# asic/：工艺库、标准单元和综合。“芯片的一生与工艺库”“综合到标准单元”两章用这里；gds/、spice/、power/、dft/、sta/ 各有自己的 Makefile。
+#
+# 看工艺库（C= 单元名，写短名就行）
+#   make census               库里有多少单元，各是哪一类        make flops          触发器、锁存器、时钟门控单元一览
+#   make cell C=nand2_1       面积、引脚、延迟表                make text C=nand2_1  它在 .lib 里的原文
+#   make delay C=nand2_1 SLEW=0.1 LOAD=0.01   查延迟表并插值，一步步写出来（ns、pF；ARC=A:Y EDGE=rise 可选）
+#   make lef C=nand2_1        外形和引脚位置                    make spice C=nand2_1 里面的晶体管
+#   make corners C=dfxtp_1    三个工艺角下的数字                make tech           每层金属的线宽和间距（ics55、ihp）
+# 综合（TOP= 设计名，登记在 designs.txt；make list 列出全部）
+#   make synth TOP=alu        综合成标准单元：面积、用了哪些单元、最长的路径
+#   make script TOP=alu       看它运行的 Yosys 脚本             make net TOP=alu      看门级网表里的头几个单元；FIND="regs[0][5]" 只看接着这根线的
+#   make steps TOP=alu        综合的每一步之后，面积和延迟各是多少
+#   make menu TOP=alu         允许用的单元从一种加到全部，面积和延迟怎样变
+#   make allcorners TOP=core_trap   同一份网表在三个工艺角下各算一遍时序；加 MIN_MHZ=50 和下限比
+#   make tree TOP=core_single 每个模块占多少面积
+#   make table DESIGNS="alu regfile"    几个设计排成一张表（不写 DESIGNS 就是全部处理器）
+#   make equiv TOP=alu        证明网表和 RTL 是同一个电路；加 BREAK=1 先故意改坏一个单元
+#   make sram                 开源的 SRAM 硬宏有多大；make sramfit KIB=64 MAX_MM2=2   拼出 64 KiB 要多少面积，够不够
+#   make memcost              16 – 256 个字的存储器，用触发器、时钟门控、锁存器各要多大（15 次综合，要等一阵）
+#   make ports                32 × 32 位的寄存器堆，端口从 1 读 1 写加到 8 读 4 写
+#   make limit TOP=core_trap CORNER=ss RECIPE=speed MIN_MHZ=50 MAX_AREA=120000   综合完和指标比
+# 综合的开关：RECIPE=speed 图快  TARGET=2000 目标延迟（ps）  ADDER=ks|sklansky|han-carlson  ICG=1 时钟门控  ENFLOP=1 用自带使能的触发器
+#             ONLY="nand2 nor2" 组合逻辑只许用这些
+#             SET="WORDS=64" 改参数  CELLS=1 列出全部单元  DETAIL=1 列出最长路径  FRESH=1 不用上次的结果
+# 以上都可以加 PDK=ics55 或 PDK=ihp 换工艺库（单元名也要换成它的：C=NAND2X1），加 CORNER=ss|ff 换工艺角
+# 其他
+#   make sim-regfile_latch | sim-ram_ff | sim-ram_latch | sim-rf_ports    这几个小设计的仿真；ICGCELL=bugs/icg_and.sv 换一个写错的时钟门控
+#   make trace                需求追踪：spec/ 里每一条需求有没有对应的检查
+#   make ex-名字              检查练习；加 SOL=1 检查参考答案       make check    全部检查一遍
+# 第一次用先下载工艺库，在课程根目录运行：python3 tools/setup.py --pdk（sky130）、--ics55（55 nm）、--ihp（IHP）
+OWN_CHECK = 1
+EX        = nor2 prd nldm dpw leanpipe absdiff slimalu
+include ../labs/common.mk
 
-empty :=
-space := $(empty) $(empty)
-LOCALBIN := $(wildcard $(ROOT)/.tools/oss-cad-suite/bin)
-ifneq ($(strip $(LOCALBIN)),)
-export PATH := $(subst $(space),:,$(strip $(LOCALBIN))):$(PATH)
+# PDK 这个名字别的芯片工具也用；从环境变量里来的不算数，只认命令行上写的
+ifeq ($(origin PDK),environment)
+PDK := sky130
 endif
-
-YOSYS ?= yosys
-PY    ?= python3 -B
-B     := build
-
 PDK    ?= sky130
 CORNER ?= tt
-ifeq ($(PDK),ics55)
-# ICsprout55：9T 标准阈值（SVT）库；三个工艺角 1.2 V 25 °C / 1.08 V 125 °C / 1.32 V −40 °C
-PDKDIR     := $(ROOT)/.tools/pdk/icsprout55
-LIBNAME_tt := ICsprout55_9TSVT_tt_v1p2_25c_basic_nldm
-LIBNAME_ss := ICsprout55_9TSVT_ss_v1p08_125c_basic_nldm
-LIBNAME_ff := ICsprout55_9TSVT_ff_v1p32_-40c_basic_nldm
-LIB        := $(PDKDIR)/liberty/$(LIBNAME_$(CORNER)).lib
-SETUP      := python3 tools/setup.py --ics55
-# 时钟树用的（CLK*、CKGT*）、修保持时间用的延迟单元（DEL*），以及库里已标了 dont_use 的 G* 单元
-DONT       := -dont_use CLK* -dont_use CKGT* -dont_use DEL* -dont_use G*
-CONSTR     := ics55.constr
-TIE        := -hicell TIEHIX1_9TSVT Y -locell TIELOX1_9TSVT Y
-C          ?= NAND2X1
-LATCHMAP   := latch_map_ics55.v
-PDKTAG     := _ics55
-else
-PDKDIR     := $(ROOT)/.tools/pdk/sky130_fd_sc_hd
-LIBNAME_tt := sky130_fd_sc_hd__tt_025C_1v80
-LIBNAME_ss := sky130_fd_sc_hd__ss_100C_1v60
-LIBNAME_ff := sky130_fd_sc_hd__ff_n40C_1v95
-LIB        := $(PDKDIR)/timing/$(LIBNAME_$(CORNER)).lib
-SETUP      := python3 tools/setup.py --pdk
-# 不让综合拿来当普通逻辑用的单元：低功耗设计专用的（lpflow_*）和时钟树专用的（clk*）
-DONT       := -dont_use sky130_fd_sc_hd__lpflow* -dont_use sky130_fd_sc_hd__clk*
-CONSTR     := sky130.constr
-TIE        := -hicell sky130_fd_sc_hd__conb_1 HI -locell sky130_fd_sc_hd__conb_1 LO
-C          ?= nand2_1
-LATCHMAP   := latch_map.v
-PDKTAG     :=
-endif
-PDKARG := --pdk $(PDK)
-# 交给 ABC 的目标延迟（ps）。故意定得够不着，让它尽量往快里做
-TARGET ?= 1000
+TOP    ?= alu
+C      ?= $(if $(filter ics55,$(PDK)),NAND2X1,nand2_1)
 
-# ── 可以综合的几个设计 ──
-CPU  := $(ROOT)/cpu/rtl
-CORE := $(CPU)/alu_pkg.sv $(CPU)/rv_pkg.sv $(CPU)/alu.sv $(CPU)/regfile.sv $(CPU)/decoder.sv $(CPU)/lsu.sv
-TOP  ?= alu
-SRC_alu         := $(CPU)/alu_pkg.sv $(CPU)/alu.sv
-SRC_regfile     := $(CPU)/regfile.sv
-SRC_rv32_single := $(CORE) $(CPU)/rv32_single.sv $(ROOT)/cpu/tb/core_top.sv
-SRC_rv32_pipe   := $(CORE) $(CPU)/rv32_pipe.sv $(ROOT)/cpu/tb/core_top.sv
-SRC_rv32_core   := $(CORE) $(CPU)/csr.sv $(CPU)/rv32_core.sv $(ROOT)/cpu/tb/core_top.sv
-SRC_ram1k       := $(ROOT)/soc/rtl/ram.sv
-SRC_por         := por.sv
-SRC_regfile_latch := regfile_latch.sv
-# 第 19 章“重定时与借时间”：同一段逻辑的三种安排（borrow.sv）。锁存器版要把通用锁存器换成库里的单元
-SRC_pipe_ff     := borrow.sv
-SRC_pipe_rt     := borrow.sv
-SRC_pipe_latch  := borrow.sv
-YTOP_pipe_ff    := pipe_ff
-YTOP_pipe_rt    := pipe_rt
-YTOP_pipe_latch := pipe_latch
-MAP_pipe_latch  := techmap -map $(LATCHMAP);
-YTOP_alu := alu
-YTOP_regfile := regfile
-YTOP_rv32_single := core_top
-YTOP_rv32_pipe := core_top
-YTOP_rv32_core := core_top
-YTOP_ram1k := ram
-YTOP_por := por
-YTOP_regfile_latch := regfile_latch
-DEFS_rv32_single := -DCORE=rv32_single
-DEFS_rv32_pipe   := -DCORE=rv32_pipe
-# FWD=early：rv32_core 的转发选择信号提前一拍在 ID 段算好（宏 CORE_EARLY_FWD，第 19 章）
-FWD ?=
-DEFS_rv32_core   := -DCORE=rv32_core -DPIPE_TRAPS $(if $(filter early,$(FWD)),-DCORE_EARLY_FWD,)
-# 锁存器版寄存器堆：时钟门控直接用库里的单元（先把库读进来当黑盒），锁存器用 latch_map.v 换成库里的锁存器
-DEFS_regfile_latch := $(if $(filter ics55,$(PDK)),-DICS55,-DSKY130)
-PRE_regfile_latch  := read_liberty -lib $(LIB);
-MAP_regfile_latch  := techmap -map $(LATCHMAP);
-# ram1k：第 15 章的 RAM，缩到 256 个字（1 KiB），看“用触发器搭存储器”要多大
-PRE_ram1k := chparam -set WORDS 256 ram;
+LV    = @$(PY) $(ROOT)/tools/libview.py
+LF    = @$(PY) $(ROOT)/tools/lefview.py
+AS    = @$(PY) $(ROOT)/tools/asic.py
+KNOBS = --pdk $(PDK) --corner $(CORNER) $(if $(RECIPE),--recipe $(RECIPE)) $(if $(TARGET),--target $(TARGET)) $(if $(ADDER),--adder $(ADDER)) $(if $(ICG),--icg) $(if $(ENFLOP),--enflop) \
+        $(if $(ONLY),--only "$(ONLY)") $(foreach s,$(SET),--set $(s)) $(if $(CELLS),--cells) $(if $(DETAIL),--path) $(if $(FRESH),--fresh)
 
-# 加法、减法、比较里的进位链怎么搭：默认是 Yosys 的行波进位；ADDER=ks 换成 Kogge-Stone 并行前缀（第 4 章）
-ADDER ?=
-ifeq ($(ADDER),ks)
-SYNTH := synth -top $(YTOP_$(TOP)) -flatten -run :fine; techmap -map +/techmap.v -map +/choices/kogge-stone.v; synth -top $(YTOP_$(TOP)) -flatten -run fine:;
-ADDERTAG := _ks
-else
-SYNTH := synth -top $(YTOP_$(TOP)) -flatten;
-ADDERTAG :=
-endif
-TAG := $(TOP)_$(CORNER)$(PDKTAG)$(ADDERTAG)$(if $(filter early,$(FWD)),_ef,)$(if $(filter-out 1000,$(TARGET)),_d$(TARGET),)
-
-.PHONY: FORCE census flops cell lef spice corners synth sta sram sim-rflatch check check-ics55 check-sta clean
-.SECONDARY:
-
-$(B):
-	@mkdir -p $(B)
-
-$(LIB):
-	@echo "没有找到工艺库 $(LIB)"; echo "请先在课程根目录运行：$(SETUP)"; false
+.PHONY: census flops cell text delay corners lef spice tech list synth script net steps menu allcorners tree table equiv limit sram sramfit memcost ports trace
 
 # ── 看工艺库 ──
-census: $(LIB)
-	@$(PY) $(ROOT)/tools/libview.py census $(CORNER) $(PDKARG)
-flops: $(LIB)
-	@$(PY) $(ROOT)/tools/libview.py seq $(CORNER) $(PDKARG)
-cell: $(LIB)
-	@$(PY) $(ROOT)/tools/libview.py cell $(C) $(CORNER) $(PDKARG)
-corners: $(LIB)
-	@$(PY) $(ROOT)/tools/libview.py corners $(C) $(PDKARG)
-lef: $(LIB)
-	@$(PY) $(ROOT)/tools/lefview.py lef $(C) $(PDKARG)
-spice: $(LIB)
-	@$(PY) $(ROOT)/tools/lefview.py spice $(C) $(PDKARG)
-tech: $(LIB)
-	@$(PY) $(ROOT)/tools/lefview.py tech $(PDKARG)
+census:  ; $(LV) census $(CORNER) --pdk $(PDK)
+flops:   ; $(LV) seq $(CORNER) --pdk $(PDK)
+cell:    ; $(LV) cell $(C) $(CORNER) --pdk $(PDK)
+text:    ; $(LV) text $(C) $(CORNER) --pdk $(PDK)
+delay:   ; $(LV) delay $(C) $(CORNER) --pdk $(PDK) $(if $(SLEW),--slew $(SLEW)) $(if $(LOAD),--load $(LOAD)) $(if $(ARC),--arc $(ARC)) $(if $(EDGE),--edge $(EDGE))
+corners: ; $(LV) corners $(C) --pdk $(PDK) $(if $(SLEW),--slew $(SLEW)) $(if $(LOAD),--load $(LOAD))
+lef:     ; $(LF) lef $(C) --pdk $(PDK)
+spice:   ; $(LF) spice $(C) --pdk $(PDK)
+tech:    ; $(LF) tech --pdk $(PDK)
 
-# ── 综合到标准单元 ──
-#   synth        RTL → 和工艺无关的门、触发器
-#   dfflibmap    触发器 → 库里的触发器单元
-#   abc          组合逻辑 → 库里的门，并报告最长的路径
-#   stat         统计每种单元的个数和面积
-#   然后写出门级网表 $(B)/$(TAG).v，给静态时序分析（make sta）用：常数接到库里的 tie 单元上，
-#   触发器按它驱动的寄存器改名（rename -wire），时序报告里就能看到 RTL 里的寄存器名
-$(B)/$(TAG).log: $(LIB) FORCE | $(B)
-	@$(YOSYS) -q -l $@ -p "read_verilog -sv $(DEFS_$(TOP)) $(SRC_$(TOP)); $(PRE_$(TOP)) $(SYNTH) $(MAP_$(TOP)) dfflibmap -liberty $(LIB) $(DONT); abc -liberty $(LIB) -constr $(CONSTR) -D $(TARGET) $(DONT); opt_clean; tee -o $(B)/$(TAG).stat stat -liberty $(LIB); setundef -zero; hilomap $(TIE); rename -wire -suffix _reg; write_verilog -noattr -noexpr -nohex -nodec $(B)/$(TAG).v"
+# ── 综合 ──
+CORES   := core_single core_multi core_pipe core_trap core_sys core_dual core_ooo
+DESIGNS ?= $(CORES)
+list:    ; $(AS) list
+synth:   ; $(AS) synth $(TOP) $(KNOBS)
+script:  ; $(AS) script $(TOP) $(KNOBS)
+net:     ; $(AS) net $(TOP) $(KNOBS) --count $(or $(N),4) $(if $(FIND),--find "$(FIND)")
+steps:   ; $(AS) steps $(TOP) $(KNOBS)
+menu:    ; $(AS) menu $(TOP) $(KNOBS)
+allcorners: ; $(AS) corners $(TOP) $(KNOBS) $(if $(MIN_MHZ),--min-mhz $(MIN_MHZ))
+tree:    ; $(AS) tree $(TOP) $(KNOBS)
+table:   ; $(AS) compare $(DESIGNS) $(KNOBS)
+equiv:   ; $(AS) equiv $(TOP) $(KNOBS) $(if $(BREAK),--break)
+limit:   ; $(AS) synth $(TOP) $(KNOBS) $(if $(MIN_MHZ),--min-mhz $(MIN_MHZ)) $(if $(MAX_AREA),--max-area $(MAX_AREA))
+sram:    ; $(AS) sram --pdk $(PDK)
+memcost: ; $(AS) memcost $(KNOBS)
+ports:   ; $(AS) ports $(KNOBS)
+sramfit: ; $(AS) sram --pdk $(PDK) --kib $(or $(KIB),64) $(if $(MAX_MM2),--max-mm2 $(MAX_MM2))
 
-synth: $(B)/$(TAG).log
-	@$(PY) $(ROOT)/tools/asicsum.py $(B)/$(TAG).log $(B)/$(TAG).stat --name $(TOP) --corner $(CORNER) $(PDKARG) $(if $(DETAIL),--path,) $(SUMFLAGS)
+# ── 需求追踪 ──  VPLAN= 换一份验证计划；RUN=1 把计划里的命令真的跑一遍
+trace:   ; @$(PY) spec/trace.py $(if $(VPLAN),--vplan $(VPLAN)) $(if $(RUN),--run)
 
-# ── 静态时序分析（OpenSTA；先运行 python3 tools/build_sta.py）──
-#   make sta TOP=rv32_core PERIOD=10    时钟周期 PERIOD ns；约束在 core.sdc
-#       DETAIL=1  最慢的路径一级一级列出来    HOLD=1  再查保持时间    IN_DELAY=  输入端口的延迟（ns）
-#       RAW=1     附上 OpenSTA 自己的报告原文
-PERIOD   ?= 10
-IN_DELAY ?= 0
-PATHS    ?= 8
-sta: $(B)/$(TAG).log
-	@$(PY) $(ROOT)/tools/starun.py $(B)/$(TAG).v --top $(YTOP_$(TOP)) --period $(PERIOD) --in-delay $(IN_DELAY) --corner $(CORNER) $(PDKARG) \
-		--paths $(PATHS) --rtl "$(SRC_$(TOP))" $(if $(DETAIL),--detail,) $(if $(HOLD),--hold,) $(if $(RAW),--raw,) $(SUMFLAGS)
+# ── 仿真 ──
+ICGCELL ?= rtl/icg.sv
+sim-regfile_latch: | $(B)
+	$(call iv,$(IVFLAGS) -s tb_regfile_latch -o $(B)/tb_regfile_latch.vvp $(ROOT)/cpu/common/regfile.sv $(ICGCELL) rtl/regfile_latch.sv tb/tb_regfile_latch.sv)
+	@$(VVP) -n $(B)/tb_regfile_latch.vvp $(PLUS)
+sim-ram_ff sim-ram_latch: sim-ram_%: | $(B)
+	$(call iv,$(IVFLAGS) -DRAM=ram_$* -s tb_ram -o $(B)/tb_ram_$*.vvp $(ICGCELL) rtl/ram_$*.sv tb/tb_ram.sv)
+	@$(VVP) -n $(B)/tb_ram_$*.vvp
+sim-rf_ports: | $(B)
+	$(call iv,$(IVFLAGS) -s tb_rf_ports -o $(B)/tb_rf_ports.vvp rtl/rf_ports.sv tb/tb_rf_ports.sv)
+	@$(VVP) -n $(B)/tb_rf_ports.vvp
 
-# 换进位链之后功能还一样吗：Yosys 的 equiv_opt 把替换前后的两份电路逐点比较，证明它们等价。
-# KSMAP=ks_wrong.v 换成一份故意写错的 Kogge-Stone，看看这个检查能不能发现
-KSMAP ?= +/choices/kogge-stone.v
-equiv-ks: | $(B)
-	@$(YOSYS) -q -l $(B)/equiv_ks_$(TOP).log -p "read_verilog -sv $(DEFS_$(TOP)) $(SRC_$(TOP)); $(PRE_$(TOP)) synth -top $(YTOP_$(TOP)) -flatten -run :fine; memory_map; opt -fast; equiv_opt -assert techmap -map +/techmap.v -map $(KSMAP)" > /dev/null 2>&1; \
-	rc=$$?; grep -E "unproven \\\$$equiv cells in module|are proven and|successfully proven|ERROR" $(B)/equiv_ks_$(TOP).log; exit $$rc
+# ── 练习 ──
+ex-nor2: | $(B)
+	@$(PY) ex/tb_nor2.py $(EXDIR)/nor2.spice
+ex-nldm: | $(B)
+	@$(PY) ex/tb_nldm.py $(EXDIR)/nldm.py
+ex-dpw: | $(B)
+	@$(PY) ex/tb_dpw.py $(EXDIR)/dpw.py
+ex-prd: | $(B)
+	@$(PY) spec/trace.py --lint $(EXDIR)/prd.txt
+# 面积题：先证明功能没有变，再比面积（µm²，sky130）。SOL=1 V=2 检查第二种解法 sol/absdiff2.sv
+ex-leanpipe: | $(B)
+	@$(PY) ex/tb_area.py leanpipe --file $(EXDIR)/leanpipe.sv --sim ex/tb_leanpipe.sv --icg --top leanpipe --limit 2150
+ex-absdiff: | $(B)
+	@$(PY) ex/tb_area.py absdiff --file $(EXDIR)/absdiff$(V).sv --ref ex/absdiff_ref.sv --top absdiff --limit 1920
+ex-slimalu: | $(B)
+	@$(PY) ex/tb_area.py slimalu --file $(EXDIR)/slimalu.sv --ref $(ROOT)/cpu/common/alu.sv --top alu --limit 4750 --extra $(ROOT)/cpu/common/alu_pkg.sv
 
-sram:
-	@$(PY) $(ROOT)/tools/sramsum.py $(SUMFLAGS)
-
-sim-rflatch: | $(B)
-	@iverilog -g2012 -Wall -Wno-timescale -s tb_regfile_latch -o $(B)/tb_regfile_latch.vvp regfile_latch.sv tb_regfile_latch.sv
-	@vvp -n $(B)/tb_regfile_latch.vvp | grep -v "finish called"
-
-# borrow.sv 的三种安排功能相同吗（Icarus）
-sim-borrow: | $(B)
-	@iverilog -g2012 -Wall -Wno-timescale -s tb_borrow -o $(B)/tb_borrow.vvp borrow.sv tb_borrow.sv
-	@vvp -n $(B)/tb_borrow.vvp | grep -v "finish called"
-
-# 综合时 Yosys 对“触发器的初值”说了什么（第 21 章：流片的设计不能靠初值）
-initlog: $(B)/$(TAG).log
-	@grep -i -E "init" $(B)/$(TAG).log | sort -u | head -n 8
-
-check: $(LIB)
-	@$(MAKE) -s census > /dev/null && echo "PASS  census"
-	@$(MAKE) -s flops > /dev/null && echo "PASS  flops"
-	@$(MAKE) -s cell C=nand2_1 > /dev/null && $(MAKE) -s corners C=dfxtp_1 > /dev/null && echo "PASS  cell / corners"
-	@$(MAKE) -s lef C=nand2_1 > /dev/null && $(MAKE) -s spice C=dfxtp_1 > /dev/null && echo "PASS  lef / spice"
-	@$(MAKE) -s synth TOP=alu | grep -q "最长的组合路径" && echo "PASS  synth alu"
-	@$(MAKE) -s synth TOP=rv32_pipe | grep -q "其中时序单元" && echo "PASS  synth rv32_pipe"
-	@$(MAKE) -s synth TOP=regfile_latch | grep -q "dlxtp" && echo "PASS  synth regfile_latch"
-	@$(MAKE) -s sim-rflatch | grep -q "PASS" && echo "PASS  sim-rflatch"
-	@$(MAKE) -s sim-borrow | grep -q "PASS" && echo "PASS  sim-borrow"
-	@$(MAKE) -s sram > /dev/null && echo "PASS  sram"
+# ── 全部检查 ──  ok：输出里要有这句话；bad：故意弄坏或者定一个够不着的指标，必须报错。check-more 要三个工艺库都装好
+ok   = @$(MAKE) -s $(1) > $(B)/check.log 2>&1 && grep -qE $(2) $(B)/check.log && echo "PASS  $(1)" || { cat $(B)/check.log; echo "FAIL  $(1)"; exit 1; }
+bad  = @if $(MAKE) -s $(1) > $(B)/check.log 2>&1; then echo "FAIL  $(1) 应当报错，却通过了"; exit 1; else echo "PASS  $(1) 报出了错误"; fi
+.PHONY: check-libs check-synth check-sims check-more
+check: check-libs check-synth check-sims solutions
 	@echo "CHECK PASS：asic"
-
-# 静态时序分析：要先 python3 tools/build_sta.py
-check-sta:
-	@$(MAKE) -s sta TOP=rv32_core PERIOD=10 | grep -q "最慢的路径：mem_wb.rd" && echo "PASS  sta rv32_core"
-	@$(MAKE) -s sta TOP=rv32_core PERIOD=4 | grep -q "不满足" && echo "PASS  sta 违例能报出来"
-	@$(MAKE) -s sta TOP=alu PERIOD=10 | grep -q "最差余量" && echo "PASS  sta alu"
-	@$(MAKE) -s sta TOP=rv32_core PERIOD=10 FWD=early | grep -q "最慢的路径：mem_wb.wb_data" && echo "PASS  sta rv32_core FWD=early"
-	@$(MAKE) -s sta TOP=pipe_ff PERIOD=10 | grep -q "不满足" && echo "PASS  sta pipe_ff（不满足）"
-	@$(MAKE) -s sta TOP=pipe_rt PERIOD=10 | grep -q "，满足" && echo "PASS  sta pipe_rt"
-	@$(MAKE) -s sta TOP=pipe_latch PERIOD=10 | grep -q "借了下一段的时间" && echo "PASS  sta pipe_latch（借时间）"
-	@$(MAKE) -s equiv-ks TOP=alu | grep -q "successfully proven" && echo "PASS  equiv-ks alu"
-	@if $(MAKE) -s equiv-ks TOP=alu KSMAP=ks_wrong.v > /dev/null 2>&1; then echo "FAIL  equiv-ks 没发现写错的进位链"; false; \
-	 else echo "PASS  equiv-ks 能发现写错的进位链"; fi
-	@echo "CHECK PASS：asic sta"
-
-check-ics55:
-	@$(MAKE) -s PDK=ics55 census | grep -q "单元总数  719" && echo "PASS  ics55 census"
-	@$(MAKE) -s PDK=ics55 corners C=DFFQX1 > /dev/null && echo "PASS  ics55 corners"
-	@$(MAKE) -s PDK=ics55 lef C=NAND2X1 > /dev/null && $(MAKE) -s PDK=ics55 spice C=DFFQX1 | grep -q "晶体管 24 个" && echo "PASS  ics55 lef / spice"
-	@$(MAKE) -s PDK=ics55 synth TOP=alu | grep -q "最长的组合路径" && echo "PASS  ics55 synth alu"
-	@$(MAKE) -s PDK=ics55 synth TOP=regfile_latch | grep -q "LATQ" && echo "PASS  ics55 synth regfile_latch"
-	@echo "CHECK PASS：asic ics55"
-
-clean:
-	rm -rf $(B)
-
-FORCE:
+check-libs: | $(B)
+	$(call ok,census,"单元总数  428")
+	$(call ok,flops,"触发器 22 种")
+	$(call ok,cell C=nand2_1,"3\.7536")
+	$(call ok,delay C=nand2_1 SLEW=0.1 LOAD=0.01,"延迟 123\.4 ps")
+	$(call ok,corners C=dfxtp_1,"慢 ss")
+	$(call ok,lef C=nand2_1,"1\.38")
+	$(call ok,spice C=dfxtp_1,"晶体管 24 个")
+	$(call ok,sram,"32x512")
+	$(call ok,trace,"^PASS")
+	$(call bad,trace VPLAN=bugs/vplan_v02.txt)
+check-synth: | $(B)
+	$(call ok,synth TOP=alu,"最慢的路径")
+	$(call ok,steps TOP=alu,"换回小号")
+	$(call ok,script TOP=alu,"^abc -liberty")
+	$(call ok,net TOP=alu N=2,"一共 949 个")
+	$(call ok,net TOP=regfile FIND='regs[0][5]',"一共 4 个单元")
+	$(call ok,menu TOP=cover,"^全部 .* 8\.76")
+	$(call ok,equiv TOP=alu,"^PASS")
+	$(call bad,equiv TOP=alu BREAK=1)
+	$(call ok,allcorners TOP=core_trap MIN_MHZ=50,"^PASS")
+	$(call bad,allcorners TOP=core_trap MIN_MHZ=500)
+	$(call ok,synth TOP=regfile_latch,"dlxtp × 992")
+	$(call ok,equiv TOP=regfile_latch,"^PASS")
+	$(call bad,limit TOP=alu MAX_AREA=1000)
+check-sims: | $(B)
+	$(call ok,sim-regfile_latch,"^PASS")
+	$(call bad,sim-regfile_latch ICGCELL=bugs/icg_and.sv)
+	$(call ok,sim-ram_ff,"^PASS")
+	$(call ok,sim-ram_latch,"^PASS")
+	$(call bad,sim-ram_latch ICGCELL=bugs/icg_and.sv)
+	$(call ok,sim-rf_ports,"^PASS")
+# 另外两个工艺库也装了的话：
+check-more: | $(B)
+	$(call ok,census PDK=ics55,"单元总数  719")
+	$(call ok,synth TOP=alu PDK=ics55,"最慢的路径")
+	$(call ok,equiv TOP=alu PDK=ics55,"^PASS")
+	$(call ok,census PDK=ihp,"单元总数  84")
+	$(call ok,equiv TOP=alu PDK=ihp,"^PASS")
+	$(call ok,sram PDK=ihp,"8192x32")
+	$(call ok,tech PDK=ics55,"合 9 条 MET1 走线")
+	$(call ok,menu TOP=cover PDK=ics55,"^全部 .* 3\.60")
+	$(call ok,table,"^core_single")
+	@echo "CHECK PASS：asic，另外两个工艺库"

@@ -1,0 +1,23 @@
+CoreMark，在 RTL 仿真上跑出来的（不是芯片），每条指令都和 ISS 核对过；源文件和官方的校验值一致
+
+CoreMark/MHz 1.0 : 3.009 / GCC 15.2.0 -O2 -march=rv32imac -mabi=ilp32 / 代码和数据都在总线那头的 RAM，latency 10 个周期 / 4 KiB I-cache、4 KiB D-cache，和核同频
+
+性能运行（种子 0,0,0x66）：1800 圈，598147566 个周期，CPI = 1.153，按 40 MHz 算 15.0 秒
+验证运行（种子 0x3415,0x3415,0x66）：599718341 个周期，按 40 MHz 算 15.0 秒
+
+性能运行的输出：
+2K performance run parameters for coremark.
+CoreMark Size    : 666
+Total ticks      : 598147541
+Total time (secs): 14
+Iterations/Sec   : 128
+Iterations       : 1800
+Compiler version : GCC 15.2.0
+Compiler flags   : -O2 -march=rv32imac -mabi=ilp32
+Memory location  : RAM
+seedcrc          : 0xe9f5
+[0]crclist       : 0xe714
+[0]crcmatrix     : 0x1fd7
+[0]crcstate      : 0x8e3a
+[0]crcfinal      : 0x65c5
+Correct operation validated. See README.md for run and reporting rules.

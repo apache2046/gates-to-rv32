@@ -1,0 +1,30 @@
+[tasks]
+right
+wrong
+prove
+cover
+typo
+
+[options]
+right: mode bmc
+right: depth 12
+wrong: mode bmc
+wrong: depth 20
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 5
+typo: mode bmc
+
+[engines]
+smtbmc
+
+[script]
+typo: read_verilog -formal -sv typo.sv
+~typo: read_verilog -formal -sv cnt10.sv
+wrong: chparam -set LAST 15 cnt10
+prep -top cnt10
+
+[files]
+cmds/in/cnt10.sv
+cmds/in/typo.sv

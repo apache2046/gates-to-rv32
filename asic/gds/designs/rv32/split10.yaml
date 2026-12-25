@@ -1,0 +1,4 @@
+# 第二次尝试：同步器有了，存储器接口的时间按 10 + 4 + 6 分。最慢的 corner 里差 0.055 ns。别的都和 config.yaml 一样。
+#     make gds D=rv32 TAG=split10 X=split10.yaml
+PNR_SDC_FILE: dir::split10.sdc
+SIGNOFF_SDC_FILE: dir::split10.sdc

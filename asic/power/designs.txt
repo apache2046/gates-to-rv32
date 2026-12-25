@@ -1,0 +1,11 @@
+# 这一章的小设计，写法和 asic/designs.txt 一样：名字 | 顶层模块 | 源文件 | 参数 | 说明
+# 综合：python3 tools/asic.py synth pw_mul0 --table asic/power/designs.txt     （make 会替你带上 --table）
+
+pw_mul0   | mul_iso    | asic/power/rtl/mul_iso.sv                             | MODE=0 | 乘法器，操作数直接进
+pw_mul1   | mul_iso    | asic/power/rtl/mul_iso.sv                             | MODE=1 | 乘法器，不用时操作数压成 0
+pw_mul2   | mul_iso    | asic/power/rtl/mul_iso.sv                             | MODE=2 | 乘法器，不用时操作数保持不动
+pw_code0  | count_code | asic/power/rtl/count_code.sv                          | CODE=0 | 二进制计数器
+pw_code1  | count_code | asic/power/rtl/count_code.sv                          | CODE=1 | 格雷码计数器
+pw_code2  | count_code | asic/power/rtl/count_code.sv                          | CODE=2 | 独热码计数器
+pw_bank0  | bank       | asic/cells/icg_{pdk}.sv asic/power/rtl/bank.sv        | GATE=0 | 8 个 32 位的字，使能写在 if 里
+pw_bank1  | bank       | asic/cells/icg_{pdk}.sv asic/power/rtl/bank.sv        | GATE=1 | 同上，手工例化时钟门控

@@ -1,0 +1,20 @@
+# 另一颗处理器，全用默认值：九个 corner 里有一个差 0.05 ns，流程以错误结束。
+#     make gds D=older                                                              过不去的那一次
+#     make gds D=older TAG=nodly C='EXTRA_EXCLUDED_CELLS=sky130_fd_sc_hd__clkdlybuf4s*'    不许拿延迟单元当缓冲器
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: rv32_top
+VERILOG_FILES:
+  - dir::rtl/alu_pkg.sv
+  - dir::rtl/rv_pkg.sv
+  - dir::rtl/alu.sv
+  - dir::rtl/regfile.sv
+  - dir::rtl/decoder.sv
+  - dir::rtl/lsu.sv
+  - dir::rtl/csr.sv
+  - dir::rtl/rv32_core.sv
+  - dir::older_top.sv
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20            # ns，50 MHz

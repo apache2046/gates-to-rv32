@@ -1,0 +1,569 @@
+这一页给两种时候用：忘了一种写法，来抄；看到一段代码，拿不准它是什么电路，来对照。例子按“想描述什么电路”来排，不按语法书的次序。
+
+# 怎么用这一页 {#use}
+
+每个例子是 `labs/cheat/rtl/` 里一个完整的模块，拿走就能用。代码下面那一行是 Yosys 的回答：*它把这段代码认成了哪些元件*。它只说到加法器、选择器、触发器这一层，不往下拆成门。标着 iCE40、ECP5 的，是放进这两种 FPGA 各用多少资源。
+
+例子都过了同一道检查：
+
+@run cwd=labs/cheat cmd="make check-rtl" scope="labs/cheat/rtl,labs/cheat/tb,labs/cheat/bad,labs/cheat/fixed,labs/cheat/nosyn,labs/cheat/run.py,labs/cheat/say.py,labs/cheat/made.py" must="lint 干净：51 个模块;;综合通过：51 个模块;;51 个例子都有测试台;;11 份改好的;;CHECK PASS"
+
+第一行是 Verilator 打开全部警告，一条也没有；第二行是 Yosys 都能综合；下面是 Icarus 运行测试台，逐个核对功能。测试台也受过检验：`bugs/` 里放了 22 份故意写错的，`make bugs` 会换上去再跑一遍，看它们是不是全部被抓住。
+
+想看任何一个例子变成了什么，在 `labs/cheat` 里运行 `make made M=fifo FPGA=1`，把 `fifo` 换成例子的名字。
+
+## 常被问到的写法 {#faq}
+
+下面三十个问题，是 Verilog 相关的提问里被看得最多的一批。挑法是：在 Stack Overflow 和 Electronics Stack Exchange 上，取相关标签下票数最高的一百个问题，再按 2026 年 12 月 25 日的浏览量排序。点开直接到答案。
+
+| 关于 | 点开看答案 |
+|---|---|
+| 类型 | [[#types|`reg` 和 `wire` 差在哪]] · [[#types|端口该写 `wire` 还是 `reg`]] · [[#types|`reg`、`logic`、`bit` 差在哪]] · [[#powerup|给寄存器一个能综合的初值]] |
+| 数组 | [[#arrays|怎样声明一维、二维的字节数组]] · [[#arrays|打包和不打包的数组]] · [[#arrays|`$size` 和 `$bits`]] |
+| 位 | [[#braces|花括号是什么意思]] · [[#braces|`+:` 怎样取一段]] · [[#braces|`+:` 叫什么名字]] · [[#braces|怎样做符号扩展]] |
+| 运算符 | [[#opsval|`==` 和 `===`]] · [[#opsval|`!` 和 `~`]] · [[#opsval|`&` 和 `&&`]] · [[#opsval|`<<` 是什么]] · [[#opsval|`>>` 和 `>>>`]] · [[#c-mux2|问号 `? :`]] · [[#price|除法]] |
+| always | [[#always|`always_ff`、`always_comb`、`always_latch` 和 `always`]] · [[#bad-swap|阻塞和非阻塞赋值]] · [[#bad-swap|`=` 和 `<=`]] |
+| 循环 | [[#generate|`generate` 和 `genvar` 能不能写进 always 块]] · [[#generate|用 `generate` 写 for 循环]] |
+| 组织 | [[#c-two_regs|怎样例化一个模块]] · [[#params|`parameter` 和 `localparam`]] · [[#files|要不要 `include` 一个模块]] · [[#vhdl|VHDL 还是 Verilog]] |
+| 仿真 | [[cheat_verif#files|`$readmemh` 和 `$writememh`]] · [[cheat_verif#print|`$display` 和 C 的 `printf`]] · [[cheat_verif#stop|`$stop` 和 `$finish`]] |
+
+## 想要什么电路 {#want}
+
+@gen cheat_rtl_index
+
+这里只收小零件。大一些的在正文里：按键消抖在[[clocked]]，UART 在[[fsm]]，乘法器在[[muldiv]]，除法器在[[fsmd]]，位宽转换在[[stream]]，异步 FIFO 在[[cdc]]。
+
+# 模块、端口、例化 {#module}
+
+模块是一种电路的图纸。例化一次，就照着图纸造出一份，叫一个实例。
+
+@gen cheat_rtl reg_w :: 一个完整的模块：参数、端口、里面的电路
+
+@gen cheat_rtl two_regs :: 拿别的模块来用：例化
+
+- 接线写成 `.端口名(外面的信号)`。两边同名，可以只写 `.clk`；全都同名，可以只写 `.*`。
+- 也可以不写端口名，按次序接：`mux2 u (a, b, sel, y);`。不要这样写。两根同样宽的线接反了，Icarus、Verilator、Yosys 都不出声。
+- 每个实例有自己的名字（`u_a`、`u_b`）。波形、时序报告里就按这个名字找它。
+
+## 参数 {#params}
+
+| 写法 | 谁能改 | 用来放什么 |
+|---|---|---|
+| `parameter int W = 8` | 例化的人：`#(.W(16))` | 位宽、深度、要不要某个功能 |
+| `localparam int AW = $clog2(DEPTH)` | 谁都改不了 | 由别的参数推算出来的量。外面能改的话，两个数就可能对不上 |
+| 包里的 `localparam` | 改那一处 | 几个模块共用的常数 |
+| 宏 `define`（前面带反引号） | 命令行的 `-D` | 编译前的文字替换，对后面所有文件生效。留给编译开关 |
+
+`$clog2(N)` 是“给 N 个东西编号要几位”。计数器要数到 N 本身，得写 `$clog2(N + 1)`：16 个地址用 4 位就够，数到 16 要 5 位。
+
+## 几个文件怎么凑到一起 {#files}
+
+不用把别的模块 `include` 进来。把要用到的文件都列在命令里，工具自己会找到 `mux2`：
+
+@run cwd=labs/cheat cmd="iverilog -g2012 -s use_mux -o build/use_mux.vvp rtl/mux2.sv lang/use_mux.sv" scope="labs/cheat/lang,labs/cheat/rtl/mux2.sv"
+
+漏掉一个文件是这样：
+
+@run cwd=labs/cheat cmd="iverilog -g2012 -s use_mux -o build/use_mux.vvp lang/use_mux.sv" expect=fail scope="labs/cheat/lang" must="Unknown module type: mux2"
+
+`include` 做的是把另一个文件的文字原样搬过来。用它搬模块，单独编译没有问题；可是命令里再列一次 `mux2.sv`，同一个模块就定义了两遍：
+
+@run cwd=labs/cheat cmd="iverilog -g2012 -s use_mux -o build/use_mux.vvp rtl/mux2.sv lang/use_mux_inc.sv" expect=fail scope="labs/cheat/lang,labs/cheat/rtl/mux2.sv" must="has already been declared"
+
+`include` 留给真正要搬文字的时候，比如一组宏。几个模块共用的类型和常数放进[[#struct|包]]。
+
+# 类型：logic、wire、reg、bit {#types}
+
+一句话：*设计里全部写 `logic`*。输入写 `input logic`，输出写 `output logic`，中间的信号写 `logic`。双向的引脚例外，写 `inout wire`。
+
+老代码里要分 `reg` 和 `wire`：在 `always` 块里赋值的写 `reg`，用 `assign` 赋值的、接在别的模块输出上的写 `wire`；端口也得照这条规矩写成 `output reg` 或者 `output wire`。这只是语法上的分工，和电路没有关系：**`reg` 不等于寄存器，有没有触发器只看 `always` 块怎么写。** `logic` 把两种合成一种，两样赋值都收，只要求一根线只有一个驱动者。
+
+@gen cheat_rtl_types
+
+每一栏都是试出来的：声明一个变量，先不赋值看一眼，再装进 −1 和 `x` 看它变成什么。
+
+`logic` 有四种取值，忘了复位的寄存器在仿真里一直是 `x`，看得见。`bit`、`int` 这些类型只有 0 和 1，`x` 装进去就变成 0，问题也就看不见了，所以设计里不用它们存信号。
+
+Verilator 为了快，整个仿真只算 0 和 1。同一个文件交给它，第二栏的 `x` 全都成了 0：
+
+@run cwd=labs/cheat cmd="make lang-types SIM=verilator" scope="labs/cheat/lang" keep="^(logic|reg|integer)\t" must="^logic\t0;;^integer\t0"
+
+所以忘了复位这一类错误，要用 Icarus 才照得出来。`x` 和 `z` 的来龙去脉在[[bits]]。
+
+# 位：数字、拼接、取一段 {#bits}
+
+| 写法 | 含义 |
+|---|---|
+| `8'hFF`　`8'd255`　`8'b1111_1111` | 同一个 8 位数，十六进制、十进制、二进制。下划线只是给人看的 |
+| `'0`　`'1` | 全 0、全 1，有几位看它放在哪里 |
+| `-8'sd3` | 有符号的 8 位数 −3。`s` 表示有符号 |
+| `5` | 没写位宽：32 位、有符号。和窄的信号放在一起，Verilator 会提醒 |
+| `1'bx`　`1'bz` | 不知道、没有人驱动。只在仿真里有意义 |
+
+@gen cheat_rtl slices fpga=ice40 :: 拼接、复制、取一段、扩展、字节序翻转
+
+拼接、复制、固定位置的切片、扩展，都只是把线换个接法，*一个元件也不用*。只有最后一行要花 LUT：起点是变量，得有一个选择器去挑。
+
+## 花括号和 +: {#braces}
+
+@gen cheat_rtl_eval braces
+
+- `{ }` 是拼接，`{4{a}}` 是复制，`'{ }`（前面有单引号）是给数组或结构体的每个成员各一个值。
+- `[起点 +: 宽度]` 的正式名字叫 indexed part-select，按变量取一段。起点可以是变量，宽度必须是常数。写成 `w[i+7:i]` 不行，Verilator 的报错会直接建议你改用 `+:`。
+- 符号扩展有两种写法：`{{8{n[7]}}, n}` 和 `16'(signed'(n))`。直接写 `16'(n)`，前面补的是 0。
+- `8'(x)` 只改位宽，不改符号：`x` 是有符号的，`8'(x)` 仍然是有符号的，放进更宽的式子里会按符号扩展。想要无符号的结果，外面再套一层花括号。
+
+# 数组 {#arrays}
+
+@code file=labs/cheat/lang/arrays.sv from="logic \[7:0\]      one;" to="logic \[7:0\]      grid" noln
+
+维度写在名字前面叫*打包*（packed），写在后面叫*不打包*（unpacked）。前面的挨在一起，是一根向量；后面的是许多个独立的单元，一次只能取一个。
+
+@gen cheat_rtl_eval arrays
+
+| | 打包 `logic [3:0][7:0] w` | 不打包 `logic [7:0] m [4]` |
+|---|---|---|
+| 是什么 | 一根 32 位的向量，分成 4 段 | 4 个 8 位的单元 |
+| 整个参加运算 | 可以 | 不可以 |
+| 整个赋值 | 可以 | 用循环一个一个赋。标准允许 `n <= m`，但这一版 Icarus 会崩溃 |
+| 能不能变成存储器 | 不能，是一排触发器 | 能，见[[#mem|存储器]] |
+| 当模块端口 | 三件工具都认 | Yosys 自带的前端不认 |
+
+`$bits` 是总位数，`$size` 是某一维有几个，两样都在编译时就算好了，设计里也能用。问的要是一个信号；直接问一个类型，比如 `$bits(logic [6:0])`，Yosys 自带的前端不认。
+
+# 运算 {#ops}
+
+@gen cheat_rtl ops fpga=both :: 加、乘、移位、比较、缩减，各一个
+
+## 容易混的运算符，逐个算 {#opsval}
+
+@gen cheat_rtl_eval ops
+
+- **进位要自己留地方。** 结果的位宽等于式子里最宽的那个，等号左边也算在内。8 位加 8 位存进 8 位，第 9 位就丢了；存进 9 位，或者像 `ops` 里那样先补一个 0，才留得住。
+- **只要有一个是无符号的，整个式子都按无符号算。** 比较、右移、扩展、除法都受影响。
+- **`===` 只在测试台里用。** 电路里没有 `x`，综合器把它当成普通的相等。
+
+## 一行就能写完的小招 {#tricks}
+
+@gen cheat_rtl_eval tricks
+
+## 一行代码值多少 {#price}
+
+同一种运算，前后各放一排触发器，放进 iCE40 HX8K 里布局布线，量它用多少 LUT、时钟周期最短能到多少：
+
+@gen cheat_rtl_price ks32=134
+
+第一行是底价：触发器到触发器，中间什么都没有。布局布线带随机性，前面几行相差零点几纳秒，看成一样就行。
+
+*除法能写，但是贵。* `a / b` 在电路里是一层套一层的减法，32 位要走完 32 层，时钟只能跑到几兆赫。除数是 2 的幂时直接写 `a / 8`，综合成接线；除数是别的常数，改成乘一个数再移位；两边都是变量，就分成几十个周期做，见[[muldiv]]和[[mext]]。
+
+@gen cheat_rtl addsub fpga=ice40 :: 一个加法器又加又减，顺便给出零、负、进位、溢出四个标志
+
+@gen cheat_rtl satadd fpga=ice40 :: 饱和加法：溢出就停在最大或最小值
+
+# 组合逻辑 {#comb}
+
+输出只取决于现在的输入。一行说得清的用 `assign`，要分情况的用 `always_comb`。
+
+## 四种 always {#always}
+
+| 写法 | 你在说 | 里面用 |
+|---|---|---|
+| `always_comb` | 这是组合逻辑，不该有记忆 | `=` |
+| `always_ff @(posedge clk)` | 这是触发器 | `<=` |
+| `always_latch` | 我就是要锁存器 | `=` |
+| `always` | 没有说是哪一种，Verilog-95 留下来的写法 | 看情形 |
+
+前三种把意图说出来，工具就能替你核对。同样是漏了一条路，待遇不一样：
+
+@run cwd=labs/cheat cmd="make always" scope="labs/cheat/lang/always,labs/cheat/say.py,labs/cheat/made.py" must="always_comb   Verilator 警告 LATCH  Yosys 报错;;always @\*     Verilator 警告 LATCH  Yosys 警告，照样做出锁存器;;always_latch  Verilator 没有意见"
+
+`always_comb` 还省掉了敏感列表：它自己找出块里读了哪些信号。老写法 `always @(a or b)` 要一个一个列，漏了一个，仿真和电路就不一样了，[[#bad-sens|后面有例子]]。
+
+## 选择和译码 {#select}
+
+@gen cheat_rtl mux2 fpga=ice40 :: 二选一：条件成立取一个，不成立取另一个
+
+`条件 ? 甲 : 乙` 就是一个选择器。可以连着写：`a ? x : b ? y : z`，从左往右，先成立的算数。条件是 `x` 时，甲乙相同的位照给，不同的位变成 `x`。`casez` 里的 `?` 是另一回事：表示这一位不看。
+
+@gen cheat_rtl alu4 pkg=alu_pkg fpga=ice40 :: 按编号多选一：四种运算挑一个结果
+
+四种运算的电路*都在*，都在算，`case` 只决定送出哪一个。电路里没有“不执行的分支”。
+
+@gen cheat_rtl ohmux fpga=ice40 :: 独热多选一：选择信号里哪一位是 1 就选哪一路
+
+@gen cheat_rtl decoder fpga=ice40 :: 编号变成独热（译码器）
+
+@gen cheat_rtl oh2bin fpga=ice40 :: 独热变回编号（编码器）：仲裁器的结果要当地址用时
+
+@gen cheat_rtl prienc fpga=ice40 :: 最低位的 1 在第几位（优先编码器）
+
+@gen cheat_rtl lowbit fpga=ice40 :: 只留下最低位的 1，也是编号小的优先的仲裁
+
+@gen cheat_rtl popcount fpga=ice40 :: 数一数有几个 1
+
+- `always_comb` 的开头先给每个输出一个默认值，后面再改写。哪条路上忘了赋值，那里就会多出一个锁存器。
+- `if` 链排了队，前面的优先；`case` 是并排的。条件互斥时用 `case`，电路浅一些。
+- `for` 循环在电路里是*复制*，不是*重复*：循环 8 次，就有 8 份电路同时摆在那里，次数在综合时必须定下来。
+
+同一个功能，写法不同，大小也会不同。译码器有三种写法，最容易想到的“全部清零，再点亮一位”在 iCE40 上反而大了将近一倍：
+
+@run cwd=labs/cheat cmd="make made FILE=lang/decoder_forms.sv FPGA=1" scope="labs/cheat/lang/decoder_forms.sv,labs/cheat/made.py,tools/svcells.py" must="dec_shift[^\n]*\n    ice40  LUT 8\n;;dec_index[^\n]*\n    ice40  LUT 15"
+
+# 加法器 {#adders}
+
+写 `a + b` 就好。下面三个是想自己掌控结构时用的，原理在[[adders]]。
+
+@gen cheat_rtl add_rca fpga=ice40 :: 行波进位：全加器首尾相连
+
+@gen cheat_rtl add_ks fpga=ice40 want="ice40.lut=215" :: 并行前缀加法器（Kogge-Stone），循环体两行就是一级
+
+32 位的两个数加一个进位，一共 2<sup>65</sup> 种输入，仿真试不完。换一个办法：把它和 `a + b + cin` 放在一起，问求解器有没有哪一组输入让两边不同。
+
+@run cwd=labs/cheat cmd="make prove-ks" scope="labs/cheat/rtl/add_ks.sv,labs/cheat/formal/ks_miter.sv" must="no model found: SUCCESS"
+
+`no model found` 的意思是找不到这样的输入，两边完全相同。把 `add_ks` 里更新 `p` 的那一行删掉再问，它立刻给出一组反例：
+
+@run cwd=labs/cheat cmd="make prove-ks KS=bugs/add_ks_p_frozen.sv" expect=fail scope="labs/cheat/bugs/add_ks_p_frozen.sv,labs/cheat/formal/ks_miter.sv" drop="^make" must="model found: FAIL"
+
+级数少不等于快。[[#price|价钱表]]里有它：在 iCE40 上，32 位的 `add_ks` 用的 LUT 是 `+` 的好几倍，周期还更长。FPGA 有专门的进位链，`+` 会用上它，手写的树用不上。前缀树的好处要到[[stdcell|标准单元]]上才看得见。
+
+顺便解释一个对不上的数：上面写着 `add_ks` 用 215 个 LUT，价钱表里却是 134 个。代码是同一份，差别在周围：价钱表里它前后各有一排触发器，Yosys 映射的结果就跟着变了。所以*比较两种写法，要放在同样的环境里比*。
+
+@gen cheat_rtl csa :: 三个数变两个（进位保存）：很多数相加时，先这样压缩，最后只做一次真正的加法
+
+# 时序逻辑 {#seq}
+
+记忆都在触发器里，触发器只在时钟沿更新一次。
+
+## 触发器一家 {#ff}
+
+@gen cheat_rtl_ff dff_plain="数据通路里，旁边有 valid 说明这个数有没有用" dff_en="有时候要保持不变" dff_rst="一定要从已知的值开始，这里是全 1" dff_rst_en="最常用。复位写在前，所以复位比使能优先" dff_arst="没有时钟也要能复位。`rst_n` 要先过[[#c-rst_sync|复位同步器]]"
+
+@fig cheat_rtl_reset :: 复位怎么选。先问这个寄存器要不要复位，再问整个设计用哪一种。
+
+形状要写对，综合器才认得：`if (rst) … else if (en) …`，复位在最外层。同步复位和异步复位，写法只差敏感列表里有没有复位信号。
+
+## 上电时的初值 {#powerup}
+
+在声明里写 `logic [7:0] r = 8'hFF;`，FPGA 的触发器一配置好就是这个值。能综合，但有两条要知道：
+
+@run cwd=labs/cheat cmd="make made FILE=lang/powerup.sv FPGA=1" scope="labs/cheat/lang/powerup.sv,labs/cheat/made.py,tools/svcells.py" must="powerup_ones[^\n]*\n    ice40  LUT 16 · 触发器 8\n    ecp5   触发器 8"
+
+1. 初值是 0 不花钱；初值是 1，iCE40 的触发器做不到，Yosys 只好在前后各加一个反相器，8 位多用了 16 个 LUT。ECP5 可以设成 1。
+2. 芯片里没有“上电初值”这回事，上电之后是 0 是 1 说不准，只能靠复位。
+
+所以这本书的设计一律用复位，只有 ROM 和存储器的内容用 `initial`。Verilator 开着 `-Wall` 时，看到寄存器带初值也会提醒（`PROCASSINIT`）。
+
+## 计数、移位、边沿、流水 {#count}
+
+@gen cheat_rtl counter fpga=ice40 :: 0 到 MAX 循环计数，数满一圈给个信号，可以接着级联
+
+@gen cheat_rtl updown fpga=ice40 :: 能装载、能加能减的计数器
+
+@gen cheat_rtl tick_gen fpga=ice40 :: 每 N 个周期来一个脉冲（代替分频时钟）
+
+@gen cheat_rtl edges fpga=ice40 :: 信号刚变成 1、刚变成 0 的那一拍（边沿检测）
+
+@gen cheat_rtl shiftreg fpga=ice40 :: 移位寄存器：串行进，并行出
+
+@gen cheat_rtl delay_n fpga=ice40 :: 把一组信号整体延迟 N 拍
+
+@gen cheat_rtl stage fpga=ice40 :: 一级流水：valid 和数据一起往后走
+
+@gen cheat_rtl lfsr16 fpga=ice40 :: 伪随机数（LFSR）：65535 拍才重复
+
+- `always_ff` 里用 `<=`。同一个时钟沿上，所有 `<=` 的右边读到的都是沿之前的旧值，所以 `para <= N'({para, serial})` 是移一位，不会一口气移到底。
+- 一个信号只在一个 `always_ff` 里赋值。
+- 要慢下来，用使能，不要造新的时钟：`tick_gen` 给出脉冲，别处写 `if (tick) …`。
+
+# 状态机 {#fsm}
+
+@gen cheat_rtl fsm2 fpga=ice40 want="ice40.ff=3" :: 状态机，两段式：状态寄存器一段，下一个状态一段
+
+@gen cheat_rtl fsm1 fpga=ice40 :: 状态机，一段式，输出由触发器直接送出
+
+两种写法每一拍的输出完全一样，测试台里就是这样核对的。差别在输出从哪里来：`fsm2` 的 `busy`、`done` 由状态译码得到，状态切换时可能有毛刺；`fsm1` 的直接来自触发器，干净，代价是要提前一拍想好“进入哪个状态时它该是什么”。输出要送出芯片、当时钟使能或者当异步信号用，选后一种。
+
+状态只有三个，两位就编得下，`fsm2` 在 iCE40 上却用了 3 只触发器：Yosys 把它改成了独热编码，一个状态一只，译码更省。写代码时用名字，编码交给它。
+
+# 存储器 {#mem}
+
+存储器写成不打包的数组，`logic [位宽-1:0] mem [个数]`。读口怎么写，决定了它能不能放进块 RAM：
+
+| 读的写法 | 数据什么时候出来 | FPGA 里变成 |
+|---|---|---|
+| `always_ff` 里 `rdata <= mem[addr];` | 下一个时钟沿之后 | 块 RAM，又大又省 |
+| `assign rdata = mem[addr];` | 地址一变就变 | 触发器或 LUT RAM，只适合几十个字 |
+
+## 同一拍又读又写 {#rdw}
+
+同一拍里写一个地址、又读同一个地址，读到的是旧值还是新值？三种都有人用：
+
+@gen cheat_rtl ram_rf fpga=both want="ice40.ff=27;ice40.bram=1;ecp5.bram=1" :: 块 RAM，读优先：读到写之前的旧值
+
+@gen cheat_rtl ram_wf fpga=both want="ice40.ff=9;ice40.bram=1;ecp5.bram=1" :: 块 RAM，写优先：读到正在写的新值
+
+@gen cheat_rtl ram_nc fpga=both want="ice40.ff=0;ice40.bram=1;ecp5.bram=1" :: 块 RAM，不变：写的那一拍，读口不动
+
+@wave vcd=labs/cheat/build/wave_ram.vcd cwd=labs/cheat run="make wave-ram" rows="clk --输入 we addr:dec wdata:hex --读到 rdata_rf:hex rdata_wf:hex rdata_nc:hex" t0=30 t1=70 tick=10 edges=clk bands="40-50:写 3 号，也读 3 号" id=rdw :: 同一串输入喂给三种 RAM。3 号里原来是 `a1`，5 号里是 `55`。写 3 号的那个沿之后，读优先给出旧值 `a1`，写优先给出新值 `b2`，不变的那一种还停在上一次读到的 `55`。再读一次，三种都是 `b2`。
+
+三种都用了一块块 RAM，可是 iCE40 上外面多出来的东西差得很远：它的块 RAM 自己不保证读写相撞时读到什么，读优先要在外面补 27 只触发器，写优先补 9 只，不变的几乎不用补。ECP5 的块 RAM 三种都会，一只也不用补。
+
+如果你能保证不会在同一拍读写同一个地址，就在数组前面写 `(* no_rw_check *)`，告诉 Yosys 不用管。下面这个就这样写了：
+
+@gen cheat_rtl ram_be fpga=both :: 一写一读、带字节写使能的块 RAM
+
+@gen cheat_rtl rom fpga=both want="mem.width=7" :: ROM：内容来自文件
+
+- `$readmemh` 的路径相对*你运行工具的目录*，不是相对源文件。找不到文件时 Icarus 只打印一句 `ERROR` 就接着跑，内容全是 `x`。文件格式和 `$writememh` 见[[cheat_verif#files|验证速查]]。
+- 例子里装的是平方表。平方数的第 1 位永远是 0，Yosys 看出这一列没有用处，256 × 8 位的 ROM 只存了 7 位。
+- 存储器不能复位。给它写上复位会怎样，[[#bad-ramrst|后面有实测]]。
+
+@gen cheat_rtl regfile fpga=both want="ice40.ff=992;ecp5.ff=0" :: 寄存器堆：两个读口当拍出数，0 号恒为 0
+
+异步读在 iCE40 上没有现成的元件，31 个 32 位的寄存器就是 992 只触发器，外加两个 32 选 1 的大选择器；ECP5 有 LUT RAM，小得多。
+
+# 握手、FIFO 与仲裁 {#flow}
+
+规矩只有一条：`valid` 和 `ready` 在同一个时钟沿都是 1，才算传了一个。道理在[[stream]]。
+
+@fig cheat_rtl_three :: 三个零件端口完全一样，可以互换，差别在切断哪些路径、存得下几个。红色虚线是从右一直通到左的组合路径：好几级 `hs_reg` 串起来，`ready` 要一口气穿过全部。
+
+@gen cheat_rtl hs_reg fpga=ice40 :: 握手寄存器：valid 和数据打一拍
+
+@gen cheat_rtl skid fpga=ice40 :: skid buffer：ready 也打一拍，照样全速
+
+@wave vcd=labs/cheat/build/wave_skid.vcd cwd=labs/cheat run="make wave-skid" rows="clk --上游 in_valid in_ready in_data:dec --里面 dut.full=full dut.spare=spare:dec --下游 out_valid out_ready out_data:dec" t0=20 t1=100 tick=10 edges=clk bands="50-70:下游停两拍" id=skid :: 上游一直有数据，下游停两拍。`in_ready` 是上一拍就定好的，来不及拦住 4 号，它被收进备用格；下一拍 `in_ready` 才变成 0。下游恢复之后，先送备用格里的，一个也没有丢，一拍也没有空。
+
+@gen cheat_rtl fifo fpga=both want="mem.sync=True;ice40.bram=1" :: 同步 FIFO：先进先出，存得下 DEPTH 个
+
+`fifo` 的读口写的是 `assign out_data = mem[…]`，按上面那张表该是异步读，Yosys 却说是同步读，还用上了块 RAM。因为地址 `rptr` 本来就来自触发器，它把这只触发器并进了读口：先存地址再读，和先读再存数据，效果一样。
+
+@gen cheat_rtl arb_rr fpga=ice40 :: round-robin 仲裁：几家抢一个资源，轮流来
+
+`take` 为 0 的周期里，要是来了一个更该轮到的请求，`gnt` 当场就换人。后面接的是 valid / ready 时这样不行：授权已经送出去、对方还没有收下，不许换。那就再加一个寄存器把它锁住，写法见[[interview#ex-arb|手写题里的仲裁器]]。
+
+# 复用：循环、函数、结构体、包 {#reuse}
+
+## 循环写在里面还是外面 {#generate}
+
+要很多份一样的电路，有两个地方可以放循环：
+
+@gen cheat_rtl bank_loop :: 一排带使能的寄存器，循环写在 always_ff 里面，用 int
+
+@gen cheat_rtl bank_gen :: 同一排寄存器，循环写在 always_ff 外面，用 genvar
+
+综合出来一模一样。**`genvar` 只能用在 `always` 块外面；`always` 块里面的循环用 `int`。** 把 `genvar` 写进 `always` 块，三件工具都报语法错误。
+
+- 块里的循环够用时就用它，短。
+- 每一份里要放模块实例、`assign`，或者不止一个 `always` 块，才用外面这种。`begin` 后面一定起个名字，报告和波形里就按 `g_reg[2]` 找。
+- `generate … endgenerate` 这对关键字可以不写，写了意思也一样。
+
+@gen cheat_rtl maybe_reg :: 参数决定要不要这一段电路（generate if）
+
+开头那一段检查参数：`W` 不合法时，展开阶段就停下，比仿真时才发现早得多。
+
+## 函数 {#func}
+
+@gen cheat_rtl max4 fpga=ice40 :: 四个数里最大的：把“两个里大的”写成函数
+
+函数是一小块组合逻辑的名字，调用几次就有几份。写 `automatic`。结果用“给函数名赋值”的办法送回去，不写 `return`，也不要在声明局部变量的同时赋初值：Yosys 自带的前端不认 `return`，后一种会让 Icarus 在运行时崩溃，见[[toolref#traps|工具的坑]]。
+
+## 结构体和包 {#struct}
+
+@gen cheat_rtl pkt_stage pkg=pkt_pkg fpga=ice40 :: 一捆信号当成一个来传（结构体）
+
+综合之后字段名就没有了，网表和时序报告里只剩 `q[12]` 这样的下标。随课的小工具可以翻译回去：
+
+@run cwd=labs/cheat cmd="make field BIT=\"12 9 0\"" scope="labs/cheat/rtl/pkt_pkg.sv,labs/cheat/rtl/pkt_stage.sv" must="q\[12\] +→ q.valid;;q\[9\] +→ q.tag\[1\]"
+
+- 包里的名字写成 `包名::名字`。Yosys 自带的前端不认 `import 包::*`，所以这本书的设计都写全名。
+- 结构体的变量声明在模块里，不要声明在 `always_comb` 的 `begin … end` 里面：Yosys 自带的前端会警告一句 `implicitly declared`，然后综合出错误的电路。
+
+# 跨时钟域和复位 {#cdc}
+
+和本时钟无关的信号，进来之前都要处理。这里只有四个最小的零件，为什么、什么时候不够用，见[[cdc]]。
+
+@gen cheat_rtl sync2 :: 把一位外来的信号带进自己的时钟域（两级同步器）
+
+@gen cheat_rtl rst_sync :: 外来的复位：立刻生效，对齐撤销（复位同步器）
+
+@wave vcd=labs/cheat/build/wave_rst.vcd cwd=labs/cheat run="make wave-rst" rows="clk arst rst dut.ff=ff:bin" t0=30 t1=100 tick=10 edges=clk marks="43:立刻生效;75:第二个沿才撤销" id=rstsync :: 外部复位 `arst` 在任意时刻来，`rst` 跟着就变成 1，不等时钟；`arst` 走了之后，要等两个时钟沿，`rst` 才对着沿变成 0。
+
+@gen cheat_rtl pulse_sync :: 把一个脉冲送到另一个时钟域
+
+两个脉冲之间，至少隔 `clk_b` 的 3 个周期。挨得太近，`toggle` 翻过去又翻回来，对面一次也没有看见，两个脉冲一起丢了。
+
+@gen cheat_rtl gray fpga=ice40 :: 二进制和格雷码互转
+
+- 一次只同步一位，一个信号只同步一次。
+- 多位的数据不要一位一位地过：计数值换成格雷码（Gray code），其余用握手或者异步 FIFO。
+
+# 写错了，工具怎么说 {#bad}
+
+下面 11 种错都很常见。先看谁会提醒你：
+
+@gen cheat_rtl_badmap silent=6 unseen=halfrst hold="组合逻辑漏了一条路" drive="一根线两个驱动" count="组合环" swap="时序逻辑里用 `=`" typo="名字打错，凭空多出一根线" avg="进位丢了" alarm="有符号和无符号混着比" sens="敏感列表漏了信号" halfrst="复位漏了一个寄存器" ramrst="给存储器复位" gclk="自己造时钟"
+
+**11 种里有 6 种，三件工具一个字也不说。** 前五种靠 lint 就能扫掉，后面这些只有测试台、看资源报告、或者写之前多想一步才挡得住。测试台那一栏的横线，是编译就过不去、仿真停不下来，或者仿真看到的功能并没有错，错在别处。
+
+## 组合逻辑漏了一条路 {#bad-hold}
+
+@gen cheat_rtl_bad hold
+
+`en` 为 0 时 `q` 该是什么，代码没有说，电路只能“保持原样”，那就需要一个锁存器。
+
+## 一根线两个驱动 {#bad-drive}
+
+@gen cheat_rtl_bad drive
+
+写的人想的是“两行各管一种情形”。可是两条 `assign` 是两个一直通着电的元件，输出接在了一起。
+
+## 组合环 {#bad-count}
+
+@gen cheat_rtl_bad count
+
+`y` 等于 `y + 1`，中间没有触发器，它会以门的速度一直加下去。Icarus 编译时不说话，`en` 一变成 1，仿真就停不下来。
+
+## 时序逻辑里用 = {#bad-swap}
+
+@gen cheat_rtl_bad swap
+
+`=`（阻塞赋值）立刻生效，下一行读到的已经是新值；`<=`（非阻塞赋值）先把右边全部算完，等这个时刻的最后才一起更新。`a = b` 执行完，`a` 已经是 2，接着的 `b = a` 拿到的还是 2，原来的 1 找不回来了。规矩只有两条：**`always_ff` 里用 `<=`，`always_comb` 和 `assign` 用 `=`。**
+
+## 名字打错，多出一根线 {#bad-typo}
+
+@gen cheat_rtl_bad typo
+
+没有声明过的名字出现在端口连接里，标准规定要当成一根 1 位的线，不算错误。文件开头写一行 `` `default_nettype none ``，它就变成了编译错误；这时输入端口要写成 `input wire logic`，文件末尾再改回来，免得影响后面的文件。
+
+## 进位丢了 {#bad-avg}
+
+@gen cheat_rtl_bad avg quiet=1
+
+式子里最宽的是 8 位，加法器就是 8 位，进位在右移之前已经没有了。Yosys 那一行写着“加法器（8 位）”，这就是证据，应当是 9 位。
+
+## 有符号和无符号混着比 {#bad-alarm}
+
+@gen cheat_rtl_bad alarm quiet=1
+
+−5 °C 报了超温。`limit` 是无符号的，整个比较就按无符号做，−5 的位模式读成了 251。
+
+## 敏感列表漏了信号 {#bad-sens}
+
+@gen cheat_rtl_bad sens quiet=1
+
+仿真器只在列出的信号变化时才重新算，`b` 变了它不知道。综合器不看这张列表，照样做出一个正常的选择器。*仿真和电路不一样，比两边都错更难查。*
+
+## 复位漏了一个寄存器 {#bad-halfrst}
+
+@gen cheat_rtl_bad halfrst quiet=1
+
+本来不想给 `data` 复位，可是它写在 `else` 里面，意思就成了“复位的时候保持不变”，于是多出一个使能。复位期间 `valid` 是 0，没有人看 `data`，所以测试台查不出来，只是每只触发器白白多接了一根线。要复位的和不要复位的分成两个 `always_ff` 写，意思就清楚了。
+
+## 给存储器复位 {#bad-ramrst}
+
+@gen cheat_rtl_bad ramrst quiet=1
+
+块 RAM 没有“一拍全部清零”这个功能，加上这几行，Yosys 就只能用触发器搭：
+
+@run cwd=labs/cheat cmd="make made FILE=bad/ramrst.sv FPGA=1" scope="labs/cheat/bad/ramrst.sv,labs/cheat/made.py,tools/svcells.py" must="触发器 4104;;513 个写口"
+
+写口有 513 个：清零占 512 个，正常的写占 1 个。没有哪种块 RAM 有这么多写口。改好的那一份在 iCE40 上只要一块块 RAM，和前面的 `ram_nc` 一样。真要清零，用一个小状态机一个地址一个地址地写，或者另外存一排“这一格有没有写过”的标志位，复位时清标志。
+
+## 自己造时钟 {#bad-gclk}
+
+@gen cheat_rtl_bad gclk quiet=1
+
+`en` 在时钟为高的时候变成 1，与门的输出跟着跳起来，凭空多出一个上升沿，存进了不该存的值。就算 `en` 变化的时刻对，`clk & en` 也比 `clk` 晚到，和别处的触发器对不齐。用使能；做芯片时要省时钟的功耗，用工艺库里专门的门控单元，见[[power]]。
+
+# 放不进电路的写法 {#nosyn}
+
+这些写法在测试台里天天用，放进设计里会怎样？把每一段交给 Yosys：
+
+@gen cheat_rtl_nosyn
+
+最危险的是上面几行：*它收下了，只是做出来的不是你想的那样*。报错的反而安全。测试台的写法在[[cheat_verif|下一页]]。
+
+# 容易混的几对 {#pairs}
+
+名字像、长得像，意思不一样。
+
+| 这一对 | 差在哪 | 细讲 |
+|---|---|---|
+| `=` 与 `<=` | 马上改；这一刻的最后一起改 | [[clocked]] |
+| `==` 与 `===` | 碰到 `x` 就说不知道；把 `x` 也当成一种值来比 | [[bits]] |
+| `&` 与 `&&` 与 `&a` | 逐位；先各变成一位再算；把一个向量自己的各位全与起来 | [[#opsval|本页]] |
+| `x` 与 `z` | 仿真器不知道是几；没有人驱动 | [[bits]] |
+| `logic` 与 `bit` | 四种取值；两种取值，`x` 会被吞掉 | [[#types|本页]] |
+| 有符号与无符号 | 位一样，读法不同。比较、右移、扩展、乘除才需要区分 | [[bits]] |
+| 打包与不打包 | 一根向量分段；许多独立的单元 | [[#arrays|本页]] |
+| `if` 链与 `case` | 排着队问；一起问 | [[comb]] |
+| 锁存器与触发器 | 看电平，开着就透明；看沿，一个沿一次 | [[latchff]] |
+| 建立时间与保持时间 | 沿之前要稳住多久，降频能救；沿之后要稳住多久，降频救不了 | [[timing]] |
+| 同步复位与异步复位 | 等时钟沿；不等时钟沿，但撤销的时刻要小心 | [[clocked]] |
+| 异步生效与同步撤销 | 复位同步器同时做这两件事 | [[cdc]] |
+| 使能与分频时钟 | 同一个时钟，隔几拍动一次；多出一个时钟，也多出跨时钟域的麻烦 | [[clocked]] |
+| latency 与吞吐 | 一个数据从进到出要几拍；平均每拍出来几个 | [[timing]] |
+| 组合与多周期的乘除法 | 一拍出结果，电路大、周期长；拆成很多拍，电路小 | [[fsmd]] |
+| 定点与浮点 | 小数点的位置是约定的；小数点的位置存在数里 | [[muldiv]] |
+| Moore 与 Mealy | 输出只看状态；输出还看输入，早一拍，会传毛刺 | [[fsm]] |
+| 同步读与异步读 | 下一拍出数，能用块 RAM；当拍出数，只适合小的 | [[mem]] |
+| 三态与选择器 | 轮流占一根线，只用在芯片引脚上；片内多选一用选择器 | [[bits]] |
+| `parameter` 与 `localparam` 与宏 | 例化时能改；改不了；编译之前的文字替换，不分模块，后面的文件都看得见 | [[#params|本页]]、[[compose#macro|宏]] |
+| 函数与任务 | 不占时间，能综合；可以等时间，测试台里用 | [[cheat_verif]] |
+| 立即断言与并发断言 | 走到这一句就查；说清楚跨几拍的关系 | [[sva]] |
+| `assert` 与 `assume` 与 `cover` | 必须成立；只考虑这种输入；这件事发生得了吗 | [[formal]] |
+| 仿真通过与证明通过 | 试过的输入都对；在写下的性质和假设之内，所有输入都对 | [[formal]] |
+| RTL 仿真与门级仿真 | 跑你写的代码；跑综合出来的网表，时序和 `x` 更接近真实 | [[simulator]] |
+| 代码覆盖与功能覆盖 | 哪几行跑到了；哪些要紧的情形出现过 | [[testbench]] |
+| 中断与异常 | 外面来的，和正在执行的指令无关；这条指令自己引起的 | [[trap]] |
+| forwarding 与 stall 与 flush | 值已经算出来，直接拿；还没算出来，等；取错了的，作废 | [[pipe2]] |
+| 逻辑级数与延迟 | 穿过几个门，好量；几纳秒，要有工艺和连线的数据 | [[timing]] |
+| FPGA 与专用芯片 | 往现成的器件里填配置；自己画版图去制造 | [[tapeout]] |
+| 同步 FIFO 与异步 FIFO | 两端一个时钟；两端各一个时钟，指针要换成格雷码 | [[cdc]] |
+| 二进制与格雷码 | 加 1 可能翻好几位；相邻两个只差一位 | [[#c-gray|本页]] |
+| retiming 与借时间 | 把触发器挪到更匀的位置；用锁存器让慢的一段占用下一段的时间 | [[sta]] |
+
+# VHDL 还是 Verilog {#vhdl}
+
+两种语言描述的是同一种东西。下面是同一个 4 位计数器：
+
+::: cols
+**VHDL**
+
+@code file=labs/cheat/lang/counter4.vhd from="process \(clk\)" to="end process" lang=text noln
+
++++
+**SystemVerilog**
+
+@code file=labs/cheat/lang/counter4.sv from="always_ff" to="^    end" noln
+:::
+
+开源工具里的 GHDL 能把 VHDL 综合成网表，再交给 Yosys，和 SystemVerilog 的那一份放在一起证明：
+
+@run cwd=labs/cheat cmd="make vhdl" scope="labs/cheat/lang/counter4.vhd,labs/cheat/lang/counter4.sv,labs/cheat/lang/vhdl_eq.ys" must="Induction step proven: SUCCESS"
+
+复位一拍之后，两份代码的输出永远相同。差别在习惯上：VHDL 的类型查得更严，位宽、符号不对直接报错，写起来也更长；SystemVerilog 更接近 C，松一些，验证的功能多得多。学哪个？看你要去的地方用什么。这本书选 SystemVerilog，因为后面要读的开源处理器、要用的验证工具大多认它。学会一种，再读另一种不难：难的是电路，不是语言。
+
+# 规矩 {#rules}
+
+1. 组合逻辑写 `always_comb` 和 `=`，时序逻辑写 `always_ff` 和 `<=`，不混着用。
+2. 一个信号只在一处赋值。
+3. `always_comb` 一进来先给默认值。
+4. 信号都写 `logic`，常数都写位宽。
+5. 写算式之前先想两件事：结果要几位，两边是不是都有符号。
+6. 状态用 `enum` 起名字，复位到哪个状态写清楚。
+7. 整个设计一个时钟、一种复位。要慢就用使能。
+8. 想用块 RAM：同步读，不复位，想清楚同一拍读写同一地址怎么办。
+9. 例化时写端口名，不按次序接。
+10. 每个模块配一个自己会判对错的测试台，再配一份写错的设计检验它。
+11. lint 保持零警告。留着十条“无所谓的”，第十一条要紧的就看不见了。
+12. 拿不准是什么电路，综合出来看一眼。
+
+有了第二个时钟，或者有和时钟无关的输入，再加三条：
+
+13. 外来的信号先过两级同步器，进同步器之前直接来自触发器。
+14. 一个信号只同步一次，多位的不要拆开同步。
+15. 异步复位先过复位同步器，每个时钟域一个。

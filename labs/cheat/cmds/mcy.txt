@@ -1,0 +1,12 @@
+$ rm -rf build/cmds/mcy && cp -R cmds/in/mcy build/cmds/mcy
+| 它把数据库和产物都放在当前目录里，所以先抄一份到 `build/` 再跑。`config.mcy` 说改哪个电路、改几份；`sim.sh` 说怎样拿一份改坏的电路跑测试台。
+$ cd build/cmds/mcy && mcy init
+| 准备 40 份电路，每一份只改一处；第 1 份原封不动，用来检查测试台自己。改哪些由 `config.mcy` 里的 `seed` 决定，不写它，每次抽到的都不一样。
+$ cd build/cmds/mcy && mcy run -j3 > run.log 2>&1; mcy status
+| 每一份都跑两个测试台：一个只数数，一个补上了 `en`、`wrap` 和中途复位。没抓住的，或者是测试台漏了，或者是那一处改了等于没改。
+= 改坏了 39 份：只数数的测试台抓住 34 份，补过的抓住 36 份
+> 改坏了
+$ cd build/cmds/mcy && mcy list --details MISSED
+| 漏掉的是哪几份，改在源文件的哪一行。第 1 份本来就没有改，另外三份改了等于没改：一份把复位值 0 的最低位接成 0，一份把常数 9 的第 1 位接成 0，它们本来就是 0；还有一份只在 `cnt[2]` 是 1 时翻转一位，那时候反正不等于 9。所以这个测试台没有漏。`mcy dash` 在浏览器里看同样的内容。
+= mode none
+> mutate

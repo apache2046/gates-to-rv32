@@ -1,0 +1,30 @@
+[options]
+size 40
+seed 1
+tags WEAK STRONG MISSED
+
+[script]
+read_verilog -sv ../../../rtl/counter.sv
+prep -top counter
+
+[files]
+../../../rtl/counter.sv
+
+[logic]
+if result("weak") == "FAIL":
+    tag("WEAK")
+if result("strong") == "FAIL":
+    tag("STRONG")
+else:
+    tag("MISSED")
+
+[report]
+print("改坏了 %d 份：只数数的测试台抓住 %d 份，补过的抓住 %d 份" % (tags() - 1, tags("WEAK"), tags("STRONG")))
+
+[test weak]
+expect PASS FAIL
+run bash $PRJDIR/sim.sh weak.sv
+
+[test strong]
+expect PASS FAIL
+run bash $PRJDIR/sim.sh strong.sv

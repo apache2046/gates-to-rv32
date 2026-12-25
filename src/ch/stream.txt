@@ -1,0 +1,668 @@
+[[fsm#relay|会说话的售货机]]留下过一个麻烦：说话的模块正忙着报上一句，又卖出一瓶，这一句就没有了。`uart_tx` 可以用 `ready` 让它等，它却没有办法让售货机等。两个模块各有各的快慢，中间的数怎样一个不丢、一个不重？这一章先讲清楚三根线上的规矩，再做出守规矩的一套零件：缓冲、FIFO、位宽转换、分叉与合流、仲裁器。有了 FIFO，就回来把那台售货机修好。后面的流水线、cache 和总线也都建在这些零件上面。
+
+# 三根线，三条规矩 {#rules}
+
+@fig st_wires :: 上游出 `data` 和 `valid`，下游出 `ready`。两边用同一个时钟。
+
+`data` 是数本身，`valid` 说“data 上的值算数”，`ready` 说“这个周期我收得下”。每个时钟沿看一眼，有四种情形：
+
+| `valid` | `ready` | 这个沿上发生什么 |
+|:--:|:--:|---|
+| 0 | 0 | 没有数，也收不下 |
+| 0 | 1 | 下游空着手等 |
+| 1 | 0 | 有数，下游暂时不收，上游举着等 |
+| 1 | 1 | *传成一个* |
+
+规矩只有三条：
+
+1. **两根线都是 1 的那个时钟沿，才算传成一个。** 少一根都不算；连着三个沿都是 1，就是传成了三个。
+2. **`valid` 举起来之后，没被收下就不许放下，`data` 也不许变。**
+3. **上游不许等看见 `ready` 才举 `valid`。** 下游可以先看见 `valid` 再给 `ready`，反过来不行。
+
+照这三条写出来的上游，核心只有一个 `if`：
+
+@code file=labs/stream/pair.sv from="always_ff" to="^    end" noln
+
+条件 `!valid || ready` 读作：*手里空着，或者手里的正好被收走*。只有这两种时候才能换下一个数，这句话在这一章里会反复出现。
+
+下游收下一个数之后要忙 2 个周期，忙的时候 `ready` 是 0。（`SHY` 先不管，马上用到。）
+
+@code file=labs/stream/pair.sv from="assign ready" to="^    end" noln
+
+::: lab labs/stream 守规矩的一对 {#pair}
+1. 测试台让上游一直有数要送，看下游记下来的是不是 01、02、03 …：
+
+   @run cmd="make sim-pair" must="PASS  pair" keep="PASS"
+
+2. 波形上数一数传成了几个：
+
+   @wave vcd=./build/pair.vcd run="make sim-pair" rows="clk --三根线 valid ready data --下游 r1.busy=busy:dec got item" t0=15 t1=130 tick=10 edges=clk marks="35:传成 01;65:传成 02;95:传成 03;125:传成 04" id=pair :: `02` 从 35 ns 起就摆在线上，下游正忙，它原样举着，到 65 ns 的沿才被收下。`got` 晚一个周期，表示又记下了一个。
+:::
+
+## 每破一条，出什么事 {#broken}
+
+::: lab labs/stream 三条规矩各破一次 {#broken3}
+1. **破第一条**：下游看见 `valid` 就记，忘了看自己的 `ready`（`got <= valid;`）。
+
+   @wave vcd=./build/pair.vcd run="make sim-pair DUT=bugs/pair_dup.sv" expect=any rows="clk valid ready data --下游 got item" t0=15 t1=130 tick=10 edges=clk id=dup :: 三根线和守规矩的时候一模一样，`got` 却几乎一直是 1：`02` 等了两个周期才被收下，结果记了三遍。**数据重复了。**
+
+   @run cmd="make sim-pair DUT=bugs/pair_dup.sv" expect=2 must="第 3 个数应当是 03，下游记下的是 02" keep="FATAL"
+
+2. **破第二条**：上游不看 `ready`，每个周期都换一个新的。
+
+   @code file=./bugs/pair_drop.sv from="end else begin  +// 每个" to="if \(want\)" noln
+
+   @wave vcd=./build/pair.vcd run="make sim-pair DUT=bugs/pair_drop.sv" expect=any rows="clk valid ready data --下游 got item" t0=15 t1=130 tick=10 edges=clk id=drop :: 下游忙的两个周期里，`02`、`03` 从线上一闪而过。它收下 `01` 之后，下一个收到的是 `04`。**数据丢了。**
+
+   @run cmd="make sim-pair DUT=bugs/pair_drop.sv" expect=2 must="第一组：02 还没有被收下，data 就变成了 03" keep="第一组|FATAL"
+
+3. **破第三条**：上游先等 `ready`，看见了才举 `valid`。
+
+   @code file=./bugs/pair_wait.sv from="valid <= want && ready" to="if \(want && ready\)" noln
+
+   测试台里有两组。第一组的下游不忙就给 `ready`；第二组的下游看见 `valid` 才给 `ready`（`SHY = 1`），规矩允许它这样做。
+
+   @wave vcd=./build/pair.vcd run="make sim-pair DUT=bugs/pair_wait.sv" expect=any rows="clk want --第一组 valid ready data --第二组 valid2=valid ready2=ready data2=data" t0=15 t1=130 tick=10 edges=clk id=waitw :: 同一个上游，第一组照常传，第二组从头到尾没有动静：上游等 `ready`，下游等 `valid`。**死锁。**
+
+   @run cmd="make sim-pair DUT=bugs/pair_wait.sv" expect=2 must="第一组收到 55 个，第二组收到 0 个" keep="FATAL"
+
+   只和第一组那样的下游接在一起，这个错误永远发现不了。换一个同样守规矩的下游，立刻卡死。
+:::
+
+@fig st_wait :: 第三条为什么是单向的。`ready` 可以看着 `valid` 定，`valid` 不许看 `ready`：只要有一方不等人，就总有人先动。
+
+这一条还防着另一件事。`ready` 常常是看着 `valid` 用组合逻辑算出来的，`valid` 要是也看着 `ready` 算，两根线就首尾相接，成了一个{t:combloop|组合环}。
+
+三种错，三种抓法：
+
+| 破了哪条 | 后果 | 怎样才看得出来 |
+|---|---|---|
+| 第一条 | 重复 | 线上一切正常，只能在两头核对内容和个数 |
+| 第二条 | 丢数据 | 盯着线：没收下就撤回或者改数，当场报告 |
+| 第三条 | 死锁 | 线上只是很安静，要规定多久没有动静就报警 |
+
+盯线的那一个叫 `hs_watch.sv`，核心是记住上个周期“举着、没收下”，再和这个周期比：
+
+@code file=labs/stream/hs_watch.sv from="waiting <= valid && !ready" to="end else if \(waiting && data" hl="waiting &&" noln
+
+到[[sva]]会把它改写成断言，做成一个随处可挂的检查器。
+
+::: real 这三条不是这本书定的
+Arm 的 AXI 总线有五个通道，每个通道都用这三根线。[2025 年 8 月版的规范](https://www.physics.umd.edu/hep/drew/rfsoc/IHI0022L_amba_axi_protocol_spec.pdf)第 A2.3 节写着：
+
+- “Transfer occurs only when both the VALID and READY signals are HIGH.”
+- “When VALID is asserted, it must remain asserted until the handshake occurs, at a rising clock edge when VALID and READY are both asserted.”
+- “A transmitter is not permitted to wait until READY is asserted before asserting VALID.”
+
+同一节还要求复位期间 `VALID` 为 0。这本书的模块复位时都把 `valid` 清零，道理相同：刚复位的模块手里没有数。
+
+AXI 比这里多管一条（第 A2.1.1 节）：同一个接口上，从输入到输出不许有组合路径。所以像 `ready = valid && …` 这样看着 `valid` 当场算出来的 `ready`，不违反上面三条，接到 AXI 上却不行，中间要隔一级触发器。
+:::
+
+::: ask 没有数的时候，`ready` 应当是 0 还是 1？
+都行。平时就是 1 的好处是省时间：数一到，当个周期就收下，AXI 的规范对请求通道就这样建议。平时是 0、看见 `valid` 再给，电路有时更简单。`valid` 还没来的时候，`ready` 举起来又放下也不犯规：规矩只看“两根线都是 1”的那个沿。
+:::
+
+# 插一级缓冲 {#buf}
+
+上游算一半，下游算一半，全挤在一个周期里，时钟就快不起来。[[timing#pipe|切一刀]]的办法照样能用，只是这一刀上的寄存器也要守规矩：里面的数还没有人收，就得一直留着。
+
+最容易想到的写法是放一格，空了才收：
+
+@code file=labs/stream/halfbuf.sv from="assign in_ready" to="^    end" noln
+
+它一个数也不会丢，可是慢。格子里的数在某个沿上被取走，那个周期里 `in_ready` 还是 0，新的要到下个周期才进得来。进一个，出一个，*每两个周期才过一个数*。
+
+::: predict 怎样每个周期都过一个
+里面的数正好在这个沿被取走，同一个沿上能不能把新的放进来？`in_ready` 该怎么写？
+---
+能。触发器在沿上先被看走旧值，再换成新值，两件事不冲突。所以收得下的情形有两种：空着，或者里面那个正好被取走。
+
+`assign in_ready = !out_valid || out_ready;`
+
+和上游的 `!valid || ready` 是同一句话。
+:::
+
+@code file=labs/stream/hsreg.sv from="assign in_ready" upto="^endmodule" noln
+
+这一级叫*握手寄存器*，这本书里的名字是 `hsreg`。
+
+## 一个测试台，测所有的缓冲 {#bench}
+
+这一章要做的模块大多长着同样的端口：一头进，一头出，各三根线。所以只写一个测试台 `hs_bench`，它不关心里面是什么，只管四件事：
+
+- **延迟**（就是[[timing#pipe|流水线那里]]说的 latency）：空着的时候送一个数进去，几个周期之后出来。
+- **吞吐**：两头都全速，平均每个周期过几个。
+- **容量**：出口堵死，里面装得下几个。
+- **对不对**：两头各按不同的概率*随机停顿*，核对个数和次序，`hs_watch` 盯着出口。有一轮让下游先等 `valid`，专门抓第三条。
+
+上游的零件 `rand_src` 在 `valid` 为 0 的时候把 `data` 设成 `x`：谁在这时候用了它，马上露馅。接一个新模块，只要写这么多（端口和外面的信号同名，可以只写 `.clk`；全都同名，可以只写 `.*`）：
+
+@code file=labs/stream/tb_hsreg.sv from="^module" to="hs_bench" noln
+
+::: lab labs/stream 对，而且要快 {#bufs}
+1. 两种写法各跑一遍：
+
+   @run cmd="make sim-halfbuf" must="延迟 1，吞吐 50 %，容量 1" keep="PASS"
+   @run cmd="make sim-hsreg" must="延迟 1，吞吐 100 %，容量 1" keep="PASS"
+
+   都不丢不重，快慢差一倍。只核对内容的测试台，看不出 `halfbuf` 有什么不好。所以延迟、吞吐、容量和预期的不一样，`hs_bench` 也判失败：**性能是接口约定的一部分。**
+
+2. 有人图省事，让 `in_ready` 恒为 1：
+
+   @run cmd="make sim-hsreg DUT=bugs/hsreg_always.sv" expect=2 must="00 还没有被收下，data 就变成了 01" keep="FAIL|FATAL"
+
+   出口堵着，新数照样进来，把里面的冲掉了。延迟和吞吐两项测试它都通过了：那时下游一直在收。*两头都不停的测试台，测不出和停顿有关的错。*
+:::
+
+自己运行时会看到编译命令里有 `-y . -Y .sv`，意思是：缺哪个模块，就到当前目录找同名的 `.sv`。这样测试台的零件不用一个个列出来。
+
+## 停顿怎样往回传 {#stall}
+
+把三个 `hsreg` 首尾接起来，就是一条*能停的流水线*。[[timing#valid|不会停的那条]]每个周期都往前走，这条不一样：
+
+@wave vcd=labs/stream/build/stall.vcd cwd=labs/stream run="make sim-stall" rows="clk --入口 p_iv=in_valid p_ir=in_ready p_id=in_data --三级 v1 d1 v2 d2 v3 d3 --出口 rdy=out_ready" t0=40 t1=140 tick=10 edges=clk marks="80:出口不收了;110:又收了" id=stall :: 80 ns 出口不收了，最后一级举着 `03` 等。这时第二级是空的（`v2` 是 0），所以 85 ns 的沿上 `04` 照样往前挪一格，后面跟进来一个 `05`。空位填满之后，`in_ready` 才落下。
+
+下游收不下，中间一级一级停住，最后连入口都不收了，这叫 *back-pressure*（反压）。没有谁在统一指挥，每一级只看自己的下一级。中间的空位叫{t:bubble|气泡}（bubble），会被后来的数填掉，不会一直带着走。
+
+# ready 这条路也会太长 {#skid}
+
+再看一眼{fig:stall}的 110 ns：`out_ready` 一升，`in_ready` 同一刻就升起来了。没有寄存器挡着，它是一路组合逻辑传回去的：
+
+> `in_ready = !v1 || !v2 || !v3 || out_ready`
+
+三级不要紧，三十级呢？放进 FPGA 量一量，每一级都是 8 位的 `hsreg`：
+
+@gen stream_chain :: 首尾相接的级数越多，`hsreg` 掉得越快：`ready` 要在一个周期里穿过所有的级。`regslice` 马上就讲，它把 `ready` 也切断了。
+
+## 提前答应，就要有地方放 {#skidbuf}
+
+`ready` 上也放一个触发器行不行？那样上游看到的就晚了一个周期：下游说“不收”的那个周期，上游还以为收得下，又送来一个。这一个已经答应了，不能丢，得有地方放。
+
+多备一格给它，这就是 *skid buffer*。skid 是刹车时打滑：踩下去，车还要滑出一段，前面得留出地方。
+
+@code file=labs/stream/skid.sv from="logic  +full" upto="^endmodule" noln
+
+- 平时 `full` 是 0，数据直接穿过去，一个周期也不多花。
+- 某个周期下游不收，而上游的数已经被答应了，就存进 `kept`，`full` 变成 1。
+- `full` 为 1 时不再收新的，先把存着的送出去。
+
+`in_ready` 直接来自一只触发器，`out_ready` 传到这里就断了。
+
+@fig st_regs :: 三种一级缓冲。`hsreg` 切断去的方向，`skid` 切断回来的方向，合在一起就是两格的 `regslice`。
+
+`hsreg` 和 `skid` 正好互补。两个串起来，三根线全部切断，里面一共两格。写成一个模块，就是一台三个状态的机器，状态就是里面有几个数：
+
+@fig st_fsm :: `regslice` 的状态图。`in_ready` 和 `out_valid` 只看状态，和两头当时的输入无关。
+
+@code file=labs/stream/regslice.sv from="typedef" upto="^endmodule" noln
+
+skid buffer 这个名字，各家用得不一样。[ZipCPU 的那一篇](https://zipcpu.com/blog/2019/05/22/skidbuffer.html)里它本身只有一格，输出要不要再寄存一级可以选；[fpgacpu.ca 的那一篇](http://fpgacpu.ca/fpga/Pipeline_Skid_Buffer.html)指的就是这种两格的。读别人的代码，先看它存几个。
+
+同样的停顿，看 `regslice` 怎样应付：
+
+@wave vcd=labs/stream/build/stall.vcd cwd=labs/stream run="make sim-stall" rows="clk --入口 r_iv=in_valid r_ir=in_ready r_id=in_data --里面 rs.state=state:enum=EMPTY/BUSY/FULL r_od=第一格 rs.spare=第二格 --出口 rdy=out_ready" t0=60 t1=150 tick=10 edges=clk marks="80:出口不收了;110:又收了" id=slice :: 80 ns 出口不收了，`in_ready` 还是 1，85 ns 的沿又收进一个 `05`，放在第二格，进入 FULL。110 ns 出口放开，`in_ready` 晚一个周期才升起来，但出口上 `04`、`05`、`06` 一个接一个，没有空出一个周期。
+
+::: lab labs/stream 五种缓冲放在一起 {#compare}
+1. 同一个测试台量出来的脾气，和放进 iCE40 之后的大小。“切断”是指这个方向上没有组合逻辑从一头直通到另一头，用 `make through-NAME` 在网表里查出来：
+
+   @gen stream_bufs
+
+   `regslice` 两个方向都切断，又跑得满，代价是寄存器多一倍。所以路不长就用 `hsreg`；`ready` 走得远了，隔几级换一个 `regslice`。
+
+2. 一万五千个数终究是抽查。求解器可以替你检查*所有*可能的输入，方法到[[formal]]再讲，这里先看结论：
+
+   @run cmd="make formal-skid" must="fv_skid_skid\] DONE \(PASS;;fv_skid_slice\] DONE \(PASS;;fv_skid_bug\] DONE \(FAIL" keep="DONE" strip="^SBY +[0-9:]+ "
+
+   `skid` 和 `regslice` 都证明了：不丢、不重、不乱，没满就一定收，有数就一定给。FAIL 的那一行是故意安排的：同一组断言去查 `bugs/skid_order.sv`，必须抓得住，其余的 PASS 才可信。
+:::
+
+自己当一回上游和下游，看看各种缓冲在停顿的时候差在哪里：
+
+@widget hsplay :: 握手操场：换一种缓冲，改两头，一个沿一个沿地走
+
+# 同步 FIFO {#fifo}
+
+`regslice` 顶得住一个周期的停顿。上游一阵一阵地来，下游一阵一阵地取，就要更大的缓冲。[[mem#ring|环形缓冲]]正好用得上：数据不动，动指针。那里取和放总是同时发生，一个指针就够；现在两边各有各的节奏，就一边一个。写指针指着下一个要写的格子，读指针指着下一个要取的。这种先来先走的队列叫 *FIFO*（first in, first out）。
+
+难点只有一个：两个指针指着同一格，里面是空的，还是满的？两种情况都会出现。
+
+@fig st_fifo :: 深度为 4 的 FIFO，三个时刻。空和满的时候，两个指针都指着同一格，靠*多出来的那一位*区分。
+
+指针比地址多一位，它的低位当地址用，最高位记着绕了奇数圈还是偶数圈：
+
+- 两个指针*完全相同*：空。
+- 低位相同、*最高位不同*：写指针正好多走了一整圈，满。
+- 其他时候，`wr_ptr − rd_ptr` 就是里面的个数，绕过一圈照样对。
+
+指针要能自己绕回 0，所以 `DEPTH` 必须是 2 的幂。算出来要 17 格，就取 32；不想多花，用后面的[[#variants|计数器版]]。
+
+@code file=labs/stream/fifo.sv from="logic \[WIDTH-1:0\] mem" upto="^endmodule" noln
+
+没满就收（`in_ready = !full`），不空就给（`out_valid = !empty`）。`push` 和 `pop` 是“这个沿上真的传成了一个”，只有它们才推动指针。队首用异步读一直摆在 `out_data` 上。
+
+写和读用的是同一个时钟，所以叫*同步* FIFO。两头各用一个时钟的，要等到[[cdc]]。
+
+::: lab labs/stream 写满、读空、边写边读 {#fifolab}
+1. 测试台里有两份 FIFO：一份走 12 个写明期望的固定步骤，一份接到 `hs_bench` 上随机测。
+
+   @code file=./tb_fifo.sv from="//   写？" to="// 空$" noln
+
+   @run cmd="make sim-fifo" must="PASS  fifo：12 个固定步骤;;延迟 1，吞吐 100 %，容量 4" keep="PASS"
+
+2. 固定步骤的波形：
+
+   @wave vcd=./build/fifo.vcd run="make sim-fifo" rows="clk --写入端 s_in_valid=in_valid s_in_ready=in_ready s_in_data=in_data --指针 dut.wr_ptr=wr_ptr:bin dut.rd_ptr=rd_ptr:bin --读出端 s_out_valid=out_valid s_out_ready=out_ready s_out_data=out_data" t0=20 t1=140 tick=10 edges=clk bands="55-75:满" marks="85:写 A5，同时取 A2" id=fifo :: 55 ns 写进第 4 个，满了，`in_ready` 落下，`a5` 只好举着等。75 ns 取走一个才腾出位置，85 ns 的沿上一写一取。最右边读空之后，`out_data` 上还留着 `a3`：`out_valid` 是 0，它不算数。
+
+3. 换一种写法试试。差 4 个就是满，把它直接写出来：
+
+   ::: predict 满写成 `wr_ptr == rd_ptr + DEPTH`，行不行？
+   指针是 3 位，`DEPTH` 是 4。想一想 `rd_ptr` 走到 4 的时候。
+   ---
+   道理没有错，错在位宽。`DEPTH` 是 32 位的 `int`，按[[bits]]讲过的规则，{t:ctxwidth|整个比较都按 32 位算}。`rd_ptr` 是 4 时右边是 8，而 3 位的 `wr_ptr` 最大是 7，永远等不到。于是读指针走过 3 之后，FIFO 再也不会报满，后来的数把没取走的冲掉。写成 `(AW+1)'(rd_ptr + DEPTH)`，截成 3 位就对了。
+
+   @run cwd=labs/stream cmd="make sim-fifo DUT=bugs/fifo_lap.sv" expect=2 must="PASS  fifo：12 个固定步骤;;第 6 个数应当是 05" keep="PASS|FAIL|FATAL" head=4
+
+   12 个固定步骤全部通过，随机的那一份抓住了它。固定步骤里只满过一次，那时读指针还在 0。
+   :::
+
+4. FIFO 也可以证明。这一条要等十几秒：
+
+   @run cmd="make formal-fifo" must="fv_fifo_prove\] DONE \(PASS;;fv_fifo_bug\] DONE \(FAIL" keep="DONE" strip="^SBY +[0-9:]+ "
+
+   查的是深度为 4 的 FIFO：任意挑一个写进去的数盯住它，前面的都走了，就该轮到它，而且原样出来。FAIL 的那一行就是上一步的 `fifo_lap`。
+:::
+
+@widget fiforing :: 两个指针和多出来的那一位：写几个，取几个，再试试去掉那一位
+
+## 几种常见的变体 {#variants}
+
+**计数器版**（`fifo_cnt`）。不去比指针，另用一个计数器记住里面有几个。深度可以是任意数，`count` 还能给外面用。要当心同一个沿上又写又取：个数不变。写成“写就加一，否则取就减一”，这种时候会多数一个，练手的错误版本在 `bugs/fifo_cnt_both.sv`。
+
+**块 RAM 版**（`fifo_bram`）。深度一大就该用块 RAM，而它只能[[mem#read|同步读]]。办法是每个沿都提前去读“下个周期的队首”：
+
+@code file=labs/stream/fifo_bram.sv from="assign rd_next" to="assign rd_next" noln
+@code file=labs/stream/fifo_bram.sv from="wr_ptr    <= wr_ptr" to="out_valid <=" noln
+@code file=labs/stream/fifo_bram.sv from="out_data <=" to="out_data <=" noln
+
+从外面看还是同样的三根线，只是刚写进去的数要多等一个周期才露面。读写撞在一起时队列是空的，读到什么都不会用，正好[[mem#dontcare|给 `x`]]。三种 FIFO 放进 iCE40：
+
+@gen stream_fifos
+
+`fifo` 写的是异步读，怎么也用上了块 RAM？Yosys 看出读地址来自寄存器 `rd_ptr`，就替你改成了提前一个周期去读。可是刚写进去的数马上要看得见，它只好再补一条旁路：同样的深度，`fifo` 比 `fifo_bram` 多 8 只触发器和十几个查找表。`fifo_bram` 让出一个周期，旁路就省了。
+
+**普通读法**（`fifo_std`）。上面的 FIFO 都把队首先摆好，你点头就取走，这叫 *first-word fall-through*。另一种接口是先给 `rd_en`，数据下个周期才出来，和块 RAM 的脾气一样：
+
+@wave vcd=labs/stream/build/fifo_std.vcd cwd=labs/stream run="make sim-fifo_std" rows="clk --写进去的一样 wr din --先摆好 out_valid rd=out_ready out_data --先开口 empty rd=rd_en dout" t0=20 t1=110 tick=10 edges=clk marks="60:开始取" id=fwft :: 60 ns 开始取。先摆好的那种，65 ns 的沿拿走的就是当时线上的 `a1`；先开口的那种，65 ns 之后 `dout` 上才出现 `a1`。
+
+用别人写的 FIFO 之前，先弄清它是哪一种，弄错了整个数据流就差一个周期。
+
+# 深度要多少 {#depth}
+
+开头那台售货机，现在可以修了：卖出一瓶，先记进 FIFO；说完一句，再取下一句。`vending`、`say`、`uart_tx` 原样拿来，一行不改：
+
+@code file=labs/stream/kioskq.sv from="fifo #" to="say u_say" noln
+
+这个上游*不会等*：`in_ready` 是 0，瓶子也照样掉出来。所以队一满，这一句就真的丢了，全靠深度撑着。
+
+::: lab labs/stream 让售货机把话说完 {#queue}
+1. 同一位顾客，投得飞快，三台机器各报各的：
+
+   @run cmd="make sim-kioskq" must="70 个周期里卖出 4 瓶;;不排队 +丢了 3 句，听到 OK;;排 2 句 +丢了 1 句，听到 OK OK\+5 OK;;排 4 句 +丢了 0 句，听到 OK OK\+5 OK OK\+5" drop="iverilog|vvp|VCD|finish"
+
+2. 第一句 `OK` 有 3 个字节，要说 120 个周期；后面 3 瓶在 70 个周期里就卖完了。这 3 句都得排着，所以 2 格不够，4 格够。
+:::
+
+一般的情形，先看平均。平均进得比出得快，多深的 FIFO 都会满。FIFO 能做的是*削平起伏*：快的时候先存着，慢的时候再还。
+
+**例一。** 上游连着来 64 个，一个周期一个；下游每 4 个周期收 3 个。来完要 64 个周期，这期间收走 64 × 3/4 = 48 个，还剩 16 个。
+
+**例二。** 上游每 100 个周期来 80 个，但来的时候一个接一个，落在这 100 个周期的哪一段不一定；下游每 10 个周期收 8 个。平均正好收得完，还要缓冲吗？最坏的情形是前一批挤在末尾、后一批挤在开头，连着来 160 个。这期间收走 128 个，还剩 32 个。
+
+手算之后，让仿真量一遍水位：
+
+@gen stream_level :: FIFO 里每个周期有几个。突发期间水位往上爬，来完之后慢慢放空。两次都比手算多 1。
+
+@run cwd=labs/stream cmd="make level BURST=64 TAKE=3 EVERY=4" must="最高水位 16 – 17，深度要 17" drop="finish"
+
+多出来的 1 是因为第一个数进来的那个周期还取不走它，最早也要下个周期。下游的节奏从哪里开始也会差一个，所以程序把几种起点都试了一遍。*手算给数量级，再加一两格，最后用仿真核对。*
+
+**例三。** 上游离得远，“别再发了”这句话要走 3 个周期才到，这 3 个周期里它还在发。等满了再喊就晚了，得在还剩 3 格的时候就喊，这叫*近满*（almost full）。留多少格，由*往返要多久*决定，{ex:afull} 就做这件事。反过来，快要取空的时候提前说一声，叫*近空*（almost empty），离得远的下游靠它提前停手。
+
+# 变宽，变窄 {#width}
+
+串口一次给 8 位，处理器一次要 32 位。中间放一个“窄变宽”：收 4 个，拼成一个。
+
+@code file=labs/stream/widen.sv from="assign in_ready" upto="^endmodule" noln
+
+`in_ready` 还是那句话：空着，或者拼好的那个正好被取走。每来一个，从最高处放进去，原来的往下挪；收满 4 个，最先来的正好落在最低位，这是[[mem#init|小端序]]。
+
+反过来的“宽变窄”收一个 32 位的，从低位开始分 4 次送：
+
+@code file=labs/stream/narrow.sv from="assign out_valid" to="assign in_ready" noln
+
+::: lab labs/stream 8 → 32 → 8 {#widthlab}
+1. 两个首尾相接，进去的和出来的应当一样。测试台另外盯着中间的 32 位字，因为两头的次序要是同时弄反，从外面看不出来：
+
+   @run cmd="make sim-width" must="延迟 5，吞吐 100 %，容量 8" keep="PASS"
+
+   @wave vcd=./build/width.vcd run="make sim-width" rows="clk --8_位进 in_valid in_data dut_w.cnt=收了几个:dec --32_位 w_valid w_ready w_data --8_位出 dut_n.left=还剩几个:dec out_valid out_data" t0=360 t1=450 tick=10 edges=clk id=width :: 395 ns 收齐 4 个，`w_valid` 只举一个周期就被收走。`narrow` 送最后一个字节的同时收下一个字，两头都没有空过。
+
+2. `narrow` 里要是忘了 `out_ready`，只剩最后一份就去收新的：
+
+   @run cmd="make sim-width DUT=bugs/narrow_drop.sv" expect=2 must="03 还没有被收下，data 就变成了 04" keep="FAIL|FATAL" head=2
+:::
+
+# 一份给两家，两份合一份 {#fork}
+
+**一份给两家**（fork）。同一个数，两个下游都要。直接的写法是把 `valid` 接给两家，等两家都 `ready` 了再换下一个。可是 A 收了、B 没收的那个周期，上游只能继续举着，于是 A 又收一遍。得记住谁已经收过：
+
+@code file=labs/stream/fork2.sv from="logic a_done" upto="^endmodule" noln
+
+**两份合一份**（join）。两份都到了，才一起往下走：
+
+@code file=labs/stream/join2.sv from="assign out_valid" upto="^endmodule" noln
+
+`a_ready` 看了 `b_valid`，`b_ready` 看了 `a_valid`。下游看着 `valid` 定 `ready`，规矩允许。
+
+::: lab labs/stream 少记一位，就会重复 {#forklab}
+1. 两家的快慢不一样，各自都要收到完整的一串：
+
+   @run cmd="make sim-fork2" must="两家都收到完整的 2000 个" keep="PASS"
+   @run cmd="make sim-join2" must="2000 对都配得上" keep="PASS"
+
+2. 去掉 `a_done` 和 `b_done`：
+
+   @run cmd="make sim-fork2 DUT=bugs/fork2_dup.sv" expect=2 must="第 2 个数应当是 01，收到的是 00" keep="FAIL|FATAL"
+
+   两家全速的那一轮它是通过的，B 慢下来之后，A 才把同一个数收了好几遍。
+:::
+
+## 个个守规矩，照样卡死 {#dead}
+
+分开再合起来，藏着一种新的危险。要求是这样：每 4 个字节算一个校验和，*先送校验和*，再送这 4 个字节。一份数据分两路，一路去求和，一路进 FIFO 等着：
+
+@fig st_sum :: FIFO 深度为 2 时的样子。每一处等待都合情合理，合起来却是一个圈。
+
+::: lab labs/stream 差一格，就永远不动 {#deadlab}
+1. 等着的那一路深度从 1 到 4，各跑一份：
+
+   @run cmd="make sim-sumfirst" must="深度 2：卡死，收进去 2 个字节;;深度 3：200 包全部送完" keep="深度|PASS"
+
+2. 每个零件都单独测过，都守规矩，接口上一条也没有违反。错的是整体：校验和要看完 4 个字节才有，在那之前谁也不会来取 FIFO，所以 FIFO 至少要放得下等待期间到达的数。
+
+   深度 3 就够，是因为第 4 个字节到来时，`fork2` 允许求和的那一路先收下，不用等 FIFO。
+:::
+
+{t:deadlock|死锁}要两样东西凑在一起：占着自己的位置等别人，而且*等成了一个圈*。规矩的第三条防的是两个模块之间的小圈，大圈要靠设计者自己看出来。拆开一处就行：给够缓冲，或者换一个不用等的次序，比如把校验和放到包的末尾。凡是一份分成两路、后面又要合起来的地方，都值得把这个圈画出来看一看。
+
+# 几家抢一个出口 {#arb}
+
+四个模块都要往同一个串口送数，得有人决定谁先走，这就是*仲裁器*（arbiter）。最简单的规则是编号小的先走，叫*固定优先级*。从一串 0 和 1 里挑出最低的那个 1，有一个很短的写法：
+
+> `x & (~x + 1)`
+
+例如 `x` = `1100`，按位取反加一是 `0100`，两者相与得 `0100`。取反加一就是 −x，所以也写成 `x & -x`。
+
+固定优先级的毛病是：0 号要是一直有数，后面几家永远轮不到，这叫{t:starvation|饿死}。公平的办法是轮流：*上一次选中的排到最后*。这种规则叫 *round-robin*，做法是用一个 `mask` 把上次选中的和它前面的都盖住，先在剩下的里面找，找不到再从头找：
+
+@fig st_rr :: 六家抢一个出口的一次选择。上一次选中的是 2 号，这一次从 3 号往后找。
+
+@code file=labs/stream/arb_rr.sv from="assign later" to="assign in_ready" noln
+
+::: lab labs/stream 饿死，和轮流 {#arblab}
+1. 四家一直有数，看 400 个里各占几个；再让四家时有时无，看谁等得最久：
+
+   @run cmd="make sim-arb" must="固定优先级 +400 +0 +0 +0;;轮流 +100 +100 +100 +100;;固定优先级 +70;;轮流 +3" drop="iverilog|vvp|VCD|finish"
+
+   四家轮流，最多看着别人走 3 个，就一定轮到自己。固定优先级没有这样的保证。
+
+2. `mask` 怎样变：
+
+   @wave vcd=./build/arb.vcd run="make sim-arb" rows="clk rv=in_valid:bin dut_r.mask=mask:bin dut_r.later=later:bin dut_r.grant=grant:bin r_data=out_data" t0=40 t1=130 tick=10 edges=clk id=arbw :: 四家都在请求。0 号走了，`mask` 盖住它；1 号走了，盖住两个；3 号走完 `mask` 是 0，从头再来。`out_data` 的最高两位是谁送的，低六位是它自己的第几个。
+:::
+
+@widget arbplay :: 四家抢一个出口：点一点谁有数要送，看 mask 怎样轮
+
+## 选中了，就不许换 {#lock}
+
+代码里还有一个 `locked`。选中了 1 号，出口却不收，这时候 0 号来了请求。要是重新选一次，出口上的 `data` 就从 1 号的换成 0 号的，违反了第二条规矩。所以*选中之后要锁住，直到它被收下*。去掉锁定会怎样：
+
+@run cwd=labs/stream cmd="make sim-arb DUT=bugs/arb_nolock.sv" expect=2 must="还没有被收下，data 就变成了" keep="FAIL|FATAL"
+
+凡是 `data` 或 `valid` 由选择器选出来的地方，都要想一想：等待期间，选择会不会变？
+
+# 离得太远：credit {#credit}
+
+两个模块隔着大半个芯片，信号单程就要好几个周期。每隔一段放一个 `regslice` 可以，但每一站都要两格寄存器和一台小状态机。换个思路：不再每次都问“收得下吗”，而是事先把话说死。
+
+接收端有 8 格位置，就发给发送端 8 个*名额*（credit）。发一个，用掉一个名额；接收端取走一个数、腾出一格，就还一个名额回来。手里没有名额就不发。发出去的一定有地方放，所以路上不需要 `ready`，只管往前走：
+
+@fig st_credit :: 路上来回各 2 级寄存器。它们不用握手，画多少级都行。
+
+@code file=labs/stream/credit_tx.sv from="assign in_ready" to="^    end" noln
+
+名额该给几个？从发出一个数，到它的名额回到手里，要一个来回。这段时间里线要一直有数可走，名额就得和来回的周期数一样多：
+
+@gen stream_credits :: 来回分别是 6、8、12 个周期。名额少一个，线就按比例闲下来；多给也不会更快。
+
+::: lab labs/stream 一个数也没丢，却慢了一半 {#creditlab}
+1. 来回 8 个周期，8 个名额，正好跑满：
+
+   @run cmd="make sim-credit" must="延迟 4，吞吐 100 %，容量 8" keep="PASS"
+
+2. 发一个和还一个碰巧在同一个沿上，名额数应当不变。写成 `if (send) 减一; else if (credit) 加一;`，这个沿上还回来的名额就漏掉了：
+
+   @run cmd="make sim-credit DUT=bugs/credit_leak.sv" expect=2 must="每 100 个周期过 50 个，应当是 100" keep="FATAL"
+
+   名额越漏越少，漏到发和还再也碰不到一起，就稳在一半的速度上。内容全对，次序也对，*只有量吞吐的测试台才看得见它*。
+:::
+
+两种办法放在一起比：
+
+| | valid / ready | credit |
+|---|---|---|
+| 收得下吗 | 每次传的时候问 | 事先给名额，不用问 |
+| 反方向的线 | `ready`，要和 `valid` 对上同一个沿 | `credit` 脉冲，晚几个周期没关系 |
+| 路上加寄存器 | 每一站都要能存两个数 | 普通寄存器就行 |
+| 接收端要多深 | 1 – 2 格就能工作 | 和来回的周期数一样多，才跑得满 |
+| 适合 | 相邻的模块 | 隔得远、来回时间固定的两端 |
+
+::: real 总线标准也走了这一步
+AXI 的规范从 2003 年出到现在，[2025 年 8 月版](https://www.physics.umd.edu/hep/drew/rfsoc/IHI0022L_amba_axi_protocol_spec.pdf)新加了一种传法，叫 Credited（第 A2.2 节）：没有 `READY`，换成接收端给名额的 `CRDT`，理由是“good for high frequency operation”。有一处和这里不同：它复位之后发送端一个名额也没有，由接收端一个一个给过来，这样两边不用事先约好数目。
+:::
+
+::: key
+- 传成一个，要在同一个时钟沿上 `valid` 和 `ready` 都是 1。
+- `valid` 举起来就不撤，`data` 不变，直到被收下；上游不许等 `ready`，下游可以等 `valid`。
+- 重复、丢数据、死锁各要用不同的办法抓：两头核对，盯线，计时报警。
+- 能不能收：空着，或者里面那个正好被取走。
+- `hsreg` 切断去的方向，`skid` 切断回来的方向，两格的 `regslice` 都切断。
+- FIFO 的指针多带一位：完全相同是空，只差最高位是满。
+- FIFO 的深度由最坏的突发和往返的延迟决定；平均跟不上，多深都没有用；上游要是不会等，深度不够就丢数据。
+- 一份分两路又合起来的地方会死锁，缓冲要放得下等待期间到达的数。
+- 固定优先级会让编号大的饿死；round-robin 用 `mask` 轮流，选中之后锁到收下为止。
+- 离得远就用 credit：名额数等于来回的周期数，线才跑得满。
+- 有握手的模块都用两头随机停顿的测试台来测，同时量吞吐。
+:::
+
+::: pits
+| 平时都对，下游一停就丢数据 | 换数的条件里没有看 `ready` | 上游只在 `!valid \|\| ready` 时换数 |
+| 同一个数收了两遍 | 用 `valid` 当“收到了”，没有和 `ready` 相与 | 一律用 `valid && ready` |
+| 单独测都好，接起来一动不动 | 上游在等 `ready` 才举 `valid` | `valid` 从 0 变 1 的条件里不许有 `ready`；测试台加一轮“先等 `valid` 的下游” |
+| `valid` 和 `ready` 一直是 0 或者 `x`，Verilator 报 `UNOPTFLAT` | 两边都用组合逻辑看着对方，成了组合环 | 切断 `valid` 看 `ready` 的那一边 |
+| 吞吐只有一半 | `in_ready` 写成了“空了才收” | 加上“或者正好被取走” |
+| FIFO 用一阵之后开始丢数 | 满的判断按 32 位算，指针绕过一圈就失灵 | 比较之前截到指针的位宽，或者只比最高位 |
+| 计数器版的 FIFO 个数越来越不对 | 又写又取的那个沿上，计数器也变了 | 只写才加，只取才减 |
+| 多路合一路，偶尔送出别人的数据 | 等待期间又重新选了一次 | 选中之后锁住，直到收下 |
+| 分成两路再合起来，跑几个数就停 | 等着的那一路缓冲太浅 | 深度不小于另一路开口之前要等的个数 |
+:::
+
+::: check
+- 给我一段 `valid`、`ready`、`data` 的波形，我能数出传成了几个，指出哪里违反规矩
+- 我能说出三条规矩各破一条会出什么事，以及要用什么办法才抓得住
+- 我能不看书写出握手寄存器，并解释 `in_ready` 的式子
+- 我能说清 `hsreg`、`skid`、`regslice` 各切断哪个方向，什么时候用哪一个
+- 我能写出同步 FIFO，并用两个具体的指针值算出它是空、是满，还是有几个
+- 给我上下游的节奏，我能算出 FIFO 要多深
+- 我能画出一个死锁的圈，并说出从哪里拆开
+- 我能写出 round-robin 仲裁器，说出 `mask` 和 `locked` 各管什么
+- 我知道一条来回 12 个周期的线要给几个名额
+:::
+
+::: quiz
+? 五个时钟沿上，`valid` 依次是 1、1、1、0、1，`ready` 依次是 0、1、1、1、1。一共传成几个？
+= 3
+! 第 2、3、5 个沿上两根线都是 1。第 1 个沿下游不收，第 4 个沿没有数。
+? 这个周期 `valid` = 1、`ready` = 0。下个周期上游可以做什么？
+- 换一个更新的数，继续举着 `valid`
+- 先把 `valid` 放下，过一会儿再举
++ `valid` 和 `data` 都不变，继续等
+! 第二条规矩：没被收下，不撤也不改。
+? 下游写成 `assign ready = valid && !busy;`，违反规矩吗？
+- 违反，`ready` 不许看 `valid`
++ 不违反，下游可以看见 `valid` 再给 `ready`
+- 只要 `busy` 不变就不违反
+! 单向的：`ready` 可以看 `valid`，`valid` 不许看 `ready`。
+? 深度为 8 的 FIFO，指针 4 位。`wr_ptr` = `1010`，`rd_ptr` = `0010`。里面是什么情形？
+- 空
++ 满
+- 有 2 个
+! 低 3 位相同，最高位不同：写指针多走了整整 8 步。
+? 还是这个 FIFO。`wr_ptr` = `0011`，`rd_ptr` = `1101`，里面有几个？
+= 6
+! 0011 − 1101 按 4 位算是 0110，也就是 6。写指针已经绕过一圈，减法照样对。
+? `skid`（一格的那种）切断的是哪一段？
+- 从 `in_data` 到 `out_data`
++ 从 `out_ready` 到 `in_ready`
+- 两个方向都切断
+! 平时数据直接穿过去，所以延迟是 0；`in_ready` 来自触发器，和 `out_ready` 之间没有组合路径。
+? 上游连着来 40 个，一个周期一个；下游每 2 个周期收 1 个。FIFO 至少多深？（第一个数进来的那个周期还取不走；下游从哪个周期开始收，按最坏的算）
+= 21
+! 来完时收走 20 个，剩 20 个，再加 1。
+? 一条线来回要 10 个周期，只给了 5 个名额。吞吐是全速的百分之几？
+= 50 | 50%
+! 每 10 个周期最多发 5 个。
+? 四路合一路，轮到 2 号，出口却不收；这时候 0 号来了请求。应当怎样？
+- 0 号编号小，马上换成 0 号
+- 按 round-robin 重新算一次
++ 不换，一直是 2 号，直到它被收下
+! 换了人，出口上的 `data` 就在等待期间变了。
+? 每个模块都单独测过，也都守规矩，接起来却死锁。最先该查什么？
+- 时钟频率是不是太高
+- 复位有没有做好
++ 有没有一份数据分成两路、后面又合起来，把等待关系画成图找圈
+! 规矩只管相邻的两个模块，绕了一大圈的等待要自己找。
+:::
+
+# 练习 {#ex}
+
+::: ex evens ★ 挑选器
+完成 `ex/evens.sv`，它夹在上游和下游中间：偶数放过去，奇数收下来就扔掉。偶数要等下游收走，上游才算送出；奇数马上收下，不用管下游收不收。不加寄存器，也不多花周期。写 `if (丢掉)` 之类的过滤器时都会遇到这个问题。
++++ 提示
+`out_valid` 和 `in_ready` 各写一个式子就够。先想奇数：它不该出现在出口上，所以 `out_valid` 要管它；它又不用等下游，所以 `in_ready` 也要管它。
++++ 提示
+测试台有一轮让下游先等 `valid`。`out_valid` 的式子里要是出现了 `out_ready`，就会卡死在那里。
++++ 解答
+@code file=./sol/evens.sv from="logic keep" to="assign out_data" noln
+
+奇数在的时候，出口上是“没有数”，入口上是“收得下”。两件事分别由两根线说。
+:::
+
+::: ex wrap ★★ 给 start / done 套上握手
+[[fsmd#proto]]里的模块用 `start` / `done` 说话，`done` 只高一个周期，那个周期没看见，结果就没了。`slowsq.sv` 就是这样一个平方器，每次算 8 个周期。完成 `ex/wrap.sv`，给它套一层 valid / ready 的外壳：结果一直举到下游收走，一个不丢；两头畅通时，平均不超过 10 个周期一个。
++++ 提示
+`done` 的那个周期不管下游收不收，都先把 `y` 存进自己的寄存器，同时把 `out_valid` 举起来。
++++ 提示
+什么时候能开始下一次？没有在算，没有刚算完，而且上一个结果有着落了：已经被取走，或者这个沿正好被取走。
++++ 解答
+@code file=./sol/wrap.sv from="// 没有在算" upto="^endmodule" noln
+
+`!done` 不能省：`done` 的那个周期 `busy` 已经是 0，`out_valid` 还没有举起来，不挡一下就会以为上一个结果早就有了着落。乘除法单元、慢速的外设，都可以套上这样一层外壳，再接到握手的世界里来。
+:::
+
+::: ex afull ★★ 近满标志
+上游离得远，`stop` 要走 `LAT` 个周期才到得了它那里：`stop` 在第 t 个周期变成 1，上游从第 t + `LAT` 个周期起才停手。来了的数必须收下，没有 `ready`。完成 `ex/afull.sv`，让它不溢出，也不要太保守：下游一直不收的时候，16 格最终要全部用上。
++++ 提示
+从 `stop` 变成 1 的那个周期算起，最多还会来几个？画一条时间轴，`LAT` 取 1 数一数。
++++ 提示
+还剩几格的时候喊停，正好够放路上的那几个？`count` 已经给你了。
++++ 解答
+@code file=./sol/afull.sv from="// 喊停" to="assign stop" noln
+
+留少了会溢出，留多了等于白买了几格。这和 credit 算的是同一笔账：*来回的时间里会有多少个数在路上*。
+:::
+
+::: ex depth ★★ 算三个深度
+`ex/depth.sv` 里有三道题，各填一个最小深度。先在纸上算，再运行。测试台不背答案，它把每一种情形从头到尾模拟一遍，告诉你填的数是会溢出，还是够用但不是最小。
++++ 提示
+a：来 48 个要 48 个周期，这期间收走几个？别忘了第一个数进来的那个周期取不走它。
++++ 提示
+b：两批挨在一起是最坏的情形。c：喊停的信号在路上的时候，上游还在发；已经发出、还没到的，也要算进去。
++++ 解答
+@code file=./sol/depth.sv from="assign a" to="assign c" noln
+:::
+
+::: ex pktmerge ★★ 一包数据，不许插队
+四路合一路，每一路送的是一包一包的数据，`in_last` 标出一包的最后一个。一包开始之后，直到最后一个被收下，出口都归这一路，哪怕它中途歇几个周期；包与包之间轮流。骨架是 `arb_rr` 加了一个 `last`，每个数都重新选，几包会搅在一起。
++++ 提示
+`locked` 原来的意思是“上个周期没收下”。现在要改成“这一包还没有完”：什么时候锁上，什么时候放开？
++++ 提示
+锁住的那一路歇着的时候，出口应当是空的。`out_valid` 不能再写成“有任何一家请求”。
++++ 解答
+@code file=./sol/pktmerge.sv from="assign out_valid" to="assign done" noln
+@code file=./sol/pktmerge.sv from="grant_q <= grant" to="mask <=" noln
+
+包头一摆上出口就要锁，不能等它被收下才锁：等的时候换了人，就破了第二条规矩。`mask` 不用动：锁住的时候选中的一直是同一路，每个数算一遍，结果都一样。
+歇着也不让别人走，是为了让一包连在一起；代价是一家磨蹭，全体陪着等。想避免这一点，可以在每一路前面放一个按包存取的 FIFO，整包到齐了才来排队，那就是下一题。
+:::
+
+::: ex pktfifo ★★★ 按包存取的 FIFO
+收数据时，一包有没有错往往到最后才知道。完成 `ex/pktfifo.sv`：一包没有收完，读出端一个数也看不见；收完而且没错，才整包露面；`in_bad` 为 1 的包像没有来过一样，占的位置马上还回来。
++++ 提示
+现在 `out_valid` 看的是写指针。另设一个指针，记住“读出端看得见的边界”，它只在收完一个好包的时候才往前推。
++++ 提示
+坏包怎样作废？数据留在存储器里不用擦，把写指针退回这一包的开头就行。这一包的开头，正好是那个边界。
++++ 解答
+@code file=./sol/pktfifo.sv from="assign in_ready" to="if \(pop\)" noln
+
+三个指针，各管各的：写到哪里、给看到哪里、读到哪里。满不满要看写指针，空不空要看边界。这种“先记下来，确认了才生效”的办法，到[[ooo]]还会再用到。
+:::
+
+::: terms
+handshake | handshake | 握手 | 两个模块用 valid 和 ready 商量每一个数在哪个时钟沿交接
+backpressure | back-pressure | 反压 | 下游收不下，停顿一级一级往上游传
+hsreg | handshake register | 握手寄存器 | 插在 valid / ready 通路上的一级寄存器，切断 valid 和 data
+skidbuf | skid buffer | skid buffer | 切断 ready 的缓冲：已经答应收下的那一个有地方放
+fifo | FIFO | FIFO | 先进先出的队列，用来削平上下游快慢的起伏
+fwft | first-word fall-through | 队首先摆好 | FIFO 的一种读法：队首一直在输出上，点头就取走
+almostfull | almost full / almost empty | 近满 / 近空 | 快满、快空的时候提前说一声，给路上的数留地方
+forkjoin | fork / join | 分叉 / 合流 | 一份数据给两家；两份数据到齐了合成一份
+bubble | bubble | 气泡 | 流水线或者一串握手寄存器里空着的一格，`valid` 为 0，走到哪里都什么也不做
+deadlock | deadlock | 死锁 | 几方互相等待，等成一个圈，谁也不会先动
+arbiter | arbiter | 仲裁器 | 几家同时要用一样东西时，决定这次给谁
+fixedprio | fixed priority | 固定优先级 | 编号小的永远先走，后面的可能饿死
+roundrobin | round-robin | round-robin，轮流 | 上一次选中的排到最后，人人有份
+starvation | starvation | 饿死 | 一直在等，却永远轮不到
+creditfc | credit-based flow control | credit 流控 | 事先给名额，发一个用一个，腾出位置再还回来
+:::
+
+::: cards
+一个数在哪一刻算传成了？ :: `valid` 和 `ready` 都是 1 的那个时钟沿。
+`valid` 举起来、还没有被收下，上游能做什么？ :: 什么都不能做，`valid` 和 `data` 原样举着。
+为什么上游不许等 `ready`？ :: 下游允许等 `valid`，两边都等就死锁；用组合逻辑写还会成环。
+握手寄存器的 `in_ready` 怎么写？ :: `!out_valid || out_ready`：空着，或者里面那个正好被取走。
+`hsreg`、`skid`、`regslice` 各切断什么？ :: `hsreg` 切断 valid / data，`skid` 切断 ready，两格的 `regslice` 都切断。
+skid buffer 为什么要多备一格？ :: ready 晚一个周期才传到上游，已经答应收下的那一个要有地方放。
+FIFO 怎样分清空和满？ :: 指针多带一位：完全相同是空，低位相同、最高位不同是满。
+FIFO 里有几个数，怎么算？ :: `wr_ptr − rd_ptr`，按指针的位宽算，绕过一圈照样对。
+FIFO 的深度由什么决定？ :: 最坏的突发里来的减去收走的，加上往返延迟里还会到的；平均跟不上就没救。
+用块 RAM 做 FIFO，怎样让队首先摆好？ :: 每个沿都按“下个周期的队首”去读。
+fork 为什么要记住谁收过了？ :: 一家收了、另一家没收时上游还举着，不记就会重复收。
+仲裁器为什么要锁定？ :: 等待期间换了人，出口上的 data 就变了，违反规矩。
+round-robin 的 `mask` 盖住谁？ :: 上一次选中的和编号比它小的；剩下的里面没有人，再从头找。
+credit 要给几个？ :: 和来回的周期数一样多，线才跑得满。
+测握手模块的标准办法？ :: 两头各自随机停顿，核对内容和次序，盯住规矩，再量延迟、吞吐、容量。
+:::
+
+零件越来越多，端口也越来越长：光是一组握手就有三根线，四路合一路就是十几根。[[compose]]讲怎样把它们收拾整齐，让几十个模块还能看得懂、改得动。

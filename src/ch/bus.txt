@@ -1,0 +1,644 @@
+到现在为止，处理器的存储器一直由测试台代劳。真正的芯片里，一颗处理器要面对 RAM、串口、定时器、显示……十几样东西，发起访问的也不止处理器一个。这一章把它们接到一起：从最简单的地址译码开始，到能同时走几路的 crossbar，再到芯片公司之间通用的几套协议。做出来的部件不是样品，后面几章的芯片用的就是它们。
+
+@fig bus_chip :: 这一章结束时手里的东西。上半部分快：几个主设备，能同时走几路。下半部分慢：一座桥后面挂着一串小外设。
+
+::: note 主设备和从设备
+发起访问的一方叫*主设备*（master），回应的一方叫*从设备*（slave）。Arm 的新文档改称 Manager 和 Subordinate，APB 的文档称 Requester 和 Completer，意思相同。同一个部件可以两样都是：DMA 被处理器配置的时候是从设备，自己搬数据的时候是主设备。
+:::
+
+::: tip 第一遍可以怎么读
+[[#decode|译码]]、[[#mbus|会等的总线]]、[[#xbar|crossbar]] 和 [[#apb|APB]]（连同那座桥）不要跳，这一篇后面的芯片就是用它们搭的。先做{ex:mapfix}。
+
+[[#wishbone|Wishbone]]、[[#axil|AXI4-Lite]]、[[#proof|把规矩写成电路]]和 [[#axi4|AXI4]] 是和别人的部件对接时用的。读商业 IP、找工作都绕不开它们，可是这一篇后面用不到，可以等要用的时候再回来，后四道练习也留到那时做。
+:::
+
+# 译码：这个地址归谁 {#decode}
+
+先看最小的系统：一个主设备，三个从设备，RAM、一个控制 LED 的寄存器、一个计数器。地址线、写数据、写使能同时接到三个从设备上，每个周期完成一次访问。要解决三件事：**写只能写进一个，读只能听一个的，谁都不认领的地址要说出来。**
+
+@fig bus_map :: 一根地址线，三个从设备。译码器从高位认出该归谁：写的时候打开它的写使能，读的时候把它的数据选出来交回去。
+
+归谁只看地址的高位。4 KiB 有 2<sup>12</sup> 个字节，所以低 12 位说的是“这一段里的第几个字节”，高 20 位说的是“哪一段”。认领一段地址，就是一个 20 位的相等比较：
+
+@code file=./decode.sv from="assign sel_ram" to="assign bad" noln
+
+换一段大小，要比较的位数就跟着变。更通用的写法是每个从设备配两个数，基地址和掩码，`(addr & MASK) == BASE` 就算认领。后面的 crossbar 用的就是这种写法。
+
+@fig bus_mask :: 两段大小不同的地址。掩码为 1 的位要和基地址相同，为 0 的位不看。
+
+::: warn 一段地址要“大小是 2 的幂，起点按大小对齐”
+从 `0x1000_0800` 开始的 4 KiB，用一个掩码比较写不出来，要做两次大小比较，又大又慢。所以存储映射总是排得整整齐齐，宁可空着一大片地址不用：32 位有 4 GiB 的地方，不缺这一点。
+:::
+
+读的一边是一个选择器。写的一边有个容易漏的地方：`wstrb` 有 4 位，每位管一个字节，全 0 表示这是读。它同时接到所有从设备，所以每个从设备都要把它和自己的 `sel` 相与：
+
+@code file=./decode.sv from="always_ff" to="^    end" noln hl="sel_ram && wstrb;;sel_led && wstrb"
+
+::: lab soc/bus 少与了一根线 {#decode}
+1. 先跑正确的版本。测试台往三个地方写，读回来，再试两个没有人认领的地址：
+
+   @run cmd="make sim-decode" must="PASS  decode" keep="PASS"
+
+2. `bugs/decode_wide.sv` 里，RAM 的写使能忘了和 `sel_ram` 相与：
+
+   @run cmd="make sim-decode DUT=bugs/decode_wide.sv" expect=2 must="111199a5" keep="FATAL|FAIL"
+
+   测试台后来只写过两次 LED：先往第 0 个字节写 `a5`，再往第 1 个字节写 `99`。RAM 的第一个字却从 `11111111` 变成了 `111199a5`。放到真的程序里，就是点了一下灯，几百行以外的一个变量变了，毫无线索。
+:::
+
+## 数据晚一个周期，选择也要晚一个周期 {#sync}
+
+`decode` 里的 RAM 是异步读的。换成能放进块 RAM 的同步读，数据要下个周期才出来，而 `sel` 说的是*这个*周期的地址。主设备每个周期换一个地址的时候，两边就错开了。
+
+::: predict 选择信号没有陪着数据走
+`decode_sync` 的三个从设备都改成“这个周期给地址，下个周期看数据”。写的人忘了处理选择信号，仍然用这个周期的 `sel` 去选数据。主设备连着给出两个地址：先是 RAM 的 0 号字（里面是 `a0`），再是 LED（里面是 `5c`）。第二个周期收走的本该是 `a0`，实际会是什么？
+---
+是 `5c`。第二个周期里，RAM 确实已经把 `a0` 送出来了，可是地址线上已经是 LED 的地址，选择器听的是 LED：
+
+@run cmd="make sim-decode_sync DUT=bugs/decode_sync_now.sv" cwd=soc/bus expect=2 must="应当是 000000a0，收到的是 0000005c" keep="FATAL"
+:::
+
+改法和[[mem#align|存储器那一章]]一样：数据晚几个周期，说明它是谁的那几位就跟着晚几个周期。
+
+@code file=./decode_sync.sv from="// 数据晚一个周期" to="was_cnt} <=" noln
+
+@wave vcd=./build/decode_sync.vcd run="make sim-decode_sync" rows="clk addr --这个周期的选择 sel_ram sel_led --晚一个周期 was_ram was_led ram_q led rdata" t0=20 t1=100 tick=10 edges=clk cycles marks="35:给地址;45:收 a0" id=sync :: `was_ram`、`was_led` 是 `sel_ram`、`sel_led` 晚一个周期的样子。45 ns 的沿上，地址已经换成了 LED，收走的仍然是 RAM 的 `a0`。
+
+这个办法有个前提：**每个从设备都恰好晚一个周期**。串口要等、片外的内存要等几十个周期，每次还不一样长，它就不够用了。
+
+# 会等的总线 {#mbus}
+
+解决办法是[[stream|握手]]。把一次访问拆成三段，每段各有一对 valid / ready，谁没准备好，谁就让对方等着。[[mext|带乘除法的那颗核]]往外走的两个口就是这样，这本书叫它 *mbus*。
+
+| 通道 | 方向 | 说什么 | 几拍 |
+|---|---|---|---|
+| 请求 `a_*` | 主 → 从 | 起始地址、读还是写、一共几拍数据 | 1 |
+| 写数据 `w_*` | 主 → 从 | 数据、哪几个字节有效、是不是最后一拍 | 写：`a_len + 1` |
+| 响应 `r_*` | 从 → 主 | 数据、有没有出错、是不是最后一拍 | 读：`a_len + 1`；写：1 |
+
+一次请求可以带一串数据，这叫 *burst*。[[cache1|cache]] 补一行要连着几个字，一个一个地要，每个字都得重新等一遍；一次说清“从这里开始，要 4 个”，就只等一次。
+
+@wave vcd=./build/mbus_ram.vcd run="make sim-mbus_ram" rows="clk --请求 a_valid a_ready a_write --写数据 w_valid w_ready w_data w_last --响应 r_valid r_ready r_data r_last" t0=20 t1=170 tick=10 edges=clk cycles bands="20-100:写 4 拍;100-170:读 4 拍" id=mbus :: 一块第一拍要等 3 个周期的 RAM。写：请求和 4 拍数据先后被收下，等一会儿，回来一拍响应。读：请求被收下 3 个周期之后，4 拍数据一拍接一拍地来。
+
+::: lab soc/bus burst 省了什么 {#burst}
+1. 测试台里没有处理器，发起访问的是 `tb/mbus_master.sv`：一段按规矩握手的任务，写作 `m.read(地址, 拍数)`。这种东西叫 *BFM*（bus functional model，总线功能模型），总线上的部件都靠它来测。
+
+   @run cmd="make sim-mbus_ram" must="全部收完 6 个周期;;全部收完 15 个周期;;PASS  mbus_ram" drop="VCD|finish"
+
+2. 同样 4 个字，一次要来是 6 个周期，分 4 次要是 15 个周期：等待的 3 个周期付了 4 遍。最后一行的几百次访问是随机的，每个通道随时停顿，读到的每个字都和测试台自己记的账本核对过。
+:::
+
+双方要守的规矩只有五条，写在 `soc/rtl/mbus_pkg.sv` 的开头：
+
+::: rule mbus 的五条规矩
+1. valid 举起来就不许撤，内容不许变，直到 ready 也是 1 的那个时钟沿。
+2. valid 不许等 ready；ready 可以等 valid。
+3. 拍数是 1、2、4 …… 256。多于一拍时，起始地址对齐到整个 burst 的大小。
+4. 响应不许早于请求被收下；写的响应还要等最后一拍数据被收下。
+5. 一个口上同一时间只有一次访问，最后一拍响应被取走之后才开始下一次。
+:::
+
+第 1、2 条 AXI 也一样要守，第 5 条是为了简单而放弃的性能，后面讲 AXI4 时再把它要回来。
+
+# 几个主设备：crossbar {#xbar}
+
+取指令是一个口，读写数据是另一个口，再加上 DMA 和显示，几个主设备会同时想用总线。最省的做法是大家合用一条，每次只让一个走。贵一点的做法叫 *crossbar*（纵横开关）：每个主设备到每个从设备之间都有一组开关，只要去的地方不同，就可以同时走。
+
+@fig bus_topo :: 左边合用一条总线，两个主设备去的明明是不同的从设备，也得排队。右边是 crossbar，两路各走各的，只有去同一个从设备时才要排队。
+
+::: lab soc/bus 差多少 {#share}
+两个主设备，各自去读自己的那块 RAM，每次 8 个字，各读 50 次。先接成 crossbar，再接成一条总线：
+
+@run cmd="make sim-share" must="800 个字用了 600 个周期" drop="finish"
+
+@run cmd="make sim-share P=\"-Ptb_share.SHARED=1\"" must="800 个字用了 1200 个周期" drop="finish"
+
+恰好一半，因为两边一直在忙，而且从不撞车。真实的程序到不了这么理想。
+:::
+
+代价是开关的数量：M 个主设备、S 个从设备要 M × S 组，每组几十根线。所以主设备和从设备都很少的时候用 crossbar，再多就分层，或者把部件排成环、网格，让数据一站一站地传。Arm 的 [CHI 入门](https://developer.arm.com/documentation/102407/latest/)就是这样给三种拓扑分工的：crossbar 性能最好，适合小系统，环适合中等的，网格适合大的。
+
+@fig bus_xbar :: `soc/rtl/mbus_xbar.sv` 的内部。每个主设备配一个译码器，每个从设备的口上配一个仲裁器。多出来的从口 2 是一个默认从设备，专门接没有人认领的地址。
+
+## 轮到谁 {#arb}
+
+几个主设备撞在同一个口上，由 *arbiter*（仲裁器）决定先后。公平的办法是[[stream|轮流]]：这次给了谁，下次就从这一位的后面开始找。
+
+@code file=soc/rtl/arb_rr.sv from="logic \[N-1:0\] last" to="^endmodule" noln
+
+`last` 是独热的，记着上次给了谁；`above` 是比它高的那些位；从中取最低的一个 1，就是下一个。`URGENT` 里标出来的主设备可以插队，它是留给显示控制器的：晚一点拿到数据，屏幕就会花。
+
+::: lab soc/bus 轮流、插队、饿死 {#arb}
+1. 0、1、2 号一直举着手，看给出去的次序；再让 3 号隔一次来插一次队：
+
+   @run cmd="make sim-arb_rr" must="0 1 2 0 1 2 0 1 2 0 1 2;;3 0 3 1 3 2 3 0 3 1 3 2;;PASS" drop="VCD|finish"
+
+2. 换成最好写的固定优先级，“谁的编号小就给谁”：
+
+   @run cmd="make sim-arb_rr DUT=bugs/arb_fixed.sv" expect=2 must="1 号一直举着手，已经眼看着别人先拿到 3 次" drop="VCD|Error|Time"
+
+   只要 0 号不停手，1 号和 2 号就永远轮不到。这叫*饿死*（starvation）。
+:::
+
+::: real 这个错误真的犯过
+写这一章时，`arb_rr` 的第一版在有人插队之后也更新了 `last`。仿真和 lint 都没有说什么，因为当时没有测试过插队。形式验证用 6 步给出了反例：3 号每插一次队，`last` 就停在 3，下一次又从头找起，0 号总是排在 1 号前面。
+
+@run cmd="make sim-arb_rr DUT=bugs/arb_forget.sv" cwd=soc/bus expect=2 must="3 0 3 0" keep="插|FAIL"
+
+改法就是 `last` 那一行的条件 `urgent == '0`。测试台里插队的那一段，是看过反例之后才补上的。
+:::
+
+## 接通之后，锁住 {#lock}
+
+仲裁器每个周期都可以改主意，一次访问却要很多个周期。每个从口上因此有一个 `mbus_port`，它记着现在归谁（`held`），直到最后一拍响应被取走：
+
+@code file=soc/rtl/mbus_port.sv from="// ── 接通谁" to="assign owner" noln
+
+@code file=soc/rtl/mbus_port.sv from="held <= owner" to="held <= owner" noln
+
+要紧的是*什么时候*开始锁。从设备可能不会马上收下请求。这期间如果又来了一个主设备，仲裁器换了人，从设备看到的就是一个举在半空、内容却变了的请求，违反了第 1 条规矩。所以要从请求举起来的那个周期锁起，不能等到它被收下。
+
+::: lab soc/bus 只有慢性子才能发现的错误 {#lock}
+1. `bugs/mbus_port_nolock.sv` 等到请求被收下才锁。先用几块随叫随到的 RAM 来测（`+polite`）：
+
+   @run cmd="make sim-mbus_xbar PORT=bugs/mbus_port_nolock.sv PLUS=+polite" must="PASS  mbus_xbar" keep="PASS|FAIL"
+
+   939 次访问，没有一个数据出错。这些 RAM 空闲时 `a_ready` 一直是 1，请求举起来的那个周期就被收下，根本没有换人的机会。
+
+2. 在每块 RAM 前面加一个“慢性子”（`tb/mbus_lazy.sv`），它随机地拖延每一次握手：
+
+   @run cmd="make sim-mbus_xbar PORT=bugs/mbus_port_nolock.sv" expect=2 must="请求还没被收下，a_valid 就撤了" drop="VCD|Error|Time"
+
+3. 正确的版本在慢性子面前也通过：
+
+   @run cmd="make sim-mbus_xbar" must="PASS  mbus_xbar" keep="PASS|FAIL"
+:::
+
+**对方越配合，测试越没有用。** 验证总线上的部件，测试台要故意不配合：该等的时候等，该拖的时候拖，不用的线上放 x。
+
+@wave vcd=./build/mbus_xbar.vcd run="make sim-mbus_xbar" rows="clk --主设备0→RAM0 m0.a_valid=a_valid m0.r_valid=r_valid m0.r_data=r_data --主设备1→RAM0 m1.a_valid=a_valid m1.r_valid=r_valid m1.r_data=r_data --主设备2→RAM1 m2.a_valid=a_valid m2.r_valid=r_valid m2.r_data=r_data --从口归谁 s0_owner:bin s1_owner:bin" t0=20 t1=140 tick=10 edges=clk cycles bands="20-65:RAM 0 归主设备 0;65-115:归主设备 1" id=collide :: 开头安排的一次撞车。主设备 0 和 1 同时要 RAM 0，主设备 1 的请求一直举到前一次访问结束。主设备 2 去的是 RAM 1，不用等。
+
+还剩那些没有人认领的地址。最坏的处理是谁都不回答：主设备会永远等下去，整颗芯片卡死，连“出错了”都说不出来。所以 crossbar 自带一个默认从设备，把整次访问走完，每一拍都回答 `r_err = 1`，处理器收到以后转成一次访问异常。
+
+# APB：两步走 {#apb}
+
+串口按 115,200 的波特率，一秒钟收、发各不过一万多个字节，为它配一套 crossbar 的开关不划算。*APB*（Advanced Peripheral Bus）是专给这类外设用的：信号少，没有 burst，一次只传一个字，每次至少两个周期。
+
+@fig bus_apb_fsm :: APB 的三个状态。SETUP 只有一个周期：地址和 `psel` 先摆好。ACCESS 从 `penable` 变成 1 开始，外设没准备好就让 `pready` 停在 0，要等多久等多久。
+
+@wave vcd=./build/apb_ticket.vcd run="make sim-apb_ticket" rows="clk psel:bin penable pwrite pwdata:dec pready prdata:dec" t0=20 t1=110 tick=10 edges=clk cycles bands="20-40:写 40;40-60:读;70-110:读慢的那台" marks="55:拿到 40 号" id=apb :: 三次传输。前两次对着不用等的外设，各 2 个周期；第三次的外设让 `pready` 停了 2 个周期，一共 4 个。`psel` 每个外设一根，其余的线大家合用。
+
+本章用一个小设备来试每一种总线，叫它*取号机*。读地址 0，拿到一张号，号码随即加 1；读地址 4，看一共发出去几张。这叫*有副作用的读*，真实的芯片里到处都是：读走串口收到的一个字节，向中断控制器认领一个中断。总线多做一次或者少做一次，号码马上就对不上。对 APB 的外设来说，不出错的办法是一句话：**有副作用的动作，只在 `psel && penable && pready` 的那个周期做。**
+
+@code file=./apb_ticket.sv from="// 一次传输里只有最后一个周期" to="^    end$" noln hl="assign done;;if \(done"
+
+::: lab soc/bus 早了一步，和没有等 {#apb}
+1. `bugs/apb_ticket_setup.sv` 看到 `psel` 就动手，没有等 `penable`：
+
+   @run cmd="make sim-apb_ticket DUT=bugs/apb_ticket_setup.sv" expect=2 must="读到 41" keep="FATAL"
+
+   SETUP 那个周期就发掉了 40 号，等到主设备在 ACCESS 收数据时，看到的已经是 41。
+
+2. `bugs/apb_ticket_nowait.sv` 没有看 `pready`。在不用等的外设上它是对的，换到要等 2 个周期的那台：
+
+   @run cmd="make sim-apb_ticket DUT=bugs/apb_ticket_nowait.sv" expect=2 must="读到 2;;不等待的取号机：一次传输 2 个周期" drop="VCD|Error|Time"
+
+   ACCESS 一共 3 个周期，它每个周期都发一张。
+:::
+
+## 从 mbus 到 APB 的桥 {#bridge}
+
+桥的左边是 mbus 的从设备，右边是 APB 的主设备。`soc/rtl/mbus_apb.sv` 用一个状态机把一次访问翻译成一串 APB 传输，每一拍数据对应一次。它自己再做一次译码，从十几个外设里挑出一个；没有人认领就直接回答出错，不去碰任何外设。
+
+::: real 检查器抓到的第一个错误，在这本书自己的桥里
+APB 的规矩也写成了一个小模块 `apb_rules.sv`，在测试台里一直盯着。桥第一次跑起来就被它拦下了：访问没有人认领的地址时，没有一根 `psel` 是 1，`penable` 却照样跳了一下。
+
+所有数据都是对的，外设也不会理会这一下，光看结果永远发现不了。可它违反了协议，换一个只看 `penable` 的外设就会出事。改法是给 `penable` 加上一个条件：
+
+@code file=soc/rtl/mbus_apb.sv from="assign penable" to="assign penable" noln
+:::
+
+# Wishbone：一对握手管到底 {#wishbone}
+
+开源的硬件项目里常见到 *Wishbone*。它的规范放在公有领域，谁都可以用，不必问任何人；现在流传的 [B4 版](https://cdn.opencores.org/downloads/wbspec_b4.pdf)由 OpenCores 在 2010 年发布。[PicoRV32](https://github.com/YosysHQ/picorv32) 这颗开源的核，除了自己的接口，就还各备了一个 Wishbone 和一个 AXI4-Lite 的版本。
+
+最常见的是它的*经典周期*，只有一对握手：
+
+| 信号 | 谁给 | 意思 |
+|---|---|---|
+| `cyc` | 主 | 这一轮访问正在进行，可以包含好几次传输 |
+| `stb` | 主 | 这个周期有一次传输，地址、`we`、写数据都摆好了 |
+| `ack` | 从 | 做完了；读的话，数据就在这个周期 |
+| `err` | 从 | 做不了，也算结束 |
+
+`stb` 和 `ack` 同时为 1 的那个沿，一次传输完成。`ack` 可以在 `stb` 举起来的*同一个*周期给出，一个周期就能做一次；代价是从主设备的地址、经过从设备、再回到主设备，是一整条组合路径，系统一大就跑不快。把回答寄存一拍再给，路径断开了，每次要两个周期。
+
+::: lab soc/bus 快一倍，还是路径短一半 {#wb}
+1. 同一台取号机，两种 `ack` 的给法：
+
+   @run cmd="make sim-wb_ticket" must="用了 4 个周期;;用了 8 个周期;;PASS" drop="VCD|finish"
+
+2. 寄存过的那种有个陷阱：回答的那个周期，主设备还没来得及放下 `stb`，看上去就像又来了一次。`bugs/wb_ticket_again.sv` 忘了排除它：
+
+   @run cmd="make sim-wb_ticket DUT=bugs/wb_ticket_again.sv" expect=2 must="拿到 43 号，应当是 44 号" keep="FATAL"
+
+   改法是记住“我正在回答”，这个周期看见的 `stb` 不算数：
+
+   @code file=./wb_ticket.sv from="// start" to="assign start" noln
+:::
+
+# AXI4-Lite：五个通道各走各的 {#axil}
+
+*AXI* 是 Arm 的协议，[规范](https://developer.arm.com/documentation/ihi0022/hc/)可以免费下载。FPGA 厂商的工具和现成的部件（IP）大多说这一种，迟早会遇到。先看最小的一种，AXI4-Lite：每次只传一个字，没有 burst。它把一次写拆成三个通道，一次读拆成两个，每个通道都有自己的一对 valid / ready，互相独立。
+
+@fig bus_axil_chan :: 五个通道和它们的方向。写用 AW、W、B，读用 AR、R，读和写可以同时进行。
+
+规范对“谁可以等谁”说得很死，错误几乎都出在这里：
+
+@fig bus_wait :: 读和写各自的依赖。绿色粗线是必须等，虚线是可以等，红色带叉的是不许等。
+
+- **valid 不许等 ready。** 规范 A3.2.1 的原话是：“A source is not permitted to wait until READY is asserted before asserting VALID.” 如果一边说“你先 ready 我再 valid”，另一边说“你先 valid 我再 ready”，两边都会永远等下去，这叫*死锁*。
+- **举起来就不许撤，内容不许变**，直到握手完成。
+- **AW 和 W 没有先后。** 数据可以先到，地址可以先到，也可以一起到。从设备三种都要能接。主设备也不许等 `awready` 来了才举 `wvalid`：从设备可以两样都看到了才收，那样两边就都等下去了。
+- **B 要等 AW 和 W 都握过手，R 要等 AR 握过手。**
+
+响应码有两位：`00` OKAY，`10` SLVERR（从设备说不行），`11` DECERR（没有这个地址，由互连回答）。`01` 只在 AXI4 的独占访问里用，AXI4-Lite 里不许出现。
+
+## 取号机的第三种插头 {#axilslave}
+
+@fig bus_axil_slave :: `axil_ticket` 的内部。地址和数据各有一个格子，谁先到谁先进；两个都满了，而且上一次的 B 已经被取走，才真的写。
+
+@code file=./axil_ticket.sv from="// ── 写：地址和数据谁先到都行" to="assign ar_word" noln hl="assign do_write;;assign arready"
+
+`awready`、`wready` 只看自己的格子空不空，所以三种次序都接得住。读更省事：收下地址的那个沿上就把数据锁进寄存器，然后举着 `rvalid`，直到有人来取。
+
+@wave vcd=./build/axil_ticket.vcd run="make sim-axil_ticket" rows="clk --AW awvalid awready --W wvalid wready wdata:dec --B bvalid bready --里面 aw_full w_full next:dec" t0=20 t1=170 tick=10 edges=clk cycles bands="20-70:地址先到;70-120:数据先到;120-170:一起到" marks="155:B 等了两个周期才被取走" id=axil :: 同一个从设备，三种到达次序。每次都是两个格子满了之后的那个沿写进 `next`，同时举起 `bvalid`。第三次主设备没有准备好收 B，`bvalid` 就一直举着。
+
+## 四个常见的写错法 {#four}
+
+下面四处改动，每一处都只有一两行，看上去也都说得过去：
+
+| 写错的版本 | 错在哪里 | 什么时候出事 |
+|---|---|---|
+| `lostb` | `do_write` 没有看 `!bvalid` | 主设备暂时不收 B，又来了一次写：前一个 B 被盖掉，少了一个响应 |
+| `together` | 只在 AW、W 同一个周期到的时候才收 | 地址先到的那次：握手完成了，从设备却没有记下来 |
+| `live` | `rdata` 不寄存，直接跟着内部状态 | 主设备过一会儿才取数据，这期间有人写了 NEXT |
+| `waitb` | 看到 `bready` 才举 `bvalid` | 主设备在等 `bvalid`，从设备在等 `bready`：死锁 |
+
+::: lab soc/bus 三种查法对四个错误 {#matrix}
+把四个写错的版本各用三种办法查一遍。第一种是一个*客气的*主设备：地址和数据总是一起给，ready 永远是 1，一次做完才做下一次。第二种让五个通道各自随机停顿。第三种是形式验证。`make matrix` 把 15 次运行汇成一张表：
+
+@run cmd="make -s matrix" show="make matrix" must="不看 bvalid.*没发现.*个周期抓住.*第 6 步抓住;;正确的版本 +没发现 +没发现 +证明完毕;;等到 bready.*没发现.*个周期抓住.*第 7 步抓住"
+
+客气的主设备一个也没有发现。随机停顿全部抓住了，但最慢的那个跑了一千五百多个周期才撞上。形式验证不靠运气，它直接给出最短的反例，最长的也只有 8 步。
+:::
+
+::: hist 工具自带的样例也错过
+2018 年 12 月，ZipCPU 的作者拿形式验证去查 Vivado 自动生成的 AXI4-Lite 从设备样例，[发现](https://zipcpu.com/formal/2018/12/28/axilite.html)它在 `BREADY` 或 `RREADY` 为 0 的时候会丢掉响应，和上面的 `lostb` 是同一类错误。按作者的记录，问题当天就报告给了 Xilinx，到 2020 年 1 月还没有改。后来的版本修好了写的一边；2020 年 3 月的[另一篇文章](https://zipcpu.com/blog/2020/03/08/easyaxil.html)里，读的一边还是错的。
+
+样例就是给人抄的。只要对面一直是客气的主设备，抄走它的设计就一直看不出问题。
+:::
+
+# 把规矩写成电路 {#proof}
+
+表里的随机测试和形式验证，用的是同一份检查器 `axil_rules.sv`。它不驱动总线，只看；每条规矩变成一根线，违反的那个周期为 1。
+
+@fig bus_rules :: 一份规矩，两种用法。仿真时它负责喊停，形式验证时它变成假设和断言。
+
+“举起来就不许变”要记住上个周期的样子：
+
+@code file=./axil_rules.sv from="assign s_bad\[0\]" to="assign s_bad\[1\]" noln
+
+“不许早于请求”要数一数收下了几个、还欠着几个：
+
+@code file=./axil_rules.sv from="aw_owe <= aw_owe" to="ar_owe <= ar_owe" noln
+
+@code file=./axil_rules.sv from="assign s_bad\[2\]" to="assign s_bad\[3\]" noln
+
+仿真里，`tb/axil_master.sv` 看见哪根线为 1 就打印是哪一条，然后停下。到了[[formal|形式验证]]里没有激励，主设备的信号由求解器任意取值，只加一条限制：它自己那三条规矩不许违反。
+
+@code file=./fv/axil_fv.sv from="env:" to="answer:" noln
+
+主设备的规矩用 `assume`（只考虑守规矩的主设备），从设备的用 `assert`（无论怎样都不许违反）。最后一条 `answer` 是“欠着的响应，4 个周期之内一定来”，丢掉的响应和死锁都靠它抓。
+
+::: lab soc/bus 证明一个从设备 {#fv}
+1. `prove` 用归纳法，证的是任意多个周期：
+
+   @run cmd="make -s formal-axil_ticket" show="make formal-axil_ticket" must="successful proof by k-induction" keep="summary: successful|DONE"
+
+2. 换上 `live`，求解器给出一段 4 步的反例，波形存在 `build/fv_axil_ticket_live/engine_0/trace.vcd`：
+
+   @run cmd="make -s formal-axil_ticket T=live" show="make formal-axil_ticket T=live" expect=2 must="r_hold.*step 4" keep="failed assertion|DONE"
+
+3. 只有 `assume` 和 `assert` 还不够。假设写得太紧，什么都不许发生，断言也会全部通过。`cover` 反过来问：两次写、两次读连着做完，这件事*做得到*吗？
+
+   @run cmd="make -s formal-axil_ticket T=cover" show="make formal-axil_ticket T=cover" must="reached cover statement" keep="reached|DONE"
+:::
+
+::: deep 归纳法为什么需要帮手
+前面的仲裁器、RAM、crossbar 和桥也都证明过，全部任务一起跑是 `make proofs`，在这台机器上要三分多钟。
+
+直接从复位开始一步一步地查（`bmc`）很快就走不动了：RAM 的那一份查到第 13 步，等了几分钟还没有结果。归纳法只看“从任何一个满足条件的状态走一步”，可是求解器挑的起点常常是真实电路里不可能出现的，比如检查器以为有一次访问在进行，RAM 却说自己是空闲的。要把这种状态排除掉，就得把“内部状态和检查器的账本处处对得上”也写成断言，和要证的规矩一起证。`fv/` 里每个文件末尾 `ifdef INVARIANTS` 的那一段就是它。加上之后，RAM 的证明不到两秒，而且对任意多个周期都成立。
+:::
+
+# AXI4：一个地址，一串数据 {#axi4}
+
+AXI4-Lite 去掉的第一样东西就是 burst。在完整的 AXI4 里，AR 和 AW 多了三个字段：
+
+| 字段 | 意思 | 例子 |
+|---|---|---|
+| `AxLEN` | 拍数减 1 | `3` 是 4 拍 |
+| `AxSIZE` | 每拍 2<sup>AxSIZE</sup> 个字节 | `2` 是 4 个字节 |
+| `AxBURST` | 地址怎么走 | `01` INCR，`10` WRAP，`00` FIXED |
+
+@fig bus_burst :: 三种走法。WRAP 是给 cache 用的：处理器急着要的那个字第一个到，其余的绕回来补齐这一行。
+
+地址只给第一拍的，后面的由从设备自己算。W 和 R 通道各多了一根 `last`，标出最后一拍；写不管多少拍，只有一个 B。INCR 最长 256 拍，另外两种最长 16 拍，WRAP 还必须是 2、4、8、16 拍，起始地址按每拍的大小对齐。
+
+@widget busburst :: burst 计算器：每一拍的地址，以及数据总线上用到的是哪几个字节
+
+**INCR 不许跨过 4 KB 边界。** 互连只看第一拍的地址就决定送给谁，后面的拍都跟着走。规定一个从设备至少占 4 KB、一次 burst 不越过 4 KB 边界，就不会有一次 burst 走着走着进了别人的地盘。
+
+@fig bus_4k :: 从 `0x0ff0` 开始的 12 拍，前 4 拍在从设备 A 里，后 8 拍已经是 B 的地址。拆成两次就没有问题。
+
+要跨过去，由主设备自己拆。`axi_reader.sv` 是一个只会读的主设备，DMA 的读半边就是这个样子。它每次从三个数里取最小的：
+
+@code file=./axi_reader.sv from="// ── 这一次 burst 取几拍" to="^    end$" noln
+
+::: lab soc/bus 会拆的主设备 {#reader}
+1. 从 `0x0ff0` 开始读 12 个字：
+
+   @run cmd="make sim-axi_reader" must="拆成 2 次 burst;;PASS  axi_reader" drop="VCD|finish"
+
+2. `bugs/axi_reader_cross.sv` 去掉了 `room`。`tb/axi_watch.sv` 盯着整个 AXI4 口，当场指出来：
+
+   @run cmd="make sim-axi_reader DUT=bugs/axi_reader_cross.sv" expect=2 must="burst 跨过了 4 KB 边界" keep="FAIL"
+
+@wave vcd=./build/axi_reader.vcd run="make sim-axi_reader P=\"-Ptb_axi_reader.LAT=4\"" rows="clk --AR arvalid arready araddr arlen:dec --R rvalid rready rdata rlast" t0=30 t1=210 tick=10 edges=clk cycles marks="45:4 拍;55:8 拍" id=reader :: 两次请求一个接一个地发出去，没有等第一次的数据。第一拍在 85 ns 到，之后 12 拍一拍不空：第二次请求的等待，和第一次的重叠在一起了。
+:::
+
+mbus 和 AXI4 的差别其实不大：握手的规矩相同，burst 只用 INCR。`mbus_axi.sv` 把 mbus 的主设备接到 AXI4 上，里面几乎全是连线，一个触发器也没有。mbus 的 burst 本来就按自己的大小对齐，最长 1 KB，所以不可能跨过 4 KB 边界。
+
+@code file=./mbus_axi.sv from="// 请求：读走 AR" to="assign bready" noln
+
+::: note 接别人的 IP
+完整的 AXI4 还有 `AxCACHE`、`AxPROT`、`AxQOS`、`AxLOCK` 这些线。这里的小系统用不到，接现成的 IP 时，把它们固定成规范 A9.3 节表里的默认值。
+:::
+
+# 时间都花在等上 {#perf}
+
+一次 burst 从请求到收完，要等 L 个周期，再搬 N 拍。一次只做一个的话，搬数据的时间占 N / (N + L)。L 是存储器决定的，能改的是 N。
+
+::: predict 每次 16 拍，第一拍等 20 个周期
+一条 32 位、100 MHz 的总线，峰值每秒 400 MB。每次 burst 16 拍，第一拍要等 20 个周期，一次只做一个。读 512 个字要多少个周期？实际每秒能搬多少？
+---
+512 个字是 32 次 burst，每次 20 + 16 = 36 个周期，一共 1152 个。实测多一个周期，是开头发命令的那个：
+
+@run cmd="make sim-axi_reader PLUS=+bench P=\"-Ptb_axi_reader.OUT=1\"" cwd=soc/bus must="cycles=1153" keep="MAXB"
+
+512 / 1153 = 44%，每秒大约 178 MB。总线有一半以上的时间空着。
+:::
+
+@gen bus_scan burst :: 每次 burst 越长，等待摊得越薄。存储器越慢，越需要长的 burst。
+
+一味加长也不行：burst 太长，别的主设备要等很久才轮得到；要的数据没有那么多，多搬的就浪费了。另一条路是不等。前一次的数据还没回来，就把下一次的请求发出去，等待的时间就重叠了。同时在路上的请求叫 *outstanding* 的请求。
+
+@fig bus_ot :: 请求一个接一个地发，等待重叠在一起，数据通道上的空白就少了。
+
+@gen bus_scan outstanding :: burst 固定 16 拍，只改变同时在路上的个数。等 20 个周期的存储器，3 个就满了；等 60 个周期的，要 5 个。
+
+要几个才够？在路上的数据量，要盖得住从请求到收完的整段时间：个数 × N ≥ N + L。N = 16、L = 20 时是 2.25，所以要 3 个；L = 60 时是 4.75，要 5 个。这就是前面放弃 mbus 第 5 条能换来的东西。
+
+## ID：谁先好谁先回 {#id}
+
+几个请求同时在路上，新的问题是：回来的数据是谁的？只要都按请求的次序回来，就不会弄错。可是一个慢的会挡住后面所有快的。AXI4 因此给每次请求配一个 *ID*，R 通道把它原样带回来：
+
+- ID **相同**的，必须按请求的次序返回；
+- ID **不同**的，谁先准备好谁先回。
+
+::: lab soc/bus 同一个 ID，两个 ID {#order}
+先读一个慢的地址（比别处多等 12 个周期），下个周期再读一个快的，各 4 拍。
+
+@run cmd="make sim-axi_order" must="快的那次第 8 个周期收完，慢的那次第 19 个" drop="VCD|finish"
+
+@run cmd="make sim-axi_order PLUS=+same" must="快的那次第 23 个周期收完，慢的那次第 19 个" drop="VCD|finish"
+
+两个 ID 时，快的第 8 个周期就收完了；用同一个 ID，它只好排到慢的后面，等到第 23 个周期。
+
+@wave vcd=./build/axi_order.vcd run="make sim-axi_order" rows="clk --AR arvalid arid araddr --R rvalid rid rdata rlast" t0=20 t1=230 tick=10 edges=clk cycles marks="25:ID 1;35:ID 2" id=order :: 后发的 ID 2 先回来。主设备看 `rid`，就知道这几拍是哪一次请求的。
+:::
+
+代价在主设备这边：允许乱序，就得有地方存先到的数据。几个主设备汇到一起时，互连还会在 ID 前面加上几位，记着是谁发的，返回时照着送回去。读和写之间没有次序保证：写了一个地址马上去读它，要等 B 回来再发读请求，才一定读到新的值。
+
+# 该用哪一条 {#choose}
+
+同一台取号机，换几种插头，综合出来有多大，连着读有多快：
+
+@run cmd="make -s compare" show="make compare" must="APB +343 +68 +2\.0;;AXI4-Lite +521 +148 +2\.0;;桥 → APB +512 +166 +5\.1"
+
+寄存器本身就占 64 个触发器，多出来的都是插头。AXI4-Lite 多了 84 个：两个格子要存下地址、数据和 `wstrb`，读数据还要再存一份。最后一行是 `axil_apb.sv`，一座从 AXI4-Lite 到 APB 的桥，后面接着那台 APB 取号机。它的端口和 `axil_ticket` 完全一样，所以测试台和证明都原样拿来用，一行没有改：
+
+@run cmd="make -s sim-axil_apb formal-axil_ticket T=bridge" show="make sim-axil_apb formal-axil_ticket T=bridge" must="PASS  axil_ticket;;DONE \(PASS" keep="PASS|DONE"
+
+| | 适合 | 不适合 |
+|---|---|---|
+| APB | 串口、GPIO、定时器：访问少，只求简单 | 搬大量数据 |
+| Wishbone | 小系统，和现有的开源部件对接 | 高频率、高 latency 的存储器 |
+| AXI4-Lite | 要和商业 IP、FPGA 厂商的工具对接的配置寄存器 | 自己芯片里几十个小外设 |
+| AXI4 | 存储器控制器、DMA、加速器 | 几个寄存器的小外设 |
+
+::: note 还会遇到的两个名字
+[TileLink](https://github.com/chipsalliance/omnixtend/blob/master/OmniXtend-1.0.3/spec/TileLink-1.8.0.pdf) 是一套免费的开放标准，最初为 RISC-V 设计，分三级，最小的一级只有单字读写，最大的一级能维持几个 cache 之间的一致。[CHI](https://developer.arm.com/documentation/102407/latest/) 是 Arm 给多核、大系统用的，部件可以连成 crossbar、环或者网格。握手的道理和这里讲的相通，规矩不全一样：TileLink 就允许还没有被收下的请求撤回去，或者换掉内容。
+:::
+
+::: key
+- 译码看地址的高位。每个从设备的写使能都要和自己的 `sel` 相与，没有人认领的地址要回答“出错”，不能不回答。
+- 数据晚几个周期，选择信号就要跟着晚几个周期。
+- AXI 和 mbus 的握手都有这两条：valid 不等 ready；举起来就不撤、不变。AXI 的写还要记住：不许等 `awready` 来了才举 `wvalid`。
+- crossbar 让去不同从设备的访问同时进行。仲裁要公平，而且从请求举起来的那个周期就要锁住。
+- 有副作用的动作只能在握手完成的那个周期做：APB 是 `psel && penable && pready`，Wishbone 是 `stb && ack`，AXI 是对应通道的 valid 和 ready 都为 1。
+- AXI4-Lite 的五个通道互相独立，AW 和 W 谁先到都行；响应要等请求握过手，一直举到被取走。
+- 客气的测试台查不出协议错误。随机停顿靠运气，形式验证给出最短的反例。
+- 一次 burst 只等一次。同时在路上的请求越多，空白越少；ID 相同的按次序回，不同的谁先好谁先回。
+:::
+
+::: pits
+| 写了一个外设，另一个外设或者 RAM 的内容跟着变 | 写使能没有和 `sel` 相与 | 逐个检查每个从设备的写条件 |
+| 读到的数据总是上一个或下一个地址的 | 选择信号没有跟着数据晚一个周期 | 把 `sel` 也寄存一级 |
+| 仿真停不下来，波形里 `bready` 和 `bvalid` 都是 0 | 两边互相等：有一边让 valid 等 ready | 把 valid 的条件里对 ready 的依赖去掉 |
+| 读一次状态寄存器，里面的数变了两次 | 在 SETUP、或者没有看 `pready` 的周期里就动了手 | 把动作放进 `psel && penable && pready` |
+| 仿真全过，上了板子偶尔少一个响应 | 对方暂时不收的时候，前一个响应被盖掉了 | 测试台里让 `bready`、`rready` 随机停顿；加上协议检查器 |
+| 小数据正常，数据一长就错几个字 | burst 跨过了 4 KB 边界 | 拆成两次；用 `axi_watch` 盯住 |
+| 某个主设备越来越慢，最后不动了 | 固定优先级，编号大的饿死 | 换成轮流，并测一测插队的情形 |
+:::
+
+::: check
+- 给我一段地址的起点和大小，我能写出基地址和掩码
+- 给我一张 APB 或 AXI4-Lite 的波形，我能数出有几次传输、每次等了几个周期
+- 我能说出 AXI4-Lite 里谁必须等谁、谁不许等谁
+- 我能写出一个 AW 和 W 谁先到都接得住的从设备
+- 我能算出一次 burst 会不会跨过 4 KB 边界，会的话该怎样拆
+- 知道第一拍的等待和 burst 的长度，我能算出总线有百分之几的时间在干活
+- 我能说清 outstanding 和 ID 各解决什么问题
+:::
+
+::: quiz
+? 掩码 `0xffff_e000` 对应的一段地址有多大？（填 KiB 数）
+= 8
+! 低 13 位是 0，2 的 13 次方是 8192 个字节，也就是 8 KiB。
+? 从设备把 `awready` 写成“`awvalid` 和 `wvalid` 都为 1 时才是 1”，违反 AXI4-Lite 的规矩吗？
++ 不违反，ready 可以等 valid
+- 违反，ready 不许依赖任何 valid
+- 违反，AW 和 W 必须独立握手
+! 不许等的是 valid 等 ready。ready 可以等 valid，甚至可以等两个通道的 valid 都来。`together` 的错误在别处：它对外说收下了，里面却没有记。
+? APB 的一次读，外设让 `pready` 在 0 上停了 3 个周期。从 `psel` 变 1 到传输完成，一共几个周期？
+= 5
+! SETUP 1 个周期，ACCESS 里等 3 个周期，最后 `pready` 为 1 的 1 个周期。
+? crossbar 里，从口要从什么时候开始锁住主设备？
+- 请求被从设备收下的那个周期
++ 请求举起来、被接通的那个周期
+- 第一拍数据传过去的时候
+! 从设备可能不会马上收。这期间换人，它看到的请求内容就变了，违反“举起来不许变”。
+? 第一拍等 30 个周期，每次 burst 10 拍，一次只做一个。数据通道有百分之几的时间在搬数据？
+= 25 | 25%
+! 10 / (10 + 30) = 25%。
+? 上一题的总线，至少要同时有几个 burst 在路上，才能让数据通道不空？
+= 4
+! 个数 × 10 ≥ 10 + 30，所以是 4 个。
+? 主设备先后发出两个读，ID 都是 3。第二个的数据先准备好了，从设备应当怎么办？
+- 先送第二个，`rid` 会说明是谁的
++ 等第一个送完再送第二个
+- 两个的数据交替着送
+! ID 相同就必须按请求的次序。两次的 `rid` 都是 3，乱了次序主设备无从分辨。
+? 四个写错的从设备，客气的主设备全都放过了。最好的解释是什么？
+- 客气的主设备跑的次数太少
++ 它从来没有制造出会出错的情形：ready 一直是 1，地址和数据总是一起到
+- 那几个错误在真实的系统里不会发生
+! 跑一百万次也一样。`make matrix` 的第一列不是运气问题，是那几种情形根本没有出现过。
+:::
+
+# 练习 {#ex}
+
+做完一道，在 `soc/bus` 目录里运行 `make grade-名字` 交作业，结果会记到网页上；想看测试台的完整输出，运行 `make ex-名字`。
+
+::: ex mapfix ★ 三个写错的掩码
+`ex/mapfix.sv` 的开头写着要求的存储映射，四行译码里有三行的掩码错了：一段太小，两段太大。改对它们。报错信息会告诉你哪个地址被谁认领了。
++++ 提示
+先算每一段是 2 的几次方：16 KiB = 2<sup>14</sup>。掩码的低 14 位是 0，高 18 位是 1，写成十六进制是多少？
++++ 提示
+十六进制的一位管 4 个二进制位。低 12 位是 `000`，第 12、13 位也要是 0，所以那一位是二进制 `1100`，也就是 `c`。
++++ 解答
+@code file=./sol/mapfix.sv from="assign sel\[0\]" to="assign sel\[3\]" noln
+
+太大的掩码比太小的更危险。UART 的那一行盖住了 SPI，两个从设备同时被选中；RAM 的那一行让 256 MiB 的地址全都落到同一块 64 KiB 上，程序写到了界外，却悄悄改掉了别处的数据。
+:::
+
+::: ex - ★ 读一张 APB 波形
+下面是桥这一侧的 APB，三根 `psel` 从右往左是 0、1、2 号外设。不运行任何命令，只看图回答：一共完成了几次传输？每次是读还是写、找的是谁、等了几个周期？
+
+@wave vcd=./build/mbus_apb.vcd run="make sim-mbus_apb" rows="clk psel:bin penable pwrite paddr pwdata:dec pready:bin" t0=20 t1=250 tick=10 edges=clk cycles id=ex :: 桥后面的 APB。`pready` 也是每个外设一根，只有被选中的那一根算数。
++++ 提示
+先找 `penable`。它每次从 0 变成 1，就开始了一次 ACCESS；被选中的那一位 `pready` 为 1 时，这次传输结束。
++++ 解答
+一共四次：
+
+1. `psel` = `010`，写 `0x1000_1000`，数据 40。ACCESS 用了 3 个周期，也就是等了 2 个。
+2. `psel` = `010`，读同一个地址，又等了 2 个周期。
+3. `psel` = `001`，读 `0x1000_0000`，没有等。
+4. `psel` = `001`，读 `0x1000_0004`，没有等。
+
+两次传输之间 `psel` 回到 0，是桥在收下一个请求、送上一个响应。
+:::
+
+::: ex split4k ★★ 这一次取几拍
+数据总线 64 位，每拍 8 个字节。还有 `left` 个 8 字节要从 `addr` 开始读，算出这一次 burst 的 `AxLEN`：越长越好，但不能超过 `left`，不能超过 AXI4 的上限，不能跨过 4 KB 边界。
++++ 提示
+4096 个字节是多少拍？`addr` 的哪几位说明了现在在这 4 KB 里的第几拍？
++++ 提示
+4096 / 8 = 512 拍，`addr[11:3]` 是第几拍，所以离边界还有 `512 - addr[11:3]` 拍。INCR 最多 256 拍。三个数取最小，再减 1。
++++ 解答
+@code file=./sol/split4k.sv from="logic \[15:0\] room" to="assign len" noln
+
+中间结果用 16 位。256 用 8 位写不下，会变成 0，减 1 之后恰好是 `ff`，看上去还是对的；可是和别的数比大小时就全错了。
+:::
+
+::: ex axil_gpio ★★ AXI4-Lite 上的 GPIO
+三个寄存器：OUT、IN、TOGGLE，说明写在 `ex/axil_gpio.sv` 的开头。端口已经写好，握手和寄存器由你来写。测试台先一个一个地试寄存器，再让五个通道随机停顿，最后让引脚每个周期都在变，再读 IN。协议检查器一直开着。
++++ 提示
+照着 `axil_ticket.sv` 的骨架：两个格子，`do_write`，读数据寄存一份。先只做 OUT，通过前几步之后再加另外两个。
++++ 提示
+“按字节写”可以先把 `wstrb` 展开成 32 位的掩码：每一位抄 8 遍。写是 `(旧 & ~掩码) | (新 & 掩码)`，翻转是 `旧 ^ (新 & 掩码)`。
++++ 解答
+@code file=./sol/axil_gpio.sv from="assign awready" to="pins_out \^" noln
+
+读的一边和 `axil_ticket` 相同，只是把 `next`、`taken` 换成 `pins_out`、`pins_in`。写成这样以后，再加十个寄存器也只动 `do_write` 里的那几行。
+:::
+
+::: ex axil_fix ★★ 三个协议错误
+`ex/axil_fix.sv` 是四个寄存器。写它的人只用客气的主设备试过，全部通过。握手里有三处错误，找出来改掉。测试台每次只报它最先撞上的那一个，改好一个再跑，会看到下一个。
++++ 提示
+第一条报错说读回来的是*后一次*写的数据。数据格子满着的时候，又来了一份新的，会发生什么？
++++ 提示
+另外两处分别在 B 和 R 上。对着规矩问自己：`bvalid` 会不会在 `bready` 来之前就放下？`rvalid` 举着、还没有人取的时候，`arready` 是什么？
++++ 解答
+@code file=./sol/axil_fix.sv from="if \(wvalid && wready" to="bvalid  <= 1'b1" noln
+
+@code file=./sol/axil_fix.sv from="assign arready" to="assign arready" noln
+
+三处都是同一个毛病：没有考虑“对方还没有准备好”。
+:::
+
+::: ex axi_writer ★★★ 会写的 AXI4 主设备
+`axi_reader` 的另一半：从一个 valid / ready 的数据口收 `words` 个字，写到 `addr` 开始的内存里。每次 burst 最多 16 拍，不跨 4 KB 边界；最后一个 B 回来之后才放下 `busy`；中间有一次响应报错，`error` 就要是 1。一次只做一个 burst 就行。测试台的从设备有时很挑剔，要看到 `wvalid` 才肯收地址。
++++ 提示
+三个状态：等命令；算好这次取几拍；送出去，等到 B。送的时候，地址和数据各送各的，谁先被收下都行。取几拍的算法和 `axi_reader` 一样。
++++ 提示
+数据口和 W 通道的握手规矩相同，可以直接接起来：`wvalid = 在送数据 && valid`，`ready = 在送数据 && wready`。`wlast` 需要一个计数器，数着这次还剩几拍。
++++ 提示
+注意 `n` 是用 `left` 和当前地址算出来的。送数据的时候这两个都在变，地址却可能还没有被收下，所以送之前就要把这次的地址和拍数存下来。
++++ 解答
+@code file=./sol/axi_writer.sv from="assign room" to="^endmodule" noln
+
+想再快一点，可以不等 B 就发下一个地址，像 `axi_reader` 那样数着在路上的个数。`busy` 的条件要跟着改成：字都送完了，而且没有欠着的 B。
+:::
+
+::: terms
+interconnect | interconnect | 互连 | 把主设备和从设备接在一起的那部分电路：译码、仲裁、选择和协议转换
+busmaster | master / manager | 主设备 | 总线上发起访问的一方
+busslave | slave / subordinate | 从设备 | 总线上回应访问的一方
+addrdecode | address decoding | 地址译码 | 由地址的高位判断一次访问归哪个从设备
+crossbar | crossbar | 纵横开关 | 每个主设备到每个从设备都有一组开关的互连，去处不同的访问可以同时进行
+bfm | BFM | 总线功能模型 | 测试台里代替处理器、按协议发起访问的一段代码
+burst | burst | 突发传输 | 一次请求带一串连续的数据，等待只付一次
+beat | beat | 拍 | burst 里的一次数据传输
+sideeffect | side effect | 副作用 | 一次读也会改变设备的状态，多读少读结果都不同
+apb | APB | 外设总线 | Arm 的低速外设总线，每次传输至少两个周期，没有 burst
+wishbone | Wishbone | Wishbone 总线 | 放在公有领域的总线规范，一对 stb / ack 握手完成一次传输
+axi | AXI | AXI 总线 | Arm 的总线协议，读写分成五个独立的 valid / ready 通道，支持 burst 和乱序返回
+axilite | AXI4-Lite | 精简的 AXI4 | 每次只传一个字、没有 burst 和 ID 的 AXI4，用来访问寄存器
+axiresp | OKAY / SLVERR / DECERR | 响应码 | 成功、从设备拒绝、没有这个地址
+busbridge | bridge | 桥 | 一边说一种总线协议、另一边说另一种的转换电路
+protchecker | protocol checker | 协议检查器 | 盯着接口、发现违反协议就报告的电路或代码
+outstanding | outstanding transaction | 在途的请求 | 已经发出、响应还没有全部回来的请求
+axiid | transaction ID | 事务编号 | 请求带着、响应原样带回的编号；相同的保持次序，不同的可以乱序
+:::
+
+::: cards
+认领 64 KiB、从 `0x8000_0000` 开始的一段，掩码是多少？ :: `0xffff_0000`。64 KiB 是 2 的 16 次方，低 16 位不看。
+同步读的互连里，读数据的选择信号要怎么处理？ :: 和数据一样晚一个周期：把 `sel` 寄存一级再用。
+AXI 和 mbus 的握手，共有哪两条规矩？ :: valid 不许等 ready；valid 举起来就不许撤，内容不许变，直到握手。
+crossbar 比一条总线好在哪，贵在哪？ :: 去不同从设备的访问可以同时进行；开关数量是主设备数乘以从设备数。
+为什么请求还没被收下就要锁住仲裁结果？ :: 否则中途换人，从设备看到的请求内容会变，违反“举起来不许变”。
+没有人认领的地址为什么也要有响应？ :: 不回答，主设备会永远等下去，整个系统卡死。
+APB 外设在哪个周期做有副作用的动作？ :: `psel && penable && pready` 的那个周期，一次传输只有一个。
+Wishbone 组合给出 ack 的好处和代价？ :: 一个周期完成一次；代价是主设备到从设备再回来的一整条组合路径。
+AXI4-Lite 的五个通道？ :: AW 写地址、W 写数据、B 写响应、AR 读地址、R 读数据。
+AXI 里 B 要等什么？ :: 等 AW 和（最后一拍）W 都握过手。不许等 `bready`。
+AXI4 的 burst 为什么不许跨 4 KB 边界？ :: 互连只看第一拍的地址决定送给谁；跨过去，后面的拍可能是别的从设备的地址。
+WRAP burst 给谁用？ :: cache 补一行：急着要的字第一个到，其余的绕回来补齐。
+第一拍等 L 个周期、每次 N 拍，要几个请求同时在路上才能填满？ :: 至少 (N + L) / N 个，向上取整。
+AXI 里 ID 相同和不同的读，返回次序有什么区别？ :: 相同的必须按请求次序；不同的谁先准备好谁先回。
+形式验证里，assume 和 assert 各给谁？ :: 对方的规矩用 assume，自己的规矩用 assert；再用 cover 确认假设没有写得太紧。
+:::
+
+部件都有了，也都证明过。下一章把它们和处理器装在一起，写出第一段启动代码，让 C 程序在自己的硬件上打印一行字。

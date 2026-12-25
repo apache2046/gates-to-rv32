@@ -1,0 +1,38 @@
+验证计划      minirv 小控制器      版本 0.2，评审前的草稿
+================================================================
+
+V1  官方指令测试
+    查    R1 A1
+    办法  仿真 41 个自己判对错的程序，同时逐条指令和模拟器对照
+    通过  41 / 41
+    命令  make -C cpu/trap rvtests
+
+V2  随机程序
+    查    R1 A1
+    办法  随机生成的指令序列，逐条和模拟器对照
+    通过  差异 0 处
+    命令  make -C cpu/trap random N=20
+
+V3  串口
+    查    R2 A3 M1 M2 M3
+    办法  测试台只看 tx 一根线，把字节读回来
+    通过  收回的字节全部正确
+    命令  make -C labs/fsm sim-uart_tx
+
+V4  中断
+    查    R3 A1 A2
+    办法  4 个测试程序，逐条和模拟器对照
+    通过  差异 0 处
+    命令  make -C cpu/trap cosim-ecall cosim-illegal cosim-misalign cosim-timer
+
+V5  速度和面积
+    查    R5 R6 A4 A5
+    办法  综合到工艺库
+    通过  时序良好，面积合理
+    命令  make -C asic limit TOP=core_trap CORNER=ss RECIPE=speed MIN_MHZ=50 MAX_AREA=120000
+
+V6  USB 枚举
+    查    R8
+    办法  接一个 USB 主机模型
+    通过  枚举成功
+    命令  还没有

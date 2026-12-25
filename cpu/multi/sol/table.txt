@@ -1,0 +1,25 @@
+# 练习 table 的参考答案
+# 指令   这一步    更新
+
+addi     FETCH     ir=mem
+addi     DECODE    a=rs1 pc=alu
+addi     EXEC      rd=alu
+
+lw       FETCH     ir=mem
+lw       DECODE    a=rs1 pc=alu
+lw       EXEC      a=alu
+lw       MEM       rd=mem
+
+sw       FETCH     ir=mem
+sw       DECODE    a=rs1 pc=alu
+sw       EXEC      a=alu
+sw       MEM       mem=rs2
+
+bltu     FETCH     ir=mem
+bltu     DECODE    a=rs1
+bltu     EXEC      take=cmp
+bltu     BRANCH    pc=alu
+
+jal      FETCH     ir=mem
+jal      DECODE    rd=alu
+jal      EXEC      pc=alu

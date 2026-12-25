@@ -1,0 +1,50 @@
+# Tiny Tapeout project information
+project:
+  title:        "SPI multiply-accumulate"
+  author:       "Your Name"      # 换成你的名字
+  discord:      ""
+  description:  "A small SPI peripheral that computes dot products of signed bytes"
+  language:     "SystemVerilog"
+  clock_hz:     50000000
+
+  # 一格大约 161 x 112 微米
+  tiles: "1x1"
+
+  # 顶层模块名必须以 tt_um_ 开头，带上你自己的名字，免得和别人重复
+  top_module:  "tt_um_yourname_spimac"
+
+  # src/ 里的源文件，一行一个；test/Makefile 里的 PROJECT_SOURCES 也要跟着改
+  source_files:
+    - "project.v"
+
+# 每个引脚是什么。没有用到的留空，不要删行
+pinout:
+  ui[0]: ""
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
+
+  uo[0]: "accumulator bit 0"
+  uo[1]: "accumulator bit 1"
+  uo[2]: "accumulator bit 2"
+  uo[3]: "accumulator bit 3"
+  uo[4]: "accumulator bit 4"
+  uo[5]: "accumulator bit 5"
+  uo[6]: "accumulator bit 6"
+  uo[7]: "accumulator bit 7"
+
+  uio[0]: "CS_N"
+  uio[1]: "MOSI"
+  uio[2]: "MISO"
+  uio[3]: "SCK"
+  uio[4]: ""
+  uio[5]: ""
+  uio[6]: ""
+  uio[7]: ""
+
+# Do not change!
+yaml_version: 6
