@@ -17,6 +17,7 @@ from check import HERE, ROOT, Build, rvasm, rvsim
 
 sys.path.insert(0, str(ROOT / "tools"))
 import rv_sail  # noqa: E402
+from env import iss_bin  # noqa: E402
 
 LOOP = """
         la    a0, buf
@@ -87,7 +88,7 @@ def iss(n):
     img = image(n)
     f.write_text("".join(f"{w:08x}\n" for w in img.words))
     t0 = cpu_time(resource.RUSAGE_CHILDREN)
-    out = subprocess.run([str(ROOT / "iss/build/iss"), "--map", "small", str(f)], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+    out = subprocess.run([str(ISS), "--map", "small", str(f)], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
     return cpu_time(resource.RUSAGE_CHILDREN) - t0, int(out.split("共执行 ")[1].split()[0])
 
 
@@ -109,10 +110,8 @@ RUNS = [("你写的这一个（Python）", inside(mine), 3_000), ("tools/rvsim.p
 CALLS = [calls(mine), calls(theirs)]
 if rv_sail.simulator():
     RUNS.append(("Sail 官方模型（由规范生成的 C++）", sail, 800))
-if (ROOT / "iss/build/iss").exists():
-    RUNS.append(("iss/（手写的 C++）", iss, 2_000_000))
-else:
-    print("没有编译 C++ 版：先运行 make -C ../../iss")
+ISS = iss_bin()
+RUNS.append(("iss/（手写的 C++）", iss, 2_000_000))
 rows = []
 for name, go, n in RUNS:
     (t1, k1), (t2, k2) = go(n), go(4 * n)

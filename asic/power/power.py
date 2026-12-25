@@ -99,7 +99,7 @@ def default(js: bool) -> object:
 
 
 def modules(js: bool) -> object:
-    flow.sh([sys.executable, "-B", ROOT / "tools/asic.py", "tree", "core_single"])
+    flow.sh([sys.executable, "-B", ROOT / "tools/asic.py", "tree", "core_single", "--netlist"])
     net = ROOT / "asic/build/core_single__sky130_tt_hier.v"
     names = {"u_regs": "寄存器堆", "u_alu": "ALU", "u_dec": "译码器", "u_lsu": "访存对齐"}
     out = {}

@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).absolute().parent))
-from ktool import ROOT, Program  # noqa: E402
+from ktool import Program, iss_bin  # noqa: E402
 
-ISS = [str(ROOT / "iss/build/iss"), "--ram", "128K", "--device", "0x10010000:0x1000"]
+ISS = [str(iss_bin()), "--ram", "128K", "--device", "0x10010000:0x1000"]
 REGS = ["ra", "sp"] + [f"s{i}" for i in range(12)]
 FRAME = ["ra"] + [f"s{i}" for i in range(12)]                                      # switch_to 存的次序
 TRAP = ["ra", "t0", "t1", "t2", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "t3", "t4", "t5", "t6", "mepc", "mstatus"]

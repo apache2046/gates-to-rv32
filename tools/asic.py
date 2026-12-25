@@ -26,6 +26,7 @@ synth / steps / tree / compare 的开关：
     --set WORDS=64           改顶层模块的参数，可以写几次
     --cells / --path         列出用到的全部单元 / 最长路径的每一级
     --json                   给脚本用；--fresh 不用上次的结果；--where 只打印网表的路径
+    --netlist                tree：保留层次的网表也写成文件（按模块分功耗时要用）
 
 产物都在 asic/build/，名字里写明了设计和开关：X.ys 是运行的 Yosys 脚本（可以自己拿去跑），X.v 是门级网表，X.log 是日志，X.json 是摘要。
 源文件、工艺库、工具版本和开关都没有变时，直接用上次的结果。
@@ -136,6 +137,7 @@ class Job:
 
     def __init__(self, d: Design, a: argparse.Namespace, hier: bool = False):
         self.d, self.hier = d, hier
+        self.netlist = not hier or a.netlist         # 保留层次时多半只数面积，用不到网表文件
         self.p = pdks.get(a.pdk)
         self.corner, self.recipe, self.target, self.adder, self.icg, self.enflop = a.corner, a.recipe, a.target, a.adder, a.icg, a.enflop
         self.only = sorted(set((a.only or "").split()))
@@ -200,7 +202,7 @@ class Job:
               "", "# ⑤ 收尾：常数接到库里专门的单元上；触发器按它驱动的寄存器起名", "setundef -zero", f"hilomap -singleton -hicell {p['tie'][0]} -locell {p['tie'][1]}", "opt_clean -purge",
               f"rename -wire -suffix _reg {seq}",
               "", "# ⑥ 统计，写出门级网表", f"tee -q -o build/{self.tag}.stat stat -liberty {lib}", f"write_json build/{self.tag}.net.json"]
-        if not self.hier:                    # 保留层次时只数面积，用不到网表文件
+        if self.netlist:
             o += [f"write_verilog -noattr -noexpr -nohex -nodec build/{self.tag}.v"]
         return "\n".join(o) + "\n"
 
@@ -226,7 +228,7 @@ class Job:
         with open(OUT / f".{self.tag}.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)                 # 两个人同时要同一个结果时，后来的等一等，直接用现成的
             js = self.file(".json")
-            if not fresh and js.exists() and (self.hier or self.file(".v").exists()):
+            if not fresh and js.exists() and (not self.netlist or self.file(".v").exists()):
                 s = json.loads(js.read_text(encoding="utf-8"))
                 if s.get("key") == key:
                     return s
@@ -578,7 +580,7 @@ def main() -> int:
     ap.add_argument("--max-mm2", type=float)
     ap.add_argument("--count", type=int, default=4, help="net：打印几个单元")
     ap.add_argument("--find", default="", help="net：只打印接着这根线的单元，例如 regs[0][5]")
-    for f in ("icg", "enflop", "cells", "path", "json", "fresh", "break", "where"):
+    for f in ("icg", "enflop", "cells", "path", "json", "fresh", "break", "where", "netlist"):
         ap.add_argument(f"--{f}", action="store_true")
     a = ap.parse_args()
     libview.P = pdks.get(a.pdk)

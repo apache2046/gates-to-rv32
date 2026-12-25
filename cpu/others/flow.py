@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 from cores import CORES, HEADERS, INCLUDE, SOURCES, Core  # noqa: E402
-from env import riscv_prefix, tool_env  # noqa: E402
+from env import iss_bin, riscv_prefix, tool_env  # noqa: E402
 
 BUILD = HERE / "build"
 ISS = ROOT / "iss"
@@ -92,10 +92,7 @@ def build(name: str, adapter: str = "", patch: tuple[str, str, str] | None = Non
     c = core(name)
     out = BUILD / (tag or name)
     files = sources(c, adapter, patch, out / "patched", mirror)
-    bench, lib = HERE / "tb/sim.cpp", ISS / "build/libiss.a"
-    p = run(["make", "-s", "-C", str(ISS), "all"])
-    if p.returncode:
-        sys.exit(p.stdout)
+    bench, lib = HERE / "tb/sim.cpp", iss_bin().with_name("libiss.a")
     given = [*c.defs, *c.retire, "RETIRE", *defs]
     h = hashlib.sha256(repr((RECIPE, given, sorted(c.params.items()), c.isa, c.late, c.fence_reads, c.cached, c.base, [str(f) for f in files])).encode())
     for f in [*files, HERE / "adapters/ports.svh", bench, lib, ISS / "lockstep.h", ISS / "rv32.h"]:

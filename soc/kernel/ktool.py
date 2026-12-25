@@ -20,7 +20,7 @@ from pathlib import Path
 SOC = Path(__file__).absolute().parents[1]
 ROOT = SOC.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from env import riscv_prefix, tool_env  # noqa: E402
+from env import iss_bin, riscv_prefix, tool_env  # noqa: E402
 
 TCB = ("sp", "name", "prio", "base", "in", "next", "wake", "held", "wants", "stack", "words", "run", "all")     # struct task 的次序
 RAM, RAM_SIZE, PAINT = 0x8000_0000, 128 << 10, 0xC0DE_C0DE
@@ -75,7 +75,7 @@ class Memory:
 
 def run_iss(elf: Path, at: int, extra: list[str]) -> tuple[Memory, str]:
     """在模拟器上跑 at 条指令（或者到停机），把整个 RAM 拿回来"""
-    cmd = [str(ROOT / "iss/build/iss"), "--ram", "128K", "--device", "0x10010000:0x1000", "--max", str(at), "--mem", f"{RAM:#x}:{RAM_SIZE // 4}"]
+    cmd = [str(iss_bin()), "--ram", "128K", "--device", "0x10010000:0x1000", "--max", str(at), "--mem", f"{RAM:#x}:{RAM_SIZE // 4}"]
     out = subprocess.run([*cmd, *extra, str(elf)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).stdout.decode("utf-8", "replace")
     words = [int(w, 16) for w in re.findall(r"^mem\[[0-9a-f]+\] = ([0-9a-f]{8})$", out, re.M)]
     return Memory(struct.pack(f"<{len(words)}I", *words)), re.sub(r"^mem\[.*\n?", "", out, flags=re.M)

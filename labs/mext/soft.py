@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "cpu/bench")]
 import build as bench  # noqa: E402
-from env import tool_env  # noqa: E402
+from env import iss_bin, tool_env  # noqa: E402
 
 START, STOP = "00102013", "00202013"                     # rt_start、rt_stop 的机器码
 SOFT = {"__mulsi3": "乘", "__umulsidi3": "乘", "__muldi3": "乘", "__divsi3": "除", "__udivsi3": "除", "__modsi3": "除", "__umodsi3": "除", "__hidden___udivsi3": "除"}
@@ -37,7 +37,7 @@ def measure(name: str, isa: str) -> dict:
     addrs, names = functions(elf)
     lines = Path("build") / f"{name}_{isa}.lines"
     lines.parent.mkdir(exist_ok=True)
-    subprocess.run([str(ROOT / "iss/build/iss"), "--isa", f"{isa}_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(elf)], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(iss_bin()), "--isa", f"{isa}_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(elf)], check=True, stdout=subprocess.DEVNULL)
     total, hw, on, last = 0, 0, False, ""
     kinds = {"乘": [0, 0], "除": [0, 0]}
     where: dict[str, str] = {}                            # pc → 归到哪一类（同一个 pc 只查一次表）

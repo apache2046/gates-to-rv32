@@ -10,7 +10,7 @@
 #   make ex-mext       挑战：乘除法；make ex-stats 指令统计；make ex-guess 从汇编猜回 C
 #   make stats-fact    用 ex/stats.py 统计上一章的 fact.s（SOL=1 用参考答案）
 # 二、几个模拟器比一比
-#   make speed         同一个程序，各要多久（C++ 版要先 make -C ../../iss）
+#   make speed         同一个程序，几个模拟器各要多久
 # 三、工具链。ARCH=rv32im、OPT=-O2 可以换指令集和优化级别，产物在 build/rv32i-O1/ 这样的目录里
 #   make pre-demo      预处理之后的 c/demo.c        make asm-demo FN=sum   编译器给出的汇编（RAW=1 连伪指令一起看）
 #   make obj-demo      目标文件里的机器码           make elf-demo      链接成一个程序

@@ -23,7 +23,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "cpu/bench")]
 import build as bench  # noqa: E402
 import rv_rvc  # noqa: E402
 import rvsim  # noqa: E402
-from env import tool_env  # noqa: E402
+from env import iss_bin, tool_env  # noqa: E402
 
 START, STOP = "00102013", "00202013"                         # rt_start、rt_stop 的机器码：只数它们之间执行的
 HAVE = {row.like for row in rv_rvc.ROWS}                     # 有 16 位写法的那些指令
@@ -108,7 +108,7 @@ def executed(name: str, isa: str) -> tuple[int, int]:
     """(执行了几条, 其中几条是 16 位的)，只数计时的那一段"""
     lines = Path("build") / f"{name}_{isa}.lines"
     lines.parent.mkdir(exist_ok=True)
-    subprocess.run([str(ROOT / "iss/build/iss"), "--isa", f"{isa}_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(bench.build(name, isa))],
+    subprocess.run([str(iss_bin()), "--isa", f"{isa}_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(bench.build(name, isa))],
                    check=True, stdout=subprocess.DEVNULL)
     n = short = 0
     on = False

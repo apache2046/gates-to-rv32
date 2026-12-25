@@ -295,9 +295,9 @@ B 型的四段依次是 `bits(insn, 31, 31) << 12`、`bits(insn, 7, 7) << 11`、
 
 标准答案自己错了怎么办？这本书的模拟器有两个，Python 写的 `tools/rvsim.py` 好读，C++ 写的 `iss/` 跑得快，两个都要过这几关：
 
-1. **官方测试。** 除了 41 个小地图的，还有乘除法、原子操作、压缩指令和特权指令的测试，外加这本书自己写的几个：
+1. **官方测试。** 除了 41 个小地图的，还有乘除法、原子操作、压缩指令和特权指令的测试，外加这本书自己写的几个。C++ 版要先编译（`make -C iss`，几秒钟，只要一次）：
 
-   @run cmd="python3 tools/rvtests.py --iss" scope="tools/rv*.py,iss/*.cpp,iss/*.h,cpu/tests/hex" cwd=. must="121 / 121 通过"
+   @run cmd="make -s -C iss && python3 tools/rvtests.py --iss" scope="tools/rv*.py,iss/*.cpp,iss/*.h,cpu/tests/hex" cwd=. must="121 / 121 通过"
 
 2. **彼此对照。** 两个模拟器用不同的语言、不同的结构写成。让它们执行同样的程序，每条指令的退休记录都要一模一样：
 

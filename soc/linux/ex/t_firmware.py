@@ -3,6 +3,10 @@
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from env import iss_bin  # noqa: E402
 
 image, sim = sys.argv[1:]
 WANT = "Machine model: soc_top"
@@ -25,7 +29,7 @@ print(f"ok    模拟器：等到了“{WANT}”")
 
 # 跳进内核之前，a0 写过没有。不写，模拟器里它碰巧是 0，照样能启动
 trace, a0 = "build/ex_firmware.trace", None
-subprocess.run(["../../iss/build/iss", "--ram", "64M", "--quiet", "--max", "2000", "--lines", trace, image], stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+subprocess.run([str(iss_bin()), "--ram", "64M", "--quiet", "--max", "2000", "--lines", trace, image], stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
 with open(trace, encoding="ascii") as f:
     for k, line in enumerate(f):
         pc, _, rd, value, *_ = line.split()

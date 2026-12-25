@@ -7,8 +7,10 @@
 """
 from __future__ import annotations
 
+import fcntl
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +54,19 @@ def riscv_prefix() -> str | None:
         if which(p + "gcc"):
             return p
     return None
+
+
+def iss_bin() -> Path:
+    """指令集模拟器 iss/build/iss。还没有编译过，或者 iss/ 里的源文件改过，就先编译。"""
+    home = ROOT / "iss"
+    (home / "build").mkdir(exist_ok=True)
+    env = {k: v for k, v in tool_env().items() if k not in ("MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS")}      # 外层 make 的变量不要带进去
+    with open(home / "build/lock", "w") as lock:              # 几个程序同时要用时，只编译一次
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        p = subprocess.run(["make", "-s", "-C", str(home), "all"], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if p.returncode:
+        raise SystemExit(f"FAIL  指令集模拟器没有编译成功（make -C iss）：\n{p.stdout}")
+    return home / "build/iss"
 
 
 if __name__ == "__main__":

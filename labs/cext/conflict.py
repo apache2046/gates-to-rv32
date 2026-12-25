@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "cpu/bench")]
 import build as bench  # noqa: E402
+from env import iss_bin  # noqa: E402
 
 LINE, START, STOP = 16, "00102013", "00202013"                # rt_start、rt_stop 的机器码
 
@@ -25,7 +26,7 @@ def fetches(name: str, isa: str) -> tuple[int, list[int]]:
     """(指令数, 依次取的是哪些行；同一行连着取只记一次)"""
     lines = Path("build") / f"{name}_{isa}.lines"
     lines.parent.mkdir(exist_ok=True)
-    subprocess.run([str(ROOT / "iss/build/iss"), "--isa", isa + "_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(bench.build(name, isa))], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(iss_bin()), "--isa", isa + "_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(bench.build(name, isa))], check=True, stdout=subprocess.DEVNULL)
     out, n, on = [], 0, False
     with open(lines) as f:
         for line in f:

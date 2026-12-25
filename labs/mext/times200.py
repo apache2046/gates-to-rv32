@@ -16,7 +16,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "cpu/bench")]
 import build as bench  # noqa: E402
 import rvsim  # noqa: E402
-from env import tool_env  # noqa: E402
+from env import iss_bin, tool_env  # noqa: E402
 
 N, START, STOP = 9, "00102013", "00202013"                    # 看前几条；rt_start、rt_stop 的机器码
 
@@ -31,7 +31,7 @@ print(f"{'rv32i':<24}rv32im")
 for a, b in zip(head("rv32i"), head("rv32im")):
     print(f"{a:<24}{b}")
 lines = Path("build/times200.lines")
-subprocess.run([str(ROOT / "iss/build/iss"), "--isa", "rv32im_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(bench.build("dhrystone", "rv32im"))], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([str(iss_bin()), "--isa", "rv32im_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(bench.build("dhrystone", "rv32im"))], check=True, stdout=subprocess.DEVNULL)
 count, on = Counter(), False
 with open(lines) as f:
     for line in f:

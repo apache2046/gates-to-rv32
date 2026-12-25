@@ -7,7 +7,10 @@ from collections import namedtuple
 from pathlib import Path
 
 Step = namedtuple("Step", "pc insn store")
-ISS = "../../iss/build/iss"
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from env import iss_bin  # noqa: E402
+
+ISS = str(iss_bin())
 spec = importlib.util.spec_from_file_location("stalecheck", Path(sys.argv[1]) / "stalecheck.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

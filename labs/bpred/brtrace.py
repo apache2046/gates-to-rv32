@@ -24,6 +24,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "cpu/bench")]
 import build as bench  # noqa: E402
 import rvsim  # noqa: E402
+from env import iss_bin  # noqa: E402
 
 START, STOP = "00102013", "00202013"                         # rt_start、rt_stop 的机器码
 PROGRAMS = ["coremark", "dhrystone", "sort", "matmul", "fib", "list", "interp", "crc", "divide"]
@@ -52,7 +53,7 @@ def record(name: str) -> Path:
         return out
     out.parent.mkdir(exist_ok=True)
     lines = out.with_suffix(".lines")
-    subprocess.run([str(ROOT / "iss/build/iss"), "--isa", "rv32im_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(elf)], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(iss_bin()), "--isa", "rv32im_zicsr_zifencei_zicntr", "--quiet", "--lines", str(lines), str(elf)], check=True, stdout=subprocess.DEVNULL)
     known: dict[str, tuple[str, int] | None] = {}
     rows, n, on, last = [], 0, False, None                   # last：上一条要是转移指令，等着看它去了哪里
     with open(lines) as f:

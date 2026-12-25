@@ -107,7 +107,9 @@ SIMOPT = $(if $(LOCKSTEP),--lockstep) $(if $(EXPECT),--expect $(EXPECT)) $(PLUS_
 
 # 模拟器里只有 CLINT、PLIC、串口、关机口；GPIO 用一段“读出 0、写了不管”的地址顶替
 ISSDEV = --device 0x10010000:0x1000
-iss-%: elf-%
+$(ROOT)/iss/build/iss: $(wildcard $(ROOT)/iss/*.cpp $(ROOT)/iss/*.h)
+	@$(MAKE) -s -C $(ROOT)/iss all > /dev/null
+iss-%: elf-% $(ROOT)/iss/build/iss
 	$(ROOT)/iss/build/iss --ram $(RAMSZ) --quiet $(ISSDEV) $(ISSOPT_$*) $(ISSOPT) $(B)/$*.elf
 
 run-%: elf-%

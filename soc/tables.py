@@ -19,7 +19,7 @@ from pathlib import Path
 SOC = Path(__file__).resolve().parent
 ROOT = SOC.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from env import tool_env  # noqa: E402
+from env import iss_bin, tool_env  # noqa: E402
 
 NOCACHE = ["-GIC_BYTES=0", "-GDC_BYTES=0", "-GBPRED=0", "-GDC_WBUF=0"]
 
@@ -128,7 +128,7 @@ def speed(as_json: bool) -> None:
 
     both = run([sim("--cpu", "multi"), "--stats", big])
     insns = count(both, "条指令")
-    add("指令集模拟器 iss", ["../iss/build/iss", "--ram", "128K"], big, stats=False, insns=insns)
+    add("指令集模拟器 iss", [str(iss_bin()), "--ram", "128K"], big, stats=False, insns=insns)
     add("Verilator，core_sys", [sim(), "--stats"], big)
     add("Verilator，core_sys，逐条对照", [sim(), "--stats", "--lockstep"], big)
     add("Verilator，core_multi", [sim("--cpu", "multi"), "--stats"], big)

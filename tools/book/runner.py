@@ -111,6 +111,8 @@ def digest(cmd: str, cwd: Path, deps: list[str], scope: list[str] | None = None)
     extra = _course_tools(texts) + (_dep_table().get(rel, []) if scope is None else []) + deps + (scope or [])
     for pat in extra:
         hits = sorted(ROOT.glob(pat))
+        if pat.rsplit("/", 1)[-1] not in SKIP_DIRS:              # 写 cpu/bench/* 的时候，不要把里面的 build/ 也算进来
+            hits = [p for p in hits if not (p.name in SKIP_DIRS and p.is_dir())]
         if not hits and pat in deps:
             raise FileNotFoundError(f"deps= 里的 {pat} 一个文件都没匹配到")
         for p in hits:

@@ -6,7 +6,7 @@ $ sby --dumptasks formal/stream.sby
 | 列出文件里有哪些任务。
 = prove
 > .
-$ sby -f -d build/cmds/bad build/prove/fifo_ignores_full.sby bmc
+$ sby -f -d build/cmds/bad cmds/in/cnt10.sby wrong
 ! 2
 | `-d` 指定结果放在哪个目录。有反例时退出码是 2，波形在 `engine_0/trace.vcd`。
 = counterexample trace

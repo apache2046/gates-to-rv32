@@ -78,7 +78,7 @@ def run(st: Store, core: str, params: str, prog: Path, plus: str = "") -> dict:
 
 def small(name: str) -> Path:
     with LOCK:
-        sh(["make", "-s", f"build/{name}.hex"])
+        sh(["make", "-s", "B=build", f"build/{name}.hex"])      # 外层 make 换过 B 的时候，这里仍然要 build/
     return HERE / f"build/{name}.hex"
 
 

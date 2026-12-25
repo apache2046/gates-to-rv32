@@ -8,7 +8,8 @@ ROOT     := $(abspath ..)
 CXX      ?= c++
 CXXFLAGS ?= -O2 -g
 FLAGS    := -std=c++17 -Wall -Wextra $(CXXFLAGS)
-B        := build
+# 别的目录的 Makefile 也会叫它编译，它们自己的 B=… 在这里不算数
+override B := build
 PY       ?= python3 -B
 LIB_SRC  := hart.cpp rvc.cpp bus.cpp disasm.cpp lockstep.cpp
 LIB_OBJ  := $(LIB_SRC:%.cpp=$(B)/%.o)

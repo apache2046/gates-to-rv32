@@ -30,10 +30,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import rv_dtb  # noqa: E402
 import rvasm  # noqa: E402
+from env import iss_bin  # noqa: E402
 from rv_fetch import download, sha256  # noqa: E402
 
 HOME = ROOT / ".tools" / "linux"
-ISS = ROOT / "iss" / "build" / "iss"
 COMMIT = "7da8c6e486b7d510426b5c2283cd338abcf04eb7"
 URL = f"https://raw.githubusercontent.com/cnlohr/mini-rv32ima-images/{COMMIT}/images/"
 KERNELS = {             # 版本：（文件名，压缩包的 sha256）
@@ -107,13 +107,10 @@ tree:   nop""", START)
 
 def boot(a) -> int:
     """在 iss 上启动。--console 时终端直接接到串口，否则照 SESSION 演一遍并检查。"""
-    if not ISS.exists():
-        print("FAIL  还没有编译 iss：先运行 make -C iss")
-        return 1
     with tempfile.TemporaryDirectory() as tmp:
         file, play = Path(tmp) / "linux.bin", Path(tmp) / "play.txt"
         file.write_bytes(flat(a))
-        cmd = [str(ISS), "--ram", a.ram, "--pc", hex(START),
+        cmd = [str(iss_bin()), "--ram", a.ram, "--pc", hex(START),
                str(file)] + (["--stats"] if a.stats else [])
         if a.console:
             return subprocess.run(cmd).returncode

@@ -3,13 +3,13 @@ $ make -C ../../asic/gds versions
 | 每件工具的版本。
 = LibreLane \d
 > LibreLane|OpenROAD|OpenSTA|Magic|Netgen
+$ make -n -C ../../asic/gds gds D=counter
+| 做出一个 8 位计数器的版图。这里加了 `-n`，只看它敲了什么；去掉 `-n` 就真的开始，一分钟左右。下面两条看它做出来的东西。
+= gds\.py
+> gds\.py
 $ make -C ../../asic/gds report D=counter
 | 签核报告：九个 corner 的时序、面积、功耗、DRC、LVS。
 = LVS 0
 > 标准单元|^nom_tt|^max_ss|LVS 0
 $ make -C ../../asic/gds files D=counter
 | 版图文件里各有什么。
-$ make -n -C ../../asic/gds gds D=counter
-| 从头跑一遍的命令是 `make gds D=counter`；这里加了 `-n`，只看它敲了什么。
-= gds\.py
-> gds\.py

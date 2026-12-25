@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from env import riscv_prefix, tool_env  # noqa: E402
+from env import iss_bin, riscv_prefix, tool_env  # noqa: E402
 
 CM = ["coremark/core_list_join.c", "coremark/core_main.c", "coremark/core_matrix.c", "coremark/core_state.c", "coremark/core_util.c",
       "coremark/port/core_portme.c"]
@@ -93,7 +93,7 @@ def build(name: str, isa: str) -> Path:
 def check(name: str, isa: str) -> tuple[str, int, str]:
     elf = build(name, isa)
     letters = isa[5:]
-    p = subprocess.run([str(ROOT / "iss/build/iss"), "--isa", f"rv32i{letters}_zicsr_zifencei_zicntr", str(elf)],
+    p = subprocess.run([str(iss_bin()), "--isa", f"rv32i{letters}_zicsr_zifencei_zicntr", str(elf)],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL)
     return name, p.returncode, p.stdout
 

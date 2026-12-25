@@ -23,7 +23,7 @@ from pathlib import Path
 SOC = Path(__file__).resolve().parents[1]
 ROOT = SOC.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from env import tool_env  # noqa: E402
+from env import iss_bin, tool_env  # noqa: E402
 
 RECIPE = 5                     # 下面的编译选项改了，就把它加 1
 
@@ -118,14 +118,9 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     sim, stamp, log = out / "sim", out / "stamp", out / "build.log"
 
-    lib = ROOT / "iss/build/libiss.a"
+    lib = iss_bin().with_name("libiss.a")
     with open(out / "lock", "w") as lock:                                 # 两个 make 同时要同一份时，后来的等前一个编译完
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if not lib.exists():
-            p = subprocess.run(["make", "-s", "-C", str(ROOT / "iss")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=tool_env())
-            if p.returncode:
-                print(p.stdout, file=sys.stderr)
-                return 1
         bench = [f for f in sorted((SOC / "sim").glob("*.cpp")) if fitted(f, params)] + sorted((SOC / "sim").glob("*.h"))
         custom = value(params.get("CUSTOM", "0")) != 0                    # 有自定义指令：模拟器也要认识它们
         bench += [ROOT / "cpu/sys/tb/custom_model.h"] if custom else []

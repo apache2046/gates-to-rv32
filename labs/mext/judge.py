@@ -13,7 +13,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools"), str(ROOT / "cpu/bench")]
 import build as bench  # noqa: E402
 import sysview  # noqa: E402
-from env import tool_env  # noqa: E402
+from env import iss_bin, tool_env  # noqa: E402
 
 B = Path("build")
 
@@ -48,7 +48,7 @@ def edges(d: Path) -> str:
     asm += ["    li   t0, 0x5555", "    li   t1, 0x100000", "    sw   t0, 0(t1)", "    .align 4", "out:", f"    .space {4 * len(rows)}"]
     (B / "edges.s").write_text("\n".join(asm) + "\n")
     hexfile, symbols = sysview.assemble(B / "edges.s", B)
-    rc, out = run([str(ROOT / "iss/build/iss"), "--quiet", "--mem", f"{symbols['out']:#x}:{len(rows)}", str(hexfile)])
+    rc, out = run([str(iss_bin()), "--quiet", "--mem", f"{symbols['out']:#x}:{len(rows)}", str(hexfile)])
     words = re.findall(r"^mem\[[0-9a-f]+\] = ([0-9a-f]{8})", out, re.M)
     if rc or len(words) != len(rows):
         fail(f"ISS 没有给出标准答案：\n{out}")
