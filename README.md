@@ -72,8 +72,8 @@ python3 tools/doctor.py     # 逐个启动，确认能用
 
 ```sh
 cd labs/toolbox
-make grade-and3             # 批改练习 and3，通过后网页上会打勾
-make reset-and3             # 恢复最初的骨架，你写的内容另存一份
+make grade-maj3             # 批改练习 maj3，通过后网页上会打勾
+make reset-maj3             # 恢复最初的骨架，你写的内容另存一份
 python3 tools/grade.py      # 在课程的根目录里运行：看全书的进度
 ```
 

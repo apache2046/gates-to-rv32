@@ -11,6 +11,7 @@ __pycache__/
 *.o
 *.d
 coverage.dat
+.qa-*
 
 # 作者的笔记和草稿
 dev/
