@@ -91,7 +91,7 @@ def draw_view(d: dict, *, cuts: list[tuple[int, int]] = (), label_w: float = 178
                     continue
                 stays = r["cells"].get(t + 1) == "X"
                 # 还要等下去的周期里，M 段那个来源是“还没有好”的，不画；W 段的当场收下，画
-                for s in {s for s in src if s == "2" or (s == "1" and not stays)}:
+                for s in sorted({s for s in src if s == "2" or (s == "1" and not stays)}):
                     j = next((j for j in range(i) if rows[j]["cells"].get(t) == ("M" if s == "1" else "W")), None)
                     if j is not None:
                         px, py = where[(j, t)]

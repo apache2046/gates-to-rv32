@@ -609,7 +609,7 @@ body[data-page="playground"] .widget { margin: 0 0 30px; padding: 0; border: 0; 
 <p>不带 <code>--quick</code> 跑的是全部，要几分钟。对照能查出错误吗？加上 <code>--selftest</code>，它会故意把 JavaScript 改错一处再查，一处一处地来：立即数错一位、<code>sra</code> 当成 <code>srl</code>、stall 不看 <code>rs2</code>……每一种都必须被查出来。</p>
 <p>命令行里也能做同样的事，程序长了会更方便：</p>
 <div class="code"><div class="bar"><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code>python3 tools/rvasm.py labs/playground/fib.s -o build/fib.hex
-python3 tools/rvsim.py build/fib.hex --trace</code></pre></div><footer class="colophon">这一页的终端输出、波形、原理图和数据图，是构建网页时运行随课代码得到的；你在自己的电脑上敲同样的命令，应当看到同样的结果。<br>构建所用工具：<code>iverilog 14.0</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby 0.71-7-gb21f778</code> · 构建日期 2026-12-25</footer></article>
+python3 tools/rvsim.py build/fib.hex --trace</code></pre></div><footer class="colophon">这一页的终端输出、波形、原理图和数据图，是构建网页时运行随课代码得到的；你在自己的电脑上敲同样的命令，应当看到同样的结果。<br>构建所用工具：<code>iverilog 14.0</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby 0.71-7-gb21f778</code> · 构建日期 2026-12-26</footer></article>
 </main>
 <aside class="rail"><b>本页</b><a class="l1" href="#use">怎么用</a><a class="l1" href="#examples">示例程序</a><a class="l1" href="#tasks">十道练习</a><a class="l1" href="#pipe">看懂五级流水那一栏</a><a class="l2" href="#exp">三个实验</a><a class="l1" href="#machine">这台机器</a><a class="l1" href="#trust">它可信吗</a></aside>
 <script>
