@@ -1,0 +1,37 @@
+# 变体 C：从监控程序启动 Linux，在键盘上登录，敲几条命令，关机
+< Type ? for help.
+> r 4
+< loading Linux
+< ok
+? Linux version 6.1.14
+shot linux1.png
+? g1 login:
+shot linux2.png
+> root
+< ~ #
+> uname -a
+< riscv32 GNU/Linux
+< ~ #
+> cat /proc/interrupts
+< clint-timer
+< ~ #
+> free
+< Mem:
+< ~ #
+> ls --color=always /
+< root
+< ~ #
+> vi /etc/issue
+? Linux on G1, a computer you can read.
+? /etc/issue 1/1 100%
+shot linux3.png
+>> :q{enter}
+< ~ #
+> echo $((6 * 7)) > /tmp/x; cat /tmp/x
+< 42
+< ~ #
+wait 50
+shot linux4.png
+> poweroff
+< Power down
+halt

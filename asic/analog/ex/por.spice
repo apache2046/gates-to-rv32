@@ -1,0 +1,37 @@
+* 上电复位，用在一块 2.5 V 供电的板子上。电源 vdd，输出 rst_n：0 是复位，1 是可以干活了
+* 检查：make ex-por
+
+.subckt por rst_n vdd la=130 lb=50
+
+* ① 尺子：一只 PNP，两端的电压 be 约 0.7 V，电源高一点低一点都差不多
+XR0  vdd be 0  sky130_fd_pr__res_xhigh_po        w=0.35 l=60
+XQ0  0 0 be    sky130_fd_pr__pnp_05v5_W3p40L3p40  m=1
+
+* ② 被量的：电源的 lb/(la+lb)。la 和 lb 写在 .subckt 那一行，现在的值是给 3.3 V 用的
+XRA  vdd d 0  sky130_fd_pr__res_xhigh_po  w=0.35 l={la}
+XRB  d   0 0  sky130_fd_pr__res_xhigh_po  w=0.35 l={lb}
+
+* ③ 比较器：d 比 be 低，low 就是高电平，意思是“电源还太低”。这一组不用改
+XBP  bias bias vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=2  l=2
+XRI  bias 0 0           sky130_fd_pr__res_xhigh_po    w=0.35 l=200
+XT   tail bias vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4  l=2
+XA1  x    be   tail vdd  sky130_fd_pr__pfet_g5v0d10v5  w=10 l=1
+XA2  low  d    tail vdd  sky130_fd_pr__pfet_g5v0d10v5  w=10 l=1
+XA3  x    x    0 0      sky130_fd_pr__nfet_g5v0d10v5  w=4  l=2
+XA4  low  x    0 0      sky130_fd_pr__nfet_g5v0d10v5  w=4  l=2
+
+* ④ 要你来补：low 是高电平的时候，不许电容 c 充电
+
+
+* ⑤ 电阻、电容和施密特触发器。等多久由 XR1 和 XC1 决定
+XR1  vdd c 0  sky130_fd_pr__res_xhigh_po  w=0.35 l=300
+XC1  c   0    sky130_fd_pr__cap_mim_m3_1  w=50 l=50
+XP1  p1 c vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XP2  y  c p1  vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN1  y  c n1  0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+XN2  n1 c 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+XP3  0  y p1  vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN3  vdd y n1 0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+XP4  rst_n y vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN4  rst_n y 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+.ends

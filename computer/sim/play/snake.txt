@@ -1,0 +1,18 @@
+# 贪吃蛇：第一颗心在正前方，不用转弯就能吃到；然后用键盘往下，用板子上的键往左，最后撞墙
+< Type ? for help.
+> r 2
+? score 0000
+wait 200
+shot snake1.png
+? score 0001
+>> {down}
+wait 300
+hold LEFT 200
+wait 400
+shot snake2.png
+? GAME OVER
+wait 40
+!? best 0000
+shot snake3.png
+>> q
+? G1 monitor.

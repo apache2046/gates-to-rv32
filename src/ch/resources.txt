@@ -1,6 +1,6 @@
 这本书可以单独学完，不需要别的资料。下面这些，是你想换一个人讲一遍、想多做些题、想查原文、想买块板子、想把芯片真的做出来的时候用的。
 
-每一条都在 2026 年 12 月 25 日打开看过。版本、价格、有没有货，都是那一天的样子；隔了很久再来，先点开看一眼。教程、书、板子这几张表，第一行就是“只挑一样”时的选择。
+每一条都在 2026 年 12 月 25 日或者 26 日打开看过。版本、价格、有没有货，都是那两天的样子；隔了很久再来，先点开看一眼。教程、书、板子这几张表，第一行就是“只挑一样”时的选择。
 
 # 学到哪里，配哪一样 {#when}
 
@@ -15,8 +15,10 @@
 | 第六篇 | [ETH 的课程录像](https://safari.ethz.ch/ddca/spring2026/doku.php?id=start)（英） | 只挑流水线、乱序执行、分支预测、cache 那几讲，同一批主题的另一种讲法 |
 | 第七篇 | [xv6：很小的教学操作系统](https://pdos.csail.mit.edu/6.1810/2025/xv6.html)（英） | 配套的书只有 116 页，写的就是 RISC-V。先读讲页表和 trap 的两章，再读[[linux]] |
 | 第八篇 | [learn-fpga](https://github.com/BrunoLevy/learn-fpga)（英） | 从一颗闪灯做到一颗 RV32I，每一步都能放到板子上 |
-| 第九篇 | [Tiny Tapeout 的动手教程](https://tinytapeout.com/digital_design/)（英） | 在浏览器里画晶体管、搭门电路，直到生成一份版图，先看到全程再学细节 |
-| 第十篇 | [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5)（英） | 第 7 版，2025 年出版。这时候再读，书里的每个公式都有你自己量过的数字可以对照 |
+| 第九篇 | [Modern Semiconductor Devices](https://www.chu.berkeley.edu/modern-semiconductor-devices-for-integrated-circuits-chenming-calvin-hu-2010/)（英） | 胡正明的教科书，八章都免费。一章对一章地读：[[silicon]]配它的第 4 到第 6 章，[[node]]配第 7 章 |
+| 第十篇 | [Tiny Tapeout 的动手教程](https://tinytapeout.com/digital_design/)（英） | 在浏览器里画晶体管、搭门电路，直到生成一份版图，先看到全程再学细节 |
+| 第十一篇 | [KiCad 的入门教程](https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html)（英） | 从空白的工程画到一块小板，两三个小时。先做完它，再打开书里那台小电脑的工程。[中文版](https://docs.kicad.org/10.0/zh/getting_started_in_kicad/getting_started_in_kicad.html)只翻译了一部分 |
+| 第十二篇 | [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5)（英） | 第 7 版，2025 年出版。这时候再读，书里的每个公式都有你自己量过的数字可以对照 |
 
 # 教程和课程 {#courses}
 
@@ -43,6 +45,21 @@
 | [《计算机体系结构基础》第 3 版](https://foxsen.github.io/archbase/) | 胡伟武等著，全文在线，例子里常用龙芯的处理器。适合做完第五篇、想用中文把流水线、总线、多核从头理一遍的人；第 9 章讲流水线，第 11 章讲多核 |
 | [CS 自学指南](https://csdiy.wiki/) | 公开课的导航，每门课写了预计的学时。适合想补操作系统、编译原理这些相邻课程的人 |
 
+## 器件、模拟与电路板 {#courses-hw}
+
+| 资料 | 适合谁，看哪一部分 |
+|---|---|
+| [Modern Semiconductor Devices for Integrated Circuits](https://www.chu.berkeley.edu/modern-semiconductor-devices-for-integrated-circuits-chenming-calvin-hu-2010/)（英） | 胡正明著，2010 年，八章都能在作者自己的网页上免费下载。适合读完[[silicon]]，想把每个式子推一遍的人 |
+| [MIT 6.012 微电子器件与电路](https://ocw.mit.edu/courses/6-012-microelectronic-devices-and-circuits-fall-2009/)（英） | 2009 年秋季的讲义、习题和带答案的考卷，没有录像。适合想做题的人 |
+| [ASML 讲光刻](https://www.asml.com/en/technology/lithography-principles)（英） | 造光刻机的公司写的科普：光源、镜头、对准，一页讲一件事。配[[fab]] |
+| [The Silicon Engine](https://www.computerhistory.org/siliconengine/)（英） | 计算机历史博物馆的时间线，从点接触晶体管讲到微处理器；每一页都列着当年的论文和专利 |
+| [Ken Shirriff 的博客](https://www.righto.com/)（英） | 把老芯片拆开拍照，一只管子一只管子认出来。先读 [TL431](http://www.righto.com/2014/05/reverse-engineering-tl431-most-common.html)，里面就有一个带隙基准，正好配[[analog]]；再读 [8008 处理器](http://www.righto.com/2016/12/die-photos-and-analysis-of_24.html) |
+| [Analog (Integrated) Circuit Design](https://iic-jku.github.io/analog-circuit-design/)（英） | 林茨大学的课程，还在更新。用的也是 IHP 的开源工艺和 ngspice，从一只管子做到带隙基准和运放。适合做完[[analog]]还想往下走的人；它的工具装在 Docker 里 |
+| [SK 海力士讲封装和测试](https://news.skhynix.com/en/semiconductor-back-end-process-episode-1-understanding-semiconductor-testing/)（英） | 一个连载，从测试讲到晶圆级封装。配[[package]]和[[advpkg]] |
+| [Hardware design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf)（英） | 换一颗芯片，同样的一套问题：电源、flash、晶振、USB，各要配什么。配[[schematic]] |
+| [嘉立创的 PCB 生产流程](https://wiki.lceda.cn/zh-hans/design-production/pcb-production/process/)（中） | 工厂里的工序，一道一道地讲。配[[pcb]] |
+| [LearnEMC](https://learnemc.com/emc-resources)（英） | 电磁兼容的短文、计算器，和三段改板子的录像。先看 [EMC Design Myths](https://www.learnemc.com/emc-design-myths)：哪些流传很广的画板规矩站不住脚。配[[si]] |
+
 # 书和论文 {#books}
 
 | 书 | 适合谁，读哪一部分 |
@@ -51,7 +68,10 @@
 | [Computer Organization and Design, RISC-V Edition](https://shop.elsevier.com/books/computer-organization-and-design-risc-v-edition/patterson/978-0-12-820331-6) | Patterson 与 Hennessy 著，第 2 版，2020 年。用 32 位的 RISC-V。第 4 章讲处理器，第 5 章讲存储层次，正好配第五、六篇 |
 | [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5) | 第 7 版，2025 年。做完第六篇再读；读得太早，只会觉得满页都是数字 |
 | [RTL Modeling with SystemVerilog for Simulation and Synthesis](https://sutherland-hdl.com/books) | Sutherland 著，2017 年，488 页。可综合写法的参考书，不讲电路原理。适合已经写了几个月、想把每种写法弄清楚的人 |
-| [CMOS VLSI Design](https://pages.hmc.edu/harris/cmosvlsi/4e/index.html) | Weste 与 Harris 著，第 4 版。想从第九篇往晶体管的方向再走深一层时读：延迟、功耗、电路结构 |
+| [CMOS VLSI Design](https://pages.hmc.edu/harris/cmosvlsi/4e/index.html) | Weste 与 Harris 著，第 4 版。想从第九、十篇往晶体管的方向再走深一层时读：延迟、功耗、电路结构 |
+| [Design of Analog CMOS Integrated Circuits](https://www.mheducation.com/highered/product/design-of-analog-cmos-integrated-circuits-razavi.html) | Razavi 著，第 2 版。模拟电路的教科书，做完[[analog]]，想自己设计放大器的时候读 |
+| [The Art of Electronics](https://artofelectronics.net/) | Horowitz 与 Hill 著，第 3 版。电路板这一边的大字典：电源、运放、接口、噪声，遇到什么查什么。官网上有样章 |
+| [Signal and Power Integrity – Simplified](https://www.informit.com/store/signal-and-power-integrity-simplified-9780134513416) | Bogatin 著，第 3 版，2018 年。读完[[si]]，还想知道每条经验从哪里来的时候读 |
 
 几篇值得全文读的论文：
 
@@ -98,7 +118,8 @@ IEEE 1800 很厚，从目录找很慢。让工具替你找：把同一个变量�
 | [SBY](https://yosyshq.readthedocs.io/projects/sby/en/latest/) | [Getting started](https://yosyshq.readthedocs.io/projects/sby/en/latest/quickstart.html)：BMC、归纳、cover 各一个完整的例子 |
 | [cocotb](https://docs.cocotb.org/en/stable/) | [First Steps](https://docs.cocotb.org/en/stable/first_steps.html)。2.0 改过接口，网上 1.x 的老例子先对照[升级说明](https://docs.cocotb.org/en/stable/upgrade-2.0.html)再用 |
 | [nextpnr](https://github.com/YosysHQ/nextpnr) | 说明里的器件列表：买板子之前，先看那颗芯片在不在里面 |
-| [LibreLane](https://librelane.readthedocs.io/en/latest/)、[KLayout](https://www.klayout.de/doc.html)、[ngspice](https://ngspice.sourceforge.io/docs.html) | 做到第九篇再看 |
+| [LibreLane](https://librelane.readthedocs.io/en/latest/)、[KLayout](https://www.klayout.de/doc.html)、[ngspice](https://ngspice.sourceforge.io/docs.html) | 做到第九、十篇再看 |
+| [KiCad](https://docs.kicad.org/10.0/en/) | [Schematic Editor](https://docs.kicad.org/10.0/en/eeschema/eeschema.html) 和 PCB Editor 两本，当字典查；快捷键在软件里按 <kbd>Ctrl</kbd> + <kbd>F1</kbd> |
 | [WaveDrom](https://wavedrom.com/tutorial.html)、[Surfer](https://surfer-project.org/) | 画波形的和看波形的，两样都能直接在浏览器里用 |
 
 # 值得读的开源处理器 {#cores}
@@ -115,7 +136,7 @@ IEEE 1800 很厚，从目录找很慢。让工具替你找：把同一个变量�
 | [Croc](https://github.com/pulp-platform/croc)（SystemVerilog） | 教学用的整颗 SoC，连同开源的版图流程一起给出来，可以拿它当自己流片的起点 | 读完[[gds]] |
 | [RSD](https://github.com/rsd-devel/rsd)（SystemVerilog） | 能读得下来的乱序处理器，重命名、ROB、调度队列都在 | 读完[[ooo]] |
 | [NEORV32](https://github.com/stnolting/neorv32)（VHDL） | 怎样写文档：每个寄存器、每个参数、每种配置的资源用量都有表 | 写自己的说明书之前 |
-| [香山](https://docs.xiangshan.cc/zh-cn/latest/)（Chisel） | 真实规模的高性能处理器，有成套的中文设计文档 | 读完第十篇 |
+| [香山](https://docs.xiangshan.cc/zh-cn/latest/)（Chisel） | 真实规模的高性能处理器，有成套的中文设计文档 | 读完第十二篇 |
 | [tinyriscv](https://github.com/liangkangnan/tinyriscv)、[蜂鸟 E203](https://github.com/riscv-mcu/e203_hbirdv2)、[果壳](https://github.com/OSCPU/NutShell) | 三颗都有中文资料，从三级流水的小核到能启动 Linux 的大核 | 想看中文说明的时候 |
 
 看别人的流水线怎样流动，可以用 [Konata](https://github.com/shioyadan/Konata)：打开[网页版](https://shioyadan.github.io/Konata/)，把它认得的执行记录拖进去，就是一张能放大的时空图。

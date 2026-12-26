@@ -9,6 +9,8 @@ LAB_WIDGETS.planner = function (el) {
     ['sys', '让自己的片上系统运行 C 程序，放进 FPGA', ['newinsn', 'game', 'board']],
     ['linux', '让自己的处理器启动 Linux', ['newinsn', 'perf', 'linux']],
     ['chip', '把处理器做成一张可以流片的版图', ['newinsn', 'tinychip']],
+    ['device', '弄懂半导体、工艺和封装', ['node', 'analog', 'advpkg']],
+    ['board', '设计电路板，做一台自己的小电脑', ['newinsn', 'computer']],
     ['all', '全书', D.ch.map(function (c) { return c.id; })]
   ];
   var st = { goal: LAB.store.get('plan.goal', 'write'), hours: +LAB.store.get('plan.hours', '6') || 6, ex: LAB.store.get('plan.x', '1'), from: LAB.store.get('plan.from', '') };

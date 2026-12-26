@@ -1,0 +1,10 @@
+# 没有 flash 也能开机：按着 A 键上电，启动 ROM 就等串口送程序来。先送一份坏的，再送一份好的
+hold A 30
+< serial
+< ?
+send bad.img
+< bad checksum
+< ?
+send colors.img
+< ok
+? 16 x 16 colours

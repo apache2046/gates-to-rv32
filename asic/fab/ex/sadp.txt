@@ -1,0 +1,13 @@
+# 练习 sadp：光刻机最密只能印周期 400 nm 的线，做出周期 200 nm、每根约 50 nm 宽的多晶硅线。
+# 只有 CORE 这一块掩膜，而且只许曝光一次。下面照平常的办法做，出来的线周期还是 400。
+wafer    1600
+mask     CORE 125-275 525-675 925-1075 1325-1475
+
+== film 垫氧、多晶硅
+grow     SiO2 10
+deposit  poly 100
+
+== gate 刻
+resist   keep CORE
+etch     100 poly
+strip

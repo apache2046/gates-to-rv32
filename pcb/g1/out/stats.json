@@ -1,0 +1,1076 @@
+{
+ "name": "g1",
+ "size_mm": [
+  90.0,
+  70.0
+ ],
+ "layers": 4,
+ "stack": "JLC04161H-7628",
+ "thickness_mm": 1.6166,
+ "parts": 150,
+ "parts_by_kind": {
+  "C": 48,
+  "D": 3,
+  "F": 1,
+  "FB": 2,
+  "H": 4,
+  "J": 8,
+  "Q": 3,
+  "R": 50,
+  "SW": 6,
+  "TP": 13,
+  "U": 10,
+  "Y": 2
+ },
+ "pads": 524,
+ "nets": 88,
+ "connections": 372,
+ "kinds_to_buy": 45,
+ "cost_usd": 49.5,
+ "tracks": 924,
+ "track_mm": 2154.9,
+ "vias": 293,
+ "drills_mm": {
+  "0.3": 288,
+  "0.4": 5,
+  "0.65": 2,
+  "1.0": 26,
+  "1.09": 15,
+  "1.1": 6,
+  "1.2": 2,
+  "1.7": 2,
+  "2.3": 3,
+  "3.2": 6
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "routed": 85,
+   "fighting": 57,
+   "points": 1994,
+   "looked": 397931
+  },
+  {
+   "round": 2,
+   "routed": 57,
+   "fighting": 49,
+   "points": 1404,
+   "looked": 495046
+  },
+  {
+   "round": 3,
+   "routed": 49,
+   "fighting": 48,
+   "points": 957,
+   "looked": 478350
+  },
+  {
+   "round": 4,
+   "routed": 48,
+   "fighting": 44,
+   "points": 525,
+   "looked": 445117
+  },
+  {
+   "round": 5,
+   "routed": 44,
+   "fighting": 38,
+   "points": 389,
+   "looked": 537536
+  },
+  {
+   "round": 6,
+   "routed": 38,
+   "fighting": 31,
+   "points": 274,
+   "looked": 534739
+  },
+  {
+   "round": 7,
+   "routed": 31,
+   "fighting": 27,
+   "points": 173,
+   "looked": 525390
+  },
+  {
+   "round": 8,
+   "routed": 27,
+   "fighting": 18,
+   "points": 92,
+   "looked": 409358
+  },
+  {
+   "round": 9,
+   "routed": 18,
+   "fighting": 13,
+   "points": 75,
+   "looked": 412635
+  },
+  {
+   "round": 10,
+   "routed": 13,
+   "fighting": 12,
+   "points": 81,
+   "looked": 388150
+  },
+  {
+   "round": 11,
+   "routed": 12,
+   "fighting": 10,
+   "points": 46,
+   "looked": 202554
+  },
+  {
+   "round": 12,
+   "routed": 10,
+   "fighting": 6,
+   "points": 42,
+   "looked": 207505
+  },
+  {
+   "round": 13,
+   "routed": 6,
+   "fighting": 6,
+   "points": 39,
+   "looked": 211402
+  },
+  {
+   "round": 14,
+   "routed": 6,
+   "fighting": 7,
+   "points": 44,
+   "looked": 157004
+  },
+  {
+   "round": 15,
+   "routed": 7,
+   "fighting": 6,
+   "points": 37,
+   "looked": 157593
+  },
+  {
+   "round": 16,
+   "routed": 6,
+   "fighting": 6,
+   "points": 24,
+   "looked": 161358
+  },
+  {
+   "round": 17,
+   "routed": 6,
+   "fighting": 5,
+   "points": 22,
+   "looked": 141619
+  },
+  {
+   "round": 18,
+   "routed": 5,
+   "fighting": 4,
+   "points": 19,
+   "looked": 56763
+  },
+  {
+   "round": 19,
+   "routed": 4,
+   "fighting": 4,
+   "points": 23,
+   "looked": 65483
+  },
+  {
+   "round": 20,
+   "routed": 4,
+   "fighting": 4,
+   "points": 25,
+   "looked": 87511
+  },
+  {
+   "round": 21,
+   "routed": 4,
+   "fighting": 5,
+   "points": 28,
+   "looked": 70031
+  },
+  {
+   "round": 22,
+   "routed": 5,
+   "fighting": 4,
+   "points": 20,
+   "looked": 79311
+  },
+  {
+   "round": 23,
+   "routed": 4,
+   "fighting": 4,
+   "points": 14,
+   "looked": 102507
+  },
+  {
+   "round": 24,
+   "routed": 4,
+   "fighting": 4,
+   "points": 9,
+   "looked": 109003
+  },
+  {
+   "round": 25,
+   "routed": 4,
+   "fighting": 4,
+   "points": 25,
+   "looked": 172346
+  },
+  {
+   "round": 26,
+   "routed": 4,
+   "fighting": 2,
+   "points": 16,
+   "looked": 143894
+  },
+  {
+   "round": 27,
+   "routed": 2,
+   "fighting": 2,
+   "points": 9,
+   "looked": 156422
+  },
+  {
+   "round": 28,
+   "routed": 2,
+   "fighting": 2,
+   "points": 21,
+   "looked": 178985
+  },
+  {
+   "round": 29,
+   "routed": 2,
+   "fighting": 2,
+   "points": 14,
+   "looked": 171233
+  },
+  {
+   "round": 30,
+   "routed": 2,
+   "fighting": 2,
+   "points": 9,
+   "looked": 198209
+  },
+  {
+   "round": 31,
+   "routed": 2,
+   "fighting": 2,
+   "points": 13,
+   "looked": 194282
+  },
+  {
+   "round": 32,
+   "routed": 2,
+   "fighting": 2,
+   "points": 9,
+   "looked": 185363
+  },
+  {
+   "round": 33,
+   "routed": 8,
+   "fighting": 2,
+   "points": 8,
+   "looked": 115463
+  },
+  {
+   "round": 34,
+   "routed": 2,
+   "fighting": 2,
+   "points": 14,
+   "looked": 55589
+  },
+  {
+   "round": 35,
+   "routed": 2,
+   "fighting": 3,
+   "points": 18,
+   "looked": 82684
+  },
+  {
+   "round": 36,
+   "routed": 3,
+   "fighting": 3,
+   "points": 18,
+   "looked": 98547
+  },
+  {
+   "round": 37,
+   "routed": 3,
+   "fighting": 2,
+   "points": 8,
+   "looked": 107166
+  },
+  {
+   "round": 38,
+   "routed": 2,
+   "fighting": 2,
+   "points": 15,
+   "looked": 61437
+  },
+  {
+   "round": 39,
+   "routed": 2,
+   "fighting": 2,
+   "points": 10,
+   "looked": 57873
+  },
+  {
+   "round": 40,
+   "routed": 2,
+   "fighting": 3,
+   "points": 16,
+   "looked": 109499
+  },
+  {
+   "round": 41,
+   "routed": 3,
+   "fighting": 3,
+   "points": 20,
+   "looked": 94343
+  },
+  {
+   "round": 42,
+   "routed": 8,
+   "fighting": 4,
+   "points": 23,
+   "looked": 149468
+  },
+  {
+   "round": 43,
+   "routed": 4,
+   "fighting": 4,
+   "points": 12,
+   "looked": 78565
+  },
+  {
+   "round": 44,
+   "routed": 4,
+   "fighting": 4,
+   "points": 12,
+   "looked": 133614
+  },
+  {
+   "round": 45,
+   "routed": 4,
+   "fighting": 3,
+   "points": 18,
+   "looked": 116352
+  },
+  {
+   "round": 46,
+   "routed": 3,
+   "fighting": 2,
+   "points": 4,
+   "looked": 92530
+  },
+  {
+   "round": 47,
+   "routed": 2,
+   "fighting": 2,
+   "points": 3,
+   "looked": 82948
+  },
+  {
+   "round": 48,
+   "routed": 2,
+   "fighting": 0,
+   "points": 0,
+   "looked": 43439
+  },
+  {
+   "round": 49,
+   "routed": 85,
+   "fighting": 0,
+   "points": 0,
+   "looked": 2429405,
+   "polish": true
+  }
+ ],
+ "per_net": {
+  "+1V2": {
+   "pins": 10,
+   "mm": 62.8,
+   "vias": 8
+  },
+  "+3V3": {
+   "pins": 56,
+   "mm": 28.25,
+   "vias": 50
+  },
+  "+3V3_IN": {
+   "pins": 19,
+   "mm": 18.13,
+   "vias": 18
+  },
+  "+5V": {
+   "pins": 12,
+   "mm": 98.85,
+   "vias": 3
+  },
+  "+1V2_PLL": {
+   "pins": 4,
+   "mm": 7.45,
+   "vias": 0
+  },
+  "AUDIO": {
+   "pins": 2,
+   "mm": 17.64,
+   "vias": 0
+  },
+  "A_CS_N": {
+   "pins": 3,
+   "mm": 23.98,
+   "vias": 2
+  },
+  "A_MISO": {
+   "pins": 3,
+   "mm": 54.46,
+   "vias": 5
+  },
+  "A_MOSI": {
+   "pins": 3,
+   "mm": 51.14,
+   "vias": 2
+  },
+  "A_SCK": {
+   "pins": 3,
+   "mm": 52.34,
+   "vias": 2
+  },
+  "A_TMS": {
+   "pins": 2,
+   "mm": 53.86,
+   "vias": 5
+  },
+  "BTN_A_N": {
+   "pins": 4,
+   "mm": 51.11,
+   "vias": 2
+  },
+  "BTN_DOWN_N": {
+   "pins": 4,
+   "mm": 48.23,
+   "vias": 2
+  },
+  "BTN_LEFT_N": {
+   "pins": 4,
+   "mm": 45.07,
+   "vias": 2
+  },
+  "BTN_RIGHT_N": {
+   "pins": 4,
+   "mm": 38.01,
+   "vias": 2
+  },
+  "BTN_UP_N": {
+   "pins": 4,
+   "mm": 38.75,
+   "vias": 2
+  },
+  "CLK25": {
+   "pins": 2,
+   "mm": 8.86,
+   "vias": 0
+  },
+  "DONE": {
+   "pins": 5,
+   "mm": 78.68,
+   "vias": 6
+  },
+  "EXT0": {
+   "pins": 3,
+   "mm": 53.16,
+   "vias": 1
+  },
+  "EXT1": {
+   "pins": 3,
+   "mm": 62.92,
+   "vias": 2
+  },
+  "EXT2": {
+   "pins": 3,
+   "mm": 52.78,
+   "vias": 3
+  },
+  "EXT3": {
+   "pins": 3,
+   "mm": 56.62,
+   "vias": 3
+  },
+  "EXT4": {
+   "pins": 2,
+   "mm": 38.4,
+   "vias": 0
+  },
+  "EXT5": {
+   "pins": 2,
+   "mm": 42.39,
+   "vias": 0
+  },
+  "FLASH_CS_N": {
+   "pins": 6,
+   "mm": 37.08,
+   "vias": 4
+  },
+  "LED_B_N": {
+   "pins": 2,
+   "mm": 12.81,
+   "vias": 0
+  },
+  "LED_G_N": {
+   "pins": 2,
+   "mm": 14.58,
+   "vias": 0
+  },
+  "LED_R_N": {
+   "pins": 2,
+   "mm": 13.31,
+   "vias": 2
+  },
+  "PS2_CLK": {
+   "pins": 3,
+   "mm": 29.06,
+   "vias": 4
+  },
+  "PS2_DAT": {
+   "pins": 3,
+   "mm": 34.67,
+   "vias": 2
+  },
+  "PSRAM_CS_N": {
+   "pins": 4,
+   "mm": 23.55,
+   "vias": 6
+  },
+  "QSPI_IO0": {
+   "pins": 6,
+   "mm": 39.56,
+   "vias": 5
+  },
+  "QSPI_IO1": {
+   "pins": 6,
+   "mm": 41.17,
+   "vias": 4
+  },
+  "QSPI_IO2": {
+   "pins": 5,
+   "mm": 39.67,
+   "vias": 6
+  },
+  "QSPI_IO3": {
+   "pins": 5,
+   "mm": 31.54,
+   "vias": 6
+  },
+  "QSPI_SCK": {
+   "pins": 7,
+   "mm": 33.3,
+   "vias": 6
+  },
+  "RST_N": {
+   "pins": 10,
+   "mm": 96.9,
+   "vias": 7
+  },
+  "SCK_U1": {
+   "pins": 2,
+   "mm": 1.78,
+   "vias": 0
+  },
+  "SD_CS_N": {
+   "pins": 3,
+   "mm": 39.04,
+   "vias": 4
+  },
+  "SD_MISO": {
+   "pins": 3,
+   "mm": 33.3,
+   "vias": 2
+  },
+  "SD_MOSI": {
+   "pins": 3,
+   "mm": 35.17,
+   "vias": 2
+  },
+  "SD_SCK": {
+   "pins": 2,
+   "mm": 34.57,
+   "vias": 2
+  },
+  "UART_RX": {
+   "pins": 3,
+   "mm": 11.2,
+   "vias": 2
+  },
+  "UART_TX": {
+   "pins": 2,
+   "mm": 13.19,
+   "vias": 2
+  },
+  "USB_DM": {
+   "pins": 5,
+   "mm": 15.52,
+   "vias": 2
+  },
+  "USB_DP": {
+   "pins": 5,
+   "mm": 15.64,
+   "vias": 0
+  },
+  "VBUS": {
+   "pins": 7,
+   "mm": 22.64,
+   "vias": 3
+  },
+  "VCORE": {
+   "pins": 8,
+   "mm": 29.56,
+   "vias": 0
+  },
+  "VGA_B0": {
+   "pins": 2,
+   "mm": 18.3,
+   "vias": 0
+  },
+  "VGA_B1": {
+   "pins": 2,
+   "mm": 18.55,
+   "vias": 0
+  },
+  "VGA_BLUE": {
+   "pins": 3,
+   "mm": 4.92,
+   "vias": 0
+  },
+  "VGA_G0": {
+   "pins": 2,
+   "mm": 19.09,
+   "vias": 0
+  },
+  "VGA_G1": {
+   "pins": 2,
+   "mm": 19.63,
+   "vias": 0
+  },
+  "VGA_GREEN": {
+   "pins": 3,
+   "mm": 4.8,
+   "vias": 0
+  },
+  "VGA_HS": {
+   "pins": 2,
+   "mm": 19.13,
+   "vias": 0
+  },
+  "VGA_R0": {
+   "pins": 2,
+   "mm": 20.16,
+   "vias": 0
+  },
+  "VGA_R1": {
+   "pins": 2,
+   "mm": 20.7,
+   "vias": 0
+  },
+  "VGA_RED": {
+   "pins": 3,
+   "mm": 4.8,
+   "vias": 0
+  },
+  "VGA_VS": {
+   "pins": 2,
+   "mm": 19.26,
+   "vias": 2
+  },
+  "VPHY": {
+   "pins": 4,
+   "mm": 11.19,
+   "vias": 0
+  },
+  "VPLL": {
+   "pins": 4,
+   "mm": 7.81,
+   "vias": 0
+  },
+  "GND": {
+   "pins": 103,
+   "mm": 48.84,
+   "vias": 96
+  },
+  "Net-(C42-Pad1)": {
+   "pins": 4,
+   "mm": 3.81,
+   "vias": 0
+  },
+  "Net-(C43-Pad2)": {
+   "pins": 4,
+   "mm": 6.84,
+   "vias": 0
+  },
+  "Net-(D1-BK)": {
+   "pins": 2,
+   "mm": 5.6,
+   "vias": 0
+  },
+  "Net-(D1-GK)": {
+   "pins": 2,
+   "mm": 2.96,
+   "vias": 0
+  },
+  "Net-(D1-RK)": {
+   "pins": 2,
+   "mm": 3.57,
+   "vias": 2
+  },
+  "Net-(D2-A)": {
+   "pins": 2,
+   "mm": 1.4,
+   "vias": 0
+  },
+  "Net-(D3-A)": {
+   "pins": 2,
+   "mm": 3.01,
+   "vias": 0
+  },
+  "Net-(D3-K)": {
+   "pins": 2,
+   "mm": 2.26,
+   "vias": 0
+  },
+  "Net-(J1-CC1)": {
+   "pins": 2,
+   "mm": 2.21,
+   "vias": 0
+  },
+  "Net-(J1-CC2)": {
+   "pins": 2,
+   "mm": 2.01,
+   "vias": 0
+  },
+  "Net-(J2-Pad13)": {
+   "pins": 2,
+   "mm": 9.69,
+   "vias": 0
+  },
+  "Net-(J2-Pad14)": {
+   "pins": 2,
+   "mm": 9.48,
+   "vias": 0
+  },
+  "Net-(J3-CLK)": {
+   "pins": 3,
+   "mm": 6.31,
+   "vias": 0
+  },
+  "Net-(J3-DATA)": {
+   "pins": 3,
+   "mm": 10.43,
+   "vias": 0
+  },
+  "Net-(J4-DAT1)": {
+   "pins": 2,
+   "mm": 13.93,
+   "vias": 0
+  },
+  "Net-(J4-DAT2)": {
+   "pins": 2,
+   "mm": 13.81,
+   "vias": 0
+  },
+  "Net-(Q3-G)": {
+   "pins": 2,
+   "mm": 1.61,
+   "vias": 0
+  },
+  "Net-(U4-ADBUS2)": {
+   "pins": 2,
+   "mm": 6.7,
+   "vias": 0
+  },
+  "Net-(U4-BDBUS0)": {
+   "pins": 2,
+   "mm": 1.38,
+   "vias": 0
+  },
+  "Net-(U4-BDBUS1)": {
+   "pins": 2,
+   "mm": 1.47,
+   "vias": 0
+  },
+  "Net-(U4-OSCI)": {
+   "pins": 3,
+   "mm": 9.93,
+   "vias": 0
+  },
+  "Net-(U4-OSCO)": {
+   "pins": 3,
+   "mm": 6.88,
+   "vias": 2
+  },
+  "Net-(U4-REF)": {
+   "pins": 2,
+   "mm": 3.19,
+   "vias": 0
+  },
+  "Net-(U4-~{RESET})": {
+   "pins": 2,
+   "mm": 1.66,
+   "vias": 0
+  },
+  "Net-(U8-CT)": {
+   "pins": 2,
+   "mm": 1.6,
+   "vias": 0
+  },
+  "Net-(Y1-OUT)": {
+   "pins": 2,
+   "mm": 3.32,
+   "vias": 0
+  }
+ },
+ "paths": {
+  "SCK_U1": {
+   "from": "U1.15",
+   "to": {
+    "R50.1": {
+     "mm": 1.78,
+     "vias": 0
+    }
+   }
+  },
+  "QSPI_SCK": {
+   "from": "R50.2",
+   "to": {
+    "J7.6": {
+     "mm": 21.12,
+     "vias": 2
+    },
+    "R7.2": {
+     "mm": 12.96,
+     "vias": 2
+    },
+    "TP7.1": {
+     "mm": 16.6,
+     "vias": 2
+    },
+    "U2.6": {
+     "mm": 6.31,
+     "vias": 2
+    },
+    "U3.6": {
+     "mm": 15.12,
+     "vias": 2
+    },
+    "U9.3": {
+     "mm": 12.07,
+     "vias": 2
+    }
+   }
+  },
+  "QSPI_IO0": {
+   "from": "U1.14",
+   "to": {
+    "J7.5": {
+     "mm": 28.24,
+     "vias": 5
+    },
+    "TP10.1": {
+     "mm": 22.82,
+     "vias": 4
+    },
+    "U2.5": {
+     "mm": 11.85,
+     "vias": 2
+    },
+    "U3.5": {
+     "mm": 24.67,
+     "vias": 2
+    },
+    "U9.6": {
+     "mm": 13.41,
+     "vias": 2
+    }
+   }
+  },
+  "QSPI_IO1": {
+   "from": "U1.17",
+   "to": {
+    "J7.7": {
+     "mm": 34.21,
+     "vias": 2
+    },
+    "TP11.1": {
+     "mm": 25.48,
+     "vias": 2
+    },
+    "U2.2": {
+     "mm": 13.12,
+     "vias": 0
+    },
+    "U3.2": {
+     "mm": 10.01,
+     "vias": 2
+    },
+    "U9.12": {
+     "mm": 20.76,
+     "vias": 2
+    }
+   }
+  },
+  "QSPI_IO2": {
+   "from": "U1.12",
+   "to": {
+    "R8.2": {
+     "mm": 30.36,
+     "vias": 4
+    },
+    "TP12.1": {
+     "mm": 27.33,
+     "vias": 4
+    },
+    "U2.3": {
+     "mm": 12.62,
+     "vias": 2
+    },
+    "U3.3": {
+     "mm": 35.43,
+     "vias": 6
+    }
+   }
+  },
+  "QSPI_IO3": {
+   "from": "U1.13",
+   "to": {
+    "R9.2": {
+     "mm": 27.67,
+     "vias": 4
+    },
+    "TP13.1": {
+     "mm": 31.12,
+     "vias": 6
+    },
+    "U2.7": {
+     "mm": 8.67,
+     "vias": 2
+    },
+    "U3.7": {
+     "mm": 19.47,
+     "vias": 2
+    }
+   }
+  },
+  "FLASH_CS_N": {
+   "from": "U1.16",
+   "to": {
+    "J7.3": {
+     "mm": 34.81,
+     "vias": 4
+    },
+    "R5.2": {
+     "mm": 16.28,
+     "vias": 2
+    },
+    "TP8.1": {
+     "mm": 27.71,
+     "vias": 4
+    },
+    "U2.1": {
+     "mm": 13.31,
+     "vias": 2
+    },
+    "U9.8": {
+     "mm": 20.08,
+     "vias": 2
+    }
+   }
+  },
+  "PSRAM_CS_N": {
+   "from": "U1.18",
+   "to": {
+    "R6.2": {
+     "mm": 12.01,
+     "vias": 4
+    },
+    "TP9.1": {
+     "mm": 23.15,
+     "vias": 6
+    },
+    "U3.1": {
+     "mm": 8.5,
+     "vias": 2
+    }
+   }
+  },
+  "CLK25": {
+   "from": "R17.2",
+   "to": {
+    "U1.35": {
+     "mm": 8.86,
+     "vias": 0
+    }
+   }
+  },
+  "USB_DP": {
+   "from": "J1.B6",
+   "to": {
+    "J1.A6": {
+     "mm": 5.37,
+     "vias": 0
+    },
+    "U10.3": {
+     "mm": 3.7,
+     "vias": 0
+    },
+    "U10.4": {
+     "mm": 5.98,
+     "vias": 0
+    },
+    "U4.8": {
+     "mm": 12.43,
+     "vias": 0
+    }
+   }
+  },
+  "USB_DM": {
+   "from": "J1.B7",
+   "to": {
+    "J1.A7": {
+     "mm": 4.84,
+     "vias": 2
+    },
+    "U10.1": {
+     "mm": 3.7,
+     "vias": 0
+    },
+    "U10.6": {
+     "mm": 5.98,
+     "vias": 0
+    },
+    "U4.7": {
+     "mm": 12.43,
+     "vias": 0
+    }
+   }
+  },
+  "VGA_HS": {
+   "from": "U1.42",
+   "to": {
+    "R28.2": {
+     "mm": 19.13,
+     "vias": 0
+    }
+   }
+  },
+  "SD_SCK": {
+   "from": "U1.20",
+   "to": {
+    "J4.5": {
+     "mm": 34.57,
+     "vias": 2
+    }
+   }
+  }
+ }
+}

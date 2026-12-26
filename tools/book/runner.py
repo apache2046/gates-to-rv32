@@ -113,8 +113,8 @@ def digest(cmd: str, cwd: Path, deps: list[str], scope: list[str] | None = None)
         hits = sorted(ROOT.glob(pat))
         if pat.rsplit("/", 1)[-1] not in SKIP_DIRS:              # 写 cpu/bench/* 的时候，不要把里面的 build/ 也算进来
             hits = [p for p in hits if not (p.name in SKIP_DIRS and p.is_dir())]
-        if not hits and pat in deps:
-            raise FileNotFoundError(f"deps= 里的 {pat} 一个文件都没匹配到")
+        if not hits and pat in deps + (scope or []):
+            raise FileNotFoundError(f"deps= 或者 scope= 里的 {pat} 一个文件都没匹配到")
         for p in hits:
             if p.is_dir():
                 _digest_tree(p, h, SKIP_DIRS)

@@ -1,0 +1,11 @@
+ASAP7 的反相器 INVx1_ASAP7_75t_R 的版图，162 × 270 nm。src/scenes/node_inv.py 用它画三维图。
+ASAP7 是预测工艺：没有工厂照它生产。
+
+来自   https://github.com/The-OpenROAD-Project/asap7sc7p5t_28
+提交   97f13d43256d3c43e76688d90e6d4f708669351c
+文件   GDS/asap7sc7p5t_28_R_220121a.gds    3,331,490 字节，SHA-256 7f547af43228a2da54bfa66753425bf2edcc6a4aad24a9187f86cef4bdb21a5e
+改动   只留下 INVx1_ASAP7_75t_R 这一个单元（连同文件头原样照抄字节），其余 276 个单元去掉
+许可证 BSD-3-Clause（亚利桑那州立大学），原文见 LICENSE（取自同一个提交）
+下载   2026-12-26
+
+层号的意思取自随 asap7_pdk_r1p7 分发的设计规则手册 asap7_drm_201207a.pdf 第 11 页。

@@ -1,0 +1,8 @@
+# 装上自己的零件以后（make my-machine）：10 号位置上的程序列出存储卡里的文件；打开 Caps Lock，看状态行
+# 监控程序的数都是十六进制，10 号写成 a
+< Type ? for help.
+> r a
+? run which?
+>> {caps}
+wait 900
+shot mycard.png

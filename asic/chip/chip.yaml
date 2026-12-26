@@ -1,0 +1,59 @@
+# 每颗整芯片都一样的设置：用哪个流程、焊盘环、电源环、收尾的几步。
+# 设计自己的那几项（源文件、芯片多大、时钟、SRAM 放哪）在 designs/<名字>/config.yaml，焊盘的次序在 gen/ring.yaml。
+meta:
+  version: 3
+  flow: Chip                                    # 比 Classic 多出：摆焊盘环、封口环、填充、密度检查
+  substituting_steps:
+    Yosys.Synthesis: Chip.Synthesis             # 少做一步状态机重新编码，绕开这一版 Yosys 的一个错误，见 plugin/synth.py
+    OpenROAD.IRDropReport: Chip.IRDrop          # 算电压降时，只有真正供电的焊盘才算电源：29 号脚在板子上隔着 100 Ω，不算
+    # 收尾的这几步，LibreLane 原来要调用完整的 KLayout 程序。我们只有它的 Python 包，换成 plugin/ 里自己写的
+    KLayout.SealRing: Chip.SealRing
+    KLayout.Filler: Chip.Filler
+    KLayout.Density: Chip.Density
+    KLayout.Antenna: Chip.Antenna
+    KLayout.DRC: Chip.DRC
+    +Chip.Density: Chip.Probe                   # 焊盘之间的通断：电源焊盘真的接到环上了吗，LVS 看不出来
+    # Magic 的 DRC 挪到封口环和填充的前面，只查金属：几十万个填充块会让它跑上几十分钟。最后的版图由 Chip.DRC 照 IHP 的规则文件整个再查一遍
+    Magic.DRC: null
+    +Checker.KLayoutAntenna: Chip.MagicDRC
+    # 抽取电路时单元用的是抽象视图（LEF）：打线焊盘和 IO 单元的引脚压在它们自己的遮挡区上，Magic 每一处都算“非法重叠”。
+    # 遮挡区不是掩模上的图形。所以不用自带的这个检查；chip.py report 只数真正的两层图形重叠的地方
+    Checker.IllegalOverlap: null
+    # IHP 的第二份规则文件：闩锁那几条的大半、填充块最窄多宽，只写在这一份里。IHP 自己没有验证过它，所以放在最后单独查
+    +Misc.ReportManufacturability: Chip.ExtraDRC
+
+DESIGN_NAME: chip_top
+VERILOG_DEFINES: [FUNCTIONAL]                   # IO 单元的 Verilog 模型只要逻辑，不要延迟
+PRIMARY_GDSII_STREAMOUT_TOOL: klayout
+
+# ── 时钟：从 35 号引脚进来，过了输入单元才是 1.2 V 的时钟，时钟树从那里长起 ──
+CLOCK_PORT: CLK25
+CLOCK_NET: p35_clk25/p2c
+CLOCK_PERIOD: 40
+PNR_SDC_FILE: dir::../../chip.sdc
+SIGNOFF_SDC_FILE: dir::../../signoff.sdc
+
+# ── 焊盘：PDK 里没有现成的打线焊盘，用它的 PCell 生成（pcell.py bondpad）──
+EXTRA_GDS: [dir::../../build/bondpad/bondpad_70x70.gds]
+EXTRA_LEFS: [dir::../../build/bondpad/bondpad_70x70.lef]
+IGNORE_DISCONNECTED_MODULES: [bondpad_70x70]
+
+# ── 电源：内核外面两圈粗线，一圈 VDD 一圈 VSS，和电源焊盘相连，网格的条子都伸到环上 ──
+VDD_NETS: [VDD]
+GND_NETS: [VSS]
+FP_SIZING: absolute
+PDN_CORE_RING: true
+PDN_CORE_RING_CONNECT_TO_PADS: true
+PDN_CORE_RING_VWIDTH: 15                        # 超过 30 µm 宽就得开槽
+PDN_CORE_RING_HWIDTH: 15
+PDN_CORE_RING_VSPACING: 5                       # 宽线旁边要多空一些
+PDN_CORE_RING_HSPACING: 5
+PDN_ENABLE_PINS: false                          # 芯片的电源从焊盘来，不在顶层留电源引脚
+
+# ── 逻辑 ──
+SYNTH_STRATEGY: AREA 0                          # 默认的 DELAY 4 用面积换速度，我们只要 25 MHz：同一颗处理器小三分之一
+DESIGN_REPAIR_MAX_SLEW_PCT: 50                  # 估的线总比真的短，修的时候多留一半余量，布完线才不会又超出一点点
+DESIGN_REPAIR_MAX_CAP_PCT: 50
+
+# 同一个电源有好几个焊盘，抽取电路时同名的就当成一根线。代价：有一个焊盘根本没接上，LVS 也看不出来，所以才有 Chip.Probe
+MAGIC_EXT_UNIQUE: notopports

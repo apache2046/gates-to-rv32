@@ -1,0 +1,52 @@
+# 监控程序的每一条命令都用一遍。全部在键盘上敲，结果在屏幕上看
+< Type ? for help.
+? G1 monitor. Type ? for help.
+> ?
+? b N            receive a program and burn it
+? x              restart
+> i
+? version 1:
+? clock
+> w 30100000 12345678 9abcdef0 41424344
+> d 30100000 10
+? 30100000  12345678 9abcdef0 41424344
+? xV4.....DCBA
+# 编辑：第一个字不改，第二个改掉，敲错一次退格，然后停
+> e 30100000
+? 30100000  12345678
+>
+? 30100004  9abcdef0
+> cafe5{bs}0000
+? 30100008  41424344
+> zz
+? not a number
+> .
+> d 30100000 10
+? 12345678 cafe0000 41424344
+# 内存测试
+> t 30200000 2000
+? address: 0 wrong
+? inverse: 0 wrong
+? random: 0 wrong
+# flash 里有什么
+> f
+? 1
+? 2
+? starts at 80000000
+# 存储卡
+> s 2a
+< 000  54686973 20697320 73656374 6f722032  This is sector 2
+< 1f0  f6f7f8f9 fafbfcfd feff0001 02030405
+# 没有这个扇区
+> s 40
+? SD: card refuses to read
+# 调用一个函数：先写进去两条指令  li a0, 0x2a   ret
+> w 80010000 02a00513 00008067
+> g 80010000
+? = 0000002a
+# 写错的命令
+> d hello
+? numbers are hexadecimal
+> z
+? type ? for help
+shot monitor.png

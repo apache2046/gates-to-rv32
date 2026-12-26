@@ -1,0 +1,4 @@
+说明：判断“一格也没有多出来”的时候，漏了刚刚扫的这一行
+文件：lee_row.sv
+找：if (!hit && !any && fresh == '0) begin
+换：if (!hit && !any) begin

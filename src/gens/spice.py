@@ -3,18 +3,14 @@ from __future__ import annotations
 
 import json
 import math
-import sys
 from pathlib import Path
 
 import chart
 import runner
-from genlib import chart_figure, data_block, gen
+from genlib import chart_figure, data_block, gen, lab_module
 
 HERE = Path(__file__).resolve().parents[2] / "asic" / "spice"
-sys.path.insert(0, str(HERE))
-import plots  # noqa: E402
-
-sys.path.remove(str(HERE))
+plots = lab_module("asic/spice/plots.py")
 
 BASE = ["spicelib.py", "cells.py", ".spiceinit"]
 

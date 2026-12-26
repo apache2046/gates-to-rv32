@@ -1,0 +1,9 @@
+# 从监控程序里运行 3 号程序，截一张图，按键回来
+< Type ? for help.
+> r 3
+? Press a key.
+? 16 x 16 colours
+? written straight into the text memory:
+shot colors.png
+>> x
+? G1 monitor.

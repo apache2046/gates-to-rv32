@@ -1,0 +1,58 @@
+data/ 里每张表的来历。长度都是纳米，除非表头写了单位。网页都在 2026 年 12 月 26 日打开核对过。
+
+一、nodes.csv  十二种工艺真正的尺寸
+    空格 = 我们没有查到可靠的数，不是零，也不等于厂家没有公布。source 一列的字母：
+    S  SkyWater 开源 PDK：栅长 0.15 µm，met1 宽 0.14、间隔 0.14 µm；栅距按标准单元库 sky130_fd_sc_hd 的格子宽 0.46 µm 算，单元高 2.72 µm；
+       SRAM 是 sky130_fd_bd_sram__sram_sp_cell_opt1，1.20 × 1.58 µm
+    A  Intel 在 2014 年 IDF 上的幻灯片，https://people.eecs.berkeley.edu/~pister/147fa21/Resources/Intel14nm2014idf.pdf ，第 11、14、18、21、22 页
+    B  IEEE Spectrum，2020 年 8 月，讲节点名字的文章，https://www.ece.ucdavis.edu/~bbaas/116/docs/paper.spectrum.better.meas.progress.semi.pdf （22 nm 的栅长 26、鳍厚 8）
+    C  Siliconica 对 IEDM 2017 上 Intel 10 nm 论文的报道，https://sst.semiconductor-digest.com/chipworks_real_chips_blog/2017/12/18/iedm-2017-intels-10nm-platform-process
+       （三种 7 / 10 / 14 nm 的 SRAM 位元、10 nm 的鳍和单元高；表里的年份是论文的年份）
+       10 nm 的鳍高 46 是 2017 年 12 月论文里的数。同年 3 月 Intel 自己的幻灯片（L，第 10 页）写的是 53，文章说 Intel“像是退了一步”；鳍的沟道不掺杂、栅长 18 nm 时斜率和 DIBL 都约 70，也据这一篇
+    D  SemiWiki 对 IEDM 2019 上台积电 5 nm 论文的报道，https://semiwiki.com/semiconductor-manufacturers/intel/280519-iedm-2019-tsmc-5nm-process/
+       （N7：栅距 54，实际单元里看到 57，6 条 40 nm 的走线；它给 N5 估的 50 和 168 后来证明不准，只用在 cell.py 里当反面例子）
+    E  SemiAnalysis，2026 年，拆开手机芯片量的，https://newsletter.semianalysis.com/p/steel-smic-n3-teardown （N6、中芯 N+3；18A 的 M0 允许 32，用在 Panther Lake 里的是 36，表里写 36）
+    H  SemiWiki 对 IEDM 2022 上台积电 3 nm 论文的报道，https://semiwiki.com/semiconductor-manufacturers/tsmc/322688-iedm-2022-tsmc-3nm/
+       两篇论文讲的是两种工艺：N3 只写了栅距 45 和位元 0.0199，N3E 只写了金属间距 23 和位元 0.021。两边的数不能拼成一行
+    I  SemiAnalysis，2026 年 12 月 10 日，VLSI 2026 综述，https://newsletter.semianalysis.com/p/vlsi2026
+       逻辑单元高 N7 240、N5 约 210、N3E 约 149、N2 130；SRAM 位元高 240、约 210、约 215、约 220；位元宽：台积电 96、Intel 100；
+       整块阵列每平方毫米 N3E 35.5、N2 37.4 – 38.1、18A 37.8 Mb，位元占其中的 74%、79 – 81%、约 79%
+       N3E 和 N2 的栅距 48 是我们算的：六管位元宽两个栅距，96 ÷ 2。拿 N7、N5、中芯 N+3 验过这条规则（2 × 栅距 × 位元高和公布的面积最多差 2%）；
+       按 45 算，N3E 的位元会小 8%，对不上。N2 的位元 0.0211 也是算的：220 × 96。
+       有的报道写 N2 的位元是 0.0175：那是 0.021 × 31.8 ÷ 38，拿阵列的密度倒推，假定外围电路占的比例没有变；照上面的数，变的恰恰是外围
+    J  IEEE Spectrum，2024 年 12 月：N2 的 SRAM 每平方毫米 38 Mb，比 N3 高 11%，https://spectrum.ieee.org/tsmc-n2
+       文章把 38 叫作位元的密度，其实是整块阵列的：0.021 µm² 的位元单独摆满是 47.6。倒推它的 N3 是 34，和 I 里 N3E 的 35.5 不是同一个数，所以表里按 I 算是 7%
+    K  SemiAnalysis，2022 年 12 月 21 日（后半篇要付费，没有看），https://newsletter.semianalysis.com/p/tsmcs-3nm-conundrum-does-it-even
+       （N5：鳍距 28、栅距 51、M0 28、单元高 210；N3E 的间距比 N3 放松过；N3E 的年份 2023 按文中的预告。TechInsights 也说 N3 的栅距比 N5 小 6 nm）
+    L  Intel 2017 年 3 月的幻灯片（K. Mistry），第 6、7、10 页，https://faculty-web.msoe.edu/johnsontimoj/EE4980/files4980/Kaizad-Mistry-2017-Manufacturing.pdf
+       （14 / 10 nm：鳍距 42 / 34，最密的金属 52 / 36，单元高 399 / 272，栅距 70 / 54，单元之间的假栅极两条 / 一条）
+    M  Tom's Hardware，2025 年 6 月 23 日，转述 Intel 在 VLSI 2025 上的论文：18A 栅距 50，M0 32，高密度单元高 160，
+       https://www.tomshardware.com/tech-industry/semiconductors/intel-details-18a-process-technology-boosts-performance-by-25-percent-or-lowers-power-consumption-by-36-percent
+    T  Clark 等，ASAP7: A 7-nm finFET predictive process design kit，Microelectronics Journal 53 (2016) 105，随 asap7_pdk_r1p7 分发
+
+二、irds.csv  2024 年版国际器件与系统路线图（IRDS）More Moore 表 MM01 里的六列，https://irds.ieee.org/images/files/pdf/2024/2024IRDS_MM_Tables.xlsx
+    这是行业的计划，不是产品。label、size_name 是原表的写法；count、wide、high、device_wide 是高密度（HD）单元里的一个晶体管：
+    鳍：1 片，厚 5、高 48；片：几层，每层多宽、多厚。device_wide 是原表给的有效栅宽，和按周长自己算的一致（width.py）。
+    fin_pitch 是原表的 Device lateral pitch。metal_pitch 是 M0 的间距，名字里的 M 就是它；M0 只在单元里面走。
+
+三、wires.csv  每微米连线的电阻和电容
+    P  SKY130 的电阻：PDK 的工艺 LEF 给的方块电阻除以最小线宽，met1 0.125 Ω / 0.14 µm，met3 0.047 / 0.30，met5 0.0285 / 1.6；间距是最小线宽加最小间隔
+    F  SKY130 的电容、ASAP7 的电阻和电容：OpenROAD-flow-scripts，提交 ab3f839e9229a2276ae3d50084233c7431d7bd2b，flow/platforms/sky130hd/setRC.tcl（sha256 6aeade35…）和 flow/platforms/asap7/setRC.tcl（sha256 ce6e29fe…）：
+       布线之前估延迟用的平均值，从提取结果拟合出来的
+    R  IRDS 2024，同上一张表：Mx（单元之间最细的两层，2024 年 32 nm、2025 年 24 nm 间距）和 80 nm 间距两种线
+
+四、finfet_idvg.csv、fo4.csv  本课程自己仿真出来的，2026 年 12 月 26 日，ngspice 47，macOS（Apple 芯片）
+    晶体管卡片  https://github.com/The-OpenROAD-Project/asap7_pdk_r1p7  models/hspice/7nm_TT_160803.pm（BSD-3-Clause，亚利桑那州立大学；sha256 684708eec0f7d5960be1df6a045de811c8dd2d6b0e1ed7d0f805a3f697f262fc）
+    模型源代码  https://github.com/dwarning/VA-Models  提交 bae7b09f6c423cad8564a220151d894619e30d1b，code/bsimcmg/vacode111（BSIM-CMG 111，ECL-2.0）
+    编译器      OpenVAF-Reloaded v24.0.3mob（GPL-3.0，当作程序用），2026 年 12 月 26 日发布；只在 Apple 芯片的 macOS 上试过
+    曲线是 make fin-live 用的那个程序（finlive.py store）写出来的。finfet_idvg.csv：一片鳍，栅长 21 nm，25 °C，电流的单位是安，P 管取了绝对值。
+    fo4.csv：每级带四个自己的反相器链，只有晶体管没有连线；ps 和 fJ。
+
+    想自己重跑（选做），在课程根目录里依次运行，Linux 换成同一页上 linux-x86_64 的那个包：
+      mkdir -p .tools/finfet && cd .tools/finfet
+      curl -LO https://github.com/OpenVAF/OpenVAF-Reloaded/releases/download/v24.0.3mob/openvaf-r-v24.0.3mob-macos-aarch64.tar.gz      （38 MB，sha256 65e18ebf433ee5e0d303b166a3bcc2eb80219d784617491db5a0d951bbe18b39）
+      tar xf openvaf-r-v24.0.3mob-macos-aarch64.tar.gz
+      git clone https://github.com/dwarning/VA-Models && git -C VA-Models checkout bae7b09f6c423cad8564a220151d894619e30d1b
+      openvaf-r-v24.0.3mob-macos-aarch64/bin/openvaf-r -D__NGSPICE__ -o bsimcmg111.osdi VA-Models/code/bsimcmg/vacode111/bsimcmg.va
+      curl -LO https://raw.githubusercontent.com/The-OpenROAD-Project/asap7_pdk_r1p7/main/models/hspice/7nm_TT_160803.pm
+    然后在 asic/node 里运行 make fin-live。

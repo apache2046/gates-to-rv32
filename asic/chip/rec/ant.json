@@ -1,0 +1,9 @@
+{
+ "note": "天线规则查两遍，三块小版图",
+ "date": "2026-12-26",
+ "seconds": 0.3,
+ "inputs": {
+  "asic/chip/ant.py": "7085bc07bb654888",
+  "asic/chip/drc.py": "9c004a6feb4fc9e2"
+ }
+}

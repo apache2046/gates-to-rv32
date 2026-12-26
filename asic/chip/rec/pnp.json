@@ -1,0 +1,8 @@
+{
+ "note": "IHP 量过的 PNP，放大倍数是多少",
+ "date": "2026-12-26",
+ "seconds": 0.1,
+ "inputs": {
+  "asic/chip/latch.py": "0c4f36f48a8ee427"
+ }
+}

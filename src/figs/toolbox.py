@@ -160,7 +160,7 @@ def tools():
             ("Yosys", "yosys · netlistsvg", "comb", "这段代码到底是什么电路？", "网表、原理图、单元数", "这一章"),
             ("SymbiYosys", "sby · 求解器", "gold", "有没有任何输入会让它出错？", "证明，或者一个反例", "第四篇"),
             ("nextpnr", "nextpnr-ice40 …", "seq", "在 FPGA 上能跑多快？", "布局布线、最高频率", "第三、八篇"),
-            ("OpenROAD 等", "librelane · sta …", "mem", "做成芯片是什么样子？", "版图、签核报告", "第九篇")]
+            ("OpenROAD 等", "librelane · sta …", "mem", "做成芯片是什么样子？", "版图、签核报告", "第十篇")]
     for i, (name, cmd, role, ask, out, when) in enumerate(rows):
         y = 12 + i * 76
         b = f.box(246, y, 190, 60, "", role=role)

@@ -1,0 +1,36 @@
+抓住    qspi_mem__hold       sim-qspi_mem                  1 s  psram：171705.5 ns，SCK 刚升起来，片选就放开了
+抓住    qspi_mem__hold       formal                        2 s  qspi_mem 的证明不成立：tail
+抓住    qspi_mem__high       sim-qspi_mem                  1 s  psram：196985.5 ns，片选高得太短
+抓住    qspi_mem__high       formal                        2 s  qspi_mem 的证明不成立：p_calm
+抓住    qspi_mem__long       sim-qspi_mem                 16 s  psram：15440086.0 ns，片选低得太久，超过了 tCEM：里面的数据开始丢了
+抓住    qspi_mem__long       formal                        2 s  qspi_mem 的证明不成立：l_read
+抓住    qspi_mem__drive      sim-qspi_mem                  1 s  qspi_mem：189507.5 ns，同一根线上有两边在推
+抓住    qspi_mem__drive      formal                        2 s  qspi_mem 的证明不成立：f_read
+抓住    qspi_mem__stuck      sim-qspi_mem                  2 s  qspi 口，1063860 ns，从设备：响应还没被取走，r_valid 就撤了，或者内容变了
+抓住    qspi_mem__stuck      formal                        2 s  qspi_mem 的证明不成立：i_idle i_rest i_w1 i_w5 i_w6
+抓住    qspi_mem__strobe     sim-qspi_mem                  5 s  主设备 读 0x30000408：得到 4f154e8d，应当是 154e8d9f
+抓住    qspi_mem__seq        sim-qspi_mem                  1 s  qspi_mem：257360.0 ns，读 flash 的 010780：得到 86e3ea0d，应当是 c5e19e8b
+抓住    qspi_mem__wake       sim-qspi_mem                  1 s  flash：166366.0 ns，还在省电状态里，就来了命令 ff
+抓住    qspi_mem__qpi        sim-qspi_mem                 19 s  psram：16967086.0 ns，不认识的命令 00
+抓住    qspi_mem__calm       sim-qspi_mem                  1 s  psram：48785.5 ns，第一次来选它之前，片选高、SCK 低没有连着保持 150 微秒
+抓住    term_ctl__clear      sim-term                     10 s  第 2 轮画面不一样（种子 1）。最后送的是：
+抓住    term_ctl__wrap       sim-term                     10 s  第 0 轮画面不一样（种子 1）。最后送的是：
+抓住    term_ctl__erase      sim-term                     15 s  第 8 轮画面不一样（种子 1）。最后送的是：
+抓住    term_ctl__goto       sim-term                     10 s  刚上电的画面不对
+抓住    term_ctl__plain      sim-term                     26 s  第 42 轮画面不一样（种子 1）。最后送的是：
+抓住    vga_text__brown      sim-term                      9 s  第 0 轮画面不一样（种子 1）。最后送的是：
+抓住    vga_text__ring       sim-term                      9 s  第 2 轮画面不一样（种子 1）。最后送的是：
+抓住    term__race           sim-term                      9 s  终端正在擦屏幕的时候，处理器写的字丢了
+抓住    ps2_kbd__parity      sim-ps2_kbd                  18 s  多出来一个字节 76（97251.1 us）
+抓住    ps2_kbd__timeout     sim-ps2_kbd                  16 s  第 146 个字节是 7a，应该是 6c（123966.0 us）
+抓住    ps2_kbd__glitch      sim-ps2_kbd                  16 s  应该收到 179 个字节，只收到 155 个
+抓住    ps2_kbd__fake        sim-ps2_kbd                  17 s  第 128 个字节是 57，应该是 77（93491.7 us）
+抓住    ps2_kbd__caps        sim-ps2_kbd                  21 s  第 127 个字节是 57，应该是 77（92291.1 us）
+抓住    line_merge__pushy    sim-line_merge                1 s  line_merge：7.44 ms，电脑的字节收到 22，应该是 20
+抓住    g1_chip__keep        sim-g1_chip                  26 s  tb_g1_chip：时钟还没有来，按着复位，flash 的线没有全部放开：SCK 1 CS 11 IO 0000
+抓住    g1_chip__late        sim-g1_chip                  30 s  tb_g1_chip：时钟还没有来，按着复位，flash 的线没有全部放开：SCK 0 CS 00 IO 0111
+抓住    g1_chip__noise       sim-g1_chip                  32 s  tb_g1_chip：时钟还没有来，按着复位，串口线应当是高的，不然电脑那头会收到乱码
+抓住    g1_soc__greedy       sim-g1_chip                  28 s  tb_g1_chip：扩展口应当是 101010 在推、都推 0，现在是 101000、010000
+抓住    g1_soc__byte         run CHIP=f PLAY=monitor MS=2500   31 s  到了 2500 毫秒还没有完，剧本停在：? 30100000  12345678 9abcdef0 41424344
+抓住    g1_soc__window       run CHIP=c PLAY=monitor MS=2500   49 s  到了 2500 毫秒还没有完，剧本停在：< Type ? for help.
+PASS  30 处写错的地方，35 次都抓住了

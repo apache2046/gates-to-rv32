@@ -1,0 +1,80 @@
+这个目录里的数从哪里来。网页都在 2026 年 12 月 26 日打开过，数据手册写明第几页（PDF 的页码）。写着“取”的，是在手册给的范围里挑的，或者照外形估的。
+
+文件
+  shop.csv      55 种零件的价钱、最少买几只、库存：LCSC 每种零件的商品页，https://www.lcsc.com/product-detail/编号.html（编号就是第一列）
+  boards.csv    五块空板的价钱：
+                NextPCB   https://www.nextpcb.com/blog/custom-pcb-and-pcba-cost
+                OSH Park  https://docs.oshpark.com/services/four-layer/ （按面积算：90 × 70 mm）
+                JLCPCB    https://jlcpcb.com/features/prototype-pcb-way （“7 美元起”）；钢网 3 美元起：https://jlcpcb.com/pcb-stencil
+  cart.csv      正文里检查的那份购物车，故意放错了几样
+  check.img     自检程序 computer/sw/apps/check 编译好的样子，用 soc/sw/image.py 包成启动 ROM 认得的映像。程序改了要重做：
+                python3 -B soc/sw/image.py computer/build/check.bin -o pcb/bringup/data/check.img
+
+芯片在万用表看来是什么（chips.py）
+  74LVC1G17     TI，SCES351Y        https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf         门槛、输出、电流见第 4 – 6 页，热阻第 5 页
+  74HC163       TI，SCLS298D        https://www.ti.com/lit/ds/symlink/sn74hc163.pdf           真值表第 2 页，极限值和热阻第 6 页
+  iCE40UP5K     Lattice，FPGA-DS-02008-2.4   https://www.latticesemi.com/view_document?document_id=51968   第 29 – 34 页
+                Lattice，FPGA-TN-02001-3.5   https://www.latticesemi.com/view_document?document_id=46502   配置之前的引脚，第 9 页
+  W25Q128JV     Winbond，Revision J          https://datasheet.lcsc.com/datasheet/pdf/d009d960f1daec6149edaa35b7dae856.pdf   第 61、63 页
+  APS6404L      AP Memory，Rev. 2.3          https://datasheet.lcsc.com/datasheet/pdf/e8190d37d866392254d3573489478495.pdf   第 22 页
+  FT2232H       FTDI，FT_000061，2.5 版      https://datasheet.lcsc.com/datasheet/pdf/0ff1ce7b9f2acec3938c43a4e569f8a2.pdf   第 13、62 – 67 页
+  APX803S       Diodes，DS39161 Rev. 2-2     https://datasheet.lcsc.com/datasheet/pdf/cf462b7e094a4e6db7dc60b6006ed845.pdf   第 3、5 页；SR 的脚位不同，第 2 页
+  SN74LVC125A   TI，SCAS290T                 https://www.ti.com/lit/ds/symlink/sn74lvc125a.pdf                               第 5、6 页
+  USBLC6-2      ST                           https://datasheet.lcsc.com/datasheet/pdf/0d3a2ab954b34651a0695e7ccf534db0.pdf   第 2 页
+  晶振 ASE      Abracon                      https://datasheet.lcsc.com/datasheet/pdf/c459771dae5bbabe51f94610dc9fa18c.pdf   第 1、2 页
+  TLV755P       TI，SBVS320A                 https://datasheet.lcsc.com/datasheet/pdf/107eeb995f1c91f292b91a59221db472.pdf   第 5 页
+  TLV757P       TI，ZHCSH76A                 https://datasheet.lcsc.com/datasheet/pdf/d4c2583a4998ca2b5a601b8a71cf9e5a.pdf   第 5 页
+  TPS22917      TI，SLVSDW8B                 https://www.ti.com/lit/ds/symlink/tps22917.pdf                                  第 6 页
+  BSS138        Diodes，DS30144 Rev. 25-2    https://datasheet.lcsc.com/datasheet/pdf/e14366bd137adeb6bb9eee9bd5f8402d.pdf   模型在 pcb/sch/shifter.py
+  保险丝        Bourns，MF-NSMF075-2         https://datasheet.lcsc.com/datasheet/pdf/9de05d43c1e248c08c092bceb30077bc.pdf   第 1、2 页：23 °C 时 0.75 A 不断，1.50 A 断，最高 6 V，0.10 – 0.40 Ω；60 °C 时 0.52 A
+  三色灯        Xinglight，XL-5050RGBC       https://datasheet.lcsc.com/datasheet/pdf/c7b4bb8841da5973ba31f9cd1a1b23d8.pdf   第 4 页；回流焊建议最高 240 ± 5 °C，曲线在 220 °C 以上不超过 50 秒，第 12 页（第 3 页的极限是 260 °C、6 秒）；
+                手工焊：烙铁 300 °C 以下，每只脚不超过 3 秒，只焊一次，第 3、12 页
+  两种绿灯      Everlight，19-217/G7C        https://www.everlighteurope.com/custom/files/datasheets/DSE-0014851.pdf         第 3 页：20 mA 时 1.7 – 2.4 V
+                Everlight，19-217/GHC        https://www.everlighteurope.com/custom/files/datasheets/DSE-0025583.pdf         第 3 页：20 mA 时 2.7 – 3.7 V；第 5 页的曲线从 2.77 V 起，
+                所以接在 3.3 V、1 kΩ 上大约走 0.5 mA；每一只差得多，从 0.1 到 1 mA
+  0603 电阻     额定 0.1 W                   https://www.lcsc.com/product-detail/C25804.html
+  USB 桥睡着    线上 3 ms 没有动静就准备睡，10 ms 以内睡下：USB 2.0 第 7.1.7.6 节      https://www.usb.org/document-library/usb-20-specification
+  两只插座的孔  VGA，HYC06-HDR15B-060：三排各隔 1.98 mm，孔 1.09 mm       https://datasheet.lcsc.com/datasheet/pdf/a1fff04030316402ff846b15b59d78f1.pdf
+                耳机，PJ-320D：定位孔 1.00 mm                              https://datasheet.lcsc.com/datasheet/pdf/50aca6c1750ca25d6422baa81dc852bf.pdf
+                KiCad 10 自带的：DSUB-15-HD_Socket_Horizontal_P2.29x1.90mm_EdgePinOffset3.03mm…，1.90 mm；Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal，1.60 mm
+
+万用表（bench.py、first.py）
+  电阻挡        开路大约 1 V，二极管挡大约 3 V，量程 600 Ω – 60 MΩ：Multicomp Pro MP730651 说明书，PDF 第 16 页   https://www.farnell.com/datasheets/3216506.pdf
+  直流电压      读数的 0.5 % 加末位 2 个字：另一种 Multicomp Pro，第 5 页                                           https://www.farnell.com/datasheets/2786108.pdf
+  每个量程送出多少电流，手册没有写，是取的
+
+炉子（oven.py）
+  无铅锡膏      熔点 217 °C；液相以上 30 – 120 秒；峰值 228 – 262 °C：Indium10.8HF，PDS 99040 R12，第 2 页“Acceptable”
+                https://www.indium.com/wp-content/uploads/2025/01/Indium10.8HF-Pb-Free-Solder-Paste-PDS-99040-R12-1.pdf
+  芯片的限度    J-STD-020 的表，升温不超过 3 °C/s，降温不超过 6 °C/s，薄的塑封 260 °C：Renesas TB493   https://www.renesas.com/doc/tech-brief/tb493.pdf
+  有铅锡膏      熔点 183 °C；峰值取 205 – 235 °C，235 是同一张表里有铅那一栏的上限
+  FR-4          顺着板子导热 0.81 – 1.06 W/mK：https://en.wikipedia.org/wiki/FR-4 所引的两篇论文，取 0.8。热容取每立方厘米 2.0 J/K（密度 1.85 × 比热约 1.1）
+  铜平面        叠层 JLC04161H-7628：里面两层 15.2 µm，外面两层 35 µm      https://jlcpcb.com/impedance
+  换热系数      取 50 W/m²K。没有找到能打开的测量结果；炉子和炉子不一样。放一块铝进去量它热得多快，可以倒算出自己那只的：
+                Martino 等，博洛尼亚大学，COMSOL 会议 2024                  https://www.comsol.com/paper/quantifying-the-convective-heat-transfer-coefficient-in-a-reflow-oven-a-numerical-approach-134472
+  零件的大小    照封装的外形；热容、从脚传走多少热，是估的
+
+仪器（probe.py、touch.py）
+  探头和地线    输入电容 9.5 pF；长地线的回路 200 nH 以上，弹簧 10 – 20 nH；用长地线时响在 115 MHz 附近：Teledyne LeCroy
+                https://www.teledynelecroy.com/oscilloscope/blog/the-effects-of-passive-probe-ground-leads/
+  每毫米 1 nH   圆导线回路的粗略估计
+  PSRAM 的沿    20 – 80 % 不慢于 1.5 ns：APS6404L 手册；线和驱动器的模型是 pcb/si 的
+  每秒 24 M 次  便宜的 8 路逻辑分析仪：https://sigrok.org/wiki/Fx2lafw
+
+正文里的说法
+  熔点          锡 232 °C、铅 327 °C、锡 61.9 % 铅 38.1 % 的共晶 183 °C，欧盟 2006 年 7 月 1 日起限铅：https://en.wikipedia.org/wiki/Tin 、https://en.wikipedia.org/wiki/Lead
+                SAC305 217 – 220 °C：https://www.indium.com/products/alloys/solder-alloys/
+  锡膏的体积    自己算的：SAC305 每毫升 7.4 克（锡 7.29、银 10.5、铜 8.96，Wikipedia），助焊剂每毫升 1.01 克（Kester 的短文），九成重量的金属合 55 % 的体积
+                Wikipedia 也说焊点大约是锡膏的一半：https://en.wikipedia.org/wiki/Solder_paste
+                Kester 自己算出 58.55 %，不能用：照它的数，金属每毫升只有 6.5 克，比纯锡还轻
+                https://www.kester.com/Portals/0/Documents/Knowledge%20Base/Calculating%20Solder%20Paste%20Volume%20Percent.pdf
+  焊接缺陷      IPC E9-S03，约 37 亿个焊点，1,201,822 处缺陷，表 3      https://www.electronics.org/system/files/technical_resource/E9%26S03_03.pdf
+  全板相差      不到 10 °C：Lattice，FPGA-TN-02041，第 7 页              https://www.latticesemi.com/view_document?document_id=8902
+  烙铁          不超过 360 °C：TI，SNOA550                              https://www.ti.com/lit/pdf/snoa550
+  烟            松香助焊剂与职业性哮喘：英国 HSE                         https://www.hse.gov.uk/asthma/solderers.htm
+  铅            多半是从手上吃进去的：华威大学                           https://warwick.ac.uk/services/healthsafetywellbeing/guidance/leadpolicy/soldering/
+  蒸汽里焊      US 3866307，1973 年 9 月 7 日申请，1975 年 2 月 18 日授权   https://patents.google.com/patent/US3866307A/en
+  smoke test    https://en.wikipedia.org/wiki/Smoke_testing_(electrical) 、https://en.wikipedia.org/wiki/Smoke_testing_(mechanical)
+  几次的三倍    https://en.wikipedia.org/wiki/Rule_of_three_(statistics)
+  iceprog       它会说的话，照源程序列的：https://github.com/YosysHQ/icestorm/blob/master/iceprog/iceprog.c
+  缺的货        2026 年 12 月 26 日 LCSC 没有 ICE40UP5K-SG48I 和 APS6404L-3SQR-SN；脚位相同的 PSRAM 是 LY68L6400SLIT（C261881），只比过引脚

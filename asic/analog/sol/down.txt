@@ -1,0 +1,5 @@
+* 1.2 V 到 3.3 V 的电平转换，三个尺寸（微米），电路见 shifter.spice
+* 检查：make ex-down，自己试：make shift-low WN=6 WP=0.6 LP=0.5
+wn = 20
+wp = 0.42
+lp = 1

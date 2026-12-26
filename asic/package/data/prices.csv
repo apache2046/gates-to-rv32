@@ -1,0 +1,15 @@
+key,value,unit,who,what
+silicon,2800,EUR/mm2,Europractice,SG13G2 的多项目晶圆，设计开源；和“签核”一章的价目表是同一条
+setup,520,EUR,Europractice,每张打线图收一次的开工费
+qfn48,155,EUR,Europractice,每颗，QFN-48 7 × 7 mm，开盖的塑料封装（Open-Pak）
+least,10,颗,Europractice,经 Fraunhofer 或 imec，每个设计至少封装这么多
+pitch,90,um,Europractice,焊盘间距不小于它，价目表才有效
+open_full,76,um,Europractice,焊盘开口不小于它，不加钱
+open_61,375,EUR,Europractice,开口 61 – 75 µm 要加；页面没有写按什么收，这里当作每个设计一次
+open_51,545,EUR,Europractice,开口 51 – 60 µm
+open_40,675,EUR,Europractice,开口 40 – 50 µm
+cf_total,14950,USD,ChipFoundry,一格 SKY130，含 100 颗 QFN
+cf_parts,100,颗,ChipFoundry,
+ws_die,3000,USD,wafer.space,四分之一格 GF180，1000 片裸片，正常价
+ws_cob,1500,USD,wafer.space,1000 片全部打线到小电路板上
+ws_parts,1000,颗,wafer.space,

@@ -1,0 +1,8 @@
+# JLCPCB 两层板，外层铜越厚，线和缝的下限越大。出处：https://jlcpcb.com/capabilities/pcb-capabilities（Min. track width and spacing），2026 年 12 月 26 日打开。
+# oz 是外层铜的规格，1 oz 约 35 µm；mm 是线宽和间距的下限（两者相同）。
+oz,mm
+1,0.10
+2,0.16
+2.5,0.20
+3.5,0.25
+4.5,0.30

@@ -1,0 +1,76 @@
+
+G1C  RV32IMAC 25 MHz, 8 MB
+
+G1 monitor. Type ? for help.
+> r 4
+
+loading Linux ............. ok
+[    0.000000] Linux version 6.1.14 (riscv32-buildroot-linux-uclibc-gcc.br_real (Buildroot 2023.02-145-gf6c5488ad2) 12.2.0, GNU ld (GNU Binutils) 2.38) #4 Sat Mar 25 09:20:08 EDT 2023
+[    0.000000] Machine model: G1, the computer of the book
+[    0.000000] earlycon: uart8250 at MMIO 0x10000000 (options '')
+[    0.000000] printk: bootconsole [uart8250] enabled
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000080000000-0x00000000807fffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x00000000807fffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x00000000807fffff]
+[    0.000000] riscv: base ISA extensions acim
+[    0.000000] riscv: ELF capabilities acim
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 2032
+[    0.000000] Kernel command line: earlycon=uart8250,mmio,0x10000000 console=ttyS0,38400
+[    0.000000] Dentry cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.000000] Sorting __ex_table...
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] Memory: 4532K/8192K available (1487K kernel code, 281K rwdata, 157K rodata, 1464K init, 145K bss, 3660K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] riscv-intc: 32 local interrupts mapped
+[    0.000000] plic: interrupt-controller@c000000: mapped 31 interrupts with 1 handlers for 1 contexts.
+[    0.000000] clint: clint@2000000: timer running at 12500000 Hz
+[    0.000000] clocksource: clint_clocksource: mask: 0xffffffffffffffff max_cycles: 0x2e2049cda, max_idle_ns: 440795202628 ns
+[    0.000166] sched_clock: 64 bits at 13MHz, resolution 80ns, wraps every 4398046511080ns
+[    0.044400] Console: colour dummy device 80x25
+[    0.064912] Calibrating delay loop (skipped), value calculated using timer frequency.. 25.00 BogoMIPS (lpj=125000)
+[    0.101197] pid_max: default: 4096 minimum: 301
+[    0.148025] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.176159] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.473422] devtmpfs: initialized
+[    0.696715] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.731626] futex hash table entries: 16 (order: -5, 192 bytes, linear)
+[    1.406922] clocksource: Switched to clocksource clint_clocksource
+[    3.410992] workingset: timestamp_bits=30 max_order=11 bucket_order=0
+[   10.829335] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[   10.978578] printk: console [ttyS0] disabled
+[   11.000042] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 1, base_baud = 1536000) is a 16550A
+[   11.034424] printk: console [ttyS0] enabled
+[   11.034424] printk: console [ttyS0] enabled
+[   11.069112] printk: bootconsole [uart8250] disabled
+[   11.069112] printk: bootconsole [uart8250] disabled
+[   11.764978] Freeing unused kernel image (initmem) memory: 1464K
+[   11.789472] This architecture does not have kernel memory protection.
+[   11.813566] Run /init as init process
+
+Linux on G1, a computer you can read.
+g1 login: root
+Jan  1 00:00:13 login[16]: root login on 'console'
+~ # uname -a
+Linux g1 6.1.14 #4 Sat Mar 25 09:20:08 EDT 2023 riscv32 GNU/Linux
+~ # cat /proc/interrupts
+           CPU0       
+  1:         86  SiFive PLIC  10 Edge      ttyS0
+  7:       1532  RISC-V INTC   7 Edge      clint-timer
+~ # free
+              total        used        free      shared  buff/cache   available
+Mem:           5996        2836        2352           0         808        2000
+~ # ls --color=always /
+[1;34mbin[m   [1;34mdev[m   [1;34metc[m   [1;32minit[m  [1;34mmnt[m   [1;34mproc[m  [1;34mroot[m  [1;34msbin[m  [1;34msys[m   [1;34mtmp[m   [1;34musr[m
+~ # vi /etc/issue
+[?1049h[H[J[1;1HLinux on G1, a computer you can read.[2;1H~[3;1H~[4;1H~[5;1H~[6;1H~[7;1H~[8;1H~[9;1H~[10;1H~[11;1H~[12;1H~[13;1H~[14;1H~[15;1H~[16;1H~[17;1H~[18;1H~[19;1H~[20;1H~[21;1H~[22;1H~[23;1H~[24;1H~[1;1H[25;1H[K- /etc/issue 1/1 100%[1;1H[25;1H[K:q[1;1H[1;1H[25;1H[K- /etc/issue 1/1 100%[1;1H[25;1H[K[?1049l~ # echo $((6 * 7)) > /tmp/x; cat /tmp/x
+42
+~ # poweroff
+init: shutting down
+[   20.770097] reboot: Power down
+
+PASS  变体 C，23750.1 毫秒；处理器 593753600 个周期，95178720 条指令，CPI 6.24；PSRAM 选中 79.2% 的时间

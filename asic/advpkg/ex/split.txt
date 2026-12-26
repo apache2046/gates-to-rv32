@@ -1,0 +1,11 @@
+# 练习 split：拆成几颗
+#
+# 三件产品，各选一个颗数（1 到 8）。要求：花费不超过最便宜的那种的 1.05 倍，在这个前提下颗数最少，因为每多一颗就多一次出错的机会、多一份麻烦。
+# 花费用 make cost 算，除了写出来的几个输入，其余照输入表：
+#   a：make cost SET="node=7 area=300"               7 nm，一共 300 mm²
+#   b：make cost SET="node=5 area=800 on=1"          5 nm，一共 800 mm²，放在硅中介层上
+#   c：make cost SET="node=5 area=600 d0=0.2"        5 nm 刚开始量产，缺陷多，一共 600 mm²
+# 把等号右边改对，make ex-split 检查。
+a = 2
+b = 8
+c = 2

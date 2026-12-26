@@ -1,0 +1,8 @@
+# IHP SG13G2 开源工艺里的焊点规则，单位 µm。原文：SG13G2 layout rules rev 0.4，第 6.9.1 节（solder bump，规则 Padb）和 6.9.2 节（copper pillar，规则 Padc）
+# open 开孔直径   space 两个开孔之间至少空多少   pitch 中心距至少多少   enclose 顶层金属比开孔每边至少大多少   seal 开孔到封口环至少多远
+# d 焊点直径   cu 铜柱高   tin 上面那段锡银焊料的高度（球是整颗焊料）
+id,name,open,space,pitch,enclose,seal,d,cu,tin
+ball,焊球,60,70,130,10,50,80,0,80
+p35,铜柱 35,35,40,75,7.5,30,44,28,16
+p40,铜柱 40,40,40,80,7.5,30,49,32,16
+p45,铜柱 45,45,50,95,7.5,30,54,42,19

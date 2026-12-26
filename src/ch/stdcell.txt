@@ -273,7 +273,7 @@ ABC 自己报的是 1.40 ns，把触发器那一头的负载补上，重新算�
 
 2. 测试台让两个版本并排跑，输入相同，每个周期比较读出的值。开头三个周期是固定的：连写两次 `x5`，每次写完的下一个周期就去读它。
 
-   @wave vcd=./build/regfile_latch.vcd run="make sim-regfile_latch PLUS=+vcd" rows="clk we waddr:dec wdata raddr1:dec --锁存器版 u_lat.wdata_q=wdata_q u_lat.g_word[5].gclk=gclk[5] u_lat.g_word[5].q=x5 b1=rdata1 --触发器版 a1=rdata1" t0=0 t1=40 tick=5 edges=clk marks="15:gclk[5] 来一个脉冲" bands="16-25:写的下一个周期就读" id=latch :: 5 ns 之后给出“写 x5 = 11111111”。15 ns 的沿把数据送进 `wdata_q`，同时 `gclk[5]` 高半个周期，锁存器打开，存进新值。读口在同一个周期就拿到了它，和触发器版一样。`we` 在 clk 为高时有意先给错的值，`gclk` 没有理它。
+   @wave vcd=./build/regfile_latch.vcd run="make sim-regfile_latch PLUS=+vcd" scope="asic/Makefile,asic/rtl/icg.sv,asic/rtl/regfile_latch.sv,asic/tb/tb_regfile_latch.sv,cpu/common/regfile.sv" rows="clk we waddr:dec wdata raddr1:dec --锁存器版 u_lat.wdata_q=wdata_q u_lat.g_word[5].gclk=gclk[5] u_lat.g_word[5].q=x5 b1=rdata1 --触发器版 a1=rdata1" t0=0 t1=40 tick=5 edges=clk marks="15:gclk[5] 来一个脉冲" bands="16-25:写的下一个周期就读" id=latch :: 5 ns 之后给出“写 x5 = 11111111”。15 ns 的沿把数据送进 `wdata_q`，同时 `gclk[5]` 高半个周期，锁存器打开，存进新值。读口在同一个周期就拿到了它，和触发器版一样。`we` 在 clk 为高时有意先给错的值，`gclk` 没有理它。
 
 3. 两万个随机周期，四分之一的读正好撞上刚写的那个寄存器：
 

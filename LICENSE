@@ -25,9 +25,9 @@ SOFTWARE.
 Scope
 
 The MIT License above covers the source code in this folder: the
-SystemVerilog designs and test benches, the programs, the Makefiles and the
-Python / JavaScript tools (labs/, cpu/, iss/, soc/, fpga/, asic/, tools/, and
-the scripts under src/).
+SystemVerilog designs and test benches, the programs, the Makefiles, the
+Python / JavaScript tools and the circuit boards (labs/, cpu/, iss/, soc/,
+fpga/, asic/, pcb/, computer/, tools/, and the scripts under src/).
 
 The tutorial text, the figures and the generated web pages (src/ch/,
 src/figs/, index.html, book/) are licensed under the Creative Commons
@@ -49,3 +49,13 @@ files next to it:
                                  BSD 3-Clause
   - soc/accel/data/              handwritten digits from the UCI Machine
                                  Learning Repository, CC BY 4.0
+  - asic/device/data/,           measured transistor curves and one table of pad
+    asic/package/data/io30.csv   delays from the IHP Open PDK (SG13G2), Apache
+                                 License 2.0
+  - asic/node/data/,             transistor curves and cell layouts of the
+    src/scenes/data/             predictive process ASAP7, BSD 3-Clause; cell
+                                 layouts of SKY130, Apache License 2.0
+  - pcb/*/out/ and               some symbols and footprints embedded in the KiCad
+    pcb/flow/library/            projects come from the KiCad libraries, CC BY-SA
+                                 4.0 with the exception for use in one's own
+                                 designs

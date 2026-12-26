@@ -1,0 +1,260 @@
+(footprint "Jack_3.5mm_SHOUHAN_PJ-320D"
+	(version 20260206)
+	(generator "own_parts")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "3.5 mm jack, 4 poles, right angle, SMD, SHOU HAN PJ-320D, from the maker's drawing")
+	(property "Reference" "REF**"
+		(at -0.3 -5.95 0)
+		(layer "F.SilkS")
+		(uuid "5081c847-edfb-5f84-bfa3-e90aea558504")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Jack_3.5mm_SHOUHAN_PJ-320D"
+		(at -0.3 4.35 0)
+		(layer "F.Fab")
+		(uuid "5116a61e-acaa-5501-b9b2-c587792c6256")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -6.35 -3.05)
+		(end 5.75 -3.05)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "e20c6118-19fa-5c47-87af-942971dbc2ac")
+	)
+	(fp_line
+		(start 5.75 -3.05)
+		(end 5.75 3.05)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "31c2d98d-0c8d-5477-b3cd-815fcfac170a")
+	)
+	(fp_line
+		(start 5.75 3.05)
+		(end -6.35 3.05)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "12d7dac1-f22f-5232-a3ab-a4f5c1750c78")
+	)
+	(fp_line
+		(start -6.35 3.05)
+		(end -6.35 -3.05)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "452b57a6-0a5d-568d-99fc-07ab4e9a5720")
+	)
+	(fp_line
+		(start -8.35 -2.5)
+		(end -6.35 -2.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "85fe47c8-ca42-5768-ab42-2f1a1f8f8800")
+	)
+	(fp_line
+		(start -6.35 -2.5)
+		(end -6.35 2.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "dea3bbb6-0ca0-5079-ab3a-52dbed3d8638")
+	)
+	(fp_line
+		(start -6.35 2.5)
+		(end -8.35 2.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "551d93fd-70a6-5ba4-8e9d-24bb32fbc6ba")
+	)
+	(fp_line
+		(start -8.35 2.5)
+		(end -8.35 -2.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "f2d3ae25-aa4b-53bb-bfc5-cf491d9657ce")
+	)
+	(fp_line
+		(start -8.85 -5.15)
+		(end 6.25 -5.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "a08d654b-6fc4-5df8-a407-d9d684ca6bcb")
+	)
+	(fp_line
+		(start 6.25 -5.15)
+		(end 6.25 5.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "af444bcf-af84-521e-a39b-5ce85878eeb5")
+	)
+	(fp_line
+		(start 6.25 5.15)
+		(end -8.85 5.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "06a10750-8bce-5098-b8dc-ecf618ff0bfb")
+	)
+	(fp_line
+		(start -8.85 5.15)
+		(end -8.85 -5.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "ce9ec292-fefe-5f2f-a5c0-d8029a41cdce")
+	)
+	(fp_line
+		(start -5.95 -3.17)
+		(end -4.05 -3.17)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "23eb31f5-09b0-5d79-99cb-b08d9f5947a8")
+	)
+	(fp_line
+		(start -2.05 -3.17)
+		(end -1.05 -3.17)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "b43b8ef2-837b-5419-8190-168a84d29208")
+	)
+	(fp_line
+		(start 0.95 -3.17)
+		(end 2.95 -3.17)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "0cd05b3d-f435-53a5-a9c3-31945cafd86f")
+	)
+	(fp_line
+		(start 4.95 -3.17)
+		(end 5.87 -3.17)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "8bc7c1d6-0d19-5456-88cc-dfc1c8ee38cd")
+	)
+	(fp_line
+		(start 5.87 -3.17)
+		(end 5.87 2.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2d1f1c9b-7df1-5f1c-af1a-63893a284ff2")
+	)
+	(fp_line
+		(start -5.95 3.17)
+		(end 4.05 3.17)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "16fcecb0-939f-5c90-bb65-90cbcfe9cc78")
+	)
+	(fp_text user "${REFERENCE}"
+		(at -0.3 0 0)
+		(layer "F.Fab")
+		(uuid "1d92bc78-4044-5a42-b98f-a8d44a59d1f1")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "" np_thru_hole circle
+		(at -4.75 0)
+		(size 1 1)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(uuid "472562e6-49e6-5652-8f15-b2e32defef16")
+	)
+	(pad "" np_thru_hole circle
+		(at 2.25 0)
+		(size 1 1)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(uuid "7bee7f55-d12b-5aaa-bbe6-c11e1c285992")
+	)
+	(pad "R2" smd rect
+		(at -3.05 -3.85)
+		(size 1.5 1.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "077fc9d3-665e-5e33-8738-4fec2bd75de8")
+	)
+	(pad "R1" smd rect
+		(at -0.05 -3.85)
+		(size 1.5 1.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "31ffedaf-d89c-52f8-8df7-293057ec4e3c")
+	)
+	(pad "T" smd rect
+		(at 3.95 -3.85)
+		(size 1.5 1.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "9e71574b-8c86-5535-8951-c0fb04754b20")
+	)
+	(pad "S" smd rect
+		(at 5.05 3.85)
+		(size 1.5 1.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "35017ff7-245e-5075-8b41-d824e4583023")
+	)
+)

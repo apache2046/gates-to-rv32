@@ -1,0 +1,25 @@
+* 压控振荡器：五级反相器接成环，每一级的电流由控制电压 vc 掐着，vc 越高转得越快
+* 电源 vdd（1.8 V），输出 out。尺寸的单位是微米
+
+* 一级：中间是普通的反相器，上面的 XH、下面的 XL 限制它的电流
+.subckt cell y a vdd vc vp
+XH  h vp vdd vdd  sky130_fd_pr__pfet_01v8  w=4 l=0.5
+XP  y a  h   vdd  sky130_fd_pr__pfet_01v8  w=2 l=0.15
+XN  y a  l   0    sky130_fd_pr__nfet_01v8  w=1 l=0.15
+XL  l vc 0   0    sky130_fd_pr__nfet_01v8  w=2 l=0.5
+CL  y 0  10f
+.ends
+
+.subckt vco out vdd vc
+* 控制电压先变成电流，再抄给上面的 P 管（栅极 vp），这样上下两边掐得一样紧
+XBN  vp vc 0   0    sky130_fd_pr__nfet_01v8  w=2 l=0.5
+XBP  vp vp vdd vdd  sky130_fd_pr__pfet_01v8  w=4 l=0.5
+X0   n1 n0 vdd vc vp  cell
+X1   n2 n1 vdd vc vp  cell
+X2   n3 n2 vdd vc vp  cell
+X3   n4 n3 vdd vc vp  cell
+X4   n0 n4 vdd vc vp  cell
+* 输出加一个反相器，外面的负载就影响不到环
+XOP  out n0 vdd vdd  sky130_fd_pr__pfet_01v8  w=2 l=0.15
+XON  out n0 0   0    sky130_fd_pr__nfet_01v8  w=1 l=0.15
+.ends

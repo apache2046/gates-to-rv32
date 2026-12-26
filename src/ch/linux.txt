@@ -634,7 +634,7 @@ checkpoint 要存哪些东西？ :: 内存、寄存器和 `pc`、CSR、外设的
 Sv32 的一次翻译最多读几次内存？ :: 两次，每级页表一次。TLB 命中就一次也不用。
 :::
 
-接下来有两条路。喜欢软件的，[[game|下一个项目]]在同一颗芯片上做一台游戏机。喜欢硬件的，从[[fpga]]起，把它放进一块真的板子；再往后，[[gds|第九篇]]把它变成可以送去制造的版图。
+接下来有两条路。喜欢软件的，[[game|下一个项目]]在同一颗芯片上做一台游戏机。喜欢硬件的，从[[fpga]]起，把它放进一块真的板子；再往后，[[gds|第十篇]]把它变成可以送去制造的版图。
 
 ::: deep 想读原文
 - RISC-V [特权架构规范](https://docs.riscv.org/reference/isa/v20260120/priv/supervisor.html)里的 Sv32 一节，[非特权规范](https://docs.riscv.org/reference/isa/v20260120/unpriv/a-st-ext.html)里的 A 扩展和 Zifencei。

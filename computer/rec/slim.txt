@@ -1,0 +1,10 @@
+PASS  status_line：走了 10 小时零 10 秒，每一秒 80 列都对，Caps Lock 也对
+PASS  status：状态行在两种芯片上都对
+综合以后 4481 个查找表
+FAIL  装不下：要 5433 个逻辑单元，只有 5280 个
+────────
+PASS  status_line：走了 10 小时零 10 秒，每一秒 80 列都对，Caps Lock 也对
+PASS  status：状态行在两种芯片上都对
+综合以后 4138 个查找表
+种子 1：4961 / 5280 个逻辑单元；CLK25 能跑 26.05 MHz，要 25.00；u_chip.clk 能跑 18.06 MHz，要 12.50
+PASS  slim：装得下，两个时钟都够快

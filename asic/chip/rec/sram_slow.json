@@ -1,0 +1,25 @@
+{
+ "note": "带两块 SRAM 宏的芯片：最慢的两条路，时间花在哪里",
+ "date": "2026-12-26",
+ "seconds": 0.0,
+ "inputs": {
+  "asic/chip/chip.yaml": "39612844acb67eed",
+  "asic/chip/chip.sdc": "944d5b681d494bb2",
+  "asic/chip/signoff.sdc": "ca1f42947cd64ef7",
+  "asic/chip/pdn.tcl": "0f9c7735a40b02d3",
+  "asic/chip/gen/chip_top.sv": "3bbb92ab9f916f62",
+  "asic/chip/gen/ring.yaml": "d9271c6488193126",
+  "asic/chip/gen/ring.csv": "2f90a728edd344b7",
+  "asic/chip/pcell.py": "e45d4b8bb492415a",
+  "asic/chip/finish.py": "1334145256a3f0e2",
+  "asic/chip/drc.py": "9c004a6feb4fc9e2",
+  "asic/chip/extra.py": "6d73d8a87cee089b",
+  "asic/chip/plugin/librelane_plugin_chip.py": "3e5f12fc017a4c6d",
+  "asic/chip/plugin/synth.py": "7ac68741a012e6bb",
+  "asic/chip/designs/sram/config.yaml": "c3b9e9970d6a07ce",
+  "asic/chip/designs/sram/ramtest.sv": "8da73c453ca40301",
+  "asic/chip/rtl/ram.sv": "90cd8e515253f35f",
+  "asic/chip/rtl/mem_1rw.sv": "b567457cd691eb2a",
+  "asic/chip/slow.py": "430167dde3bc161f"
+ }
+}

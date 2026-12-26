@@ -1,0 +1,23 @@
+* 低压差稳压器：输入 vdd（3.3 V），输出 out = ref x (1 + r1/r2)，ref 是 1.23 V 时输出 1.8 V
+* 尺寸的单位是微米。wp 是调整管的总宽，r1、r2 是分压电阻（欧）
+
+.subckt ldo out vdd ref wp=1000 r1=93k r2=200k
+
+* ① 分压：输出的三分之二送回去比较
+R1  out fb  {r1}
+R2  fb  0   {r2}
+* 量环路用的插口：平时就是一根导线（0 V 的电压源）
+VT  in  fb  0
+
+* ② 放大器：in 比 ref 低，pg 就降低，调整管开大一点；in 比 ref 高就反过来
+IB   vdd bias  10u
+XB1  bias bias 0 0      sky130_fd_pr__nfet_g5v0d10v5  w=5  l=2
+XB2  tail bias 0 0      sky130_fd_pr__nfet_g5v0d10v5  w=5  l=2 m=4
+XA1  x    in   tail 0   sky130_fd_pr__nfet_g5v0d10v5  w=20 l=1
+XA2  pg   ref  tail 0   sky130_fd_pr__nfet_g5v0d10v5  w=20 l=1
+XA3  x    x    vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=10 l=1
+XA4  pg   x    vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=10 l=1
+
+* ③ 调整管：一只很宽的 P 管，由 20 只并联而成。全部负载电流都从它这里过
+XP   out  pg   vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w={wp/20} l=0.5 m=20
+.ends

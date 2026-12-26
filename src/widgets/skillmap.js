@@ -23,7 +23,8 @@ LAB_WIDGETS.skillmap = function (el) {
   });
   D.parts.forEach(function (p, i) {
     gN.appendChild(h('text', { x: 0, y: 26 + i * ROW, class: 'sm-no', text: '第' + p.no + '篇' }));
-    gN.appendChild(h('text', { x: 0, y: 44 + i * ROW, class: 'sm-part', text: p.t }));
+    var two = p.t.length > 8 && p.t.match(/^(.{2,6}?) ?((?:与|到).+)$/);                 // 太长的篇名分两行，不要碰到第一个圆点
+    (two ? [two[1], two[2]] : [p.t]).forEach(function (t, k) { gN.appendChild(h('text', { x: 0, y: 44 + i * ROW + k * 17, class: 'sm-part', text: t })); });
   });
   D.ch.forEach(function (c) {
     var g = h(c.h ? 'a' : 'g', {}), box = h('g', { class: 'sm-n' + (c.k === 'project' ? ' proj' : '') + (c.h ? '' : ' off'), tabindex: c.h ? '0' : null, role: c.h ? 'link' : null, 'aria-label': c.lb + ' ' + c.t });

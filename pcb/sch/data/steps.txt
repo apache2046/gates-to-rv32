@@ -1,0 +1,12 @@
+# 把 G1 一步一步搭起来的次序，rules.py --grow 用。每行：这一步的名字 | 这一步放上去的器件
+只有芯片 | U1
+供电 | J1 R1-R3 U10 F1 C1-C7 U5 U6 U8 D2
+去耦和滤波 | C8-C18 R4
+复位 | U7 C38 R18 SW6
+时钟 | Y1 C37 R17
+启动用的 flash，DONE 灯 | U2 C19 R5 R7-R9 R50 R19-R21 Q3 D3
+PSRAM | U3 C20 R6
+USB 桥 | U4 U9 FB1-FB2 Y2 C21-C36 R10-R16
+屏幕 | J2 R22-R29
+键盘 | J3 Q1-Q2 R30-R33 C39
+存储卡、声音、按键、灯、排针 | J4-J8 R34-R49 C40-C48 SW1-SW5 D1

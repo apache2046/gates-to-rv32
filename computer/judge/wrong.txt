@@ -1,0 +1,119 @@
+# 参考答案各改错一处，裁判应当都抓得住。格式和 bugs/bugs.txt 一样：
+# == 名字 | 练习 | 参考答案的文件 | 说明
+# -原来的这一段（在文件里正好出现一次）
+# +换成这一段
+# 平常用 make caught-ex；只试一条：python3 -B judge/wrong.py 名字
+
+== prog__red | prog | sol/prog.S | 亮的是红灯
+-    li   t2, 2
++    li   t2, 1
+
+== prog__ticks | prog | sol/prog.S | 一毫秒当成 12 000 下，慢慢就差远了
+-    li   t4, 12500
++    li   t4, 12000
+
+== prog__drift | prog | sol/prog.S | 每次重新去读 mtime，绕一圈的零头丢掉了
+-    add  t3, t3, t4             # 加 12 500，不是重新去读 mtime：零头丢了，会越走越慢
++    add  t3, t3, t4
++    lw   t3, -8(t1)
++    addi t3, t3, 400
+
+== prog__dark | prog | sol/prog.S | 忘了灭灯
+-    sw   zero, 0(t0)
++    nop
+
+== prog__saved | prog | sol/prog.S | 把 s1 改了不还，监控程序要用它
+-    li   a0, 0
++    li   s1, 0
++    li   s0, 0
++    li   sp, 0x80011000
++    li   a0, 0
+
+== follow__repeat | follow | sol/follow.c | 每一局都从同一个种子开始
+-        song[n] = next_random() >> 11 & 3;
++        if (n == 0) seed = 12345;
++        song[n] = next_random() >> 11 & 3;
+
+== follow__fresh | follow | sol/follow.c | 每一轮都换一个新的次序，不是在后面添
+-        song[n] = next_random() >> 11 & 3;
++        for (int i = 0; i <= n; i++) song[i] = next_random() >> 11 & 3;
+
+== follow__score | follow | sol/follow.c | 把正在玩的这一轮也算进去了
+-                return n;
++                return n + 1;
+
+== follow__flat | follow | sol/follow.c | 声音低了半个音
+-    beep(SIGNAL[i].hz);
++    beep(SIGNAL[i].hz - (SIGNAL[i].hz >> 4));
+
+== follow__deaf | follow | sol/follow.c | 只听键盘，不看板子上的键
+-            if (fresh & SIGNAL[i].button || k == SIGNAL[i].key)
++            if (k == SIGNAL[i].key)
+
+== follow__mute | follow | sol/follow.c | 不认键盘上的方向键
+-            if (fresh & SIGNAL[i].button || k == SIGNAL[i].key)
++            if (fresh & SIGNAL[i].button)
+
+== ps2_kbd__edge | ps2 | rtl/ps2_kbd.sv | 毛刺没有滤：看到一次低就算下降沿
+-    assign fall   = sample && level && hist == 4'h0;
++    assign fall   = sample && level && !hist[0];
+
+== ps2_kbd__even | ps2 | rtl/ps2_kbd.sv | 当成偶校验
+-    assign good = sh[10] && !sh[0] && (^sh[9:1]);        // 奇校验：9 位里 1 的个数是奇数
++    assign good = sh[10] && !sh[0] && !(^sh[9:1]);
+
+== ps2_kbd__start | ps2 | rtl/ps2_kbd.sv | 不看起始位
+-    assign good = sh[10] && !sh[0] && (^sh[9:1]);        // 奇校验：9 位里 1 的个数是奇数
++    assign good = sh[10] && (^sh[9:1]);
+
+== ps2_kbd__stuck | ps2 | rtl/ps2_kbd.sv | 一帧断在半路，后面的全部错位
+-        else if (quiet == 8'hff)               n <= 4'd0;
++        else if (quiet == 8'hff)               n <= n;
+
+== fat__table | fat | sol/fat.c | 只会读没有分区表的卡
+-    for (uint32_t k = 0; k < 4 && r == NOT_FIRST; k++) {        // 那就当它是分区表
++    for (uint32_t k = 4; k < 4 && r == NOT_FIRST; k++) {
+
+== fat__copies | fat | sol/fat.c | 以为 FAT 总是两份
+-    root_at = fat_at + buf[16] * u16(22);
++    root_at = fat_at + 2 * u16(22);
+
+== fat__straight | fat | sol/fat.c | 不看 FAT，以为文件都是连着放的
+-            c = u16(c % 256 * 2);
++            c++;
+
+== fat__label | fat | sol/fat.c | 把卷标当成文件
+-        if (buf[at] != 0xe5 && !(buf[at + 11] & 0x18))
++        if (buf[at] != 0xe5 && !(buf[at + 11] & 0x10))
+
+== fat__limit | fat | sol/fat.c | 簇的号码差一：以为最大的一号是坏的
+-        if (c < 2 || c >= clusters + 2)     // 空的、坏的、到头的标记，都在范围外面
++        if (c < 2 || c >= clusters + 1)
+
+== fat__beyond | fat | sol/fat.c | 最后一个扇区不满，也整个写过去，写到了别人的地方
+-            if (take == 512) {
++            if (take) {
+
+== fat__type | fat | sol/fat.c | 簇的个数差一：4085 个也当成 FAT12
+-    return clusters >= 4085 && clusters < 65525 ? 0 : FAT_NONE;
++    return clusters > 4085 && clusters < 65525 ? 0 : FAT_NONE;
+
+== status__frames | status | sol/status/vga_text.sv | 一秒少数了一个周期
+-    assign c0 = (n == ($clog2(CLK_HZ))'(CLK_HZ - 1));
++    assign c0 = (n == ($clog2(CLK_HZ))'(CLK_HZ - 2));
+
+== status__hour | status | sol/status/vga_text.sv | 十小时以后变成冒号
+-        if (c4) h  <= (h == 4'd9) ? 4'd0 : h + 4'd1;
++        if (c4) h  <= h + 4'd1;
+
+== status__cursor | status | sol/status/vga_text.sv | 黑边里也有光标
+-            dots  <= font_bits ^ {8{hit && text_y}};
++            dots  <= font_bits ^ {8{hit && (text_y || ptr == cursor)}};
+
+== status__shift | status | sol/status/vga_text.sv | 字的第一条线从半腰开始
+-    assign font_addr = bar ? {said, y[3:0] + 4'd4} : {cell_[6:0], y[3:0]};
++    assign font_addr = bar ? {said, y[3:0]} : {cell_[6:0], y[3:0]};
+
+== status__wide | status | sol/status/vga_text.sv | 状态行画到了画面外面
+-            show  <= (text_y || bar) && (x < 10'd640);
++            show  <= (text_y && (x < 10'd640)) || (bar && (x < 10'd660));

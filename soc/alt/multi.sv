@@ -57,8 +57,10 @@ module core_sys #(
     );
 
     // ── 核说的是 mem_valid / mem_ready，系统说的是 mbus：中间放一个适配器 ──
+    // core_multi 给出的地址总是对齐到字，要哪几个字节由 mem_wstrb 说。内存这样就够了，串口却不够：它的寄存器一个占一个字节，
+    // 要看地址的低两位才知道碰的是哪一个。完整的地址在退休记录里有（程序 sw/apps/bytereg 专门查这一点）
     mem2mbus u_adapt (
-        .clk, .rst, .mem_valid, .mem_ready, .mem_addr, .mem_wdata, .mem_wstrb, .mem_rdata,
+        .clk, .rst, .mem_valid, .mem_ready, .mem_addr({mem_addr[31:2], r.mem_addr[1:0]}), .mem_wdata, .mem_wstrb, .mem_rdata,
         .a_valid(dbus_a_valid), .a_ready(dbus_a_ready), .a_addr(dbus_a_addr), .a_write(dbus_a_write), .a_len(dbus_a_len),
         .w_valid(dbus_w_valid), .w_ready(dbus_w_ready), .w_data(dbus_w_data), .w_strb(dbus_w_strb), .w_last(dbus_w_last),
         .r_valid(dbus_r_valid), .r_ready(dbus_r_ready), .r_data(dbus_r_data)

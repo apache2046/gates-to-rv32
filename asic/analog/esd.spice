@@ -1,0 +1,25 @@
+* 引脚的静电保护：两只二极管，加上电源和地之间的一只大管子（钳位管）
+* 尺寸的单位是微米，二极管给的是面积（平方微米）和周长
+
+* ① 引脚旁边：pad 比 vdd 高，电流从上面那只走；比地还低，从下面那只走
+.subckt pad_diodes pad vdd
+XDU  pad vdd  sky130_fd_pr__diode_pd2nw_05v5_esd  area=200 perim=210
+XDD  0   pad  sky130_fd_pr__diode_pw2nd_05v5_esd  area=200 perim=210
+.ends
+
+* ② 电源和地之间，全芯片共用：vdd 突然跳高的时候，t 还来不及跟上，反相器就把 g 拉高，钳位管导通；
+*    约 1.6 us 以后 t 充起来，g 回到 0。平常上电要几百微秒，t 一直跟得上，它不会动
+.subckt clamp vdd w=4000
+XRC  vdd t 0  sky130_fd_pr__res_xhigh_po  w=0.35 l=350
+XCC  t 0      sky130_fd_pr__cap_mim_m3_1  w=20 l=20
+XPT  g t vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=40 l=0.5
+XNT  g t 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=10 l=0.5
+XMC  vdd g 0 0    sky130_fd_pr__nfet_g5v0d10v5  w={w/80} l=0.5 m=80
+.ends
+
+* ③ 人体模型：100 pF 充到 hv 伏，经过 1500 欧碰到引脚上；0.5 uH 是身体和电线的电感
+.subckt human pad hv=2000
+C1   h1 0   100p  ic={hv}
+R1   h1 h2  1500
+L1   h2 pad 0.5u  ic=0
+.ends

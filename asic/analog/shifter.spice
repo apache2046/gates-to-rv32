@@ -1,0 +1,20 @@
+* 电平转换：1.8 V 的信号 a 进来，3.3 V 的信号 y 出去
+* 尺寸的单位是微米。wn 是两只 N 管的宽，wp、lp 是两只 P 管的宽和长
+
+* 错的做法：直接用一个 3.3 V 的反相器去接
+.subckt direct y a v33
+XP  y a v33 v33  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN  y a 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+.ends
+
+* 对的做法：两只 P 管互相咬住。谁的 N 管把自己这边拉下去，对面的 P 管就导通，把对面一直拉到 3.3 V，反过来关死自己
+.subckt shifter y a v18 v33 wn=6 wp=0.6 lp=0.5
+* ① 1.8 V 这边：做出 a 的反相
+XPI  ab a v18 v18  sky130_fd_pr__pfet_01v8  w=2 l=0.15
+XNI  ab a 0   0    sky130_fd_pr__nfet_01v8  w=1 l=0.15
+* ② 3.3 V 这边：厚栅氧的管子
+XN1  y  ab 0  0    sky130_fd_pr__nfet_g5v0d10v5  w={wn} l=0.5
+XN2  yb a  0  0    sky130_fd_pr__nfet_g5v0d10v5  w={wn} l=0.5
+XP1  y  yb v33 v33 sky130_fd_pr__pfet_g5v0d10v5  w={wp} l={lp}
+XP2  yb y  v33 v33 sky130_fd_pr__pfet_g5v0d10v5  w={wp} l={lp}
+.ends

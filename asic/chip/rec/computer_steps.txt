@@ -1,0 +1,84 @@
+asic/chip/build/computer/run：83 步，合计 157 分 19 秒
+   01  Verilator.Lint                            0.4 s  
+   02  Checker.LintTimingConstructs              0.0 s  
+   03  Checker.LintErrors                        0.0 s  
+   04  Checker.LintWarnings                      0.0 s  
+   05  Yosys.JsonHeader                          0.6 s  
+   06  Chip.Synthesis                           60.0 s  
+   07  Checker.YosysUnmappedCells                0.0 s  
+   08  Checker.YosysSynthChecks                  0.0 s  
+   09  Checker.NetlistAssignStatements           0.0 s  
+   10  OpenROAD.CheckSDCFiles                    0.0 s  
+   11  OpenROAD.CheckMacroInstances              0.3 s  
+   12  OpenROAD.STAPrePNR                        6.7 s  
+   13  OpenROAD.Floorplan                        1.2 s  
+   14  OpenROAD.DumpRCValues                     0.5 s  
+   15  Odb.CheckMacroAntennaProperties           0.4 s  
+   16  Odb.SetPowerConnections                   6.9 s  
+   17  OpenROAD.PadRing                          2.1 s  
+   18  Odb.ManualMacroPlacement                  0.5 s  
+   19  OpenROAD.CutRows                          0.6 s  
+   20  OpenROAD.TapEndcapInsertion               0.9 s  
+   21  Odb.AddPDNObstructions                    0.0 s  
+   22  OpenROAD.GeneratePDN                      2.2 s  
+   23  Odb.RemovePDNObstructions                 0.0 s  
+   24  Odb.AddRoutingObstructions                0.0 s  
+   25  OpenROAD.GlobalPlacementSkipIO            7.7 s  
+   26  Odb.ApplyDEFTemplate                      0.0 s  
+   27  OpenROAD.GlobalPlacement                 17.0 s  
+   28  Odb.WriteVerilogHeader                    0.4 s  
+   29  Checker.PowerGridViolations               0.0 s  
+   30  OpenROAD.STAMidPNR                       18.7 s  
+   31  OpenROAD.RepairDesignPostGPL             14.2 s  
+   32  Odb.ManualGlobalPlacement                 0.0 s  
+   33  OpenROAD.DetailedPlacement                2.0 s  
+   34  OpenROAD.CTS                             17.8 s  
+   35  OpenROAD.STAMidPNR                        9.0 s  
+   36  OpenROAD.ResizerTimingPostCTS            36.5 s  
+   37  OpenROAD.STAMidPNR                        8.0 s  
+   38  OpenROAD.GlobalRouting                   15.7 s  
+   39  OpenROAD.CheckAntennas                    5.3 s  
+   40  OpenROAD.RepairDesignPostGRT             59.8 s  
+   41  Odb.DiodesOnPorts                         0.0 s  
+   42  OpenROAD.RepairAntennasPostGRT           20.4 s  
+   43  OpenROAD.ResizerTimingPostGRT            47.8 s  
+   44  OpenROAD.STAMidPNR                        9.4 s  
+   45  OpenROAD.DetailedRouting               2492.7 s  ███████████
+   46  OpenROAD.RepairAntennasPostDRT         1633.8 s  ███████
+   47  Odb.RemoveRoutingObstructions             0.0 s  
+   48  OpenROAD.CheckAntennas                    4.7 s  
+   49  Checker.TrDRC                             0.0 s  
+   50  Odb.ReportDisconnectedPins                2.7 s  
+   51  Checker.DisconnectedPins                  0.0 s  
+   52  Odb.ReportWireLength                      0.9 s  
+   53  Checker.WireLength                        0.0 s  
+   54  OpenROAD.FillInsertion                    2.2 s  
+   55  Odb.CellFrequencyTables                   1.5 s  
+   56  OpenROAD.RCX                              9.8 s  
+   57  OpenROAD.STAPostPNR                      21.2 s  
+   58  Chip.IRDrop                              32.6 s  
+   59  Magic.StreamOut                         115.8 s  
+   60  KLayout.StreamOut                         3.0 s  
+   61  KLayout.Render                            2.3 s  
+   62  KLayout.XOR                              55.2 s  
+   63  Checker.XOR                               0.0 s  
+   64  Chip.Antenna                            329.8 s  █
+   65  Checker.KLayoutAntenna                    0.0 s  
+   66  Chip.MagicDRC                           202.2 s  █
+   67  Chip.SealRing                             1.5 s  
+   68  Chip.Filler                             516.5 s  ██
+   69  Chip.Density                             68.7 s  
+   70  Chip.Probe                               32.7 s  
+   71  Checker.KLayoutDensity                    0.0 s  
+   72  Chip.DRC                               1147.9 s  █████
+   73  Checker.MagicDRC                          0.0 s  
+   74  Checker.KLayoutDRC                        0.0 s  
+   75  Magic.SpiceExtraction                   226.9 s  █
+   76  Netgen.LVS                              104.2 s  
+   77  Checker.LVS                               0.0 s  
+   78  Checker.SetupViolations                   0.0 s  
+   79  Checker.HoldViolations                    0.0 s  
+   80  Checker.MaxSlewViolations                 0.0 s  
+   81  Checker.MaxCapViolations                  0.0 s  
+   82  Misc.ReportManufacturability              0.0 s  
+   83  Chip.ExtraDRC                          2057.2 s  █████████

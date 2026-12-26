@@ -1,6 +1,6 @@
 """附录“自测题”：题库在 labs/interview/questions.txt（写法见文件开头），这里把它变成按组折叠的题目。
 
-    @gen interview_map              十二组的总表：每组几题、几道高频、学完哪一篇来做
+    @gen interview_map              十四组的总表：每组几题、几道高频、学完哪一篇来做
     @gen interview_group A          一组题。每题一个 <details class="iv">，ivdrill 部件从页面上直接取题，不另存一份
 """
 from __future__ import annotations
@@ -21,7 +21,8 @@ HEAD = re.compile(r"^\? (\d+) (\d+) ([a-z0-9_,]+) :: (.+)$")
 GROUPS = {
     "A": ("数字电路基础", ("start", "comb")), "B": ("语言", ("comb", "seq")), "C": ("时序逻辑与手写代码", ("seq",)), "D": ("存储器与 FIFO", ("seq",)),
     "E": ("跨时钟域与复位", ("chip",)), "F": ("时序", ("seq", "chip")), "G": ("功耗", ("chip",)), "H": ("综合、测试与版图", ("chip",)),
-    "I": ("总线", ("soc",)), "J": ("体系结构", ("cpu", "uarch")), "K": ("验证", ("verif",)), "L": ("工具与沟通", ())}
+    "I": ("总线", ("soc",)), "J": ("体系结构", ("cpu", "uarch")), "K": ("验证", ("verif",)), "L": ("工具与沟通", ()),
+    "M": ("器件、工艺与封装", ("device", "board")), "N": ("电路板与信号", ("board",))}
 
 CSS = """<style>
 .iv{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--paper)}
@@ -104,7 +105,7 @@ def interview_map(pg, pos, kw, cap):
     for g, (name, after) in GROUPS.items():
         items = bank[g]
         where = "、".join(f'第{parts[p]["no"]}篇' for p in after) if after else "随时"
-        rows.append([f'<a href="#g-{g.lower()}">{g}　{name}</a>', str(len(items)), str(sum(x["hits"] >= HOT for x in items)), f"{items[0]['n']} – {items[-1]['n']}", where])
+        rows.append([f'<a href="#g-{g.lower()}">{g}　{name}</a>', str(len(items)), str(sum(x["hits"] >= HOT for x in items)) if any(x["hits"] for x in items) else "没有统计", f"{items[0]['n']} – {items[-1]['n']}", where])
     flat = [x for g in bank.values() for x in g]
     rows.append(["<b>合计</b>", f"<b>{len(flat)}</b>", f'<b>{sum(x["hits"] >= HOT for x in flat)}</b>', "", ""])
     return table(["组", "题数", "其中高频", "题号", "学完哪一篇再来做"], rows, ".rrc.")

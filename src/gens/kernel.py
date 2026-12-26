@@ -10,7 +10,7 @@ from figlib import Fig
 from genlib import GenError, chart_figure, data_block, gen, table
 
 SOC = "soc"
-SCOPE = ["soc/kernel", "soc/mk/kernel.mk", "soc/Makefile", "soc/rtl", "soc/sw/lib", "soc/sim", "cpu/sys/rtl", "iss/iss.cpp"]
+SCOPE = ["soc/kernel", "soc/mk/kernel.mk", "soc/Makefile", "soc/rtl", "soc/sw/lib", "soc/sim", "cpu/sys/rtl", "iss/*.cpp", "iss/*.h"]
 ROLE = {"A": "comb", "B": "ctl", "H": "gold", "L": "comb", "M": "ctl", "main": "seq", "idle": "io"}
 
 

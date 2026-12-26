@@ -41,7 +41,7 @@ window.addEventListener('load', function () { setTimeout(function () {
   function add(k, el, msg) { var h = el; while (h && !(h.id && /^(H2|H3|FIGURE|SECTION|DIV)$/.test(h.tagName))) { h = h.previousElementSibling || h.parentElement; } out.push([k, (h && h.id) || '', msg]); }
   document.querySelectorAll('.page > *, .lab .in > *, .box > *, .col > *').forEach(function (e) {
     var r = e.getBoundingClientRect(); if (r.width && r.right > pr.right + 3) add('溢出', e, e.tagName + '.' + e.className + ' 比正文宽 ' + Math.round(r.right - pr.right) + 'px'); });
-  document.querySelectorAll('.tbl, .code pre, .term pre, .fig .art').forEach(function (e) { if (e.scrollWidth > e.clientWidth + 2 && e.offsetParent) add('横向滚动', e, (e.className || e.tagName) + ' 内容宽 ' + e.scrollWidth + '，可见 ' + e.clientWidth); });
+  document.querySelectorAll('.tbl, .code pre, .term pre, .fig .art').forEach(function (e) { if (e.scrollWidth > e.clientWidth + 2 && e.offsetParent && !e.closest('details:not([open])')) add('横向滚动', e, (e.className || e.tagName) + ' 内容宽 ' + e.scrollWidth + '，可见 ' + e.clientWidth); });
   document.querySelectorAll('.page img').forEach(function (e) { if (e.complete && !e.naturalWidth) add('图片', e, e.getAttribute('src')); });
   document.querySelectorAll('figure.fig svg').forEach(function (s) {
     var S = s.getBoundingClientRect(); if (!S.width) return;
@@ -50,7 +50,8 @@ window.addEventListener('load', function () { setTimeout(function () {
     var cut = null;                                   // 线条和方块伸到画布外面，会被悄悄裁掉
     s.querySelectorAll('path,line,rect,circle,ellipse,polygon,polyline,image').forEach(function (e) {
       if (e.closest('defs,marker,clipPath,pattern,symbol,mask,[clip-path]') || e.closest('svg') !== s) return;
-      var c = getComputedStyle(e), r = e.getBoundingClientRect();
+      var c = getComputedStyle(e), r = e.getBoundingClientRect(), b = e.getAttribute('data-obj');
+      if (b) { b = b.split(' ').map(Number); r = { left: r.left + b[0] * r.width, right: r.left + b[2] * r.width, top: r.top + b[1] * r.height, bottom: r.top + b[3] * r.height, width: r.width, height: r.height }; }      // 三维图：四周淡淡的影子伸出去没关系，东西本身不行
       if (c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || (c.fill === 'none' && c.stroke === 'none') || c.fill === 'transparent' || (!r.width && !r.height)) return;
       var o = Math.max(S.left - r.left, r.right - S.right, S.top - r.top, r.bottom - S.bottom);
       if (o > 4 && (!cut || o > cut[0])) cut = [o, e.tagName + ' ' + (e.getAttribute('class') || '')]; });

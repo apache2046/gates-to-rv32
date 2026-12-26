@@ -1,0 +1,51 @@
+这个文件夹里的数从哪里来。所有网页都在 2026 年 12 月 26 日打开核对过。
+================================================================================
+方括号里的简称在 inputs.csv 和其他几张表里用。标着“假设”的数没有公开来源，是写这本书的人取的；改了它，结论也许就变了，自己试。
+
+die.csv      抄自这本书自己的 asic/chip/pads.csv（“整颗芯片”一章从版图里量出来的焊盘位置）。封口环内边的 36.4 µm 是 IHP 封口环 PCell 画出来的位置。
+rules.csv    [IHP] IHP-Open-PDK，SG13G2 版图规则 rev 0.4，第 6.9.1 节（Padb）和 6.9.2 节（Padc）。Apache-2.0。
+             https://github.com/IHP-GmbH/IHP-Open-PDK   提交 e73adb4045731ddec21634146d536380057f6a26
+             同一组数也在 IHP 开源中介层的规则文件里：https://github.com/IHP-GmbH/OpenIntM4TM2（Apache-2.0，自称预览版）
+             规则文件另有一条建议：焊盘下面不要放晶体管（Pad.jR）。这里把焊点摆满整颗裸片，只是一道几何题。
+ways.csv     各种连接的间距：
+             [TH-VC]     AMD 在 Hot Chips 33 讲 3D V-Cache，C4 130 µm、混合键合 9 µm、密度是 2D 小芯片的 200 倍（媒体报道）
+                         https://www.tomshardware.com/news/amd-unveils-more-ryzen-3d-packaging-and-v-cache-details-at-hot-chips
+             [TH-HB]     混合键合路线图 2026（媒体报道）：微凸点 40 µm；SoIC 9 µm（2023）、6 µm（2025）、4.5 µm（2029）；imec 和 EVG 在 ECTC 2026 上的 200 nm
+                         https://www.tomshardware.com/tech-industry/semiconductors/hybrid-bonding-roadmap-examined
+             [HYNIX-HB]  SK hynix 技术说明，2026 年 8 月 25 日：微凸点约 20 µm     https://news.skhynix.com/en/tech-note-series-ep2/
+links.csv    [UCIE]      UCIe 4.0 白皮书表 1，2026 年 11 月 12 日                     https://www.uciexpress.org/ucie-resources
+             [MEM]       arXiv 2510.06513，第 IV.B 节：LPDDR6、HBM4 接口的边长带宽和每位能量，由作者的 LPDDR5、HBM3 实现推算     https://arxiv.org/pdf/2510.06513
+nodes.csv    [ACT]       Chiplet Actuary，清华大学，DAC 2022：良率公式、缺陷密度、扎堆系数、接口占一成面积、图 1 的线宽     https://arxiv.org/pdf/2203.12268
+             [CSET]      Khan 和 Mann，AI Chips: What They Are and Why They Matter，2020 年 4 月，表 9 第 7 行：晶圆价     https://gwern.net/doc/ai/scaling/hardware/2020-khan.pdf
+bend.csv     [BEND]      Shen、Zhang、Fan，Achieving Warpage-Free Packaging: A Capped-Die Flip Chip Package Design，ECTC 2015。图 8 是在炉子里量到的弯曲，数是照着像素从图上读的；
+                         封装的尺寸、芯和整块基板的膨胀系数、芯的弹性模量、桌上最多 200 µm（它引 JEDEC）、金属框和金属盖的效果、抽掉芯以后的 729 µm 也都在这篇里
+                         https://www.lamar.edu/engineering/_files/documents/mechanical/dr.-fan-publications/2015/ECTC%202015%20SHen.pdf
+             [TSAI]      Tsai、Chang、Pecht，IEEE TDMR 2009（只读到摘要）：四个封装平的温度各不相同，每度弯多少却差不多     https://web.calce.umd.edu/articles/abstracts/2009/Warpage_Analysis.html
+inputs.csv   [CATCH]     光罩 26 × 33 mm                                               https://arxiv.org/pdf/2503.15753
+             [HBM-REV]   混合键合与 HBM 散热的综述；连接层的热阻是它引的 Oprins 等人的实测     https://www.mdpi.com/2079-9292/14/13/2682
+             [SE-HBM4]   HBM4 继续用微凸点（媒体报道）：每层 30 – 50 µm，高度上限从 720 改成 775 µm
+                         https://semiengineering.com/hbm4-sticks-with-microbumps-postponing-hybrid-bonding/
+             [TH-GLASS]  玻璃基板路线图 2026（媒体报道）：玻璃的膨胀系数 3 – 10，硅 2.6 ppm/K
+                         https://www.tomshardware.com/tech-industry/manufacturing/glass-substrate-roadmap-examined
+             [FC25]      IMAPS 2025 的论文 Warpage analysis of lidded flip chip CSP，表 II 是 JEDEC SPP-024 的原表，管 15 mm 以上的封装：焊球间距 1 mm、直径 0.45 到 0.6 mm，
+                         从助焊剂起作用到最热的时候 −140 到 +230 µm。（表 I 是 JEP95 的室温平整度，也是 200 µm，但只管 21 mm 以下的封装）    https://imapsource.org/article/147117.pdf
+             [HIR]       IEEE 异构集成路线图，2023 年 2 月的讲演，第 7、8 页：最大的倒装基板 2022 年 22 层、2025 年 24 层、2031 年 26 层；焊球间距 1 mm 时 2026 年允许 −100 到 +150（160）µm
+                         https://r6.ieee.org/scv-eps/wp-content/uploads/sites/58/2023/02/G1-4-singlemulti.pdf
+             [HIR-8]     同一份路线图 2020 年版的第 8 章：炉子最热 245 °C；最热时的变形会让焊球和锡膏分开     https://eps.ieee.org/wp-content/uploads/2025/11/ch08_smc-2020.pdf
+             [JEITA]     ED-7306（2007 年）：弯曲正负号的规定；四角的焊球怎样焊不上，被压扁的焊球怎样连锡；间距 1 mm 时室温平整度的参考值也是 200 µm     https://home.jeita.or.jp/tsc/std-pdf/ED-7306_E.pdf
+             [JEDEC-H4]  JEDEC 新闻稿，2025 年 4 月 16 日，JESD270-4                     https://www.jedec.org/news/pressreleases
+             [STH]       SK hynix 在 Hot Chips 2026 的讲演（媒体转述）                https://www.servethehome.com/sk-hynix-hbm-packaging-at-hot-chips-2026/
+练习 amd     [AMD-COST]  AMD 的 59%（媒体引 AMD 的幻灯片）                               https://overclock3d.net/news/cpu_mainboard/amds-epyc-server-cpus-offer-a-40-cost-saving-over-a-single-die-equivalent/
+
+正文里有几个数不在这个文件夹里，出处在这里：
+UCIe 最远 2 mm             1.0 版白皮书表 1（4 到 32 GT/s）和 4.0 版白皮书表 1（4 到 64 GT/s），先进封装一栏。4.0 版第 3 页：多送两成只说了标准封装、48 和 64 GT/s     https://www.uciexpress.org/ucie-resources
+CoWoS 的尺寸和年份         台积电的网页     https://3dfabric.tsmc.com/english/dedicatedFoundry/technology/cowos.htm     这个网站不让程序读（返回 403），要用浏览器打开
+                           CoWoS-S 最大 3.3 个光罩另有一处：TechPowerUp，2025 年 4 月 29 日     https://www.techpowerup.com/336064/tsmc-outlines-roadmap-for-wafer-scale-packaging-and-bigger-ai-packages
+                           CoWoS-R 的 4 µm、2023 年，CoWoS-L 的 3.5 个光罩、2024 年，只见于台积电自己的网页
+混合键合的粗糙度 0.2 nm    均方根。Semiconductor Engineering，2023 年 10 月 23 日     https://semiengineering.com/gearing-up-for-hybrid-bonding
+              0.5 nm    同一家，2026 年 3 月 2 日     https://semiengineering.com/making-hybrid-bonding-better/
+散热好 100 倍以上          [HYNIX-HB]。原文是和传统的 TCB 比；没有写量的是哪一段、什么条件
+Rubin 的 19.2 TB/s         https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/     从 22 改下来、第一批开始交付：ServeTheHome，2026 年 10 月 31 日
+                           https://www.servethehome.com/nvidia-updates-rubin-gpu-specs-as-first-production-hardware-arrives/
+
+没有找到可以公开核对的来源，所以不写、或者标成“假设”的：2020 年以后的晶圆价，封装和测试的价格，装配每一步的良率，HBM4 一摞的功率，HBM4 微凸点的间距。

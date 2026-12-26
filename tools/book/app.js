@@ -215,6 +215,9 @@
 
     /* 交互部件 */
     var W = window.LAB_WIDGETS || {};
+    $$('.s3[data-w]').forEach(function (el) {                     // 三维图：框里已经有图片，部件只往下添按钮
+      try { W[el.getAttribute('data-w')](el, JSON.parse(el.getAttribute('data-args'))); } catch (e) { /* 没有按钮也能看图 */ }
+    });
     $$('.widget[data-w]').forEach(function (el) {
       var fn = W[el.getAttribute('data-w')], box = $('.w-body', el), args = {};
       if (!fn) return;

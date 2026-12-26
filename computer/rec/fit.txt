@@ -1,0 +1,14 @@
+  ICESTORM_LC:    4771/   5280    90%
+  ICESTORM_RAM:      25/     30    83%
+  SB_IO:      39/     39   100%
+  SB_GB:       5/      8    62%
+  ICESTORM_DSP:       0/      8     0%
+  ICESTORM_SPRAM:       4/      4   100%
+  CLK25 能跑 28.57 MHz，要 25.00； u_chip.clk 能跑 17.90 MHz，要 12.50； 
+种子 1：CLK25 能跑 28.57 MHz，要 25.00； u_chip.clk 能跑 17.90 MHz，要 12.50； 
+种子 2：CLK25 能跑 27.75 MHz，要 25.00； u_chip.clk 能跑 17.53 MHz，要 12.50； 
+种子 3：CLK25 能跑 27.79 MHz，要 25.00； u_chip.clk 能跑 17.40 MHz，要 12.50； 
+种子 4：CLK25 能跑 27.26 MHz，要 25.00； u_chip.clk 能跑 18.17 MHz，要 12.50； 
+种子 5：CLK25 能跑 27.19 MHz，要 25.00； u_chip.clk 能跑 18.36 MHz，要 12.50； 
+种子 6：CLK25 能跑 27.30 MHz，要 25.00； u_chip.clk 能跑 17.98 MHz，要 12.50； 
+位流 build/rec/g1.bin，104090 个字节。没有上板试过

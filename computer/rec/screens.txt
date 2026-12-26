@@ -1,0 +1,16 @@
+正在用 Verilator 编译变体 F …
+[371.2 毫秒：截图 computer/build/shots/f/first.png]
+PASS  变体 F，371.2 毫秒
+[304.0 毫秒：截图 computer/build/shots/f/snake1.png]
+[1916.8 毫秒：截图 computer/build/shots/f/snake2.png]
+[5797.6 毫秒：截图 computer/build/shots/f/snake3.png]
+PASS  变体 F，5848.0 毫秒
+[572.8 毫秒：截图 computer/build/shots/f/colors.png]
+PASS  变体 F，623.2 毫秒
+[304.0 毫秒：截图 computer/build/shots/f/check.png]
+PASS  变体 F，307.3 毫秒
+[1160.8 毫秒：截图 computer/build/shots/f/mygame.png]
+PASS  变体 F，1160.8 毫秒
+正在用 Verilator 编译变体 F …
+[1043.2 毫秒：截图 computer/build/shots/f/mycard.png]
+PASS  变体 F，1043.2 毫秒

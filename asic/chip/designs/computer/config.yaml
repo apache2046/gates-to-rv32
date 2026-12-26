@@ -1,0 +1,80 @@
+# computer：整台小电脑的芯片。源文件的清单由 prepare.py 照 computer/rtl/g1_c.f 生成
+VERILOG_DEFINES: [FUNCTIONAL, SYNTHESIS, CORE=g1_chip]
+
+DIE_AREA: [0, 0, 2400, 2400]
+CORE_AREA: [365, 365, 2035, 2035]
+PL_TARGET_DENSITY_PCT: 60
+GRT_ADJUSTMENT: 0.2                             # 全局布线先把每层两成的走线轨道划掉，留作余量。默认划掉三成，宏旁边最窄的几处就一根也不剩了
+RUN_POST_GRT_DESIGN_REPAIR: true                # 全局布线以后，照线真正要走的路再修一遍太慢的边沿：SRAM 宏的地址和写数据要在 0.6 ns 内翻完
+GRT_DESIGN_REPAIR_MAX_SLEW_PCT: 40              # 布线以前的线长只是估计，布完一量，有的边沿慢出一倍多，所以多留一些
+GRT_DESIGN_REPAIR_MAX_CAP_PCT: 30
+RUN_POST_GRT_RESIZER_TIMING: true               # 边沿修快了，有的数据就到得太早：再补一遍保持时间。少了这一步，两根去 SRAM 宏的线差 8 ps
+GRT_RESIZER_HOLD_SLACK_MARGIN: 0.1
+DRT_ANTENNA_REPAIR_ITERS: 5                     # 布完线以后补天线二极管：补一轮、重布一点线、再查。默认三轮，做完还剩一处；第四轮补好了。每轮三分多钟
+PNR_SDC_FILE: dir::computer.sdc                 # 比别的芯片多一个时钟：调试口的 TCK
+
+# ── 十二个 SRAM 宏。处理器的十个摞成左边一列：两个一对，引脚对着引脚，中间留一条走线的沟；背靠背的不留。
+#    沟的宽窄看从里面出来多少根线：分支预测的目标表有 130 根，给它 76 µm，别的 48 到 60 ──
+MACROS:
+  RM_IHPSG13_2P_512x32_c2_bm_bist:                       # cache 的数据，两个 cache 各两路
+    gds: [pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_2P_512x32_c2_bm_bist.gds]
+    lef: [pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_2P_512x32_c2_bm_bist.lef]
+    vh: [dir::../../build/stubs/RM_IHPSG13_2P_512x32_c2_bm_bist.v]
+    lib:
+      "*_typ_1p20V_25C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_512x32_c2_bm_bist_typ_1p20V_25C.lib]
+      "*_slow_1p08V_125C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_512x32_c2_bm_bist_slow_1p08V_125C.lib]
+      "*_fast_1p32V_m40C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_512x32_c2_bm_bist_fast_1p32V_m55C.lib]
+    instances:
+      "u_core.u_soc.g_c.u_core.u_fetch.u_icache.g_ram.g_way[0].u_data.g_sram.g_col[0].u_mem.g.u": {location: [375, 375], orientation: FS}
+      "u_core.u_soc.g_c.u_core.u_fetch.u_icache.g_ram.g_way[1].u_data.g_sram.g_col[0].u_mem.g.u": {location: [375, 642.77], orientation: N}
+      "u_core.u_soc.g_c.u_core.u_lsu.u_dcache.g_ram.g_way[0].u_data.g_sram.g_col[0].u_mem.g.u": {location: [375, 1527.76], orientation: FS}
+      "u_core.u_soc.g_c.u_core.u_lsu.u_dcache.g_ram.g_way[1].u_data.g_sram.g_col[0].u_mem.g.u": {location: [375, 1795.53], orientation: N}
+  RM_IHPSG13_2P_64x22_c2_bm_bist:                       # I-cache 的 tag
+    gds: [pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_2P_64x22_c2_bm_bist.gds]
+    lef: [pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_2P_64x22_c2_bm_bist.lef]
+    vh: [dir::../../build/stubs/RM_IHPSG13_2P_64x22_c2_bm_bist.v]
+    lib:
+      "*_typ_1p20V_25C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x22_c2_bm_bist_typ_1p20V_25C.lib]
+      "*_slow_1p08V_125C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x22_c2_bm_bist_slow_1p08V_125C.lib]
+      "*_fast_1p32V_m40C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x22_c2_bm_bist_fast_1p32V_m55C.lib]
+    instances:
+      "u_core.u_soc.g_c.u_core.u_fetch.u_icache.g_ram.g_way[0].u_tag.g_sram.g_col[0].u_mem.g.u": {location: [375, 870.54], orientation: FS}
+      "u_core.u_soc.g_c.u_core.u_fetch.u_icache.g_ram.g_way[1].u_tag.g_sram.g_col[0].u_mem.g.u": {location: [375, 993.41], orientation: N}
+  RM_IHPSG13_2P_64x32_c2:                       # D-cache 的 tag（多一位“脏”，22 位放不下）和分支预测的目标表
+    gds: [pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_2P_64x32_c2.gds]
+    lef: [pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_2P_64x32_c2.lef]
+    vh: [dir::../../build/stubs/RM_IHPSG13_2P_64x32_c2.v]
+    lib:
+      "*_typ_1p20V_25C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x32_c2_typ_1p20V_25C.lib]
+      "*_slow_1p08V_125C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x32_c2_slow_1p08V_125C.lib]
+      "*_fast_1p32V_m40C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x32_c2_fast_1p32V_m55C.lib]
+    instances:
+      "u_core.u_soc.g_c.u_core.u_fetch.u_bpred.g_table.u_btb.g_sram.g_col[0].u_mem.g.u": {location: [375, 1076.28], orientation: FS}
+      "u_core.u_soc.g_c.u_core.u_fetch.u_bpred.g_table.u_btb.g_sram.g_col[1].u_mem.g.u": {location: [375, 1227.15], orientation: N}
+      "u_core.u_soc.g_c.u_core.u_lsu.u_dcache.g_ram.g_way[0].u_tag.g_sram.g_col[0].u_mem.g.u": {location: [375, 1310.02], orientation: FS}
+      "u_core.u_soc.g_c.u_core.u_lsu.u_dcache.g_ram.g_way[1].u_tag.g_sram.g_col[0].u_mem.g.u": {location: [375, 1444.89], orientation: N}
+  RM_IHPSG13_2P_1024x32_c2_bm_bist:                       # 终端的字符内存
+    gds: [pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_2P_1024x32_c2_bm_bist.gds]
+    lef: [pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_2P_1024x32_c2_bm_bist.lef]
+    vh: [dir::../../build/stubs/RM_IHPSG13_2P_1024x32_c2_bm_bist.v]
+    lib:
+      "*_typ_1p20V_25C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_1024x32_c2_bm_bist_typ_1p20V_25C.lib]
+      "*_slow_1p08V_125C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_1024x32_c2_bm_bist_slow_1p08V_125C.lib]
+      "*_fast_1p32V_m40C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib]
+    instances:
+      "u_core.u_soc.u_term.u_text.u_ram.g_sram.g_col[0].u_mem.g.u": {location: [1339.51, 1639.63], orientation: N}
+  RM_IHPSG13_1P_1024x32_c2_bm_bist:                       # 4 KB 的片上 RAM
+    gds: [pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds]
+    lef: [pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef]
+    vh: [dir::../../build/stubs/RM_IHPSG13_1P_1024x32_c2_bm_bist.v]
+    lib:
+      "*_typ_1p20V_25C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_typ_1p20V_25C.lib]
+      "*_slow_1p08V_125C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_slow_1p08V_125C.lib]
+      "*_fast_1p32V_m40C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib]
+    instances:
+      "u_core.u_soc.u_ram.u_mem.g.u": {location: [1608.36, 375], orientation: FS}
+
+PDN_CFG: dir::../../pdn.tcl
+PDN_MACRO_CONNECTIONS:
+  - ".*u_mem.g.u VDD VSS VDD! VSS!"
+  - ".*u_mem.g.u VDD VSS VDDARRAY! VSS!"

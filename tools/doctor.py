@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from env import LOCAL, ROOT, riscv_prefix, tool_env, which  # noqa: E402
 
 BASE = "python3 tools/setup.py"
+KICAD = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"             # macOS 上它不在 PATH 里
 # 分组, 工具名, 取版本的命令, 版本的正则, 用途, 怎么装
 TOOLS = [
     ("从第一章起", "python3", ["python3", "--version"], r"Python (\S+)", "随课脚本", "系统自带，或到 python.org 下载（3.9 以上）"),
@@ -42,6 +43,7 @@ TOOLS = [
     ("C 程序与调试", "openocd", ["openocd", "--version"], r"Debugger ([\d.]+)", "连接调试接口", BASE),
     ("芯片", "sta", ["sta", "-version"], r"(\S+)", "静态时序分析 OpenSTA", BASE + " --sta"),
     ("芯片", "ngspice", ["ngspice", "--version"], r"ngspice-(\S+)", "晶体管级仿真", "macOS：brew install ngspice；Ubuntu：sudo apt install ngspice"),
+    ("电路板", "KiCad", [KICAD if Path(KICAD).exists() else "kicad-cli", "version"], r"(\d+\.\d+\.\d+)", "画原理图和电路板", "https://www.kicad.org/download/ ，10 以上的版本，按提示装进“应用程序”"),
 ]
 # 分组, 名字, 装好以后有的目录, 用途, 怎么装
 DATA = [
@@ -54,7 +56,9 @@ DATA = [
     ("芯片", "sky130 晶体管", LOCAL / "pdk" / "sky130_spice", "SPICE 模型和单元网表", BASE + " --spice"),
     ("芯片", "ICsprout55", LOCAL / "pdk" / "icsprout55", "55 nm 标准单元库", BASE + " --ics55"),
     ("芯片", "IHP SG13G2", LOCAL / "pdk" / "ihp_sg13g2", "130 nm 标准单元库", BASE + " --ihp"),
+    ("芯片", "ASAP7", LOCAL / "pdk" / "asap7", "7 nm 预测工艺的单元库", BASE + " --asap7"),
     ("芯片", "LibreLane", LOCAL / "librelane" / "venv", "从网表到版图", BASE + " --gds"),
+    ("芯片", "SG13G2 全套", LOCAL / "librelane" / "pdk" / "ciel" / "ihp-sg13", "整颗芯片：焊盘、SRAM、规则", BASE + " --chip"),
 ]
 
 

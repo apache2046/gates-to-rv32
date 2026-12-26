@@ -1,0 +1,9 @@
+# 里程碑“跟我来”的游戏放在 flash 的 9 号（make my-machine MINE=）：运行它，听完第一个信号，故意按错
+< Type ? for help.
+> r 9
+? round
+wait 900
+>> {up}
+? GAME OVER
+wait 50
+shot mygame.png

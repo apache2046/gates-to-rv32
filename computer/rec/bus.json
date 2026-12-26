@@ -1,0 +1,14 @@
+{
+ "note": "两片存储器，一次读写 1 到 64 个字，各要多少个周期",
+ "seconds": 4,
+ "inputs": {
+  "soc/rtl/mbus_pkg.sv": "6bcc46be7d258f7b",
+  "soc/rtl/mbus_rules.sv": "9b1d500e7a0cc094",
+  "soc/bus/tb/mbus_watch.sv": "95cad496de74e58b",
+  "soc/bus/tb/mbus_master.sv": "a539bebc1121dc5f",
+  "computer/rtl/qspi_mem.sv": "7d1ae4c63a7e4667",
+  "computer/sim/parts/flash_w25q128.sv": "add63e8c1124d47a",
+  "computer/sim/parts/psram_aps6404l.sv": "91f0d40cedd4ec02",
+  "computer/page/tb_bus.sv": "959dc87b32fbd879"
+ }
+}

@@ -30,17 +30,19 @@ from env import ROOT, bare_env, tool_env  # noqa: E402
 BARE = False
 
 LOGS = ROOT / "build" / "check"
-TOPS = ("tools/tests", "labs", "iss", "cpu", "soc", "fpga", "asic")
-SLOW = ("cpu/sys", "cpu/ooo", "soc/linux", "asic/gds", "asic/tiny", "fpga")          # --quick 时跳过
+TOPS = ("tools/tests", "labs", "iss", "cpu", "soc", "fpga", "asic", "pcb", "computer")
+SLOW = ("cpu/sys", "cpu/ooo", "soc/linux", "asic/gds", "asic/tiny", "asic/chip", "fpga", "pcb/flow", "pcb/g1", "computer")          # --quick 时跳过
 GCC, SETUP = "xpack-riscv-none-elf-gcc*", "python3 tools/setup.py --"
 NEED = [                                    # 要先装什么：.tools/ 下的路径，setup.py 的参数，哪些目录用得到。缺了就跳过
-    ("pdk/sky130_spice", "spice", "asic/spice"),
+    ("pdk/sky130_spice", "spice", "asic/spice asic/pdn"),
+    ("pdk/sky130_spice/analog_tt.spice", "spice", "asic/analog"),
     ("opensta/bin/sta", "sta", "asic/sta asic/power"),
-    ("librelane", "gds", "asic/gds asic/tiny"),
+    ("librelane/venv", "gds", "asic/gds asic/tiny"),
+    ("librelane/openvaf", "chip", "asic/chip"),
     ("uvm", "uvm", "labs/uvm"),
     ("cores", "cores", "cpu/others"),
-    (GCC, "riscv", "labs/iss labs/cache1 labs/cache2 labs/mext labs/cext labs/bpred cpu/bench cpu/ooo cpu/perf cpu/sys cpu/others soc fpga/soc fpga/board fpga/la"),
-    ("pdk", "pdk", "asic"),
+    (GCC, "riscv", "labs/iss labs/cache1 labs/cache2 labs/mext labs/cext labs/bpred cpu/bench cpu/ooo cpu/perf cpu/sys cpu/others soc fpga/soc fpga/board fpga/la pcb/g1 computer"),
+    ("pdk/sky130_fd_sc_hd", "pdk", "=asic asic/dft asic/sta asic/power asic/spice asic/analog asic/pdn asic/gds asic/tiny"),
 ]
 
 
@@ -60,7 +62,7 @@ def targets() -> list[str]:
 
 def missing_tool(d: str) -> str:
     for pat, option, dirs in NEED:
-        if any(d == x or d.startswith(x + "/") for x in dirs.split()) and not list((ROOT / ".tools").glob(pat)):
+        if any(d == x.lstrip("=") or (x[0] != "=" and d.startswith(x + "/")) for x in dirs.split()) and not list((ROOT / ".tools").glob(pat)):
             return SETUP + option
     return ""
 

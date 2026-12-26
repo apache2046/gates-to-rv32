@@ -1,0 +1,41 @@
+数从哪里来。全部文件在 2026 年 12 月 26 日打开看过；页码是 PDF 文件的第几页，地址是当时下载的地方（多半是经销商立创存的一份，厂家网站上也有）。
+
+检查单（rules.py）里的简称
+  检查表        Lattice，iCE40 Hardware Checklist，FPGA-TN-02006-2.4        https://www.latticesemi.com/view_document?document_id=47779
+  手册          Lattice，iCE40 UltraPlus Family Data Sheet，FPGA-DS-02008-2.4        https://www.latticesemi.com/view_document?document_id=51968
+  配置指南      Lattice，iCE40 Programming and Configuration，FPGA-TN-02001-3.5        https://www.latticesemi.com/view_document?document_id=46502
+  TLV755P       TI，SBVS320A        https://datasheet.lcsc.com/datasheet/pdf/107eeb995f1c91f292b91a59221db472.pdf
+  TLV757P       TI，ZHCSH76A（中英混排）        https://datasheet.lcsc.com/datasheet/pdf/d4c2583a4998ca2b5a601b8a71cf9e5a.pdf
+  TPS22917      TI，SLVSDW8B        https://www.ti.com/lit/ds/symlink/tps22917.pdf
+  W25Q128JV     Winbond，Revision J        https://datasheet.lcsc.com/datasheet/pdf/d009d960f1daec6149edaa35b7dae856.pdf
+  APS6404L      AP Memory，APS6404L-3SQR，Rev. 2.3        https://datasheet.lcsc.com/datasheet/pdf/e8190d37d866392254d3573489478495.pdf
+  APX803S       Diodes，DS39161 Rev. 2-2        https://datasheet.lcsc.com/datasheet/pdf/cf462b7e094a4e6db7dc60b6006ed845.pdf
+  BSS138        Diodes，DS30144 Rev. 25-2        https://datasheet.lcsc.com/datasheet/pdf/e14366bd137adeb6bb9eee9bd5f8402d.pdf
+  FT2232H       FTDI，FT_000061，Version 2.5        https://datasheet.lcsc.com/datasheet/pdf/0ff1ce7b9f2acec3938c43a4e569f8a2.pdf
+  AN5225        ST，USB Type-C and Power Delivery technology，Rev 7
+                https://www.st.com/resource/en/application_note/an5225-usb-typec-and-power-delivery-technology-stmicroelectronics.pdf
+  USB 2.0       usb.org 的 usb_20.pdf（压缩包 usb_20_20240604.zip 里的）：7.2.1 是电流，7.2.1.4 是 4.40 V 也要能被认出来，7.2.4.1 是电容。
+                同一个压缩包里的更改通知 USB 2.0 ECN VBUS Max Limit.pdf：插座送出的上限从 5.25 V 改成 5.50 V。
+                https://www.usb.org/document-library/usb-20-specification
+  MF-NSMF       Bourns，MF-NSMF Series：第 1 页是 23 °C 的数，第 2 页是别的温度下的
+                https://datasheet.lcsc.com/datasheet/pdf/9de05d43c1e248c08c092bceb30077bc.pdf
+  XL-5050RGBC   Xinglight        https://datasheet.lcsc.com/datasheet/pdf/c7b4bb8841da5973ba31f9cd1a1b23d8.pdf
+
+regulators.csv  表里每一行的最后一列写着文件和页码。
+                AP2112K：Diodes DS39724 Rev. 2-2        https://datasheet.lcsc.com/datasheet/pdf/5b29baebdc4332b382a530ff21092301.pdf
+                AMS1117：Advanced Monolithic Systems        https://datasheet.lcsc.com/datasheet/pdf/e6935943fc6b1bbf350a1a0f3e90dc4a.pdf
+                锂电池（练习 choose）：PKCELL 503035 规格书第 2 页，充满 4.2 V，放到 3.0 V 为止
+                https://cdn-shop.adafruit.com/product-files/1578/C1854%20PKCell%20Datasheet%20Li-Polymer%20503035%20500mAh%203.7V%20with%20PCM.pdf
+                3.4 V 就算用完：Adafruit，Li-Ion & LiPoly Batteries，Voltages        https://learn.adafruit.com/li-ion-and-lipoly-batteries/voltages
+loads.csv       最后一列。写着“假设”的没有出处：换成你自己量到的数，再运行一遍。
+                晶振 ASE：Abracon        https://datasheet.lcsc.com/datasheet/pdf/c459771dae5bbabe51f94610dc9fa18c.pdf
+caps.csv        KEMET 的规格书，曲线是厂里仿真画的典型值，从图上读，误差大约 5 %；和 pcb/si/data/caps.csv 是同样的数。
+pads.csv        FPGA：Lattice 的 IBIS 模型在 3.3 V、LVCMOS33 下的斜率。自己的芯片：IHP sg13g2_io 的 SPICE 模型。
+startup.py      0.30 ms：TLV755P 第 8 页图 11 和 TLV757P 第 20 页图 32，都是从图上量的。
+                TPS22917 的 1900 ÷ CT 是第 7 页的公式。同一份手册第 18 页图 10-3 的示波器照片上，1 nF、47 µF 的浪涌电流最大 142 mA，
+                照公式只有 89 mA：那一颗的斜率大约 3.0 V/ms，比公式快六成。典型值就是这样，留余量的时候要想到。
+shifter.py      BSS138 的模型是照第 3、4 页 25 °C 的曲线凑出来的，make bss138 对一遍；键盘线的 200 pF 是估计的。
+键盘            Adam Chapweske，The PS/2 Mouse/Keyboard Protocol        https://www.burtonsys.com/ps2_chapweske.htm
+显示器          Raspberry Pi，Hardware design with RP2040，第 17、22 页        https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf
+
+没有量过的：这块板没有做出来。这里全部的数，来自数据手册、公式和仿真。

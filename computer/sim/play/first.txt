@@ -1,0 +1,10 @@
+# 头十分钟：问监控程序会什么、自己是谁、flash 里有哪些程序
+< Type ? for help.
+> ?
+? x              restart
+> i
+? running for
+> f
+? 8  4
+wait 20
+shot first.png

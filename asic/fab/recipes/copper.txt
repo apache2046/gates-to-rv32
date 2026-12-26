@@ -1,0 +1,20 @@
+# 铜线：先铺绝缘层，在里面刻出沟，再把铜填进去，磨掉多余的。次序和铝线正好反过来，叫大马士革工艺。
+wafer    1440
+mask     WIRE 200-600 800-940 1080-1220
+
+== film 铺绝缘层
+deposit  SiO2 420
+
+== etch 刻沟
+resist   open WIRE
+etch     300 SiO2
+strip
+
+== liner 垫一层钽
+deposit  Ta 15                   # 铜会钻进氧化硅和硅里，得有东西挡着
+
+== fill 填铜
+deposit  Cu 320
+
+== flat 磨平
+polish   stop SiO2

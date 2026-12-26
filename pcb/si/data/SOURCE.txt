@@ -1,0 +1,46 @@
+这个文件夹里的数字从哪里来（都在 2026 年 12 月 26 日查阅）
+=======================================================
+
+drivers.csv   推动 SCK 的输出脚
+  FPGA        Lattice 为 iCE40 UltraPlus 发布的 IBIS 模型  https://www.latticesemi.com/view_document?document_id=51984
+              边沿（接 50 Ω，20 – 80 %）：名字里没有 ou 的普通模型上升 1.05 ns，名字以 ou 结尾的 0.19 ns；文件里没有解释两者为什么不同，
+              所以两种都算。表里的 edge 是换算成 0 – 100 % 的直边沿：除以 0.6。
+              输出电阻由同一个文件的电流电压表算出：靠近电源轨大约 20 Ω，摆到一半时大约 30 Ω；这里只用 20 Ω。
+  我们的芯片  IHP 焊盘库 sg13g2_io 的时序文件（“30 mA”的那种焊盘，典型工艺角）
+              https://github.com/IHP-GmbH/IHP-Open-PDK/tree/main/ihp-sg13g2/libs.ref/sg13g2_io/lib
+              2 pF 时 10 – 90 % 是 0.66 ns，28 pF 时 3.69 ns：差不多是 53 Ω 加上半纳秒。这是从表里拟合出来的，不是厂里给的数。
+  SCK 多快    和处理器的时钟一样快（computer/rtl/qspi_mem.sv）：FPGA 上是 12.5 MHz，我们自己的芯片是 25 MHz（computer/rtl/g1_soc.sv）
+
+走线的长度    不抄在这里：net.py 从布好的板子 pcb/g1/out 上读。
+first.csv     同一块板第一次布好时的 QSPI_SCK（2026 年 12 月 26 日 15:47）。那时 U9 离得远，U1 旁边没有 R50，别的零件也还没有摆到现在的位置。
+
+pins.csv      SCK 上每只脚的电容
+  U2 闪存     Winbond W25Q128JV 数据手册 J 版（2024 年 4 月）第 62 页：输入电容最多 6 pF
+              https://datasheet.lcsc.com/datasheet/pdf/d009d960f1daec6149edaa35b7dae856.pdf
+  U3 PSRAM    APS6404L-3SQR 数据手册 2.3 版第 20 页：输入电容最多 6 pF（网址在下面）
+              两本手册都没有写最少是多少，light 那一列取一半，是我们自己定的。
+  U9 缓冲器   TI 为 SN74LVC125A 发布的 IBIS 模型 1.2 版（SCEM013C，2016 年 2 月）：关着的输出 3.92 pF（3.51 – 4.34），
+              TSSOP 封装的 3 脚再加 0.31 pF                                       https://www.ti.com/lit/zip/SCEM013
+              heavy 那一列的 7 pF 是同一家的 SN74LVC126A 数据手册给关着的输出写的数（SCAS339U，第 6 页）
+              https://www.ti.com/lit/ds/symlink/sn74lvc126a.pdf
+  J7、TP7     估计的：一只空的排针脚 1 pF，一只 1 mm 的焊盘 0.2 pF。探头 5 pF 也是假定的。
+
+caps.csv      五只陶瓷电容（KEMET / YAGEO）。规格书的第二页是厂里用仿真画的典型曲线，这里的数是从曲线上读出来的，读数误差大约 5 %。
+              C0603C102K5RAC  C0603C103K5RAC  C0603C104K5RAC  C0603C475K8PAC  C0805C106K8PAC
+              https://search.kemet.com/component-documentation/download/specsheet/C0603C104K5RACTU （换成别的型号，就是别的规格书）
+              1 nF 和 10 nF 的规格书没有直流偏压的曲线可读，left 填 1。
+
+没有写进表、直接写在程序里的数
+  叠层        JLC04161H-7628：外层铜 0.035，半固化片 0.2104（εr 4.4），内层铜 0.0152 mm        https://jlcpcb.com/impedance
+  PSRAM       APS6404L-3SQR 数据手册 2.3 版：最多冲过头 VCC + 0.5 V（第 20 页），CLK 边沿 20 – 80 % 不慢于 1.5 ns（第 23 页），输入电容 6 pF
+              https://datasheet.lcsc.com/datasheet/pdf/e8190d37d866392254d3573489478495.pdf
+  限值        FCC 47 CFR 15.109，住宅用，3 m：40 / 43.5 / 46 / 54 dBµV/m
+              https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15/subpart-B/section-15.109
+  小回路      E = 263e-16 · f² · A · I / r（地面会反射的测试场）  TI SLVAEX2  https://www.ti.com/lit/pdf/slvaex2
+  连接电感    0603 电容，平面在 10 mil 深处、过孔紧挨焊盘 1.1 nH；平面 40 mil 深、再拉 50 mil 走线 3.2 nH
+              B. Archambeault，IEEE EMC Society Newsletter 2009
+              https://forum.hsbne.org/uploads/default/original/2X/9/946bf58f4e03f86ead589fbf62e3db9c2a1a6ec0.pdf
+  USB         USB 2.0 规范：高速的边沿（10 – 90 %）不快于 500 ps（表 7-8）             https://www.usb.org/document-library/usb-20-specification
+  板材        损耗角正切取 0.02。Isola 370HR 的数据手册：1 GHz 时 0.0161，10 GHz 时 0.0250
+              https://www.isola-group.com/wp-content/uploads/data-sheets/370hr.pdf
+  对照用的数值解  Burkhardt、Gregg、Staniforth，Polar Instruments，1999，表 1                 https://www.polarinstruments.com/support/cits/IPC1999.pdf

@@ -1,0 +1,4 @@
+说明：上一圈的记号忘了绕回去：1 的上一圈是 3，不是 0
+文件：lee_row.sv
+找：assign old = (cur == 2'd1) ? 2'd3 : cur - 2'd1;
+换：assign old = cur - 2'd1;

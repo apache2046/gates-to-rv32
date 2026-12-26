@@ -1,0 +1,15 @@
+# 工厂能犯的错，每行一处：名字 | 怎样改配方（写法见 recipe.py 开头） | 说法 | A = 0、1 时的 Y | 报告里必须出现的话
+# make sabotage 逐条照做一遍；make check 要求每一条都被抓住，而且抓住的理由对。
+order      | move tip,sd poly                                | 先注入源漏，后做栅极        | xx | N 管的栅极下面没有 P 型的沟道
+isolation  | drop trench,fill,clean                          | 不做隔离沟                  | x0 | 源漏漫出了有源区
+nwell      | drop nwell                                      | 忘了 N 阱                   | xx | P 管的栅极下面没有 N 型的沟道
+overetch   | set gate 2 etch 400 poly Si SiO2/20             | 栅极刻过头，气体又不挑材料  | zz | N 型源漏的结深 +2\d\d
+tip        | drop tip                                        | 忘了浅注入                  | zz | N 管的沟道长度 +150
+spacer     | drop spacer                                     | 忘了侧墙                    | 10 | 侧墙宽度 +0
+cold       | drop anneal                                     | 忘了退火                    | zz | N 型源漏的薄层电阻 +∞
+hot        | set anneal 1 anneal 1050 1800                   | 1050 °C 烤了半小时          | xx | N 型源漏的结深 +4\d\d
+late       | move anneal end                                 | 退火放到最后，铝化了        | zz | 没有第 1 层金属
+shallow    | set contact 2 etch 500 PSG SiO2                 | 接触孔没有刻到底            | zz | 16 个合格
+shift      | set contact 1 resist open LICM1 300 shift 70 0  | 接触孔往右歪了 70 nm        | xx | N 管的栅极和地碰在一起
+bridge     | set li1 3 etch 60 TiN                           | 局部互连没有刻断            | xx | 电源和地在加电之前就连着
+swapped    | set tip 1 resist open PSDM ; set tip 4 resist open NSDM ; set sd 1 resist open PSDM ; set sd 4 resist open NSDM | 两块注入掩膜拿反 | xx | N 型源漏的薄层电阻 +∞

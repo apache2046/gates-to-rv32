@@ -1,0 +1,57 @@
+n,side,pin,net,board,kind,cell,inst,what
+1,west,1,IOVDD,+3V3,power,sg13g2_IOPadIOVdd,p01_iovdd,引脚用的电源
+2,west,49,IOVSS,GND,power,sg13g2_IOPadIOVss,g01_iovss,打线到底下的大焊盘
+3,west,2,BTN_UP_N,BTN_UP_N,in,sg13g2_IOPadIn,p02_btn_up_n,按键：上（按下是 0）
+4,west,3,BTN_DOWN_N,BTN_DOWN_N,in,sg13g2_IOPadIn,p03_btn_down_n,按键：下
+5,west,4,BTN_LEFT_N,BTN_LEFT_N,in,sg13g2_IOPadIn,p04_btn_left_n,按键：左
+6,west,5,VDD,+1V2,power,sg13g2_IOPadVdd,p05_vdd,内核电源
+7,west,49,VSS,GND,power,sg13g2_IOPadVss,g05_vss,打线到底下的大焊盘
+8,west,6,UART_RX,UART_RX,in,sg13g2_IOPadIn,p06_uart_rx,串口：从 USB 桥收
+9,west,7,DONE,DONE,od,sg13g2_IOPadTriOut16mA,p07_done,准备好了：FPGA 装好位流、芯片启动完毕时松开，灯亮（板上 2.2 kΩ 上拉）
+10,west,8,RST_N,RST_N,in,sg13g2_IOPadIn,p08_rst_n,复位（低有效）：板上的复位芯片等电源都稳了才放开
+11,west,9,UART_TX,UART_TX,out,sg13g2_IOPadOut16mA,p09_uart_tx,串口：发给 USB 桥
+12,west,10,BTN_RIGHT_N,BTN_RIGHT_N,in,sg13g2_IOPadIn,p10_btn_right_n,按键：右
+13,west,11,BTN_A_N,BTN_A_N,in,sg13g2_IOPadIn,p11_btn_a_n,按键：A
+14,west,12,QSPI_IO2,QSPI_IO2,io,sg13g2_IOPadInOut30mA,p12_qspi_io2,flash 和 PSRAM 共用的数据线 2
+15,south,13,QSPI_IO3,QSPI_IO3,io,sg13g2_IOPadInOut30mA,p13_qspi_io3,flash 和 PSRAM 共用的数据线 3
+16,south,14,QSPI_IO0,QSPI_IO0,io,sg13g2_IOPadInOut30mA,p14_qspi_io0,flash 和 PSRAM 共用的数据线 0（单线模式：芯片发）
+17,south,15,QSPI_SCK,QSPI_SCK,out,sg13g2_IOPadTriOut30mA,p15_qspi_sck,flash 和 PSRAM 共用的时钟
+18,south,16,FLASH_CS_N,FLASH_CS_N,out,sg13g2_IOPadTriOut30mA,p16_flash_cs_n,flash 片选
+19,south,49,IOVSS,GND,power,sg13g2_IOPadIOVss,g16_iovss,打线到底下的大焊盘
+20,south,17,QSPI_IO1,QSPI_IO1,io,sg13g2_IOPadInOut30mA,p17_qspi_io1,flash 和 PSRAM 共用的数据线 1（单线模式：芯片收）
+21,south,18,PSRAM_CS_N,PSRAM_CS_N,out,sg13g2_IOPadTriOut30mA,p18_psram_cs_n,PSRAM 片选
+22,south,19,SD_CS_N,SD_CS_N,out,sg13g2_IOPadOut30mA,p19_sd_cs_n,存储卡片选
+23,south,20,SD_SCK,SD_SCK,out,sg13g2_IOPadOut30mA,p20_sd_sck,存储卡时钟
+24,south,21,SD_MOSI,SD_MOSI,out,sg13g2_IOPadOut30mA,p21_sd_mosi,存储卡：芯片发
+25,south,22,IOVDD,+3V3,power,sg13g2_IOPadIOVdd,p22_iovdd,引脚用的电源（flash 那一边）
+26,south,49,IOVSS,GND,power,sg13g2_IOPadIOVss,g22_iovss,打线到底下的大焊盘
+27,south,23,SD_MISO,SD_MISO,in,sg13g2_IOPadIn,p23_sd_miso,存储卡：芯片收
+28,south,49,VSS,GND,power,sg13g2_IOPadVss,g24_vss,打线到底下的大焊盘
+29,east,25,PS2_CLK,PS2_CLK,od,sg13g2_IOPadInOut16mA,p25_ps2_clk,键盘时钟（开漏；键盘是 5 V 的，板上有电平转换）
+30,east,26,PS2_DAT,PS2_DAT,od,sg13g2_IOPadInOut16mA,p26_ps2_dat,键盘数据（开漏；键盘是 5 V 的，板上有电平转换）
+31,east,27,AUDIO,AUDIO,out,sg13g2_IOPadOut16mA,p27_audio,声音：PWM，板上滤波
+32,east,28,EXT0,EXT0,io,sg13g2_IOPadInOut16mA,p28_ext0,扩展口；JTAG 的 TCK
+33,east,29,VDD,+1V2_PLL,power,sg13g2_IOPadVdd,p29_vdd,FPGA 的锁相环电源：1.2 V 经过 100 Ω 和电容滤波，给不了大电流；芯片版不能靠它供电
+34,east,30,VDD,+1V2,power,sg13g2_IOPadVdd,p30_vdd,内核电源
+35,east,49,VSS,GND,power,sg13g2_IOPadVss,g30_vss,打线到底下的大焊盘
+36,east,31,EXT1,EXT1,io,sg13g2_IOPadInOut16mA,p31_ext1,扩展口；JTAG 的 TMS
+37,east,32,EXT2,EXT2,io,sg13g2_IOPadInOut16mA,p32_ext2,扩展口；JTAG 的 TDI
+38,east,33,IOVDD,+3V3,power,sg13g2_IOPadIOVdd,p33_iovdd,引脚用的电源
+39,east,49,IOVSS,GND,power,sg13g2_IOPadIOVss,g33_iovss,打线到底下的大焊盘
+40,east,34,EXT3,EXT3,io,sg13g2_IOPadInOut16mA,p34_ext3,扩展口；JTAG 的 TDO
+41,east,35,CLK25,CLK25,in,sg13g2_IOPadIn,p35_clk25,25 MHz 晶振
+42,east,36,EXT4,EXT4,io,sg13g2_IOPadInOut16mA,p36_ext4,扩展口
+43,north,37,EXT5,EXT5,io,sg13g2_IOPadInOut16mA,p37_ext5,扩展口
+44,north,38,VGA_VS,VGA_VS,out,sg13g2_IOPadOut30mA,p38_vga_vs,场同步
+45,north,39,LED_R_N,LED_R_N,od,sg13g2_IOPadTriOut30mA,p39_led_r_n,三色灯的红（拉低亮）
+46,north,40,LED_G_N,LED_G_N,od,sg13g2_IOPadTriOut30mA,p40_led_g_n,三色灯的绿
+47,north,49,IOVSS,GND,power,sg13g2_IOPadIOVss,g40_iovss,打线到底下的大焊盘
+48,north,41,LED_B_N,LED_B_N,od,sg13g2_IOPadTriOut30mA,p41_led_b_n,三色灯的蓝
+49,north,42,VGA_HS,VGA_HS,out,sg13g2_IOPadOut30mA,p42_vga_hs,行同步
+50,north,43,VGA_B0,VGA_B0,out,sg13g2_IOPadOut30mA,p43_vga_b0,蓝，低位
+51,north,44,VGA_B1,VGA_B1,out,sg13g2_IOPadOut30mA,p44_vga_b1,蓝，高位
+52,north,45,VGA_G0,VGA_G0,out,sg13g2_IOPadOut30mA,p45_vga_g0,绿，低位
+53,north,49,VSS,GND,power,sg13g2_IOPadVss,g45_vss,打线到底下的大焊盘
+54,north,46,VGA_G1,VGA_G1,out,sg13g2_IOPadOut30mA,p46_vga_g1,绿，高位
+55,north,47,VGA_R0,VGA_R0,out,sg13g2_IOPadOut30mA,p47_vga_r0,红，低位
+56,north,48,VGA_R1,VGA_R1,out,sg13g2_IOPadOut30mA,p48_vga_r1,红，高位

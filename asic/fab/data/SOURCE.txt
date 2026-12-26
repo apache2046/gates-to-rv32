@@ -1,0 +1,31 @@
+这个目录里的数据从哪里来（2026 年 12 月 26 日查阅）
+====================================================
+
+inv_1.txt
+    反相器 sky130_fd_sc_hd__inv_1 的九层图形，原样取自 SkyWater 开源工艺库的 GDS（Apache-2.0，https://github.com/google/skywater-pdk）。
+    掩膜的名字 FOM、NWM … 取自同一套文档的 docs/rules/masks.csv。装了完整的 PDK 以后，make masks 会和原件逐个多边形核对。
+
+stack_sky130.csv、stack_sg13g2.csv
+    两个工艺每一层的高度、厚度、材料、薄层电阻，每行最后两列写着各自的出处。
+    SKY130：SkyWater 的文档 docs/rules（assumptions.rst 和几张 csv）与 PDK 里 Magic 的层高表。IHP：工艺说明书 SG13G2_os_process_spec.pdf 第 1.2 版（Apache-2.0，https://github.com/IHP-GmbH/IHP-Open-PDK）。
+
+implant_range.csv
+    硼、磷、砷打进硅里停多深、散多宽，0 到 200 keV。杨百翰大学（BYU）洁净室网页的计算器：https://cleanroom.byu.edu/rangestraggle
+
+published.csv
+    用来和模拟结果对照的数，每行写着出处。“凑”：注入的能量和剂量没有公开，我们把配方调到这些数对上为止，所以它们对得上不算验证；
+    没有标记的几条没有调过，来自掩膜和公开的厚度。“没凑上”：两口阱的薄层电阻，配方到不了，只列出来。
+
+程序里直接写着的常数
+    硼在硅里的扩散系数 0.76 cm²/s、激活能 3.46 eV：香港城市大学 AP6120 课程讲义第 8 章（Paul K. Chu），https://www.cityu.edu.hk/phy/appkchu/AP6120/8.PDF（例 8.3 的算式里玻尔兹曼常数印错了，我们用 8.617e-5 eV/K）。
+    铝的熔点 660 °C：物理常数。
+    钨也怕热，模拟器不管：普通做法的 W/TiN/Ti 接触孔，850 °C 退火 10 分钟以后就查得出硅化钨（德州仪器的专利 US 5,913,145，1997 年申请，https://patents.google.com/patent/US5913145A/en）；
+    做接触孔的金属时一般不超过 450 °C（Novellus 的专利 US 7,005,372，https://patents.google.com/patent/US7005372B2/en）。
+    栅氧真正长出来的约 3.2 nm：SkyWater 的图层表把 1.8 V 的管子叫作“32 A CMOS”，https://skywater-pdk.readthedocs.io/en/main/rules/layers.html 。4.1 nm 是晶体管模型里的电学厚度。
+    电子和空穴的迁移率公式：Masetti 等人 1983 年的拟合，常数见 https://allpix-squared.docs.cern.ch/docs/06_models/02_carrier_mobility 。
+    铜的电阻率 1.7 µΩ·cm：Andricacos，The Electrochemical Society Interface，1999 年春，https://www.electrochem.org/dl/interface/spr/spr99/IF3-99-Pages32-37.pdf 。
+    铝约 2.8：按 IBM“铜的电阻比铝小大约四成”反推，https://www.ibm.com/history/copper-interconnects 。
+
+没有公开、由我们取的数
+    每一步注入的能量和剂量、退火的温度和时间、胶的厚度（SkyWater 的文档写的是 1.14 µm，阱用了这个数；别的层画成 0.3 µm，免得图太高）、
+    光刻机的波长和镜头（用的是同一代设备常见的 248 nm、NA 0.70）、缺陷密度 0.5 个 / cm² 和扎堆的程度。

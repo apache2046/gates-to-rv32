@@ -1,0 +1,18 @@
+# 铝线：先铺满铝，刻掉不要的，再用绝缘层把缝填上、磨平。
+wafer    1440
+mask     WIRE 200-600 800-940 1080-1220
+
+== film 铺铝
+deposit  SiO2 120
+sputter  Al 300
+
+== etch 留下线，别处刻掉
+resist   keep WIRE
+etch     330 Al
+strip
+
+== fill 填绝缘层
+deposit  SiO2 500
+
+== flat 磨平
+polish   to 540

@@ -1,0 +1,80 @@
+// 最小的电脑：能启动就行。从 G1 的网表里抄出来的一部分，每行一个器件：位号、值、引脚=网络，- 是空着的脚。
+// 一行写不下就缩进接着写。// 后面是说明。
+
+// 只有芯片
+U1   ICE40UP5K-SG48I  1=+3V3 2=BTN_UP_N 3=BTN_DOWN_N 4=BTN_LEFT_N 5=+1V2 6=UART_RX 7=DONE 8=RST_N 9=UART_TX
+         10=BTN_RIGHT_N 11=BTN_A_N 12=QSPI_IO2 13=QSPI_IO3 14=QSPI_IO0 15=SCK_U1 16=FLASH_CS_N 17=QSPI_IO1
+         18=PSRAM_CS_N 19=SD_CS_N 20=SD_SCK 21=SD_MOSI 22=+3V3 23=SD_MISO 24=+3V3 25=PS2_CLK 26=PS2_DAT
+         27=AUDIO 28=EXT0 29=+1V2_PLL 30=+1V2 31=EXT1 32=EXT2 33=+3V3 34=EXT3 35=CLK25 36=EXT4 37=EXT5
+         38=VGA_VS 39=LED_R_N 40=LED_G_N 41=LED_B_N 42=VGA_HS 43=VGA_B0 44=VGA_B1 45=VGA_G0 46=VGA_G1
+         47=VGA_R0 48=VGA_R1 49=GND
+
+// 供电
+J1   USB-C            A1=GND A12=GND A4=VBUS A5=Net-(J1-CC1) A6=USB_DP A7=USB_DM A8=- A9=VBUS B1=GND B12=GND
+         B4=VBUS B5=Net-(J1-CC2) B6=USB_DP B7=USB_DM B8=- B9=VBUS SH=GND
+R1   5.1k             1=Net-(J1-CC1) 2=GND
+R2   5.1k             1=Net-(J1-CC1) 2=GND
+R3   1k               1=+3V3 2=Net-(D2-A)
+U10  USBLC6-2SC6      1=USB_DM 2=GND 3=USB_DP 4=USB_DP 5=VBUS 6=USB_DM
+F1   0.75A            1=VBUS 2=+5V
+C1   100n             1=VBUS 2=GND
+C2   4.7u             1=+5V 2=GND
+C3   4.7u             1=+1V2 2=GND
+C4   1u               1=+5V 2=GND
+C5   1u               1=+3V3_IN 2=GND
+C6   100n             1=+3V3_IN 2=Net-(U8-CT)
+C7   10u              1=+3V3 2=GND
+U5   TLV75533PDRV     1=+3V3_IN 2=- 3=GND 4=+5V 5=- 6=+5V 7=GND
+U6   TLV75712PDBV     1=+5V 2=GND 3=+5V 4=- 5=+1V2
+U8   TPS22917DBV      1=+3V3_IN 2=GND 3=+1V2 4=Net-(U8-CT) 5=- 6=+3V3
+D2   green            1=GND 2=Net-(D2-A)
+
+// 去耦和滤波
+C8   100n             1=+1V2_PLL 2=GND
+C9   4.7u             1=+1V2_PLL 2=GND
+C10  100n             1=+1V2 2=GND
+C11  100n             1=+1V2 2=GND
+C12  4.7u             1=+1V2 2=GND
+C13  100n             1=+3V3 2=GND
+C14  100n             1=+3V3 2=GND
+C15  100n             1=+3V3 2=GND
+C16  100n             1=+3V3 2=GND
+C17  4.7u             1=+3V3 2=GND
+C18  4.7u             1=+3V3 2=GND
+R4   100              1=+1V2_PLL 2=+1V2
+
+// 复位
+U7   APX803S-29SA     1=GND 2=RST_N 3=+3V3
+C38  100n             1=+3V3 2=GND
+R18  10k              1=+3V3 2=RST_N
+SW6  RESET            1=GND 2=RST_N
+
+// 时钟
+Y1   25MHz            1=+3V3 2=GND 3=Net-(Y1-OUT) 4=+3V3
+C37  100n             1=+3V3 2=GND
+R17  33               1=Net-(Y1-OUT) 2=CLK25
+
+// 启动用的 flash，DONE 灯
+U2   W25Q128JVSIQ     1=FLASH_CS_N 2=QSPI_IO1 3=QSPI_IO2 4=GND 5=QSPI_IO0 6=QSPI_SCK 7=QSPI_IO3 8=+3V3
+C19  100n             1=+3V3 2=GND
+R5   10k              1=+3V3 2=FLASH_CS_N
+R7   10k              1=+3V3 2=QSPI_SCK
+R8   10k              1=+3V3 2=QSPI_IO2
+R9   10k              1=+3V3 2=QSPI_IO3
+R50  10               1=SCK_U1 2=QSPI_SCK
+R19  2.2k             1=+3V3 2=DONE
+R20  10k              1=DONE 2=Net-(Q3-G)
+R21  1k               1=+3V3 2=Net-(D3-A)
+Q3   BSS138           1=Net-(Q3-G) 2=GND 3=Net-(D3-K)
+D3   green            1=Net-(D3-K) 2=Net-(D3-A)
+
+// PSRAM
+U3   APS6404L-3SQR-SN 1=PSRAM_CS_N 2=QSPI_IO0 3=QSPI_IO2 4=GND 5=QSPI_IO1 6=QSPI_SCK 7=QSPI_IO3 8=+3V3
+C20  1u               1=+3V3 2=GND
+R6   10k              1=+3V3 2=PSRAM_CS_N
+
+// 三色灯
+D1   RGB              1=Net-(D1-BK) 2=Net-(D1-RK) 3=Net-(D1-GK) 4=+3V3 5=+3V3 6=+3V3
+R47  100              1=LED_B_N 2=Net-(D1-BK)
+R48  470              1=LED_R_N 2=Net-(D1-RK)
+R49  100              1=LED_G_N 2=Net-(D1-GK)

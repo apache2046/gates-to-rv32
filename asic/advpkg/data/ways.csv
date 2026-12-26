@@ -1,0 +1,11 @@
+# 从裸片往外接的几种办法，按间距（相邻两个连接的中心距）从大到小。shape：edge = 只能沿边排一圈，area = 整个面都能排
+# 间距的出处见 SOURCE.txt；“微凸点”是目前产品里常见的范围 40 到 20
+id,name,shape,pitch,status,source
+wire,键合线的焊盘，一圈,edge,80,本书的芯片,asic/chip
+ball,倒装焊球,area,130,产品,TH-VC
+pillar,铜柱,area,80,产品,IHP
+micro,微凸点,area,40,产品,TH-HB
+fine,微凸点，最密的,area,20,产品,HYNIX-HB
+hb9,混合键合，2022 年起,area,9,产品,TH-VC
+hb6,混合键合，2025 年,area,6,产品,TH-HB
+lab,整片晶圆对晶圆,area,0.2,实验室,TH-HB

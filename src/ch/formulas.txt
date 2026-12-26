@@ -1,6 +1,6 @@
 算得出来的事，就不要猜。这一页有两样东西：一张“心里有数”的表，告诉你一个结果大概应该是多少；一组公式，告诉你怎样从手里的数算出想要的数。每条公式都写了什么时候成立，配了一个算好的例子；格子里的数可以换成你自己的，结果马上跟着变。
 
-标着“实测”的，来自这本书各章的实验，每次生成网页时重新取一遍。其余的都注明了出处，2026 年 12 月 25 日打开看过。
+标着“实测”的，来自这本书各章的实验，每次生成网页时重新取一遍。其余的都注明了出处，2026 年 12 月 25 日和 26 日打开看过。
 
 # 值得背下来的几个数 {#ten}
 
@@ -15,6 +15,12 @@
 ## 时间 {#scale-time}
 
 @gen formulas_scale time
+
+## 长度 {#scale-length}
+
+@gen formulas_ruler length :: 又一把对数尺，这次量长度：从硅里八个原子围成的小方块，到一整片晶圆。
+
+@gen formulas_scale length
 
 ## 面积 {#scale-area}
 
@@ -90,6 +96,24 @@
 
 @gen formulas_group wire
 
+# 器件与工艺 {#f-device}
+
+晶体管关不严，光也印不出任意细的线。一个工艺能做到哪里，先看这三条。
+
+@gen formulas_group device
+
+# 供电与可靠性 {#f-supply}
+
+仿真里的电源永远是 1.8 V。真的芯片上，它沿途变低，每个时钟沿往下塌一下；几年以后，线还可能断。
+
+@gen formulas_group supply
+
+# 电路板 {#f-board}
+
+出了芯片，线长了几百倍，电流也要从远处赶来。动手画板之前，先用这几条估一遍。
+
+@gen formulas_group board
+
 # 验证 {#f-verify}
 
 这几条回答的是同一个问题：测试都过了，我可以有多放心？
@@ -100,7 +124,7 @@
 
 公式抄错一个字母，看上去还是很像公式。所以每一条都用另一种办法又算了一遍：能模拟的就模拟，能数的就数，能一步一步解的就一步一步解，都不用公式本身。
 
-@run cwd=labs/formulas cmd="make verify" keep="^( +公式  |对上  (pipe |mtbf|fifo|ecc|dies|wire|yield)|PASS)" must="PASS  42 条公式，0 条对不上;;fifo +60 +61 ;;dies +1471 +1488 ;;wire +68\.4 +69"
+@run cwd=labs/formulas cmd="make verify" keep="^( +公式  |对上  (pipe |mtbf|fifo|ecc|dies|wire|yield)|PASS)" must="PASS  54 条公式，0 条对不上;;fifo +60 +61 ;;dies +1471 +1488 ;;wire +68\.4 +69"
 
 随机撒点和一步一步解，本来就会差一点。有两行值得多看一眼。晶圆那条，公式给 1471 颗，真的在圆里摆方格，最多摆得下 1488 颗。FIFO 那条，公式给 60，把两个时钟的相位逐个试一遍，最不巧时是 61。那么照着 60 做一个 FIFO，够不够？把[[cdc#afifo|真的异步 FIFO]] 放上去，连写 200 次突发：
 

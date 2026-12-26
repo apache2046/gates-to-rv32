@@ -1,1 +1,1 @@
-window.LAB_PROGRESS={};
+window.LAB_PROGRESS={"analog/ratio": "bad"};

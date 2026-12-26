@@ -1,0 +1,38 @@
+这个文件夹里的东西从哪里来
+============================
+能当场算的，实验都当场算。这里只存三种：手写的题目、跑起来要几分钟到一个小时的结果、别的程序说的话。
+全部在 2026 年 12 月 26 日做成，用的就是现在的 pcb/flow/lib。
+
+手写的
+  map.txt           水波走的那张小地图。随便改，make lee 会重新算。
+  mini.txt          三块小板。第一、二块是程序随机造了几百块，从里面特意挑出来的：一块有的次序布得通，一块哪种次序都布不通。
+                    第三块照着“两边的次序正好反过来”摆。它们说明这种事会发生，不说明有多常见。
+
+跑出来的（结果只由种子决定，重跑一遍应当一个数也不差）
+  stress.csv        一次没有用的改进：core 15 块、count4 6 块，一共布了 45 次，加起来一个小时左右（电脑闲着，三个进程一起跑，二十分钟左右）。
+                    这 45 次跑过两遍。第一遍的布线器用 math.hypot 算距离，现在用开平方（walls.py 里的 away），两种写法最多
+                    差在第十六位有效数字上。只有“挪法 2”的两次变了：老规矩从 68 轮变成 60，新规矩从 59 变成 56。把 away
+                    换回 math.hypot 再布一次，又是 68 轮。换写法是为了让 Python 3.9 和 3.15 布出一样的板；挪法 2 在两个
+                    版本里都试过，都是 60 轮。
+  rounds.csv        同一批运行里的几次：每一轮以后还有几个格点被两根以上的线占着。
+                    挪法：每个电阻、电容往 x、y 方向各挪 -0.3 到 0.3 mm，种子就是“挪法”的号码，0 是原样。
+                    自己重跑，在 pcb/flow 里：
+                        make stress B=core N=9                      老规矩
+                        make stress B=core N=9 X=--together         新规矩
+                        make stress B=core N=6 X="--tight 1.2"      线宽和间距放大 1.2 倍
+                        make stress B=core N=3 X=--no-history       不记账
+  frozen.csv        core 原样，不记账，布到第 150 轮：每一轮重走几个网络，其中几个换了路。       python3 history.py --frozen
+  free.csv          同上，罚款也不封顶：把 pcb/flow/lib/router.py 里 min(press * 1.4, 12.0) 的 12.0 换成 1e9 再跑。罚款越高，每一轮要看的
+                    格点越多，越跑越慢，所以只留前 50 轮。第一遍跑满过 150 轮，前 50 轮一样，后面也没有再变。
+  history.json      core 原样，记账：第 1、3、6、12、25、45、72 轮的账本，每平方毫米一个数。      python3 history.py
+  noplanes.txt      core，中间两片铜拿掉，地和电源也用线去连。谈了 104 轮，六分半钟。             python3 route.py core --no-planes
+  move.txt          整台电脑的板，只把 U9 和它的电容 C36 搬回第一次布好时的位置，重新布一遍；     python3 move.py --run
+                    只留下时钟 QSPI_SCK 的线。一分钟。
+
+别的程序说的
+  kicad_bugs.json   KiCad 10.0.8（kicad-cli pcb drc）对九块故意弄坏的 count4 说的话。              python3 rules.py --bugs --kicad --save
+  other.csv         开源布线器 KiCadRoutingTools 0.24.19（MIT 许可，https://github.com/drandyhaas/KiCadRoutingTools）布同一块 core。
+                    49 个器件的位置和我们的逐个比过，完全一样。两份结果都由 KiCad 10.0.8 的 DRC 检查；它那一份另有 39 条提醒，
+                    38 条关于丝印（它不管丝印），1 条是一个哪里也不通的过孔。线长、过孔、线宽是从它写出的 .kicad_pcb 里数的。
+                    它把十个网络的间距从 0.13 收到 0.127 mm，在自己的报告里写明了。用时 45 秒。只跑过一次，用的是默认设置。
+                    程序不在这个仓库里。

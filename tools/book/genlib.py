@@ -13,19 +13,53 @@
 """
 from __future__ import annotations
 
+import importlib
 import json
 import re
+import sys
+import threading
 from html import escape
+from pathlib import Path
 
 import markup
 import runner
 from reg import gen, fig  # noqa: F401 - 供生成器文件直接 import
 
-__all__ = ["gen", "fig", "run", "need", "table", "chart_figure", "data_block", "code", "escape"]
+__all__ = ["gen", "fig", "run", "need", "table", "chart_figure", "data_block", "code", "escape", "lab_module"]
 
 
 class GenError(RuntimeError):
     """生成器里抛出它，构建日志会写清是哪条命令、输出是什么。"""
+
+
+_LABS, _LAB_LOCK = {}, threading.RLock()
+
+
+def lab_module(rel: str):
+    """把随课目录里的一个 Python 文件（比如 asic/spice/plots.py）当模块读进来。
+
+    好几个目录里都有 plots.py、common.py，全书又在同一个进程里生成：直接 import，后来的会拿到先来的那一份。
+    所以按完整路径记账；读的时候先把别的目录的模块藏起来，读完再把这一次读进来的短名字拿走。"""
+    path = (runner.ROOT / rel).resolve()
+
+    def ours(m) -> bool:                                          # 随课目录里的模块；tools/ 和 src/ 里的不算
+        f = getattr(m, "__file__", None)
+        return bool(f) and runner.ROOT in Path(f).resolve().parents and Path(f).resolve().relative_to(runner.ROOT).parts[0] not in ("tools", "src", ".tools")
+    with _LAB_LOCK:
+        if path not in _LABS:
+            hidden = {n: m for n, m in list(sys.modules.items()) if ours(m)}
+            for n in hidden:
+                del sys.modules[n]
+            old = list(sys.path)
+            sys.path.insert(0, str(path.parent))
+            try:
+                _LABS[path] = importlib.import_module(path.stem)
+            finally:
+                sys.path[:] = old
+                for n in [n for n, m in list(sys.modules.items()) if ours(m)]:
+                    del sys.modules[n]
+                sys.modules.update(hidden)
+        return _LABS[path]
 
 
 def run(cmd: str, cwd: str, ok: int | None = 0, deps: list[str] | None = None, save: list[str] | None = None, timeout: int = 3600) -> runner.Result:

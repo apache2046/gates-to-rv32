@@ -12,12 +12,21 @@ __pycache__/
 *.d
 coverage.dat
 .qa-*
+.monkey-*
 
 # 作者的笔记和草稿
 dev/
 
 # 读者的练习备份
 *.mine
+
+# KiCad 自己留下的：备份、锁、个人的窗口设置
+*-backups/
+*.kicad_prl
+*.lck
+fp-info-cache
+_autosave-*
+~*.lck
 
 # 编辑器和系统留下的文件
 .DS_Store
@@ -30,4 +39,5 @@ asic/tiny/**/formal/*/
 
 # 外层仓库可能不收图片和二进制文件，这几样网页和实验要用，要留下
 !*.png
+!*.webp
 !soc/accel/data/*.bin

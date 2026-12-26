@@ -1,0 +1,99 @@
+# 参考答案：改了三处。P 阱要用 keep；侧墙要把平地上的氮化硅刻光；退火要到 1000 °C。
+cell     inv_1
+
+== trench 刻浅槽
+grow     SiO2 10                 # 垫一层薄氧化，免得氮化硅直接压着硅
+deposit  Si3N4 120               # 硬，等会儿磨平时靠它停住
+resist   keep FOM                # 掩膜 FOM：留胶的地方以后放晶体管
+etch     200 Si3N4 SiO2
+etch     325 Si
+strip
+
+== fill 填氧化物，磨平
+deposit  SiO2 500
+polish   stop Si3N4
+
+== clean 去掉氮化硅
+wet      110 SiO2                # 沟里的氧化物先降到和硅面差不多高
+wet      200 Si3N4
+wet      15 SiO2
+
+== nwell N 阱
+resist   open NWM 1140           # 离子能量高，胶也要厚
+implant  P 400 2.4e13
+implant  P 100 5e12
+strip
+
+== pwell P 阱
+resist   keep NWM 1140           # 同一块掩膜反过来用
+implant  B 160 1.1e13
+implant  B 25 6e12
+strip
+anneal   1000 1800
+
+== poly 栅氧和多晶硅
+grow     SiO2 3.2                # 整颗芯片上最薄的一层（模型里的 4.1 是电学厚度）
+deposit  poly 180
+
+== gate 刻栅极
+resist   keep P1M                # 整颗芯片上最细、最要紧的一次光刻
+etch     200 poly Si SiO2/50     # 气体分不清多晶硅和下面的硅，全靠薄薄一层栅氧挡住
+strip
+
+== tip 浅注入
+resist   open NSDM
+implant  As 10 5e13
+strip
+resist   open PSDM
+implant  B 2 5e13
+strip
+
+== spacer 侧墙
+deposit  SiO2 6
+deposit  Si3N4 43
+etch     50 Si3N4                # 没有掩膜：平的地方刻光，竖直的壁上留下来
+etch     12 SiO2
+
+== sd 源漏注入
+resist   open NSDM
+implant  As 60 1e15
+strip
+resist   open PSDM
+implant  B 12 6e14
+strip
+
+== anneal 退火
+anneal   1000 10
+
+== glass 盖玻璃，磨平
+deposit  PSG 900
+polish   to 610
+
+== contact 接触孔
+resist   open LICM1
+etch     800 PSG SiO2            # 刻到硅、多晶硅或者氮化硅就停
+strip
+deposit  W 130                   # 孔宽 170，两边各长 85 就合拢；多长一些，孔放歪了也填得满
+polish   stop PSG
+
+== li1 局部互连
+deposit  TiN 100
+resist   keep LI1M
+etch     150 TiN
+strip
+
+== mcon 绝缘层和通孔
+deposit  Si3N4 75
+deposit  SiO2 700
+polish   to 1050
+resist   open CTM1
+etch     600 SiO2 Si3N4
+strip
+deposit  W 100
+polish   stop SiO2
+
+== met1 第 1 层金属
+deposit  Al 360
+resist   keep MM1
+etch     450 Al
+strip

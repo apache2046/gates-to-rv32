@@ -63,9 +63,9 @@ endef
 
 .PHONY: help check clean solutions
 help:
-	@echo "本目录的设计：$(DESIGNS) $(DEMOS)"
-	@echo "练习：$(EX)"
-	@echo "make sim-NAME | wave-NAME | vsim-NAME | lint-NAME | synth-NAME | sch-NAME | depth-NAME | fmax-NAME | formal-NAME | grade-NAME | ex-NAME | check | clean"
+	@sed -n '/^#/!q;s/^# \{0,1\}//p' $(firstword $(MAKEFILE_LIST))
+	@$(if $(strip $(EX)),echo; echo "练习：$(EX)　用 make ex-NAME 检查，make grade-NAME 交作业",true)
+	@$(if $(strip $(DESIGNS) $(DEMOS)),echo "设计：$(DESIGNS) $(DEMOS)"; echo "make sim-NAME | wave-NAME | vsim-NAME | lint-NAME | synth-NAME | sch-NAME | depth-NAME | fmax-NAME | formal-NAME | check | clean",true)
 
 $(B):
 	@mkdir -p $(B)

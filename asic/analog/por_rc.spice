@@ -1,0 +1,21 @@
+* 上电复位，教科书上的那一种：电阻给电容充电，电容充够了就撤销复位
+* 电源 vdd（3.3 V），输出 rst_n：0 是复位，1 是可以干活了。尺寸的单位是微米
+
+.subckt por_rc rst_n vdd
+
+* ① 约 1.7 兆欧的电阻，约 5 pF 的电容，时间常数约 9 us
+XR1  vdd c 0  sky130_fd_pr__res_xhigh_po  w=0.35 l=300
+XC1  c   0    sky130_fd_pr__cap_mim_m3_1  w=50 l=50
+
+* ② 施密特触发器：c 慢慢上升，y 干脆地翻下来。XP3、XN3 让两个方向的翻转点错开，c 上的小抖动不会让它来回翻
+XP1  p1 c vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XP2  y  c p1  vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN1  y  c n1  0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+XN2  n1 c 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+XP3  0  y p1  vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN3  vdd y n1 0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+
+* ③ 一个反相器，把 y 变成 rst_n
+XP4  rst_n y vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=4 l=0.5
+XN4  rst_n y 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=2 l=0.5
+.ends

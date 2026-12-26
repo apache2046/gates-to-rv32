@@ -79,7 +79,10 @@ window.LAB_WIDGETS.bits = function (el, args) {
       var dir = turn > 0 ? 1 : -1, tip = at(A + turn - dir * n * .028, ra), nx = (e[0] - cx) / ra, ny = (e[1] - cy) / ra;
       o += '<path d="M' + P([tip[0] + nx * 6, tip[1] + ny * 6]) + ' L' + P(e) + ' L' + P([tip[0] - nx * 6, tip[1] - ny * 6]) + '" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
     }
-    [[A, 'var(--comb)', 'A'], [r.r, r.ovf ? 'var(--hot)' : 'var(--data)', '=']].forEach(function (d) { var c = at(d[0], R); o += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="7.5" fill="' + d[1] + '"/><text x="' + c[0].toFixed(1) + '" y="' + c[1].toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--paper)">' + d[2] + '</text>'; });
+    (r.r === A ? [[A, 'var(--data)', 'A=']] : [[A, 'var(--comb)', 'A'], [r.r, r.ovf ? 'var(--hot)' : 'var(--data)', '=']]).forEach(function (d) {      // 结果就是 A 时只画一个点
+      var step = (r.r - A + n) % n > n / 2 ? -1 : 1, gap = (step * (r.r - A) + n) % n / n * 2 * Math.PI * R;      // 顺着圆周，A 和结果隔多少像素
+      var push = d[2] !== 'A=' && gap < 17 ? (17 - gap) / 2 / R / 2 / Math.PI * n : 0, c = at(d[0] + (d[2] === 'A' ? -step : step) * push, R);      // 挨得太近，往两边各让一点
+      o += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (d[2].length > 1 ? 9 : 7.5) + '" fill="' + d[1] + '"/><text x="' + c[0].toFixed(1) + '" y="' + c[1].toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--paper)">' + d[2] + '</text>'; });
     wheel.innerHTML = '<svg viewBox="0 0 250 250" width="250" height="250" style="max-width:100%;height:auto;display:block;margin:0 auto" role="img" aria-label="数轮：外圈是无符号读法，内圈是有符号读法">' + o + '</svg>';
   }
   function paint() {

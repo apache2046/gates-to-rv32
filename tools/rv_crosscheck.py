@@ -312,6 +312,8 @@ def main(argv: list[str] | None = None) -> int:
     if rv_sail.simulator() is None:
         print("跳过  没有安装 Sail（python3 tools/rv_sail.py --install）")
         return 0
+    if not (ISS_DIR / "build/test_lockstep").exists():                    # 没有编译过就先编译，几秒钟
+        subprocess.run(["make", "-s", "-C", str(ISS_DIR), "all", "build/test_lockstep"], stdout=subprocess.DEVNULL)
     if not (ISS_DIR / "build/test_lockstep").exists():
         print("FAIL  先编译模拟器：make -C iss check")
         return 1

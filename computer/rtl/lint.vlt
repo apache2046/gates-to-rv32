@@ -1,0 +1,4 @@
+// 静态检查整台机器时用：现成的模块里关掉的功能会留下用不到的信号，那不是错误
+`verilator_config
+lint_off -rule UNUSEDSIGNAL -file "*cpu/*"
+lint_off -rule UNUSEDPARAM  -file "*cpu/*"

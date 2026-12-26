@@ -1,0 +1,16 @@
+# 不用编程器：监控程序自己收一个程序，擦、写 flash，读回来查，再运行它
+< Type ? for help.
+> b 5
+< serial
+< ?
+send bad.img
+< bad checksum, flash not touched
+> b 5
+< ?
+send colors.img
+< bytes written, 0 words wrong
+> f
+< 5
+< starts at 80000000
+> r 5
+? 16 x 16 colours

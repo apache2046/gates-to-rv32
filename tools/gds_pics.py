@@ -315,57 +315,6 @@ def small_route(ds: Design) -> None:
     out(s, "counter_route")
 
 
-PANELS = [   # 分层图的八格：标题、说明、里面有哪些层
-    ("晶体管", "红压着绿，就是一个晶体管", ("nwell", "diff", "tap", "poly")),
-    ("局部互连 li1", "单元里面的连线", ("li1", "licon1")),
-    ("第 1 层金属", "每行两条电源轨；横走的短线", ("met1", "mcon")),
-    ("第 2 层金属", "竖着走", ("met2", "via")),
-    ("第 3 层金属", "横着走，连到两边的引脚", ("met3", "via2")),
-    ("第 4 层金属", "竖着的电源条", ("met4", "via3")),
-    ("第 5 层金属", "横着的电源条", ("met5", "via4")),
-    ("叠在一起", "从芯片上方往下看", ("diff", "poly", "li1", "met1", "met2", "met3", "met4", "met5")),
-]
-
-
-def small_layers(ds: Design) -> None:
-    """同一块版图，一层一层拆开看。每一格就是工厂的一张（或几张）光罩。"""
-    g, d = ds.gds, ds.final
-    top = g.tops()[0]
-    want = dict(SKY130)
-    c = [d.um(z) for z in d.core]
-    bb = (c[0] - 2.5, c[1] - 1.5, c[2] + 2.5, c[3] + 1.5)
-    polys: dict[str, list] = {}
-    for ly, dt, pts, _ in flatten(g, top, set(want)):
-        polys.setdefault(want[(ly, dt)], []).append([(x * g.dbu, y * g.dbu) for x, y in pts])
-    W, pw, gap = 960, 221, 15
-    ph = round(pw * (bb[3] - bb[1]) / (bb[2] - bb[0]))
-    s = Sheet(W, 56 + 2 * (ph + 62), title="计数器的版图，一层一层拆开")
-    s.text(gap, 36, "同一块版图，一层一层拆开", 20, bold=True)
-    s.text(W - gap, 36, f"中间 {um(c[2] - c[0])} × {um(c[3] - c[1])} µm，一共 {sum(len(v) for v in polys.values()):,} 个图形", 14, DIM, "end")
-    px, py = pw * 3, ph * 3                          # 底图按三倍分辨率画，放大看也清楚
-    for k, (name, note, layers) in enumerate(PANELS):
-        ox, oy = gap + (k % 4) * (pw + gap), 54 + (k // 4) * (ph + 62)
-        v = View(bb, px, py)
-        planes = []
-        for ly in layers:
-            pl = Plane(px, py)
-            for pts in polys.get(ly, []):
-                pl.poly([(v.x(x), v.y(y)) for x, y in pts])
-            alpha = {"nwell": 0.55, "met4": 0.8, "met5": 0.8}.get(ly, 1.0) if k < 7 else {"met4": 0.45, "met5": 0.45, "diff": 0.7}.get(ly, 0.85)
-            planes.append((pl, LAYER_COLOR[ly], alpha))
-        a, pa = compose(planes[:5], levels=3 if len(planes) > 5 else None)
-        s.image(png_bytes(px, py, a, pa), ox, oy, pw, ph)
-        for pl, color, alpha in planes[5:]:          # 一张调色板图最多合成五层，其余的叠在上面
-            idx, pal = compose([(pl, color, 1.0)], bg="#000000", levels=2)
-            s.add(f'<g style="mix-blend-mode:screen" opacity="{alpha}">')
-            s.image(png_bytes(px, py, idx, pal), ox, oy, pw, ph)
-            s.add("</g>")
-        s.rect(ox, oy, ox + pw, oy + ph, stroke=LINE)
-        s.text(ox, oy + ph + 22, name, 15, bold=True)
-        s.text(ox, oy + ph + 42, note, 13.5, DIM)
-    out(s, "counter_layers")
-
-
 def mos(s: Sheet, x: float, y: float, kind: str, name: str, gate_left: bool = True) -> None:
     """画一个 MOS 管的符号：(x, y) 是沟道的中心，源漏在上下两头，栅极在一侧。"""
     red, green = LAYER_COLOR["poly"], LAYER_COLOR["diff"]
@@ -532,7 +481,7 @@ def out(s: Sheet, name: str) -> None:
     print(f"  {f.relative_to(GDS.parent.parent)}  {n / 1024:.0f} KB")
 
 
-SMALL = {"floorplan": small_floorplan, "place": small_place, "route": small_route, "layers": small_layers, "zoom": small_zoom, "broken": small_broken}
+SMALL = {"floorplan": small_floorplan, "place": small_place, "route": small_route, "zoom": small_zoom, "broken": small_broken}
 
 
 def pictures(design: str) -> dict:

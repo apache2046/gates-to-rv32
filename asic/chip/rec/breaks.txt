@@ -1,0 +1,12 @@
+抓住了  Metal2 的两根线只隔 0.15 µm       5 s   M2.b 3 处
+抓住了  同一处毛病，换 Magic 来查           62 s   7 处：Metal2 spacing < 42 (M2.b)
+抓住了  封口环上切开一道 2 µm 的缝           31 s   Seal.n 24 处
+抓住了  一个角上的 Metal3 没有填充           4 s   M3.j：整片少于 35 %；M3Fil.h：窗口少于 25 %
+抓住了  填充里留下 5 nm 宽的一条             7 s   M3Fil.a1 1 处。主要的那份规则却说：0 处
+抓住了  一个 3.3 V 焊盘没有接上            15 s   IOVDD 的焊盘分成了 2 伙，互相不通。LVS 却说：Final result: Circuits match uniquely
+抓住了  两个焊盘摆反了                     0 s   FAIL  版图里有 56 个焊盘，清单上 56 个；第 17 个是 QSPI_SCK，应当是 FLASH_CS_N；第 18 个是 FLASH_CS_N，应当是 QSPI_SCK
+抓住了  两盏灯的控制线接反了                  3 s   Final result: Top level cell failed pin matching
+抓住了  规则文件里抄错一个数                  0 s   错 metal1 5 条规则有错 报了 5 条规则，答案是 6 条；M1.e 多报 1 处、漏报 6 处；M1.f 多报 1 处、漏报 2 处；M1.g 多报 1 处、漏报 2 处；M1.i 多报 0 处、漏报 1 处
+抓住了  检查做到一半就断了                   0 s   报告不完整，Magic 没有跑完
+抓住了  SRAM 宏的包装写错                16 s   6 种弄坏的办法都发现了
+PASS  每一处都抓住了

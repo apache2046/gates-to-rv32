@@ -1,0 +1,12 @@
+# 故意改坏模拟器本身：make check 把整个目录抄一份，照下面每一行改一处，再运行右边的检查，它必须不通过。
+# 文件 || 原文（在文件里只出现一次） || 改成 || 哪条命令该发现 || 坏在哪里
+wafer.py    || lo, hi = max(0, t - far), min(self.z0, t) || t = self.z0; lo, hi = max(0, t - far), t || recipe.py recipes/inverter.txt || 离子不认得上面盖着的胶和栅极
+wafer.py    || out[a:b] = blur(v[a:b], s)            || out[a:b] = blur(v, s)[a:b]     || check.py physics               || 杂质漏进了沟里的氧化硅
+wafer.py    || 1e7 * sqrt(2 * d * seconds)           || 1e7 * sqrt(d * seconds)        || check.py physics               || 扩散长度少了一个 2
+wafer.py    || e = int(sqrt(r * r - dx * dx))        || e = r                          || check.py physics               || 沉积在拐角上长成了直角
+wafer.py    || take = min(thick, int(left * rates[m] + 0.5)) || take = min(thick, int(left + 0.5)) || recipe.py recipes/inverter.txt || 刻蚀不分快慢，把栅氧刻穿
+litho1d.py  || (sx + m * step) ** 2 + sy * sy <= 1 + 1e-9 || (sx + m * step) ** 2 + sy * sy <= 99 || litho1d.py check       || 镜头多斜的光都收得到
+litho1d.py  || out = [o + w * (a.real * a.real + a.imag * a.imag) || out = [o + w * abs(a)  || litho1d.py check           || 把振幅当成了亮度
+litho2d.py  || m - 0.7 * e                           || m + 0.7 * e                    || litho2d.py check               || 修掩膜的方向反了
+defects.py  || x, y = rng.gauss(cx, SPREAD), rng.gauss(cy, SPREAD) || pass            || defects.py check               || 说是扎堆，其实还是乱撒
+probe.py    || == (2 if a else 3) and                || == (3 if a else 2) and         || recipe.py recipes/inverter.txt || 栅极是 1 的时候吸来了空穴

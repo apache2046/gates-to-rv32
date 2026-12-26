@@ -1,0 +1,8 @@
+# hello：只有一点点逻辑的整芯片，用来把焊盘环、电源环、封口环、填充走一遍
+VERILOG_FILES: [dir::../../gen/chip_top.sv, dir::chip_core.sv]
+
+# 每边 14 个焊盘，一个挨着一个，1760 µm 是放得下的最小尺寸（python3 ring.py --size 1760）。
+# 四周各留 365 µm：打线焊盘和封口环 140，IO 单元 180，电源环 45
+DIE_AREA: [0, 0, 1760, 1760]
+CORE_AREA: [365, 365, 1395, 1395]
+PL_TARGET_DENSITY_PCT: 10                       # 核心 1 平方毫米，逻辑只占一点点；放松一些，线短就行

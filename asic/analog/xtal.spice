@@ -1,0 +1,21 @@
+* 石英振荡器：一片石英、一个反相器、两只电容（皮尔斯电路）。电源 vdd（3.3 V），频率 25 MHz
+* i0 是通电时石英里已经有的电流（安）。平时是 0；只想看稳定以后的样子，就给它 1.7 mA，省得等它起振
+
+.subckt xtal xin xout vdd rs=2.2k i0=0
+
+* ① 石英的等效电路。LM、CM、RM 是机械振动折算过来的：质量、弹性、摩擦；C0 是两片电极之间真的有的电容
+LM   xin m1  4.506816m  ic={i0}
+CM   m1  m2  9f
+RM   m2  xout 30
+C0   xin xout 2.1p
+
+* ② 两只负载电容，装在电路板上，紧挨着石英
+CA   xin  0  18p
+CB   xout 0  18p
+
+* ③ 反相器当放大器用。RF 让它停在翻转点上，也就是最陡的那一点；RS 限制送进石英的功率
+XP   inv xin vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=40 l=0.5
+XN   inv xin 0   0    sky130_fd_pr__nfet_g5v0d10v5  w=20 l=0.5
+RF   inv xin 1meg
+RS   inv xout {rs}
+.ends

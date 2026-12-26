@@ -2,7 +2,8 @@
 
     @gen formulas_ten                    值得背下来的几个数
     @gen formulas_ruler :: 图注          对数尺：从一级反相器到一帧画面
-    @gen formulas_scale time             数量级表的一段：time area size energy freq perf mem long
+    @gen formulas_ruler length :: 图注   同样的尺子，量长度：从一个原子到一片晶圆
+    @gen formulas_scale time             数量级表的一段：time length area size energy freq perf mem long
     @gen formulas_group timing           一组公式，每条一张卡片，右边是可以改数字的小计算器（部件 formcalc）
 
 “实测”的数在每次构建时从各章的实验里取（和那一章共用命令缓存）。实验还不存在、还没跑成，那一行就不出现，不会留下旧数字。
@@ -266,6 +267,19 @@ def _rows(pg, group: str) -> list[tuple[str, str, str, bool]]:
         p("一次随机的 DRAM 读", "60 – 170 ns", "[桌面处理器](https://www.7-cpu.com/cpu/Skylake.html)约 62 ns，上面那颗 U74 约 167 ns")
         p("串口上的一位，115200 波特", "8.68 µs", "1 ÷ 115200")
         p("每秒 60 帧时的一帧", "16.7 ms", "1 ÷ 60")
+    elif group == "length":
+        p("硅的晶格", "0.543 nm", "八个原子围成的小方块，边长是 [NIST 给的常数](https://physics.nist.gov/cgi-bin/cuu/Value?asil)")
+        p("SKY130 的栅氧", "4.15 nm", "晶体管模型里的电学厚度，约二十层原子（[[silicon]]）")
+        p("FinFET 的一片鳍", "6.5 nm", "ASAP7 的鳍厚（[[node]]）")
+        p("极紫外、深紫外光的波长", "13.5 nm、193 nm", "光刻用的两种光（[[fab]]）")
+        p("SKY130 最短的沟道", "0.15 µm", "名字叫 130 纳米，沟道是 150（[[silicon]]）")
+        p("一行标准单元的高", "2.72 µm", "sky130 的高密度库（[[tapeout]]）")
+        p("键合线", "20 µm", "从焊盘连到引脚的铜线，直径（[[package]]）")
+        p("头发丝", "75 µm", "因人而异，17 – 181 µm 都有（[[package]]）")
+        p("板子上最细的线", "0.15 mm", "书里那块四层板（[[pcb]]）")
+        m("gds", "五级流水处理器做成版图", lambda d: f'{math.sqrt(d["mm2"]):.2f} mm', "正方形，边长（[[gds]]）")
+        p("48 脚的 QFN 封装", "7 mm", "书里那块板子上的芯片（[[package]]）")
+        p("晶圆", "200 mm、300 mm", "130 nm 多用小的，先进工艺用大的（[[fab]]）")
     elif group == "area":
         m("nand", "二输入与非门，也就是 1 GE", lambda d: f'{_n(d["area"])} µm²', "sky130 里最小的那一种（[[tapeout]]）")
         d, n = measured(pg, "dff"), measured(pg, "nand")
@@ -367,13 +381,22 @@ def formulas_ten(pg, pos, kw, cap):
     return "<ol>" + "".join(f"<li>{markup.inline(t, pg)}</li>" for t in items) + "</ol>"
 
 
+def _lengths() -> tuple[list, list]:
+    """长度尺上的名字：上面一排是芯片里的，下面一排是芯片外面的和光。"""
+    return ([(0.543e-9, "硅的晶格", "mem", "0.543 nm"), (4.15e-9, "栅氧", "comb", "4.15 nm"), (0.15e-6, "SKY130 的沟道", "seq", "0.15 µm"), (2.72e-6, "一行标准单元的高", "seq", "2.72 µm"),
+             (75e-6, "头发丝", "data", "75 µm"), (7e-3, "QFN 封装", "ctl", "7 mm")],
+            [(6.5e-9, "一片鳍", "comb", "6.5 nm"), (193e-9, "深紫外光", "hot", "193 nm"), (20e-6, "键合线", "ctl", "20 µm"), (0.36e-3, "五级流水处理器", "seq", ""), (0.2, "晶圆", "mem", "200 mm")])
+
+
 @gen("formulas_ruler")
 def formulas_ruler(pg, pos, kw, cap):
     """对数尺：每一格是十倍。名字写在尺子里面，引线从上下两边出去；挨得近的，左边的站得高，引线就不会穿过别人的字。"""
-    x0, dec, lo, y1, y2 = 36, 78.0, -11, 150, 176
+    length = pos[:1] == ["length"]
+    x0, dec, lo, y1, y2 = 36, 78.0, -10 if length else -11, 150, 176
     f = Fig(852, 312)
     f.rect(x0, y1, 10 * dec, y2 - y1, cls="f-box", rx=6)
-    for k, s in enumerate(["10 ps", "100 ps", "1 ns", "10 ns", "100 ns", "1 µs", "10 µs", "100 µs", "1 ms", "10 ms"]):
+    for k, s in enumerate(["0.1 nm", "1 nm", "10 nm", "100 nm", "1 µm", "10 µm", "100 µm", "1 mm", "10 mm", "100 mm"] if length else
+                          ["10 ps", "100 ps", "1 ns", "10 ns", "100 ns", "1 µs", "10 µs", "100 µs", "1 ms", "10 ms"]):
         if k:
             f.line(x0 + k * dec, y1, x0 + k * dec, y2, width=1.2)
         f.text(x0 + k * dec + 7, (y1 + y2) / 2, s, size=11.5, anchor="start", mono=True)
@@ -389,6 +412,10 @@ def formulas_ruler(pg, pos, kw, cap):
         down.append((got["alu"]["ps"] * 1e-12, "32 位 ALU，按面积综合", "comb"))
     if got["ecp_pipe"]:
         down.append((1e-6 / got["ecp_pipe"]["mhz"], "五级流水在 ECP5 上的一个周期", "ctl"))
+    if length:
+        side = measured(pg, "gds")
+        up, down = _lengths()
+        down = [(math.sqrt(side["mm2"]) * 1e-3, n, r, f"{math.sqrt(side['mm2']):.2f} mm") if n == "五级流水处理器" and side else (t, n, r, s) for t, n, r, s in down if side or n != "五级流水处理器"]
     for marks, edge, sign in ((up, y1, -1), (down, y2, 1)):
         marks.sort()
         xs = [x0 + (math.log10(t) - lo) * dec for t, *_ in marks]
@@ -396,11 +423,11 @@ def formulas_ruler(pg, pos, kw, cap):
         for i in reversed(range(len(marks))):
             reach = xs[i] + 7 + tw(marks[i][1], 12.4) + 10
             level[i] = max([level[j] + 1 for j in range(i + 1, len(marks)) if xs[j] < reach], default=0)
-        for i, (t, name, role) in enumerate(marks):
+        for i, (t, name, role, *said) in enumerate(marks):
             mid = edge + sign * (30 + 42 * level[i])
             f.line(xs[i], edge, xs[i], mid + sign * 15, role=role, width=1.6)
             f.dot(xs[i], edge, role=role, r=4)
-            f.text(xs[i] + 7, mid, f"{name}\n{F.show(t, 'time', '')}", size=12.4, anchor="start", lh=1.35)
+            f.text(xs[i] + 7, mid, f"{name}\n{said[0] if said else F.show(t, 'time', '')}", size=12.4, anchor="start", lh=1.35)
     pg.warns += [f"formulas_ruler：{s}" for s in f.lint()]
     pg.stats["fig"] += 1
-    return markup.figure(pg, f.svg(), cap, cls="draw", ident="formulas_ruler", src="实测与公开数据")
+    return markup.figure(pg, f.svg(), cap, cls="draw", ident="formulas_ruler_length" if length else "formulas_ruler", src="实测与公开数据")

@@ -21,7 +21,10 @@ FOLD = {k: v.split("|") for k, v in {
     "accel": "自定义指令与|矩阵加速器", "game": "做一台|游戏机",
     "fpga": "FPGA|里有什么", "closure": "布局布线|与时序收敛", "board": "上板|与板上调试",
     "tapeout": "芯片的一生|与工艺库", "spice": "晶体管级|仿真", "stdcell": "综合到|标准单元", "sta": "静态|时序分析", "cdc": "跨时钟域|与复位",
-    "gds": "从网表|到版图", "signoff": "签核与|开源流片", "tinychip": "一颗自己的|小芯片", "readcores": "读懂|开源处理器"}.items()}
+    "gds": "从网表|到版图", "signoff": "签核与|开源流片", "tinychip": "一颗自己的|小芯片", "readcores": "读懂|开源处理器",
+    "silicon": "半导体|与晶体管", "fab": "晶圆厂里的|几百步", "analog": "基准、稳压|与锁相环", "node": "先进|工艺", "pdn": "供电、串扰|与电迁移", "padring": "整颗芯片：|焊盘与封口",
+    "package": "封装|（上）", "advpkg": "封装（下）|2.5D 与 3D", "pcb": "电路板|怎样做出来", "schematic": "画原理图", "pcblayout": "布局|与布线", "si": "信号与|电源完整性", "bringup": "打样、焊接|与上电",
+    "computer": "一台自己的|小电脑"}.items()}
 
 
 def _chapters(pg) -> list[dict]:

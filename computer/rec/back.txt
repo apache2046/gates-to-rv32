@@ -1,0 +1,17 @@
+正在用 Verilator 编译从位流读回来的网表 …
+[1698.4 毫秒：截图 computer/build/shots/back/monitor.png]
+
+PASS  变体 F，1698.4 毫秒
+flash 选中 71.3%，PSRAM 选中 1.2% 的时间，PSRAM 片选最长低 1.84 微秒
+仿真用了 27.5 秒，每秒 1.55 百万个 25 MHz 的周期
+[1698.4 毫秒：截图 computer/build/shots/f/monitor.png]
+
+PASS  变体 F，1698.4 毫秒
+处理器 21230080 个周期，4095586 条指令，CPI 5.18；flash 选中 71.3%，PSRAM 选中 1.2% 的时间，PSRAM 片选最长低 1.84 微秒
+仿真用了 6.3 秒，每秒 6.73 百万个 25 MHz 的周期
+两台机器在 1698.4 毫秒的截图一个字节也不差
+── FLIP=1：三块 ROM 各改错一位
+改错了 25 块 RAM 的第一个字
+build/rec/g1_flip.v：4773 个逻辑单元，其中 1458 个用到触发器；25 块 4 千位的 RAM，4 块大 RAM
+正在用 Verilator 编译从位流读回来的网表 …
+

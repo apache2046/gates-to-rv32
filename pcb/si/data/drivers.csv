@@ -1,0 +1,5 @@
+# 推动 SCK 的几种输出脚。r：输出电阻，欧；edge：0 到 100 % 的直边沿，ns；mhz：这颗芯片在推的时候，SCK 多快。出处见 SOURCE.txt
+name,label,r,edge,mhz
+fast,FPGA（快的模型）,20,0.32,12.5
+slow,FPGA（慢的模型）,20,1.75,12.5
+chip,我们自己的芯片,53,0.5,25

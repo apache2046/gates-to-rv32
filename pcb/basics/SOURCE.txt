@@ -1,0 +1,28 @@
+这个目录里的数据从哪里来
+========================
+
+两块板的生产文件（../flow/out/count4、../flow/out/core）
+    是书里自己画的板，由 ../flow 用 KiCad 10.0.8 导出：Gerber X2、Excellon、IPC-D-356 网表、.gbrjob、KiCad 自己画的每一层 SVG。
+    这个目录只读它们，不改它们。没有装 KiCad 也能做完这里的全部实验。
+
+makers.csv    四家工厂公布的下限。每一行写着网址；全部在 2026 年 12 月 26 日打开过。
+    JLCPCB      https://jlcpcb.com/capabilities/pcb-capabilities
+    PCBWay      https://www.pcbway.com/capabilities.html
+    OSH Park    https://docs.oshpark.com/services/two-layer/ 和 /four-layer/（原文是 mil，1 mil = 0.0254 mm）
+    AISLER      https://community.aisler.net/raw/3735（两层，喷锡）和 /raw/3733（四层，沉金）
+
+prices.csv    NextPCB 的价目，https://www.nextpcb.com/blog/custom-pcb-and-pcba-cost，2026 年 12 月 26 日打开。
+    价钱几周就会变，这张表只用来看“哪个愿望让价钱翻几倍”。
+
+程序里的常数
+    铜的电阻率 1.72e-8 Ω·m   国际退火铜标准，20 °C 时 1.7241 µΩ·cm：美国国家标准局手册 100《Copper Wire Tables》，1966，
+                              https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf
+    孔壁 18 µm                JLCPCB 能力表 “Average Hole Plating Thickness 18μm”
+    I = 0.048 · ΔT^0.44 · A^0.725   IPC-2221 的经验公式（A 是平方 mil）。标准本身要买，没有打开过；系数取自 KiCad 的过孔计算器源码
+                              pcb_calculator/calculator_panels/panel_via_size.cpp，https://gitlab.com/kicad/code/kicad
+    蚀刻往下 3 份、往旁边 1 份   JLCPCB 的文章：“typical 1 oz inner layer is close to 3:1 … lose about 12 microns (0.5 mil) on each side”，
+                              https://jlcpcb.com/blog/pcb-manufacturing-process
+    工序的次序                 嘉立创公布的生产流程，https://wiki.lceda.cn/zh-hans/design-production/pcb-production/process/ ；喷锡换成了沉金
+    铜箔 17.5 µm、沉铜和一次铜 8 µm   半盎司铜箔；NCAB “typically 5 to 8 micrometers”，https://www.ncabgroup.com/pcb-production-process/
+
+这里没有一块板真的送去做过。

@@ -32,7 +32,7 @@
 DESIGNS = uart16550 clint plic gpio finisher
 DEPS_uart16550 = rtl/sfifo.sv rtl/uart16_tx.sv rtl/uart16_rx.sv
 # make check 要在 RTL 上逐条对照地跑一遍的程序。有 expect.txt 的，输出还要和它一字不差
-APPS = hello primes blink blink_attr echo linkcheck irqtest
+APPS = hello bytereg primes blink blink_attr echo linkcheck irqtest
 EX   = binary hexdump crash badlink adapter
 
 include $(wildcard mk/*.mk)
@@ -183,7 +183,7 @@ units: $(addprefix sim-,$(DESIGNS)) $(addprefix lint-,$(DESIGNS))
 
 apps: | $(B)
 	@for a in $(APPS); do $(MAKE) -s run-$$a LOCKSTEP=1 PLUS="--max 200M" > $(B)/check_$$a.log 2>&1 && echo "PASS  $${a}，逐条对照" || { cat $(B)/check_$$a.log; echo "FAIL  $$a"; exit 1; }; done
-	@$(MAKE) -s run-hello CPU=multi LOCKSTEP=1 PLUS="--max 1M" > $(B)/check_multi.log 2>&1 && echo "PASS  hello，换成多周期处理器" || { cat $(B)/check_multi.log; echo "FAIL  CPU=multi"; exit 1; }
+	@for a in hello bytereg; do $(MAKE) -s run-$$a CPU=multi LOCKSTEP=1 PLUS="--max 1M" > $(B)/check_multi_$$a.log 2>&1 && echo "PASS  $${a}，换成多周期处理器" || { cat $(B)/check_multi_$$a.log; echo "FAIL  $$a CPU=multi"; exit 1; }; done
 
 # 故意写错的外设，每一份都要被自己的测试台抓住；bugs/ 里的名字是 外设_错在哪
 BUGS += uart16550_thre uart16550_dlab uart16550_iir uart16550_stale clint_late clint_low plic_tie plic_forget gpio_w1c gpio_lost finisher_last finisher_narrow

@@ -12,9 +12,11 @@
     --pdk        sky130 标准单元库的一部分，约 40 MB        从“芯片的一生与工艺库”起
     --ics55      55 nm 的 ICsprout55 的一部分，约 190 MB    “综合到标准单元”
     --ihp        130 nm 的 IHP SG13G2 的一部分，约 7 MB     “综合到标准单元”
-    --spice      sky130 的晶体管模型和网表，约 13 MB        “用 SPICE 看标准单元”
+    --spice      sky130 的晶体管模型和网表，约 15 MB        “用 SPICE 看标准单元”
+    --asap7      7 nm 预测工艺 ASAP7 的单元库，约 10 MB     “更小的晶体管”
     --sta        从源码编译 OpenSTA                         “静态时序分析”
     --gds        从网表到版图的整套工具，约 310 MB          “从网表到版图”
+    --chip       带焊盘和 SRAM 的 IHP 工艺库，约 580 MB     “整颗芯片”
     --cores      六颗开源处理器的源代码，约 16 MB           “读懂开源处理器”
     --all        以上全部
 
@@ -44,7 +46,7 @@ DEST = ROOT / ".tools"
 PINNED = "2026-11-24"
 API = "https://api.github.com/repos/YosysHQ/oss-cad-suite-build/releases/"
 NET = (urllib.error.URLError, TimeoutError, ConnectionError)
-PARTS = ["riscv", "uvm", "cocotb", "freertos", "linux", "pdk", "ics55", "ihp", "spice", "sta", "gds", "cores"]     # --riscv 由 tools/setup_riscv.py 安装，其余照此类推
+PARTS = ["riscv", "uvm", "cocotb", "freertos", "linux", "pdk", "ics55", "ihp", "spice", "asap7", "sta", "gds", "chip", "cores"]     # --riscv 由 tools/setup_riscv.py 安装，其余照此类推
 
 
 def platform_tag() -> str:

@@ -1,0 +1,8 @@
+SkyWater 自己画的六管 SRAM 位元（单口，1.20 × 1.58 µm）的版图。src/scenes/spice_cell6t.py 用它画三维图；和《用 SPICE 量一个门》里仿真的网表 sram_sp_cell_opt1 是同一个单元。
+
+来自   https://github.com/google/skywater-pdk-libs-sky130_fd_bd_sram
+提交   be33adbcf188fdeab5c061699847d9d440f7a084（2021-10-20）
+文件   cells/sram_sp_cell_opt1/sky130_fd_bd_sram__sram_sp_cell_opt1.gds    8486 字节，没有改动
+       SHA-256  f04078c44cfba5e5fdb29dab87aafdf9096606ede08ac05227d6fd786849963c
+许可证 Apache-2.0，原文见 LICENSE（取自同一个提交）
+下载   2026-12-26

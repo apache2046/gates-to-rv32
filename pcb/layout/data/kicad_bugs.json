@@ -1,0 +1,35 @@
+{
+ "好板": [],
+ "靠得太近": [
+  "clearance"
+ ],
+ "压在别人身上": [
+  "shorting_items",
+  "solder_mask_bridge",
+  "track_dangling"
+ ],
+ "少一段线": [
+  "track_dangling",
+  "unconnected_items"
+ ],
+ "少一个过孔": [
+  "track_dangling",
+  "unconnected_items"
+ ],
+ "一段线太细": [
+  "connection_width",
+  "track_width"
+ ],
+ "离板边太近": [
+  "copper_edge_clearance"
+ ],
+ "铜环太窄": [
+  "annular_width"
+ ],
+ "两个孔太近": [
+  "hole_to_hole"
+ ],
+ "多出一截线头": [
+  "track_dangling"
+ ]
+}

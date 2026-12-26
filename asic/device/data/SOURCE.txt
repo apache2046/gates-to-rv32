@@ -1,0 +1,42 @@
+这一章的数据和常数从哪里来。网页和文件都在 2026-12-26 打开核对过。
+
+一、量出来的数据：ihp_*.csv 和 unknown.csv
+  来源    IHP-Open-PDK，德国 IHP 的 130 nm 工艺 SG13G2 的开源工艺包，https://github.com/IHP-GmbH/IHP-Open-PDK
+  提交    e73adb4045731ddec21634146d536380057f6a26（2026-11-10）
+  目录    ihp-sg13g2/libs.doc/meas/MOS，测量软件 IC-CAP 的 MDM 文件，在真的硅片上量到的
+  许可证  Apache-2.0，全文见那个仓库里的 LICENSE
+  改动    从 24 个文件里挑出用到的曲线，换成 CSV，P 管的电压和电流取了绝对值，数字保留五位。
+          python3 data/ihp.py 会重新下载并生成这七份文件，字节相同
+
+二、算出来的曲线：sky130.csv
+  由 python3 ng.py --save 用 ngspice 47 算出，不是测量数据
+  模型    https://github.com/fossi-foundation/skywater-pdk-libs-sky130_fd_pr
+          提交 29b55153fd9f4badef05a02667184b81789d1f61（2026-11-03），Apache-2.0，nfet_01v8 和 pfet_01v8_hvt，tt 工艺角
+  核对    make curves 抽几条重新跑，和存好的比
+
+三、工艺尺寸
+  每方块电阻（N 型源漏 120、P 型源漏 197 欧），结深 0.10 um，侧墙，阱的深度和峰值
+          https://github.com/google/skywater-pdk 提交 7198cf647113f56041e02abf3eb623692820c5e1，docs/rules/assumptions.rst，Apache-2.0
+  氧化层 4.148 nm：上面那份晶体管模型里的 toxe，是电学厚度；同一个仓库的掩模表 docs/rules/layers/table-f2b-mask.tsv
+          把这道工序叫“32 A CMOS”，也就是 3.2 nm
+
+四、硅的常数（300 K）
+  电子电荷、玻尔兹曼常数    CODATA，https://physics.nist.gov/cgi-bin/cuu/Value?e 和 Value?k
+  禁带 1.12 eV，介电常数 11.7，每立方厘米 5e22 个原子，本征浓度 1e10
+          Ioffe 研究所，https://www.ioffe.ru/SVA/NSM/Semicond/Si/bandstr.html 和同目录的 basic.html
+          （较新的测量给出 9.65e9，见 https://www.pveducation.org/pvcdrom/pn-junctions/intrinsic-carrier-concentration，
+          器件书多半仍用 1e10）
+  本征浓度随温度的公式      那张 pveducation 网页引用的 Misiakos 和 Tsamakis 的拟合。论文量的是 78 - 340 K，
+          这里用到 125 摄氏度，也就是 398 K，属于外推
+  迁移率随掺杂的公式        G. Masetti, M. Severi, S. Solmi, IEEE Transactions on Electron Devices 30, 764 - 769 (1983)，
+          系数取自 https://allpix-squared.docs.cern.ch/docs/06_models/02_carrier_mobility
+  二氧化硅的介电常数 3.9，沟道里的饱和速度 8e6 cm/s，电子离表面的平均距离 1.5 nm
+          C. Hu, Modern Semiconductor Devices for Integrated Circuits，第 7、6、5 章，作者网页
+          https://www.chu.berkeley.edu/modern-semiconductor-devices-for-integrated-circuits-chenming-calvin-hu-2010/
+  真的结反着加多少伏会击穿  15 V x (1e17 / N)^0.6，同一本书第 4 章，式 4.5.5；掺得很浓时先隧穿，电场 1e6 V/cm，同一节
+          IHP 的 N+ / P 阱结标着 12 V：上面那个提交的 libs.doc/doc/SG13G2_os_process_spec.pdf，第 8 页的 BVNPW
+
+五、算法
+  通量的写法 B(u)   D. L. Scharfetter, H. K. Gummel, IEEE Transactions on Electron Devices 16, 64 - 77 (1969)
+  限速（speed.py）  速度 = MU E / (1 + E / strong)，strong = 2 x 限速 / MU：C. Hu 的书第 6 章，式 6.9.6 - 6.9.9
+  两种账轮流解      H. K. Gummel, IEEE Transactions on Electron Devices 11, 455 - 465 (1964)

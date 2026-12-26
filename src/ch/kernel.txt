@@ -38,9 +38,9 @@
 
 2. 先在模拟器上跑，再到芯片上逐条对照：
 
-   @run cmd="make -s iss-kcoop" must="^A 1$;;^ +B 10$;;^A 3$;;^back in main$" show="make iss-kcoop" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s iss-kcoop" must="^A 1$;;^ +B 10$;;^A 3$;;^back in main$" show="make iss-kcoop" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
-   @run cmd="make -s run-kcoop LOCKSTEP=1" must="PASS  逐条对照" keep="PASS" show="make run-kcoop LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kcoop LOCKSTEP=1" must="PASS  逐条对照" keep="PASS" show="make run-kcoop LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    两个 `i` 都是局部变量，A 的数到 3，B 的也在数自己的，互不相干。
 :::
@@ -53,7 +53,7 @@
 ::: predict switch_to 忘了一个寄存器
 `bugs/switch__s11.S` 存和取的时候都漏掉了 `s11`。换上它再跑刚才的 `kcoop`，会看到什么？
 ---
-@run cmd="make -s run-kcoop BUG=switch__s11" must="^A 3$;;back in main" show="make run-kcoop BUG=switch__s11" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s run-kcoop BUG=switch__s11" must="^A 3$;;back in main" show="make run-kcoop BUG=switch__s11" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 一个字也不差。`kcoop` 太小，编译器根本没有用到 `s11`，丢了也没有人知道。换一个用到它的程序，或者换一个编译选项，就会偶尔算错一个数。**换人的代码跑得通，不等于它是对的。** 怎样专门去找这种错，[[#torture|后面]]有一节。
 :::
@@ -80,7 +80,7 @@
 
    @code file=./kernel/demos/kpreempt.c from="^void trap_handler" to="^}" noln
 
-   @run cmd="make -s run-kpreempt LOCKSTEP=1" must="A counted 1119, B counted 1127;;中断 9 次" show="make run-kpreempt LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kpreempt LOCKSTEP=1" must="A counted 1119, B counted 1127;;中断 9 次" show="make run-kpreempt LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 2. `make line-kpreempt` 从芯片外面盯着变量 `current`，它每变一次就记一笔，画出谁在什么时候运行：
 
@@ -88,7 +88,7 @@
 
 3. 故意忘掉 `csrw mepc, t0` 这一行：
 
-   @run cmd="make -s run-kpreempt BUG=preempt_entry__mepc PLUS=\"--max 1M\"" expect=2 must="没有停机" keep="没有停机" show="make run-kpreempt BUG=preempt_entry__mepc PLUS=\"--max 1M\"" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kpreempt BUG=preempt_entry__mepc PLUS=\"--max 1M\"" expect=2 must="没有停机" keep="没有停机" show="make run-kpreempt BUG=preempt_entry__mepc PLUS=\"--max 1M\"" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    换到 B 以后，`mret` 用的还是硬件刚刚为 A 记下的 `mepc`，于是带着 B 的寄存器和 B 的栈，跑到 A 的代码里去了。再也没有人执行 `main` 的循环，程序停不下来。
 :::
@@ -144,7 +144,7 @@
 
 2. 在芯片上跑，模拟器跟着逐条对照：
 
-   @run cmd="make -s run-ksched LOCKSTEP=1" must="22 ticks; A ran 99331 cycles, B 99207, H 25271;;PASS  逐条对照" show="make run-ksched LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-ksched LOCKSTEP=1" must="22 ticks; A ran 99331 cycles, B 99207, H 25271;;PASS  逐条对照" show="make run-ksched LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 3. 谁在什么时候运行：
 
@@ -154,7 +154,7 @@
 
 4. 停在半路看一眼。`make ps-ksched AT=60000` 在模拟器上跑 60,000 条指令就停下，直接从内存里读出每个 TCB：
 
-   @run cmd="make -s ps-ksched AT=60000" must="B +优先级 1  正在运行;;H +优先级 2  睡到第 6 个节拍" keep="节拍|优先级" show="make ps-ksched AT=60000" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s ps-ksched AT=60000" must="B +优先级 1  正在运行;;H +优先级 2  睡到第 6 个节拍" keep="节拍|优先级" show="make ps-ksched AT=60000" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    以后程序卡住了，先用它看看每个人在哪里、在等什么。
 :::
@@ -165,7 +165,7 @@
 
 `count++` 看上去是一步，编译出来是三条：
 
-@run cmd="make -s dis-krace FN=plain" cwd=soc keep="count|addi\s+a4" must="lw\s+a4;;addi\s+a4,a4,1;;sw\s+a4" show="make dis-krace FN=plain" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s dis-krace FN=plain" cwd=soc keep="count|addi\s+a4" must="lw\s+a4;;addi\s+a4,a4,1;;sw\s+a4" show="make dis-krace FN=plain" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 抢占可以发生在任意两条之间：
 
@@ -176,7 +176,7 @@
 ::: lab soc 四种写法，各加四万次 {#racelab}
 两个任务各加 20,000 次。不保护，关中断，用一条 `amoadd`，用锁：
 
-@run cmd="make -s run-krace" must="nothing +got 29752, lost 10248;;irq off +got 40000, lost +0, +9 cycles;;amoadd +got 40000, lost +0, +5 cycles;;mutex +got 40000, lost +0, 150 cycles" show="make run-krace" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s run-krace" must="nothing +got 29752, lost 10248;;irq off +got 40000, lost +0, +9 cycles;;amoadd +got 40000, lost +0, +5 cycles;;mutex +got 40000, lost +0, 150 cycles" show="make run-krace" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 丢得比想象的多。四万次，每次 5 个周期，一共才二十个节拍，也就换了二十来次人，却丢了一万多次。原因是一次倒霉丢掉的不是 1：A 带着旧值回来，一笔写下去，B 在整个时间片里加的两千次全被盖掉。
 :::
@@ -211,11 +211,11 @@
 ::: lab soc 扫一遍 {#sweep}
 1. `ksweep` 把一次中断约在 n 个周期以后，n 从 1 加到 480，每个位置试一次 `sem_take`：
 
-   @run cmd="make -s run-ksweep" must="480 positions, 0 of them lose" keep="positions" show="make run-ksweep" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-ksweep" must="480 positions, 0 of them lose" keep="positions" show="make run-ksweep" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 2. 换成先看后关的那一份。点是正常，`X` 是没有醒：
 
-   @run cmd="make -s run-ksweep BUG=sync__lost" expect=2 must="\.XXXXXX\.;;480 positions, 6 of them lose" drop="^make|Verilator|报告出错" show="make run-ksweep BUG=sync__lost" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-ksweep BUG=sync__lost" expect=2 must="\.XXXXXX\.;;480 positions, 6 of them lose" drop="^make|Verilator|报告出错" show="make run-ksweep BUG=sync__lost" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    480 个位置里，只有连着的 6 个会出事。随手测一次，碰上的机会是百分之一多一点。
 :::
@@ -227,11 +227,11 @@
 ::: lab soc 抢着说话 {#printlab}
 1. 发一个字符要 160 个周期，一行没有打完，时间片就到了：
 
-   @run cmd="make -s run-kprint" must="this is linethis is line 1 of task A" show="make run-kprint" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kprint" must="this is linethis is line 1 of task A" show="make run-kprint" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 2. 先拿锁，打印完再放：
 
-   @run cmd="make -s run-kprint DEFS=-DLOCK=1" must="^this is line 1 of task A$;;^this is line 3 of task B$" show="make run-kprint DEFS=-DLOCK=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kprint DEFS=-DLOCK=1" must="^this is line 1 of task A$;;^this is line 3 of task B$" show="make run-kprint DEFS=-DLOCK=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 :::
 
 {t:mutex|互斥锁}和初值为 1 的信号量很像，差别是它有*主人*：谁拿的，只能由谁来放。知道了主人是谁，内核才能在有人急等的时候催一催，下一节就用得上。
@@ -255,7 +255,7 @@ A 拿着锁 1 等锁 2，B 拿着锁 2 等锁 1，谁也不会先放手，这就
 ::: predict 最急的任务要等多久
 L 最不急，先拿到了锁，拿着它要忙一阵子。H 最急，也要这把锁，只好等 L。这时 M 来了：比 L 急，没有 H 急，不碰锁，有一大段活要干。H 会等多久？
 ---
-@run cmd="make -s run-kinvert DEFS=-DNO_INHERIT" must="H waited 89020 cycles" show="make run-kinvert DEFS=-DNO_INHERIT" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s run-kinvert DEFS=-DNO_INHERIT" must="H waited 89020 cycles" show="make run-kinvert DEFS=-DNO_INHERIT" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 等的不是 L 用锁的那一点时间，是 M 的全部活：
 
@@ -275,7 +275,7 @@ L 最不急，先拿到了锁，拿着它要忙一阵子。H 最急，也要这�
 用 `for` 循环，是因为 L 自己可能也在等另一把锁，要沿着“谁在等谁”一路借下去。放锁的时候也不能一律还到底：手里别的锁，也许还有急的人在等。
 
 ::: lab soc 借了优先级以后 {#inheritlab}
-@run cmd="make -s run-kinvert" must="H waited 15543 cycles" show="make run-kinvert" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s run-kinvert" must="H waited 15543 cycles" show="make run-kinvert" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 @gen kernel_line prog=kinvert wait=15543 id=kernel_line_inh :: 同一个程序，锁带上优先级继承。H 一要锁，L 就接着运行；L 一放锁，H 马上拿到，然后才轮到 M。
 :::
@@ -303,7 +303,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 
 2. 一起运行：
 
-   @run cmd="make -s run-kuser LOCKSTEP=1" must="task csr stopped: exception 2;;the kernel did not fall for it;;task hole stopped: exception 5;;evil: changed a kernel variable;;the kernel survived; ticks = 10000\d\d" show="make run-kuser LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kuser LOCKSTEP=1" must="task csr stopped: exception 2;;the kernel did not fall for it;;task hole stopped: exception 5;;evil: changed a kernel variable;;the kernel survived; ticks = 10000\d\d" show="make run-kuser LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    - `csr` 和 `hole` 各在闯祸的那条指令上引发异常。内核结束它们，别的任务照常运行。
    - `evil` 什么事也没有。它写进了串口，还把内核的 `ticks` 加了一百万。
@@ -314,7 +314,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 
    去掉检查，内核就替它去读那个地址，异常出在内核自己身上，整台机器停了：
 
-   @run cmd="make -s run-kuser DEFS=-DTRUST_USER" expect=2 must="exception 5 in task hole" keep="^\[kernel\]" show="make run-kuser DEFS=-DTRUST_USER" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kuser DEFS=-DTRUST_USER" expect=2 must="exception 5 in task hole" keep="^\[kernel\]" show="make run-kuser DEFS=-DTRUST_USER" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    **用户给的每一个指针、每一个长度，都要先查再用。**
 :::
@@ -340,17 +340,17 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 ::: lab soc 记号抓得住什么 {#overlab}
 1. `deep` 每一轮递归深一层，它的栈下面紧挨着老实的 `victim`：
 
-   @run cmd="make -s run-kover" expect=2 must="^depth 7 is fine;;panic in task deep, tick 6: stack overflow" keep="depth 7|kernel" show="make run-kover" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kover" expect=2 must="^depth 7 is fine;;panic in task deep, tick 6: stack overflow" keep="depth 7|kernel" show="make run-kover" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 2. 不看记号：
 
-   @run cmd="make -s run-kover DEFS=-DNO_CANARY" expect=2 must="^depth 8 is fine;;exception 1 in task victim at 0xc0dec0de" keep="depth 8|kernel" show="make run-kover DEFS=-DNO_CANARY" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kover DEFS=-DNO_CANARY" expect=2 must="^depth 8 is fine;;exception 1 in task victim at 0xc0dec0de" keep="depth 8|kernel" show="make run-kover DEFS=-DNO_CANARY" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    倒下的是 `victim`。它什么也没有做错，只是存在栈上的返回地址被踩掉了；`0xc0dec0de` 是涂栈的记号，不是谁的代码。照着这条报错去查 `victim`，永远查不出来。
 
 3. 记号也有漏的时候。`-DLAZY` 让每一层留一大块不用，记号正好落在那块空地里，没有人碰它：
 
-   @run cmd="make -s run-kover DEFS=-DLAZY" expect=2 must="exception 1 in task victim" keep="kernel" show="make run-kover DEFS=-DLAZY" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kover DEFS=-DLAZY" expect=2 must="exception 1 in task victim" keep="kernel" show="make run-kover DEFS=-DLAZY" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 :::
 
 **记号坏了，一定溢出过；记号没坏，不能证明没有溢出。** 更稳的做法有两条。运行一段时间以后，量一量每个栈最深用到哪里，留足余量，[[#ex|练习 stackuse]] 就是它。有 PMP 的芯片，可以在栈底划出一小块谁也不许碰的地方，一踩上去当场就是异常。
@@ -385,7 +385,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 2. *故意折腾。* `kstress` 让十一个任务同时用上每一样东西，节拍的长短每次都随机，每一轮结束核对每个任务的账。其中三个任务别的不干，只盯着自己的寄存器有没有变。
 3. *扫一遍*，就是前面的 `ksweep`。
 
-@run cmd="make -s run-kstress LOCKSTEP=1" cwd=soc must="PASS  kstress: 10 rounds;;PASS  逐条对照" show="make run-kstress LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s run-kstress LOCKSTEP=1" cwd=soc must="PASS  kstress: 10 rounds;;PASS  逐条对照" show="make run-kstress LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 这样够不够？检验测试的办法，是故意把内核改错，看谁抓得到。`make torture` 把九种错误和四道测试两两配对：
 
@@ -401,7 +401,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 ::: note 对照通过，程序却是错的
 换上 B1，再开着逐条对照跑：
 
-@run cmd="make -s run-kstress BUG=switch__s11 LOCKSTEP=1" cwd=soc expect=2 must="FAIL  kstress: a register changed;;PASS  逐条对照" show="make run-kstress BUG=switch__s11 LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s run-kstress BUG=switch__s11 LOCKSTEP=1" cwd=soc expect=2 must="FAIL  kstress: a register changed;;PASS  逐条对照" show="make run-kstress BUG=switch__s11 LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 逐条对照问的是“处理器有没有照指令做”。内核写错了，两边会一起照着错的做。硬件的测试和软件的测试，谁也代替不了谁。
 :::
@@ -417,7 +417,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 ::: lab soc 小命令行 {#shelllab}
 1. 照剧本运行，按键来自 `kernel/demos/kshell.keys`：
 
-   @run cmd="make -s run-kshell" must="^shell +2  running;;^burn +1  ready;;task bad stopped: exception 2;;^bye$" show="make run-kshell" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kshell" must="^shell +2  running;;^burn +1  ready;;task bad stopped: exception 2;;^bye$" show="make run-kshell" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
    第二次 `ps` 里多了一个 `burn`，它只比空闲任务急一点，空着的时间都归它，命令行却照样听使唤。`bad` 被内核结束了，别人没有受影响。`shell` 占了九成，是因为打印还在用轮询：每个字符原地等 160 个周期。
 
@@ -448,7 +448,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 
 3. `kfreertos.c` 把 `mtvec` 指到它的入口，然后是和 `ksched` 一样的三个任务，和 `kcost` 一样的量法。FreeRTOS 的源代码一个字没有改：
 
-   @run cmd="make -s run-kfreertos LOCKSTEP=1" must="three tasks done at tick 25;;PASS  逐条对照" keep="three|PASS" show="make run-kfreertos LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+   @run cmd="make -s run-kfreertos LOCKSTEP=1" must="three tasks done at tick 25;;PASS  逐条对照" keep="three|PASS" show="make run-kfreertos LOCKSTEP=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 @gen kernel_freertos switch=201 :: 同一颗芯片，同样的编译选项，同样的量法
 :::
@@ -541,7 +541,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 +++ 解答
 @code file=./sol/stackuse.c from="^uint32_t stack_used" to="^}" noln
 
-@run cmd="make -s ex-stackuse SOL=1" must="PASS  练习 stackuse" show="make ex-stackuse SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s ex-stackuse SOL=1" must="PASS  练习 stackuse" show="make ex-stackuse SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 从最低处往上，数到第一个不是记号的字为止。从最高处往下数会被中间留下的记号骗到。`make ps-…` 和 `kshell` 的 `ps` 用的都是这个办法。
 :::
@@ -555,7 +555,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 +++ 解答
 @code file=./sol/drift.c from="^void sampler" to="^}" noln
 
-@run cmd="make -s ex-drift SOL=1" must="late, but it caught up;;PASS  练习 drift" keep="late|PASS" show="make ex-drift SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s ex-drift SOL=1" must="late, but it caught up;;PASS  练习 drift" keep="late|PASS" show="make ex-drift SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 `when` 只管约好的时刻，和这一次花了多久没有关系。用 `10 - 花掉的时间` 的话，每一次都从上一次*实际*开始的时刻算起：第 10 次晚了 4 个节拍，后面每一次就都晚 4 个，再也回不到原来的点子上。
 :::
@@ -569,7 +569,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 +++ 解答
 @code file=./sol/swtch.S from="^swtch:" noln lang=asm
 
-@run cmd="make -s ex-swtch SOL=1" must="every register came back;;PASS  练习 swtch" show="make ex-swtch SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s ex-swtch SOL=1" must="every register came back;;PASS  练习 swtch" show="make ex-swtch SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 `sp` 不再特别，和别人一样存、一样取。`a1` 不在要取的名单里，所以一直可用。教学用的操作系统 xv6 用的就是这种写法，连次序都一样，只是 64 位的机器把 `sw` 换成 `sd`。两种存法的指令条数差不多，31 条和 29 条。存在栈上，TCB 里只要一个指针；存在结构里，调试时一眼就看得到全部寄存器。
 :::
@@ -585,7 +585,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 +++ 解答
 @code file=./sol/deadlock.c from="^void transfer" to="^}" noln
 
-@run cmd="make -s ex-deadlock SOL=1" must="960 transfers in 40 rounds, no deadlock;;PASS  练习 deadlock" show="make ex-deadlock SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s ex-deadlock SOL=1" must="960 transfers in 40 rounds, no deadlock;;PASS  练习 deadlock" show="make ex-deadlock SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 不管谁转给谁，都先拿地址小的那一把，圈就画不成了。优先级继承救不了死锁：每个人都在等，借多少优先级也没有人能运行。
 :::
@@ -601,7 +601,7 @@ M 态的任务被打断，也走这个入口。约定是人在内核里的时候
 +++ 解答
 @code file=./sol/timeout.c from="^// 带期限等着的人" noln hl="①|n->task->in == n->queue"
 
-@run cmd="make -s ex-timeout SOL=1" must="nothing lost;;PASS  练习 timeout" show="make ex-timeout SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s ex-timeout SOL=1" must="nothing lost;;PASS  练习 timeout" show="make ex-timeout SOL=1" drop="^make|Verilator|报告出错" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 关键在 ① 那个条件：只处理*还在*信号量队列里的人。已经被 `sem_give` 叫醒的，东西已经交到了手里，再判它迟到，那一个就凭空消失了。这一段在中断处理函数里执行，中断关着，所以“看”和“叫醒”之间不会有人插进来。
 :::
@@ -619,7 +619,7 @@ NAPOT 把大小藏在地址的低位里：最低有几个连着的 1，这一段
 
 @code file=./sol/pmpmatch.sv from="^    always_comb begin" upto="^endmodule" noln
 
-@run cmd="make -s ex-pmpmatch SOL=1" must="200016 次访问;;PASS  pmpmatch" drop="finish" show="make ex-pmpmatch SOL=1" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/iss.cpp"
+@run cmd="make -s ex-pmpmatch SOL=1" must="200016 次访问;;PASS  pmpmatch" drop="finish" show="make ex-pmpmatch SOL=1" scope="soc/kernel,soc/mk/kernel.mk,soc/Makefile,soc/rtl,soc/sw/lib,soc/sim,cpu/sys/rtl,iss/*.cpp,iss/*.h"
 
 `for (genvar …)` 展开成 4 套并排的比较器，同时工作；后面的循环展开成一串选择器，选出编号最小的。规则越多，这一串越长，它又正好在每次取指、取数的路上，真要装进处理器，得先量一量它对[[timing|时序]]的影响。
 :::

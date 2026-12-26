@@ -1,0 +1,4 @@
+说明：取出来看的时候才记“到过”，排队的时候没有记
+文件：lee_queue.sv
+找：else if (fresh)          mark[q_a]   <= nxt; 
+换：else if (state == LOOK && k == 3'd0) mark[here] <= cur; 

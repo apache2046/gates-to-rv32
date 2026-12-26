@@ -44,7 +44,7 @@ if(l&&N[l]&&l!=='toolbox'){{var a=document.getElementById('home-last');a.hidden=
 
 @gen("milestones")
 def milestones(pg, pos, kw, cap):
-    """六件能拿得出手的东西。图是真实产物的截图；还没有的那一件先只写字。"""
+    """七件能拿得出手的东西。图是真实产物的截图；还没有的那一件先只写字。"""
     book = pg.book
     items = [
         ("calc", "七段显示计算器", "学完第二篇", "一块全是组合逻辑的电路，直接点亮四位数码管。26 万种输入全部验收通过。"),
@@ -52,20 +52,40 @@ def milestones(pg, pos, kw, cap):
         ("pipe2", "五级流水处理器", "学完第五篇", "RV32I，通过官方指令测试和两百个随机程序的逐条对照，再用形式验证查遍从复位起 12 个周期之内的一切可能。"),
         ("linux", "启动 Linux 的片上系统", "学完第七篇", "自己写的 RV32IMAC 核、cache、中断控制器和串口，从复位走到 shell 提示符。"),
         ("board", "FPGA 上的位流", "学完第八篇", "用全开源的流程综合、布局布线、收敛时序，得到能下载到一块几十美元的板子上的文件。"),
-        ("gds", "一张可以流片的版图", "学完第九篇", "第五篇做完的五级流水处理器，用 130 nm 开源工艺库做成标准单元，摆放、布线、签核，最后得到 GDS。"),
+        ("gds", "一张可以流片的版图", "学完第十篇", "第五篇做完的五级流水处理器，用 130 nm 开源工艺库做成标准单元，摆放、布线、签核，最后得到 GDS。"),
+        ("computer", "一台自己的小电脑", "学完第十一篇", "自己写的处理器、自己画的电路板、自己写的固件，接上屏幕、键盘和存储卡。同一块板今天焊 FPGA，以后可以换成自己的芯片。"),
     ]
     out = []
     for cid, title, when, text in items:
         c = book.by_id[cid]
-        pic = ROOT / "src" / "home" / f"{cid}.png"
+        pic = next((f for f in (ROOT / f"src/home/{cid}.webp", ROOT / f"src/home/{cid}.png") if f.exists()), None)
         art = ""
-        if pic.exists():
+        if pic:
             (ROOT / "book" / "img").mkdir(parents=True, exist_ok=True)
-            (ROOT / "book" / "img" / f"home-{cid}.png").write_bytes(pic.read_bytes())
-            art = f'<img src="book/img/home-{cid}.png" alt="{escape(title)}" loading="lazy">'
+            (ROOT / "book" / "img" / f"home-{pic.name}").write_bytes(pic.read_bytes())
+            art = f'<img src="book/img/home-{pic.name}" alt="{escape(title)}" loading="lazy">'
         tag, href = ("a", f' href="{book.href("index", cid)}"') if c["ready"] else ("div", "")
-        out.append(f'<{tag} class="ms"{href}>{art}<small>{when}</small><b>{title}</b><p>{text}</p></{tag}>')
+        last = " wide" if cid == items[-1][0] and len(items) % 3 == 1 else ""                 # 剩下孤零零一张：让它占满一行
+        out.append(f'<{tag} class="ms{last}"{href}>{art}<small>{when}</small><b>{title}</b><p>{text}</p></{tag}>')
     return f'<div class="milestones">{"".join(out)}</div>'
+
+
+@gen("zoom")
+def zoom(pg, pos, kw, cap):
+    """从一个原子到一台电脑：八张没有文字的立体图，一张比一张大。图由 dev/home_zoom.py 从各章的三维图里裁出来；还没有的先不出现。"""
+    book = pg.book
+    items = [("atom", "silicon", "silicon", "硅原子", "相邻两个隔 0.24 纳米"), ("fet", "silicon", "mosfet", "一只晶体管", "沟道长 0.15 微米"), ("inv", "tapeout", "", "一个反相器", "高 2.72 微米"),
+             ("count", "gds", "", "一个八位计数器", "边长约 50 微米"), ("die", "padring", "", "整颗芯片", "边长 2.4 毫米"), ("pack", "package", "", "装进封装", "边长 7 毫米"),
+             ("board", "pcblayout", "", "焊上电路板", "长 90 毫米"), ("desk", "computer", "", "一台小电脑", "接上屏幕和键盘")]
+    out = []
+    for name, cid, anchor, title, size in items:
+        f, c = ROOT / f"src/home/zoom-{name}.webp", book.by_id[cid]
+        if not f.exists() or not c["ready"]:
+            continue
+        (ROOT / "book/img").mkdir(parents=True, exist_ok=True)
+        (ROOT / f"book/img/zoom-{name}.webp").write_bytes(f.read_bytes())
+        out.append(f'<a class="zm" href="{book.href("index", cid)}{"#" + anchor if anchor else ""}"><span><img src="book/img/zoom-{name}.webp" alt="{title}" loading="lazy"></span><b>{title}</b><small>{size}</small></a>')
+    return f'<div class="zoom">{"".join(out)}</div>'
 
 
 @gen("home_layers")

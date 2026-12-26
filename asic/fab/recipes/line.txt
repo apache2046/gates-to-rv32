@@ -1,0 +1,16 @@
+# 一根多晶硅线：铺、曝光、刻、去胶。芯片上的每一层图形都是这四步。
+wafer    1440
+mask     LINE 320-620 920-1120
+
+== film 铺一层
+deposit  SiO2 50
+deposit  poly 180
+
+== resist 涂胶，曝光，显影
+resist   keep LINE
+
+== etch 刻
+etch     200 poly
+
+== strip 去胶
+strip

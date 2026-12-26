@@ -1,0 +1,37 @@
+* 带隙基准：电源 vdd（3.3 V），输出 ref 约 1.23 V，温度从 -40 到 125 度只变几毫伏
+* 尺寸的单位是微米。r1、r2 是两个电阻的长度，宽都是 1；n 是右边并联几只 PNP
+
+.subckt bandgap ref vdd r1=32 r2=312 n=8
+
+* ① 电流镜：四只 P 管一样大，栅极接在一起，所以四路电流一样大，约 5 uA
+XM1  a    pg vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=8 l=8
+XM2  b    pg vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=8 l=8
+XM3  ref  pg vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=8 l=8
+XM4  bias pg vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=8 l=8
+
+* ② 左边一只 PNP，右边 n 只并联，再串一个电阻 R1。集电极和基极都接地，只当二极管用
+XQ1  0 0 a   sky130_fd_pr__pnp_05v5_W3p40L3p40  m=1
+XR1  b e2 0  sky130_fd_pr__res_high_po  w=1 l={r1}
+XQ2  0 0 e2  sky130_fd_pr__pnp_05v5_W3p40L3p40  m={n}
+
+* ③ 输出：同样的电流流过 R2 和又一只 PNP
+XR2  ref e3 0  sky130_fd_pr__res_high_po  w=1 l={r2}
+XQ3  0 0 e3    sky130_fd_pr__pnp_05v5_W3p40L3p40  m=1
+
+* ④ 放大器：b 比 a 低，pg 就降低，四路电流一起变大，直到 a、b 相等
+*    它自己的电流也从电流镜来（XM4）
+XM9  bias bias 0 0      sky130_fd_pr__nfet_g5v0d10v5  w=4  l=4
+XMt  tail bias 0 0      sky130_fd_pr__nfet_g5v0d10v5  w=4  l=4
+XM5  x    b  tail 0     sky130_fd_pr__nfet_05v0_nvt   w=20 l=2
+XM6  pg   a  tail 0     sky130_fd_pr__nfet_05v0_nvt   w=20 l=2
+XM7  x    x  vdd vdd    sky130_fd_pr__pfet_g5v0d10v5  w=8  l=4
+XM8  pg   x  vdd vdd    sky130_fd_pr__pfet_g5v0d10v5  w=8  l=4
+XC1  vdd  pg            sky130_fd_pr__cap_mim_m3_1    w=30 l=30
+
+* ⑤ 启动电路：ref 还是 0 的时候，s 被拉高，XS3 导通，把 pg 往下拉一把
+*    ref 起来以后，XS2 把 s 拉低，XS3 关断
+XS1  s1 0   vdd vdd  sky130_fd_pr__pfet_g5v0d10v5  w=0.42 l=20
+XS1b s  0   s1  vdd  sky130_fd_pr__pfet_g5v0d10v5  w=0.42 l=20
+XS2  s  ref 0 0      sky130_fd_pr__nfet_g5v0d10v5  w=4 l=1
+XS3  pg s   0 0      sky130_fd_pr__nfet_g5v0d10v5  w=1 l=1
+.ends

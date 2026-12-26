@@ -1,0 +1,13 @@
+# 四家工厂公布的下限，1 oz 外层铜，单位 mm。空着的是那一页没有写。各页都在 2026 年 12 月 26 日打开过；下单前请自己再看一遍，这些数字说改就改。
+# JLCPCB：via_ring 是“Via diameter should be 0.1mm larger than Via hole size”的一半；pad_ring 是 absolute minimum（推荐 0.25，多层 0.20）。0.2 mm 以下的孔要加钱。
+# PCBWay：“Min Width of Annular Ring 0.15mm”，过孔和插件孔用同一个数；铜到板边 0.25，做到 0.20 算难度件；阻焊桥 4 mil 是绿油，别的颜色 4.5 mil。
+# OSH Park：丝印的 5 mil 是 recommended minimum，很短的线可以到 3 mil。    AISLER 两层是“2 Layer 1.6mm HASL”这一档，四层是“4 Layer ENIG”。
+layers,maker,width,gap,drill,via_ring,pad_ring,edge,silk,bridge,url
+2,JLCPCB,0.10,0.10,0.15,0.05,0.18,0.20,0.15,0.10,https://jlcpcb.com/capabilities/pcb-capabilities
+2,PCBWay,0.10,0.10,0.15,0.15,0.15,0.25,0.15,0.10,https://www.pcbway.com/capabilities.html
+2,OSH Park,0.1524,0.1524,0.254,0.127,0.127,0.381,0.127,0.1016,https://docs.oshpark.com/services/two-layer/
+2,AISLER,0.20,0.15,0.30,0.20,0.30,0.30,0.15,0.10,https://community.aisler.net/raw/3735
+4,JLCPCB,0.09,0.09,0.15,0.05,0.15,0.20,0.15,0.10,https://jlcpcb.com/capabilities/pcb-capabilities
+4,PCBWay,0.10,0.10,0.15,0.15,0.15,0.25,0.15,0.10,https://www.pcbway.com/capabilities.html
+4,OSH Park,0.127,0.127,0.254,0.1016,0.1016,0.381,0.127,0.1016,https://docs.oshpark.com/services/four-layer/
+4,AISLER,0.125,0.125,0.25,0.10,0.20,0.30,0.15,0.10,https://community.aisler.net/raw/3733

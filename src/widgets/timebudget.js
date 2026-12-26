@@ -63,7 +63,8 @@
       kids.push(bar(a, b, 82, 24, okS ? 'mem' : 'hot', f1(Math.abs(c.setup)) + ' ns'));
       kids.push(vline(X(0), 28, 116, 'seq')); kids.push(vline(X(c.have), 28, 116, 'seq'));
       kids.push(txt(X(0) + 4, 26, '发射沿', { size: 11.5, c: 'seq', anchor: 'start', w: 650 }));
-      kids.push(txt(X(c.have) - 4, 26, '捕获沿', { size: 11.5, c: 'seq', anchor: 'end', w: 650 }));
+      var near = X(c.have) - X(0) < 84;      // 两个沿靠得太近，就把字写到外侧
+      kids.push(txt(X(c.have) + (near ? 4 : -4), 26, '捕获沿', { size: 11.5, c: 'seq', anchor: near ? 'start' : 'end', w: 650 }));
       // 下半：hold，放大画，只看发射沿之后的头几纳秒
       var span = 4, Z = function (t) { return L + (W - L - R) * (t + 1) / (span + 1); };
       kids.push(txt(8, 162, 'hold：旧值保持得够久吗（放大到 ' + span + ' ns，还是同一个沿）', { anchor: 'start', w: 680, size: 13 }));

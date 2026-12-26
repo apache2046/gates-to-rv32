@@ -3,6 +3,8 @@
     python3 tools/setup_gds.py                 装工具（Python 轮子，约 160 MB）和 sky130 工艺库（约 150 MB）
     python3 tools/setup_gds.py --check         只看要下载什么、多大，不下载
     python3 tools/setup_gds.py --sram          另外装 SRAM 硬宏（约 29 MB，“片上存储器”那个实验用）
+    python3 tools/setup_gds.py --ihp           给整颗芯片那一章装 IHP 的 130 nm 工艺库（下载 527 MB，装好 290 MB；不装 sky130）
+    python3 tools/setup_gds.py --spice         另外装把晶体管模型编译给 ngspice 用的程序（49 MB，仿真焊盘用）
     python3 tools/setup_gds.py --klayout       另外装 KLayout 程序：看版图的界面，加上第二套 DRC（macOS 下载约 100 MB）
     python3 tools/setup_gds.py --mirror tuna   轮子从清华镜像下载（tuna / aliyun / pypi；国内默认就会先试镜像）
     python3 tools/setup_gds.py --image         改用容器：下载 LibreLane 的镜像文件（1.6 GB），见下面的说明
@@ -49,6 +51,28 @@ PDK_FILES = {   # 名字: (sha256, 压缩后的 MB, 里面是什么)
 }
 SRAM_FILES = {
     "sky130_sram_macros": ("60ae1696ba70ec8b723108d3c6bebddd15932aba217445ec38c8ff58bef4f0a0", 28.7, "OpenRAM 生成的 SRAM 硬宏"),
+}
+
+# ── IHP 的 130 nm 工艺库 SG13G2（只有 --ihp 才装）：带 IO 单元、SRAM 宏和整颗芯片的规则文件。版本也是 LibreLane 3.1.0 自己钉的 ──
+IHP = "ihp-sg13g2"
+IHP_HASH = "e73adb4045731ddec21634146d536380057f6a26"
+IHP_URL = f"https://github.com/fossi-foundation/ciel-releases/releases/download/ihp-sg13-{IHP_HASH}"
+IHP_ROOT = HOME / "pdk" / "ciel" / "ihp-sg13" / "versions" / IHP_HASH
+IHP_FILES = {
+    "common": ("9177061a82d202320b2f6b8859473a713beabfd720512fc04940820874db0808", 505.0, "工艺文件：Magic、KLayout、Netgen、ngspice、LibreLane 的配置"),
+    "sg13g2_stdcell": ("0f5716896269e6246c38b74bfe6232fa728086a666debbfa6d1326ff77fb4612", 6.4, "标准单元库"),
+    "sg13g2_io": ("2f5d5f9d4886b6cee286ed0f5fbdefc8edce3cc10a5819021eb9d47d7090afb7", 12.9, "IO 单元：焊盘环用的 80 × 180 µm 的那些"),
+    "sg13g2_sram": ("fb93b2f252bad384be2967cbde0c5068a779eaa900880906781a9d4b3a34f5e7", 2.6, "SRAM 硬宏：单口 20 种、双口 10 种"),
+    "sg13g2_pr": ("f6f9301d587db0c91f4c6c8b696eed897bd4035c5b3dcd1a53ff214314e5a418", 0.2, "晶体管等器件"),
+}
+# common 里大半是芯片的实测数据（450 MB）和电磁场仿真的例子，做版图用不上，不解开
+IHP_SKIP = ("libs.doc/meas", "libs.tech/palace", "libs.tech/openems", "libs.tech/gnucap")
+
+# ── openvaf-r：把 Verilog-A 写的晶体管模型编译成 ngspice 能装进去的 .osdi（只有 --spice 才装）。它自己只发布 Linux 和 Windows 的程序，
+#    macOS 上借用 Python 包 vacask 里带的那一个 ──
+VAF_FILES = {
+    ("Darwin", "arm64"): ("bd/0f/26c15532aa015a4ebfc8f4a819f07be2b5c5749023323b3e378cfc2b9128/vacask-0.3.4.dev7-cp311-cp311-macosx_15_0_arm64.whl",
+                          "d3d3e5e30215a8518227472827d997a40df23577b16fc81da8ae3d596f3f7077"),
 }
 
 # ── 备用路线：LibreLane 的容器镜像，什么都齐（包括 KLayout 的 DRC）──
@@ -149,14 +173,14 @@ def setup_tools(mirror: str) -> None:
 
 
 # ───────────────────────────────── 工艺库 ─────────────────────────────────
-# 解压用虚拟环境里的 Python（系统的 Python 不一定认识 zstd）。只取 sky130A：压缩包里还有一份只差一层工艺的 sky130B
+# 解压用虚拟环境里的 Python（系统的 Python 不一定认识 zstd）。每个压缩包里有两种工艺，只取要的那一种：sky130A 不要 sky130B，sg13g2 不要 sg13cmos5l
 UNPACK = """
 import sys, tarfile, pathlib, zstandard
-src, dest, keep = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
+src, dest, keep, skip = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3], tuple(f"{sys.argv[3]}/{x}/" for x in sys.argv[4:])
 n = size = 0
 with zstandard.open(src, "rb") as f, tarfile.open(fileobj=f, mode="r|") as t:
     for m in t:
-        if m.isdir() or not m.name.startswith(keep + "/") or ".." in m.name:
+        if m.isdir() or not m.name.startswith(keep + "/") or m.name.startswith(skip) or ".." in m.name:
             continue
         if not m.isfile():                 # 这一版的包里只有普通文件；万一有别的，宁可停下来也不要悄悄漏掉
             sys.exit(f"{src}：{m.name} 不是普通文件")
@@ -193,24 +217,53 @@ def patch_pdk() -> None:
         print("工艺库的配置：没有焊盘库也能用")
 
 
-def setup_pdk(files: dict) -> None:
-    done = PDK_ROOT / PDK / ".installed"
+def setup_pdk(files: dict, pdk: str = PDK, root: Path = PDK_ROOT, base: str = PDK_URL, skip: tuple = ()) -> None:
+    done = root / pdk / ".installed"
     have = set(done.read_text().split()) if done.exists() else set()
     for name, (sha, mb, what) in files.items():
         if name in have:
             print(f"工艺库已有  {name}（{what}）")
             continue
         arc = DL / f"{name}.tar.zst"
-        fetch_file(f"{PDK_URL}/{name}.tar.zst", arc, sha)
-        if subprocess.run([str(VENV / "bin" / "python"), "-I", "-B", "-c", UNPACK, str(arc), str(PDK_ROOT), PDK]).returncode:
+        fetch_file(f"{base}/{name}.tar.zst", arc, sha)
+        if subprocess.run([str(VENV / "bin" / "python"), "-I", "-B", "-c", UNPACK, str(arc), str(root), pdk, *skip]).returncode:
             sys.exit(f"解开 {name} 失败")
         have.add(name)
         done.write_text("\n".join(sorted(have)) + "\n")
         arc.unlink()
+    if pdk != PDK:
+        return
     src = PDK_ROOT / PDK / "SOURCES"
     if not src.exists():
         src.write_text(f"open_pdks {PDK_HASH}\n")
     patch_pdk()
+
+
+# ───────────────────────────────── 晶体管模型的编译器 ─────────────────────────────────
+def setup_openvaf(mirror: str) -> None:
+    home = HOME / "openvaf"
+    exe = home / "vacask" / "bin" / "openvaf-r"
+    if exe.exists():
+        print(f"openvaf-r 已经装好：{exe.relative_to(ROOT)}")
+        return
+    k = (platform.system(), platform.machine())
+    if k not in VAF_FILES:
+        print("这个平台请到 https://github.com/OpenVAF-Reloaded/OpenVAF/releases 下载 openvaf-r，放进 " + str(exe.parent.relative_to(ROOT)) + "/")
+        return
+    import zipfile
+    path, sha = VAF_FILES[k]
+    base = {"tuna": "https://pypi.tuna.tsinghua.edu.cn/packages/", "aliyun": "https://mirrors.aliyun.com/pypi/packages/"}.get(mirror, "https://files.pythonhosted.org/packages/")
+    whl = DL / path.rsplit("/", 1)[1]
+    fetch_file(base + path, whl, sha)
+    with zipfile.ZipFile(whl) as z:                  # 只取编译器、它要的动态库和许可证
+        for i in z.infolist():
+            if not i.is_dir() and ".." not in i.filename and ("/bin/" in i.filename or "/.dylibs/" in i.filename or "/licenses/" in i.filename):
+                p = home / i.filename
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(z.read(i))
+    exe.chmod(0o755)
+    whl.unlink()
+    print("openvaf-r 装好了（GPL-3.0；来自 PyPI 的 vacask 0.3.4.dev7）")
 
 
 # ───────────────────────────────── KLayout 程序 ─────────────────────────────────
@@ -245,13 +298,14 @@ def main(argv: list[str]) -> int:
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
-    files = dict(PDK_FILES) | (SRAM_FILES if "--sram" in argv else {})
+    ihp = "--ihp" in argv
+    files = IHP_FILES if ihp else dict(PDK_FILES) | (SRAM_FILES if "--sram" in argv else {})
     if "--check" in argv:
         print(f"平台：{platform.system()} {platform.machine()}；{platform_ok() or '有现成的轮子，不需要容器'}")
         print(f"工具：LibreLane {LIBRELANE} 和 {sum(1 for t in REQ.read_text().splitlines() if '==' in t) - 1} 个依赖，约 160 MB → {VENV.relative_to(ROOT)}（装好约 420 MB）")
         for name, (_, mb, what) in files.items():
             print(f"工艺库：{mb:6.1f} MB  {name}（{what}）")
-        print(f"  → {PDK_ROOT.relative_to(ROOT)}")
+        print(f"  → {(IHP_ROOT if ihp else PDK_ROOT).relative_to(ROOT)}")
         return 0
     HOME.mkdir(parents=True, exist_ok=True)
     if "--image" in argv:
@@ -263,10 +317,15 @@ def main(argv: list[str]) -> int:
         print("工艺库仍然要装；容器里的 LibreLane 用同一份。")
     else:
         setup_tools(opt("--mirror"))
-    setup_pdk(files)
+    if ihp:
+        setup_pdk(files, IHP, IHP_ROOT, IHP_URL, IHP_SKIP)
+    else:
+        setup_pdk(files)
+    if "--spice" in argv:
+        setup_openvaf(opt("--mirror"))
     if "--klayout" in argv:
         setup_klayout()
-    print("\n完成。接着试第一个设计：make -C asic/gds gds D=counter")
+    print("\n完成。接着试第一颗芯片：make -C asic/chip hello" if ihp else "\n完成。接着试第一个设计：make -C asic/gds gds D=counter")
     return 0
 
 

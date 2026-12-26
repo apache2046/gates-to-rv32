@@ -41,6 +41,7 @@
 
 - `python3 tools/doctor.py` 里有一道题专门问它：同一个式子用 `assign` 和 `always_comb` 各写一份，两千组随机输入，两边必须处处相同。答错了，它会说这个版本的仿真结果不可信。
 - 你自己装的那一份，用上面这张表的脚本来问：在 `labs/cheat` 里运行 `python3 -B ivbug/ivbug.py --bin system`。
+- 改好了没有，看[我们报给作者的那一份](https://github.com/steveicarus/iverilog/issues/2160)，2026 年 12 月 26 日报的。
 - *工具也是程序，也有 bug*。换版本之前，先用新的那一份把全部测试跑一遍，有一处不同就先查清楚。
 
 ## 现在用的是哪一份 {#which}
@@ -238,6 +239,33 @@ LibreLane 依次调用 Yosys、OpenROAD、OpenSTA、Magic、Netgen 这些工具�
 @code file=labs/cheat/cmds/in/rc.cir noln
 
 第一行永远是标题。把这份文件的第一行删掉，`v1` 就顶上去被当成标题，电路里没有了电源，测量失败，而退出码还是 0。完整的用法见[[spice]]。
+
+# 电路板 {#pcb}
+
+## KiCad {#kicad}
+
+画图用窗口，检查和导出用命令行更省事：同一条命令，每次的结果都一样。
+
+| 命令 | 做什么 |
+|---|---|
+| `kicad-cli sch erc --exit-code-violations g1.kicad_sch` | 电气规则检查，写出 `g1-erc.rpt`。不加这个选项，有错也以 0 退出 |
+| `kicad-cli sch export netlist -o g1.net g1.kicad_sch` | 网表：有哪些零件，哪几只引脚连在一起 |
+| `kicad-cli sch export pdf -o g1.pdf g1.kicad_sch` | 原理图印成 PDF |
+| `kicad-cli sch export bom -o bom.csv g1.kicad_sch` | 物料表 |
+| `kicad-cli pcb drc --refill-zones --save-board --schematic-parity --exit-code-violations g1.kicad_pcb` | 重新铺铜，存盘；再查规则、没有连上的线，以及板子和原理图是不是一回事 |
+| `kicad-cli pcb export gerbers -o fab/ g1.kicad_pcb` | 每一层一份 Gerber |
+| `kicad-cli pcb export drill -o fab/ g1.kicad_pcb` | 钻孔文件 |
+| `kicad-cli pcb export pos --format csv --units mm -o pos.csv g1.kicad_pcb` | 贴片机用的坐标 |
+| `kicad-cli pcb render -o board.png g1.kicad_pcb` | 画一张立体图 |
+| `kicad-cli pcb export step --subst-models -o g1.step g1.kicad_pcb` | STEP 模型，交给画外壳的人 |
+
+macOS 上它不在搜索路径里，全名是 `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`。
+
+::: warn 先铺铜，再导出
+小电脑的工程为了省地方，没有存铺好的铜。拿来就查，它说 175 处没有连上；拿来就导出 Gerber，中间两层是空的，做出来的板子没有电源也没有地。所以第五条里的 `--refill-zones` 不能省，只想导出就给 `gerbers` 加 `--check-zones`，它也会先重新铺；在窗口里，打开以后先按 <kbd>B</kbd>。
+:::
+
+这十条用 KiCad 10.0.8 在小电脑的板子上运行过。KiCad 不是必须装的，所以生成这一页的时候没有再跑。画图的办法见[[schematic]]，布线见[[pcblayout]]，导出的文件怎样读见[[pcb]]。
 
 # 软件 {#sw}
 

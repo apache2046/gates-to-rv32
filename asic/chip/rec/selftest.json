@@ -1,0 +1,9 @@
+{
+ "note": "查规则、查密度的脚本，先做一遍 IHP 的考题",
+ "date": "2026-12-26",
+ "seconds": 6.1,
+ "inputs": {
+  "asic/chip/drc.py": "9c004a6feb4fc9e2",
+  "asic/chip/finish.py": "1334145256a3f0e2"
+ }
+}

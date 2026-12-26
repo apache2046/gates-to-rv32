@@ -1,0 +1,19 @@
+# 8 MiB 的 Linux 里留下哪些文件。没有列在这里的，从内核自带的根文件系统里去掉（见 linux.py）。
+# 名字以 / 结尾的是目录；“= 文字”改写一个文件的内容（\n 是换行）；init 换成我们自己的 init.c。
+bin/ sbin/ usr/ usr/bin/ etc/ dev/ proc/ sys/ tmp/ root/ mnt/
+dev/console
+bin/busybox
+init
+etc/passwd etc/group etc/shadow etc/profile etc/shells
+
+# 登录和 shell
+bin/sh bin/login sbin/getty bin/echo bin/true bin/false usr/bin/[ usr/bin/test usr/bin/clear usr/bin/env usr/bin/seq
+# 文件
+bin/ls bin/cat bin/cp bin/mv bin/rm bin/mkdir bin/ln bin/vi bin/grep bin/sed bin/pwd bin/df bin/mount bin/umount bin/chmod
+usr/bin/head usr/bin/tail usr/bin/wc usr/bin/sort usr/bin/tree usr/bin/less usr/bin/xxd usr/bin/du usr/bin/bc
+# 系统
+bin/ps bin/uname bin/dmesg bin/date bin/sleep bin/kill bin/stty bin/hostname usr/bin/free usr/bin/top usr/bin/id usr/bin/which
+sbin/poweroff sbin/reboot sbin/halt
+
+etc/hostname = g1\n
+etc/issue = Linux on G1, a computer you can read.\n

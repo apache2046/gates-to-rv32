@@ -1,0 +1,27 @@
+# qspi_mem 的形式验证：在 computer/ 里运行 make formal
+#   prove   归纳证明：任何守规矩的主设备，任何时候，都成立
+#   cover   走得通：从 PSRAM 读两个字，往里写两个字。没有它，上面那个证明可能是空的：假设互相矛盾的时候，什么都能“证明”
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 140
+
+[engines]
+smtbmc yices
+
+[script]
+plugin -i slang
+prove: read_slang -DINVARIANTS --top qspi_fv mbus_pkg.sv qspi_mem.sv mbus_rules.sv qspi_fv.sv
+cover: read_slang -GCHUNK=2 --top qspi_fv mbus_pkg.sv qspi_mem.sv mbus_rules.sv qspi_fv.sv
+prep -top qspi_fv
+
+[files]
+../soc/rtl/mbus_pkg.sv
+../soc/rtl/mbus_rules.sv
+qspi_mem.sv rtl/qspi_mem.sv
+fv/qspi_fv.sv

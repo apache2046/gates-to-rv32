@@ -1,0 +1,27 @@
+# 板子的自检（sw/apps/check）：看灯，按键，听声音。看灯、听声音要靠人或者 tb/tb_board.sv，这里只管按
+< Type ? for help.
+> r 8
+? red? press UP
+hold UP 5
+< UP: ok
+? green? press DOWN
+hold DOWN 5
+< DOWN: ok
+? blue? press LEFT
+hold LEFT 5
+< LEFT: ok
+? all three? press RIGHT
+hold RIGHT 5
+< RIGHT: ok
+? sound? press A
+wait 5
+hold A 5
+< A: ok
+< EXT: ok
+< PSRAM: ok
+< flash ef4018
+< SD card: ok
+? 9 of 9 ok. Press a key.
+shot check.png
+>> q
+? G1 monitor.

@@ -1,0 +1,38 @@
+这个目录里的数从哪里来
+======================
+
+一、从本书处理器的版图取出来的（asic/gds/designs/rv32，LibreLane 做完的那一份；python3 extract.py all 重新生成）
+    rv32_cells.csv     每个取电流的单元：中心的 x、所在的电源轨道和地轨道的 y（微米）、平均电流（微安，OpenSTA 按默认翻转率）；
+                       后四列是 OpenROAD 的 PDNSim 算的压降（微伏）：full = 每根电源条处处接电源，corner = 只从左下角的一个点进来
+    rv32_grid.csv      电源网和地网的每一段金属
+    rv32_em.csv        PDNSim（analyze_power_grid -enable_em）列出来的电流里，每一层金属、每一种通孔最大的那一个，毫安；用来核对 grid.py
+    rv32_current.csv   一个时钟周期里的电流波形：prog.hex 跑完的 815 个周期叠在一起取平均，以及最忙的一个周期。
+                       每次翻转搬走的电荷 =（SPEF 里线的电容 + 工艺库里输入脚的电容）× 1.8 V，在驱动单元的转换时间里匀速流过；
+                       单元内部的那一份按 OpenSTA 算的内部功耗平分到它各个脚的每一次翻转；触发器内部的一份摊在时钟沿之后的 0.2 ns 里（ngspice 量一只 dfxtp_1：九成电荷在 0.16 – 0.31 ns 里流完）
+    rv32_volts.csv     只换工艺库的电压，触发器到触发器最慢的一条路（OpenSTA，线的电阻电容用 nom 那一份）
+    rv32_miller.csv    耦合电容乘 0、1、2、3，以及只给时间窗口重叠的邻居乘 2（反复五轮，第三轮起不再变）。min_period、hold 只看触发器到触发器的路；all_setup_slack 连进出芯片的路一起看，约束是版图用的那一份 SDC
+    rv32_pairs.csv     挨着走的线（慢工艺角 max_ss_100C_1v60，时钟 20 ns）
+    rv32_wire.csv rv32_share.csv rv32_top.csv    SPEF 里电容的总数、分布、最紧的几对
+    rv32_report.csv soc_report.csv    LibreLane 的 metrics.json 里和线有关的几项；worst_、limit_ 开头的几行是 OpenSTA 的 report_check_types
+    cellcap.csv        13 个单元静止时电源和地之间的电容（ngspice，输入的每一种取值各量一次）
+    rv32_area.csv      各类单元的个数、面积、漏电
+
+二、从 PDK 里抄出来的（SKY130，open_pdks 18519922fbe66f4bb44388c662ab9bb1daa19f53；Apache-2.0）
+    wirecap.csv        rcx_ 开头的两列：libs.tech/librelane/rules.openrcx.sky130A.nom.calibre 里 “Metal 3 OVER 0”（met2）和 “Metal 5 OVER 0”（met4）两张表，pF/µm 换成 fF/µm；
+                       magic_couple_fF：libs.tech/magic/sky130A-extract.tech 里 defaultsidewall 一行的 k ÷（线距 + a）
+    ../tech.py         libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef
+    ../cap2d.py        各层高度和介电常数：docs/_static/metal_stack.svg（google/skywater-pdk 7198cf6）
+    ../decap.sp        libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice 里 decap_3 … decap_12 的晶体管尺寸
+
+三、程序里直接写着的、别人发表的数（都在 2026 年 12 月 26 日打开过原文）
+    ../pulse.py ../droop.sp    一根引线 2.65 nH、294 mΩ：Lattice 的 iCE40 UltraPlus IBIS 模型（2018），SG48 封装的典型值（1.99 – 3.50 nH，226 – 395 mΩ）
+                               https://www.latticesemi.com/view_document?document_id=51984      文件本身不许再分发，这里只用了这几个数
+    ../em.py                   铝铜线的常数（Z* = 4，B = 50 GPa，原子体积 1e-29 m³，临界应力 150 MPa，晶界扩散 3.69e-10 m²/s、0.60 eV，0.5% 的铜慢 25.4 倍，电阻率 5.0 µΩ·cm @ 200 °C）
+                               Dingari、Heskett，2026 年 11 月，https://arxiv.org/abs/2611.31206
+                               同一篇：3 µm × 280 µm 的线在 200 °C、5 MA/cm² 下大约 11 天才断（实测）；模拟时试过的三个原有拉应力 0、37.5、75 MPa
+                               空洞长大的速度 = 迁移率 × e Z* ρ j：Rovitto 的博士论文 2.1.2 节，式 2.7，https://www.iue.tuwien.ac.at/phd/rovitto/node32.html
+                               Ea = 0.7 eV、n = 2，以及三个温度下的上限：GlobalFoundries GF180MCU 设计手册 14.2 节
+                               https://gf180mcu-pdk.readthedocs.io/en/latest/physical_verification/design_manual/drm_14_2.html
+                               氧化层的热导率 0.94 W/(m·K)：Kühnel 等，Nanomaterials 2022, 12, 1928（同一篇汇总的文献值从 0.35 到 1.3，厚约 1 µm 的膜）
+    ../check.py                夹在两块地之间的两条带子的精确解：S. B. Cohn，Shielded Coupled-Strip Transmission Line，IRE Trans. MTT，1955 年 10 月，第 29 – 38 页（公式按教科书的写法凭记忆写出，没有打开原文；
+                               网格加密时，数值解一步步收敛到它，两边互相印证）

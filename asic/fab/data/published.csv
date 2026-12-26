@@ -1,0 +1,19 @@
+key,name,value,tol,unit,tuned,source
+gate,栅极长度,150,5,nm,,最小线宽，docs/rules 02-mins.csv 的 P1G
+spacer,侧墙宽度,50,6,nm,,04-physical.csv 的 SpThickn
+trench,隔离沟里的氧化硅,326,11,nm,,Magic 的层高表；多晶硅对场区的电容也算得出同一个数
+gate_top,栅极顶面的高度,184,6,nm,,Magic 的层高表：多晶硅厚 0.18 µm，底面在 4.1 nm（栅氧的电学厚度，真正长出来的约 3.2）
+contact,接触孔的高度,610,11,nm,,Magic 的层高表
+met1_low,第 1 层金属的底面,1050,6,nm,,Magic 的层高表
+met1_thick,第 1 层金属的厚度,360,6,nm,,Magic 的层高表
+nwell_peak,N 阱最浓处,6.0,0.6,e17/cm³,凑,SkyWater 文档 Table 3a
+nwell_deep,N 阱的深度,1100,60,nm,凑,SkyWater 文档 Table 3b
+pwell_peak,P 阱最浓处,4.0,0.4,e17/cm³,凑,SkyWater 文档 Table 3a
+pwell_at,P 阱最浓处的深度,420,30,nm,凑,SkyWater 文档 Table 3a
+xj_n,N 型源漏的结深,100,12,nm,凑,SkyWater 文档 Table 3b
+xj_p,P 型源漏的结深,100,12,nm,凑,SkyWater 文档 Table 3b
+channel,N 管的沟道长度,126,16,nm,凑,晶体管模型的 lint：每边缩进 11.9 nm
+rs_n,N 型源漏的薄层电阻,120,12,Ω/□,凑,sky130A-extract.tech 的 resist 行
+rs_p,P 型源漏的薄层电阻,197,20,Ω/□,凑,sky130A-extract.tech 的 resist 行
+rs_nw,N 阱的薄层电阻,950,95,Ω/□,没凑上,sky130A-extract.tech 的 resist 行
+rs_pw,P 阱的薄层电阻,4400,440,Ω/□,没凑上,sky130A-extract.tech 的 resist 行

@@ -1,0 +1,86 @@
+# 键盘的对照表：PS/2 扫描码（第 2 套，美式键盘）→ 送给处理器的字节。python3 -B keys.py 把它变成 keys.hex。
+# 每行：扫描码（十六进制，前面带 e0 的写在一起）  单独按  连着 Shift 按
+#   可见字符直接写。名字：enter 0d  tab 09  esc 1b  space 20  bs 7f（退格：终端都送 7f，不送 08）
+#   ^X 表示一串字节 ESC [ X；^3~ 表示 ESC [ 3 ~
+0e ` ~
+16 1 !
+1e 2 @
+26 3 #
+25 4 $
+2e 5 %
+36 6 ^
+3d 7 &
+3e 8 *
+46 9 (
+45 0 )
+4e - _
+55 = +
+66 bs bs
+0d tab tab
+15 q Q
+1d w W
+24 e E
+2d r R
+2c t T
+35 y Y
+3c u U
+43 i I
+44 o O
+4d p P
+54 [ {
+5b ] }
+5d \ |
+1c a A
+1b s S
+23 d D
+2b f F
+34 g G
+33 h H
+3b j J
+42 k K
+4b l L
+4c ; :
+52 ' "
+5a enter enter
+1a z Z
+22 x X
+21 c C
+2a v V
+32 b B
+31 n N
+3a m M
+41 , <
+49 . >
+4a / ?
+29 space space
+76 esc esc
+
+# 右边的小键盘
+70 0 0
+69 1 1
+72 2 2
+7a 3 3
+6b 4 4
+73 5 5
+74 6 6
+6c 7 7
+75 8 8
+7d 9 9
+71 . .
+79 + +
+7b - -
+7c * *
+e04a / /
+e05a enter enter
+
+# 方向键和它们的邻居
+e075 ^A ^A
+e072 ^B ^B
+e074 ^C ^C
+e06b ^D ^D
+e06c ^H ^H
+e069 ^F ^F
+e070 ^2~ ^2~
+e071 ^3~ ^3~
+e07d ^5~ ^5~
+e07a ^6~ ^6~

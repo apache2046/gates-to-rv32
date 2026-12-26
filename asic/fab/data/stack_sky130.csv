@@ -1,0 +1,35 @@
+layer,gds,bottom_um,top_um,thickness_um,official_bottom_um,official_top_um,material,min_width_um,min_space_um,resistance,source,note
+p-substrate,-,,0,,,0.3262,"silicon, p-type, background doping 8e14 cm-3",,,,docs/rules (google/skywater-pdk 7198cf6): assumptions.rst Table 3a,bottom = wafer back side (thickness not published for SKY130)
+deep n-well,64/18,,,,,,"silicon, n-type",3.0,6.3,2200 ohm/sq,Magic sheet resistance; depth not published,Magic height -0.1 is only a drawing value; the KLayout script assumes 1.2 um deep
+n-well,64/20,-1.1,0,1.1,-0.7738,0.3262,"silicon, n-type, peak 6.0e17 cm-3",0.84,1.27,950 ohm/sq,"docs/rules (google/skywater-pdk 7198cf6): assumptions.rst Table 3a, 3b",Magic: 0.2062 thick (drawing value); use the published depth 1.1
+p-well,-,-0.75,0,0.75,-0.4238,0.3262,"silicon, p-type, peak 4e17 cm-3 at 0.42 um",,,,"docs/rules (google/skywater-pdk 7198cf6): assumptions.rst Table 3a, 3b",everything that is not n-well
+field oxide (STI),"not 65/20, 65/44",-0.3262,0,0.3262,0,0.3262,"silicon dioxide, k 3.9",0.27,0.14,,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg; poly over field 105.86 aF/um2 = 0.326 um of oxide,"stands 0.07 above the silicon under poly (04-physical.csv FOXSTEP), so the trench is about 0.26 deep; the KLayout script uses 0.30"
+source / drain n+ p+,65/20 with 93/44 or 94/20,-0.1,0,0.1,0.2262,0.3262,"silicon, n+ or p+, NOT silicided (120 / 197 ohm/sq)",0.15,0.27,"n+ 120, p+ 197 ohm/sq","docs/rules (google/skywater-pdk 7198cf6): assumptions.rst Table 3b (XJ 0.1, lateral 0.06)",metal_stack.svg draws 0.12
+gate oxide 1.8 V,66/20 over 65/20,0,0.004148,0.004148,0.3262,0.3303,"silicon dioxide, electrical 4.148 nm (toxe); process name '32 A CMOS'",,,,BSIM4 card nfet_01v8 toxe; table-f2b-mask.tsv,"physical 3.2 nm, the rest is poly depletion and the electrons' distance from the surface"
+gate oxide 5 V,66/20 over 65/20 in 75/20,0,0.0116,0.0116,0.3262,0.3378,"silicon dioxide, electrical 11.6 nm (N), 11.75 nm (P)",,,,BSIM4 cards nfet / pfet_g5v0d10v5 toxe; '110A CMOS',
+poly over active (gate),66/20,0,0.18,0.18,0.3262,0.5062,"polysilicon, no silicide (48.2 ohm/sq)",0.15,0.21,48.2 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg; POLYTH 0.18,sits on the gate oxide
+poly over field,66/20,0,0.18,0.18,0.3262,0.5062,"polysilicon, no silicide",0.15,0.21,48.2 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,0.07 higher if FOXSTEP is modelled
+gate spacer,-,0,0.18,0.18,0.3262,0.5062,"oxide 0.006 (IOX, k 3.9) + nitride 0.0431 (SPNIT, k 7.5), together 0.05 wide",,,,metal_stack.svg; 04-physical.csv SpThickn 0.05,"width, not height"
+licon1 on diffusion,66/44,0,0.6099,0.6099,0.3262,0.9361,tungsten (inferred),0.17,0.17,"185 ohm (n+), 585 ohm (p+) per contact",Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,"etch angle 10 deg, bottom only 0.08 wide (04-physical.csv)"
+licon1 on poly,66/44,0.18,0.6099,0.4299,0.5062,0.9361,tungsten (inferred),0.17,0.17,152 ohm per contact,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,needs the nitride opening npc 95/20
+li1,67/20,0.6099,0.7099,0.1,0.9361,1.0361,titanium nitride (TiN),0.17,0.17,12.8 ohm/sq = 128 uohm cm,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg; material: ISCAS 2023 doi 10.1109/ISCAS46773.2023.10181379,"1.0111 in metal_stack.svg is the flat top of the 0.075 nitride liner beside the wire, not the top of li1"
+mcon,67/44,0.7099,1.0499,0.34,1.0361,1.3761,tungsten (inferred),0.17,0.19,9.3 ohm per contact,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+met1,68/20,1.0499,1.4099,0.36,1.3761,1.7361,aluminium alloy (inferred: 4.5 uohm cm),0.14,0.14,0.125 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+via,68/44,1.4099,1.6799,0.27,1.7361,2.0061,tungsten (inferred),0.15,0.17,4.5 ohm per via,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+met2,69/20,1.6799,2.0399,0.36,2.0061,2.3661,aluminium alloy (inferred),0.14,0.14,0.125 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+via2,69/44,2.0399,2.4599,0.42,2.3661,2.7861,tungsten (inferred),0.20,0.20,3.41 ohm per via,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+met3,70/20,2.4599,3.3049,0.845,2.7861,3.6311,aluminium alloy (inferred: 4.0 uohm cm),0.30,0.30,0.047 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+capm (MiM plate over met3),89/44,3.3449,3.4049,0.06,3.6711,3.7311,thin metal plate,1.0 (rule capm.1; criteria table 02-mins.csv says 2),0.84,,"KLayout script sky130.xs (0.04 dielectric, 0.06 plate)",the Magic entry mimcap 2.4661 lies below met3 and is wrong
+via3,70/44,3.3049,3.6949,0.39,3.6311,4.0211,tungsten (inferred),0.20,0.20,3.41 ohm per via,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+met4,71/20,3.6949,4.5399,0.845,4.0211,4.8661,aluminium alloy (inferred),0.30,0.30,0.047 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+cap2m (MiM plate over met4),97/44,4.5799,4.6399,0.06,4.9061,4.9661,thin metal plate,1.0 (rule capm.1; criteria table 02-mins.csv says 2),0.84,,KLayout script sky130.xs,
+via4,71/44,4.5399,5.0449,0.505,4.8661,5.3711,tungsten (inferred),0.80,0.80,0.38 ohm per via,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+met5,72/20,5.0449,6.3049,1.26,5.3711,6.6311,aluminium alloy (inferred: 3.7 uohm cm),1.60,1.60,0.029 ohm/sq,Magic height table (sky130A-extract.tech l.42-71) = docs/_static/metal_stack.svg,
+top nitride (TOPNIT),opened by 76/20,6.3949,6.9349,0.54,6.7211,7.2611,"silicon nitride, k 7.5; 0.09 oxide under it",,,,metal_stack.svg,"0.54 on top of met5, 0.3777 on the flat, 0.4223 on the side walls"
+polyimide (PI1),-,5.4226,11.5572,6.1346,5.7488,11.8834,"polyimide, k 2.94",,,,metal_stack.svg,from the flat nitride to the top
+dielectric PSG,-,0,0.6099,0.6099,0.3262,0.9361,"oxide-like insulator, k 3.9",,,,metal_stack.svg,
+dielectric NILD2 with LINT 0.075 (k 7.3),-,0.6099,1.0499,0.44,0.9361,1.3761,"oxide-like insulator, k 4.05",,,,metal_stack.svg,
+dielectric NILD3 (0.030 NILD3_C k 3.5 on met1 walls),-,1.0499,1.6799,0.63,1.3761,2.0061,"oxide-like insulator, k 4.5",,,,metal_stack.svg,
+dielectric NILD4 (0.030 NILD4_C k 3.5 on met2 walls),-,1.6799,2.4599,0.78,2.0061,2.7861,"oxide-like insulator, k 4.2",,,,metal_stack.svg,
+dielectric NILD5,-,2.4599,3.6949,1.235,2.7861,4.0211,"oxide-like insulator, k 4.1",,,,metal_stack.svg,
+dielectric NILD6,-,3.6949,5.0449,1.35,4.0211,5.3711,"oxide-like insulator, k 4.0",,,,metal_stack.svg,

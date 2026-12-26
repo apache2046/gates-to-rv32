@@ -1,0 +1,46 @@
+这个文件夹里的数从哪里来。除了注明的以外，都是 2026 年 12 月 26 日打开原文抄下来的，只抄数，不抄文件。
+方括号里是程序和正文里用的简称。
+
+[LAT-MAT]    Lattice，iCE40 系列的材料申报表（2018 年 5 月）              https://www.latticesemi.com/view_document?document_id=52002          sg48_mass.csv
+[LAT-DRAW]   Lattice FPGA-DS-02053-8.8，封装图纸第 31、44 节              https://www.latticesemi.com/view_document?document_id=213            shapes.py 里 QFN-48、QFN-72 的尺寸
+[LAT-TH]     Lattice FPGA-TN-02044-6.1，散热                             https://www.latticesemi.com/view_document?document_id=210            theta.csv：UP5K-SG48 三行
+[LAT-DS]     Lattice iCE40 UltraPlus 数据手册，第 34 页                   https://www.latticesemi.com/view_document?document_id=51968          输入电平 VIL 0.8 V、VIH 2.0 V
+[AMK]        Amkor MicroLeadFrame DS572（2021 年 2 月）                   https://amkor.com/jp/wp-content/uploads/2019/08/MicroLeadFrame-DS572-JP.pdf      theta.csv：Amkor 五行
+[ADI772]     Analog Devices AN-772（LFCSP）                              https://www.analog.com/en/resources/app-notes/an-772.html            theta.csv：ADI 四行；adi_wires.csv
+[TI017]      TI SCBA017D，表 1、6，图 16（2004 年 2 月）                   https://www.ti.com/lit/pdf/scba017                                   packages.csv：TI 五行；theta.csv：TI 三行
+[TI405]      TI SNOA405A（AN-1205），表 7                                 https://www.ti.com/lit/pdf/snoa405                                   ti_wires.csv
+[TI-PM]      TI 包装材料页，RGZ（QFN-48，7 × 7 mm），2026 年 7 月 15 日      https://www.ti.com.cn/cn/ods/sysadd/pm/symlink/tps65917-q1_pm.pdf    编带：一盘 2500 颗，带宽 16 mm，每 12 mm 一格
+[ST412]      ST DS12469 第 9 版（2022 年 12 月），表 94 – 103               https://www.st.com/resource/en/datasheet/stm32l412cb.pdf             packages.csv：ST 七行；shapes.py 里 QFN-32 的尺寸
+[ST6533]     ST AN6533 第 1 版（2026 年 7 月 30 日），表 4                  https://www.st.com/resource/en/application_note/an6533-assembly-guidelines-for-qfn-quad-flat-nolead-and-son-small-outline-nolead-packages-stmicroelectronics.pdf     msl.csv
+[SANDIA]     Sandia，1 mil 金线能过多大电流（2013 年 5 月）                 https://www.osti.gov/servlets/purl/1089865                           melt.csv 第一行
+[TANAKA]     田中贵金属的键合线目录                                       https://protowiki.oasis.ucsb.edu/images/8/88/Bonding_Wire_Catalog-Tanaka-Topline.pdf      melt.csv 其余各行
+[MIL2010]    MIL-STD-883G 方法 2010.11（2004 年 6 月 18 日），内部目检      https://q-tech.com/wp-content/uploads/STD-883-2010.pdf               bond.py 的规则；美国政府公开标准，后来有更新的版本，没有逐条对过
+[EPFL]       EPFL 微纳加工中心的打线说明（2017 年 12 月）                   https://www.epfl.ch/research/facilities/cmi/wp-content/uploads/2020/04/HB10_guidelines.pdf    落点离裸片边至少 0.5 mm；银胶的固化时间
+[EP]         Europractice 的公开价目页                                    https://europractice-ic.com/services/packaging/asic-packaging/       prices.csv；线长超过 6 mm 加价三成
+[CF]         ChipFoundry 的常见问题页                                     https://chipfoundry.io/faqs                                          prices.csv
+[WS]         wafer.space 首页                                             https://wafer.space/                                                 prices.csv
+[SPT]        SPT 劈刀目录 SBN 系列和《Bonding Evolution》                   https://assets.testequity.com/te1/Documents/pdf/spt-bonding-capillaries-fine-pitch-sbn-series-specs.pdf
+             （后一份：同一目录下 spt-bonding-capillaries-bonding-evolution-brochure.pdf）                                                        劈刀的尺寸，球径和线径的比例
+[UW-EQ]      滑铁卢大学的打线机（ESEC 3100）                               https://uwaterloo.ca/centre-advanced-materials-joining/research-areas/laboratory-facilities-and-equipment/production-equipment/wire-bonding-equipment     每秒 17 根，落点误差 2.5 µm
+[BESI]       Besi Esec 2100 hS iXplus 粘片机                              https://www.besi.com/products-technology/product-details/product/esec-2100-hs-ixplus/     每小时最多 2 万颗
+[COHU]       Cohu NY32 测试分选机                                         https://www.cohu.com/ny32                                            每小时最多 3 万颗，最多 16 个工位
+[ADT]        ADT 切割刀说明第 2 部分                                       https://wiki.nanofab.ucsb.edu/w/images/e/e2/ADT-Blade-Part2.pdf       每秒 25 – 75 mm，每分钟 3 万 – 5 万转
+[ADT-QFN]    ADT，锯 QFN 用的刀和毛刺的验收线                            https://wiki.nanofab.ucsb.edu/w/images/a/a2/ADT-QNF-Singulation.pdf  刀厚 0.2 – 0.5 mm，半蚀刻的框架每秒 30 – 100 mm，毛刺 ≤ 0.05 mm
+[MIL2012]    MIL-STD-883 方法 2012，X 光检查                              https://q-tech.com/wp-content/uploads/STD-883-2012.pdf               X 光看键合线和空洞
+[SAM]        Sandia，声学显微镜的两台机器比较（2013）                      https://www.osti.gov/servlets/purl/1115071                           同一颗芯片，两台机器看出的脱开完全不同（幻灯片里转述的 10% 不对，见下一条）
+[J020E]      IPC/JEDEC J-STD-020E（2015 年 1 月）第 6.2.1.1 节             标准正文，不附链接                                                   裸片正面、键合的地方不许脱开；10% 管的只是聚合物膜，量的是过炉前后的变化
+[J033B]      IPC/JEDEC J-STD-033B（2005 年 10 月）第 4.1.2.1 节            标准正文，不附链接                                                   封回防潮袋时间停住；2 – 3 级开袋不到 12 小时，封够五倍时间才清零
+[US9728492]  英飞凌，整条测试的专利 US 9,728,492 B1（2017 年 8 月 8 日）      https://patents.google.com/patent/US9728492B1/en                     锯一半，铜断开、塑封料还连着，整条一起测，测完再锯开
+[HYNIX6]     SK 海力士《后道工艺》第 6 篇                                  https://news.skhynix.com/en/semiconductor-back-end-process-episode-6-conventional-packages/     各道工序做什么，磨到 200 – 250 µm
+[G845]       塑封料 EMC-G845（Krayden / Caplinq）                          https://www.krayden.com/products/linq-emc-g845                       塑封的温度、压力、时间
+[DAF]        NXP，粘片胶膜，IEMT 2014 论文 P125                            https://ewh.ieee.org/r10/malaysia/cpmt/IEMT2014/Technical%20Paper/oral%20paper/IEMT2014-P125.pdf
+[UW-CU]      Shah、Mayer 等 2008，铜线球焊                                  https://uwaterloo.ca/centre-advanced-materials-joining/sites/default/files/uploads/files/2008_shah.pdf
+[ADI-REL]    ADI 的可靠性计算页                                           https://www.analog.com/en/support/quality-and-reliability/reliability/wafer-fabrication-data/details-of-reliability-calculations.html     核对加速倍数
+[ESDA]       ESD Association，Fundamentals 第 5 部分                       https://www.esda.org/assets/Documents/Fundamentals-of-ESD-Part-5-Device-Sensitivity-and-Testing.pdf      人体放电的分级
+[WM]         westmetall.com 的行情表，2026 年 12 月 23 日：伦敦铜 11 843 美元 / 吨，伦敦金 3 603.10 美元 / 盎司       https://www.westmetall.com/en/markdaten.php
+
+io30.csv     IHP 开放工艺包 sg13g2_io 的 Liberty 表里 sg13g2_IOPadOut30mA 的输出边沿（10% – 90%，输入最快的那一行）。
+             https://github.com/IHP-GmbH/IHP-Open-PDK 版本 e73adb4045731ddec21634146d536380057f6a26，Apache-2.0。只抄了 24 个数。
+
+没有收进来的：Lattice 的 IBIS 模型（许可证不许复制）；Europractice 的封装设计规则（页眉写着“严格保密”）。正文里没有用它们的数，规则改用公开的 MIL-STD-883。
+没有查到公开出处、所以程序里也没有的：条带上一次排多少颗、塑封一模多少颗、测试机的单价、QFN 大批量的单价、粘片胶膜的厚度。

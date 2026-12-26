@@ -1,7 +1,7 @@
 """书稿标记 → HTML。写法说明见 src/WRITING.txt 的“书稿标记”一节，这里只列名字：
 
 块：    # ## ###  段落  列表  表格  > 引言  ``` 代码  ---
-指令：  @fig @wave @sch @code @file @run @img @tree @widget @gen
+指令：  @fig @scene @wave @sch @code @file @run @img @tree @widget @gen
 容器：  ::: note tip warn tool hist rule real ask deep fold predict lab key check quiz ex pits terms cards cols vs wide html
 行内：  `代码` **粗** *强调* ==高亮== [文字](url) [[章]] [[章#节|文字]] [[#节|文字]] {fig:名} {lab:名} {ex:名} {t:术语|文字}
 """
@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import runner  # noqa: E402
+import scene  # noqa: E402
 import sch  # noqa: E402
 import wave  # noqa: E402
 from env import ROOT  # noqa: E402
@@ -221,6 +222,19 @@ def d_fig(pg, pos, kw, cap):
     return figure(pg, art, cap, cls="draw", ident=name, wide="wide" in pos)
 
 
+def d_scene(pg, pos, kw, cap):
+    """三维图：@scene 名字 [w=宽] :: 图注。图是 tools/blend/render.py 事先渲染好的。"""
+    name = pos[0]
+    info = scene.load(name)
+    if info is None:
+        return pg.error(f"@scene {name}：没有渲染过，运行 python3 tools/blend/render.py {name}")
+    art, msgs = scene.art(name, info, float(kw["w"]) if "w" in kw else None, "book/img/" if pg.ch["id"] == "index" else "img/")
+    pg.warns += [f"三维图 {name}：{m}" for m in msgs]
+    pg.widgets.add("scene3d")
+    pg.stats["fig"] += 1
+    return figure(pg, art, cap, cls="scene", ident=kw.get("id", name), src="Blender 渲染" + (" · 可以转动" if info.get("model") else ""), wide="wide" in pos, zoom=False)
+
+
 def _must(kw, out: str) -> str | None:
     """must="正则1;;正则2"：每一条都要在输出里出现。正文里引用的数字就是这样和实际运行绑在一起的。"""
     for pat in kw.get("must", "").split(";;"):
@@ -234,7 +248,8 @@ def d_wave(pg, pos, kw, cap):
     if "run" in kw:
         cwd = kw.get("cwd", pg.cwd)
         rel = str(path.relative_to((ROOT / cwd).resolve()))
-        res = runner.run(kw["run"], cwd, save=[rel], deps=[d for d in kw.get("deps", "").split(",") if d])
+        res = runner.run(kw["run"], cwd, save=[rel], deps=[d for d in kw.get("deps", "").split(",") if d],
+                         scope=[d for d in kw["scope"].split(",") if d] if "scope" in kw else None)
         expect = kw.get("expect", "0")               # 和 @run 一样：expect=2 表示应当返回 2，expect=any 不检查
         if expect != "any" and res.rc != int(expect):
             return pg.error(f"@wave：`{kw['run']}` 返回 {res.rc}，应当是 {expect}\n{res.out[-1200:]}")
@@ -457,7 +472,7 @@ def d_gen(pg, pos, kw, cap):
     return out
 
 
-DIRECTIVES = {"fig": d_fig, "wave": d_wave, "sch": d_sch, "code": d_code, "file": d_file, "run": d_run, "img": d_img, "tree": d_tree,
+DIRECTIVES = {"fig": d_fig, "scene": d_scene, "wave": d_wave, "sch": d_sch, "code": d_code, "file": d_file, "run": d_run, "img": d_img, "tree": d_tree,
               "widget": d_widget, "gen": d_gen}
 
 

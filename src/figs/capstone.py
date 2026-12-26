@@ -5,17 +5,18 @@ from reg import fig
 
 @fig("capstone_map")
 def topics():
-    """十个题目（加一个备选），按方向和时间摆开"""
-    f = Fig(860, 392)
+    """十一个题目（加一个备选），按方向和时间摆开"""
+    f = Fig(860, 449)
     x0, cw = 112, 182
     cols = ["两三周", "一个月上下", "两个月", "一个学期"]
-    lanes = [("A", "设计", 126, "comb"), ("B", "验证", 50, "gold"), ("C", "系统", 50, "mem"), ("D", "后端", 50, "seq"), ("E", "应用", 50, "data")]
+    lanes = [("A", "设计", 126, "comb"), ("B", "验证", 50, "gold"), ("C", "系统", 50, "mem"), ("D", "后端", 50, "seq"), ("E", "应用", 50, "data"), ("F", "电路板", 50, "ctl")]
     put = {
         "A": [(1, 0, "SDRAM 控制器", False), (1, 1, "L2 cache", False), (1, 2, "以太网 MAC（备选）", True), (2, 1, "F 扩展", False), (3, 1, "Sv32 MMU", False)],
         "B": [(0, 0, "riscv-formal 全过", False), (1, 0, "UVM 验证环境", False)],
         "C": [(0, 0, "RT-Thread / Zephyr", False), (3, 0, "双核 + MSI", False)],
         "D": [(1, 0, "做成一颗芯片", False)],
         "E": [(2, 0, "语言模型的矩阵引擎", False)],
+        "F": [(1, 0, "把 G1 做出来", False)],
     }
     for k, t in enumerate(cols):
         f.text(x0 + k * cw + cw / 2, 18, t, 12.5, "f-ink2", weight=650)

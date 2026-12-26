@@ -1,0 +1,35 @@
+$ make draw    # 照着描述画
+    ERC：0 处问题
+
+$ make draw BUG=flag    # 没有放电源旗子
+    error  Symbol #PWR001 Pin 1 [Power input, Line]
+        Input Power pin not driven by any Output Power pins
+    error  Symbol #PWR002 Pin 1 [Power input, Line]
+        Input Power pin not driven by any Output Power pins
+    ERC：2 处问题
+
+$ make draw BUG=typo    # 把一处 RST_N 写成了 RSTN
+    warning  Label 'RSTN'
+        Label connected to only one pin
+    ERC：1 处问题
+
+$ make draw BUG=lamp    # 灯画反了
+    ERC：0 处问题
+
+$ make draw BUG=pull    # 忘了上拉电阻
+    ERC：0 处问题
+
+$ make erc SWAP="U2.2 U2.5"    # 整块 G1，flash 的两根数据线接反
+    U2.2 接在 QSPI_IO0 上
+    U2.5 接在 QSPI_IO1 上
+    ERC：0 处问题
+
+$ make erc SWAP="U3.2 U3.5"    # 整块 G1，PSRAM 的两根数据线接反
+    U3.2 接在 QSPI_IO0 上
+    U3.5 接在 QSPI_IO1 上
+    ERC：0 处问题
+
+$ make erc SWAP="R22.1 R23.1"    # 整块 G1，红色的高低两位接反
+    R22.1 接在 VGA_R0 上
+    R23.1 接在 VGA_R1 上
+    ERC：0 处问题

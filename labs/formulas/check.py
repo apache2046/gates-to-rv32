@@ -315,6 +315,146 @@ def ring():
     return case("ring"), [1e6 / ((times[-1] - times[0]) / (len(times) - 1))], 1e-6, "让一个沿绕着环跑，量两次上升"
 
 
+def swing():
+    """电子的能量按玻尔兹曼分布。坝一点一点加高，数还有几成过得去。"""
+    kt, step = 0.0861733 * 300.15, 0.05
+
+    def over(barrier: float) -> float:
+        return sum(2.0 ** (-(barrier + (k + 0.5) * step) / (kt * math.log(2))) * step for k in range(int(30 * kt / step)))
+    base, up = over(0.0), 0.0
+    while over(up) > base / 10:
+        up += 0.25
+    return case("swing", n=1.0), [up, base / over(500.0)], 0.01, "把坝一点一点加高，直到只剩十分之一"
+
+
+def square():
+    k, vov, n = 170.0, 1.8 - 0.495, 20_000
+
+    def current(ov: float) -> float:                                # 沿着沟道切开：每一小段的电子和（过驱动 − 当地电压）成正比
+        return sum(k * (ov - (i + 0.5) * ov / n) * ov / n for i in range(n)) / 20
+    return case("square"), [current(vov), (current(vov + 0.001) - current(vov - 0.001)) / 0.002], 1e-3, "沟道切成两万段，一段一段地加"
+
+
+def litho():
+    lam, na = 248.0, 0.3
+    pitch = next(p / 100 for p in range(1000, 200_000) if lam / (p / 100) <= 2 * na)   # 第 0 束和第 1 束要一起进得了镜头
+    z = 0.0
+    while z * (1 - math.sqrt(1 - na * na)) < lam / 2:                                  # 边上的光比中间的多走半个波长，就糊了
+        z += 0.5
+    return case("litho", l=248, na=0.3), [pitch / 2, z], 0.03, "周期一点一点加大，直到收得到两束光"
+
+
+def sheet():
+    down = [sum(1 / 0.125 for _col in range(5)) for _row in range(1000)]               # 100 × 0.5 µm，切成 0.1 µm 的小方块：并联、再串联
+    r = sum(1 / g for g in down)
+    return case("sheet", w=0.5), [5000 / 25, r, 0.02 * r], 1e-9, "切成五千个小方块，先并联再串联"
+
+
+def rail():
+    n, i, r = 4000, 20.0 / 4000, 40.0 / 4000
+
+    def drop(two: bool) -> float:
+        left = 20.0 / 2 if two else 20.0                            # 从左头流进来的电流
+        v = low = 0.0
+        for k in range(n):
+            v += (left - k * i) * r
+            low = max(low, v)
+        return low / 1000
+    return case("rail"), [drop(True), drop(False)], 0.002, "切成四千段，顺着电流一段一段走"
+
+
+def droop():
+    u, dt = 1.8, 0.0005
+    for _ in range(1000):
+        u -= 47.2e-3 / 0.5 * dt / 286e-3
+    v = 0.0
+    while True:
+        v += 0.001
+        if sum(v / 2.65 * 0.01 for _ in range(50)) >= 0.2:
+            break
+    return case("droop"), [(1.8 - u) * 1000, v], 0.003, "一步一步放电；再把电压一点一点加高，直到电感里的电流来得及"
+
+
+def black():
+    def crack(push: float) -> float:                                # 一头堵死的线：推力加扩散，等那一头的应力爬到 20
+        s, t = [0.0] * 200, 0.0
+        while s[0] < 20:
+            flow = [0.0] + [(s[k + 1] - s[k]) / 0.5 + push for k in range(199)] + [0.0]
+            s = [s[k] + (flow[k + 1] - flow[k]) / 0.5 * 0.1 for k in range(200)]
+            t += 0.1
+        return t
+    n = 200_000
+    e = [1.0] * n                                                   # 原子两两相碰，随机分掉两份能量，分到最后就是热平衡
+    for _ in range(12 * n):
+        a, b = int(R.random() * n), int(R.random() * n)
+        both, cut = e[a] + e[b], R.random()
+        if a != b:
+            e[a], e[b] = both * cut, both * (1 - cut)
+
+    def rate(celsius: float) -> float:
+        need = 0.1 / (0.0000861733 * (celsius + 273.15))
+        return sum(x > need for x in e) / n
+    j, hot = crack(1.0 * 2 ** -0.5) , rate(90) / rate(110)
+    j = crack(1.3 * 2 ** -0.5) / j
+    return case("black", ea=0.1), [j, hot, j * hot], 0.04, "解扩散方程等它裂开；再让二十万个原子互相碰，数攒够能量的"
+
+
+def reflect():
+    n, z, rs = 200, 50.0, 20.0                                      # 每一步波正好走一格，这样算没有误差
+    v, i = [0.0] * (n + 1), [0.0] * n
+    top = 0.0
+    for step in range(3 * n):
+        i = [i[k] + (v[k] - v[k + 1]) / z for k in range(n)]
+        src = (3.3 / rs + (v[0] * z ** -1 - i[0]) - 0.0) / (1 / rs + 1 / z) if step else 3.3 * z / (rs + z)
+        v = [src] + [v[k] + (i[k - 1] - i[k]) * z for k in range(1, n)] + [v[n] + 2 * i[n - 1] * z]
+        top = max(top, v[n])
+        if step == n // 2:
+            first = v[n // 4]
+    return case("reflect")[2:], [first, top], 0.01, "线切成 200 格，让波一格一格地走"
+
+
+def crit():
+    n, eps, dx = 2000, 3.1, 0.1                                     # 200 mm，每格 0.1 mm
+    e, h, t, s = [0.0] * (n + 1), [0.0] * n, 0, 0.9
+    a = s / eps
+    while e[1500] < 0.5:
+        e[0] = min(1.0, t / 400)
+        h = [h[k] + s * (e[k] - e[k + 1]) for k in range(n)]
+        e = [e[0]] + [e[k] + a * (h[k - 1] - h[k]) for k in range(1, n)] + [e[n]]
+        t += 1
+    ns = (t - 200) * s * dx / 299.792458
+    return case("crit")[:1], [1500 * dx / 10 / ns], 0.01, "解麦克斯韦方程，看波走 15 cm 用多久"
+
+
+def pullup():
+    u, t, start, dt, tau = 0.0, 0.0, 0.0, 1e-4, 4.7 * 50 / 1000
+    while u < 0.9:
+        u += (1 - u) / tau * dt
+        t += dt
+        start = t if u < 0.1 else start
+    return case("pullup"), [t - start, 3.3 / 4.7], 0.002, "一步一步充电，记下过一成和过九成的时刻"
+
+
+def ldo():
+    ma = 0
+    while 40 + 231.1 * (ma / 10 + 0.1) / 1000 * 1.7 <= 125:
+        ma += 1
+    return case("ldo"), [ma / 10, ma / 10 / 1000 * 1.7], 0.002, "电流一点一点加，直到结温过线"
+
+
+def decap():
+    c = next(c for c in range(1, 100_000) if sum(50e-3 * 1e-9 / (c * 0.01e-9) for _ in range(100)) <= 60e-3)
+    u, i, t, dt, zero = 1.0, 0.0, 0.0, 1e-12, []
+    while len(zero) < 2:
+        i += u / 1e-9 * dt
+        new = u - i / 100e-9 * dt
+        t += dt
+        if u > 0 >= new or u < 0 <= new:
+            zero.append(t)
+        u = new
+    return case("decap"), [c * 0.01, 1e-6 / (2 * (zero[1] - zero[0]))], 0.003, "一步一步放电；再让电感和电容自己振，量它的周期"
+
+
 def hit():
     miss, n, first = 1.0, 0, 0.0
     while 1 - miss < 0.99:

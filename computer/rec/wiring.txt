@@ -1,0 +1,12 @@
+抓住    g1_board__uart       board PLUS=+quick            47 s  usb_uart：等了 40.0 毫秒，没有收到“G1F”
+抓住    g1_board__cs         board PLUS=+quick             2 s  psram：1902.1 us，第一次来选它之前，片选高、SCK 低没有连着保持 150 微秒
+抓住    g1_board__sio        board PLUS=+quick           194 s  psram：139300.2 us，不认识的命令 34
+抓住    g1_board__reset      board PLUS=+quick             3 s  tb_board：DONE 没有亮，它是 0；RST_N 是 z
+抓住    g1_board__ground     board PLUS=+quick             3 s  显示器：2088.8 us，插头上的五根地线没有都接到地
+抓住    g1_board__ps2        board PLUS=+quick           143 s  usb_uart：等了 60.0 毫秒，没有收到“? press UP”
+抓住    g1_board__lamp       board PLUS=+quick           116 s  tb_board：它说“? press DOWN”，亮着的灯是 红0 绿0 蓝1
+抓住    g1_board__button     board PLUS=+quick           233 s  usb_uart：等了 60.0 毫秒，没有收到“: ok”
+抓住    g1_board__red        board PLUS=+quick           263 s  tb_board：屏幕上的“red”应当是 110101，现在是 011101（红、绿、蓝各两位）
+抓住    g1_board__dim        board PLUS=+quick           257 s  tb_board：屏幕上的“sound”应当是 100100，现在是 110000（红、绿、蓝各两位）
+抓住    g1_board__miso       board PLUS=+quick           206 s  烧写：flash 的 ID 读到 000000，应该是 ef4018
+PASS  11 处写错的地方，11 次都抓住了

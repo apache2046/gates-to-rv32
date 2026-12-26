@@ -1,0 +1,31 @@
+# sram：hello 加上两块 512 × 32 的双口 SRAM 宏，4 KB 的 cache 正好用这么两块
+VERILOG_FILES:
+  - dir::../../gen/chip_top.sv
+  - dir::../hello/chip_core.sv
+  - dir::../../rtl/ram.sv
+  - dir::ramtest.sv
+VERILOG_DEFINES: [FUNCTIONAL, WITH_SRAM]
+
+DIE_AREA: [0, 0, 1760, 1760]
+CORE_AREA: [365, 365, 1395, 1395]
+PL_TARGET_DENSITY_PCT: 10
+
+# ── 宏：引脚都在一条长边上。上面那块正放，引脚朝下；下面那块上下翻过来，引脚朝上。标准单元摆在中间，离两边的引脚都近 ──
+MACROS:
+  RM_IHPSG13_2P_512x32_c2_bm_bist:
+    gds: [pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_2P_512x32_c2_bm_bist.gds]
+    lef: [pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_2P_512x32_c2_bm_bist.lef]
+    vh: [dir::../../build/stubs/RM_IHPSG13_2P_512x32_c2_bm_bist.v]          # 只有端口的空壳，chip.py 从 PDK 的模型里截出来的
+    lib:
+      "*_typ_1p20V_25C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_512x32_c2_bm_bist_typ_1p20V_25C.lib]
+      "*_slow_1p08V_125C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_512x32_c2_bm_bist_slow_1p08V_125C.lib]
+      "*_fast_1p32V_m40C": [pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_512x32_c2_bm_bist_fast_1p32V_m55C.lib]     # 宏最冷的一套是 -55 °C
+    instances:
+      "u_core.u_ramtest.g_ram[0].u_ram.g_sram.g_col[0].u_mem.g.u": {location: [537, 1150], orientation: N}
+      "u_core.u_ramtest.g_ram[1].u_ram.g_sram.g_col[0].u_mem.g.u": {location: [537, 390], orientation: FS}
+
+# ── 宏的电源：外围电路用 VDD!，存储阵列单独一根 VDDARRAY!，都接到内核的 VDD ──
+PDN_CFG: dir::../../pdn.tcl
+PDN_MACRO_CONNECTIONS:
+  - ".*u_mem.g.u VDD VSS VDD! VSS!"
+  - ".*u_mem.g.u VDD VSS VDDARRAY! VSS!"

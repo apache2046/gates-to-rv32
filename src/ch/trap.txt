@@ -420,7 +420,7 @@ CSR 的读写也放在 MEM 段，和 trap 在同一个地方。于是“先写 `
 
 3. 换成 Verilator，100 个程序：
 
-   @run cmd='make vsim-random N=100 GENFLAGS="--inject 37" PLUS="+irq=37" VSFLAGS="--max 100000"' must="100 个程序全部通过：.*中断 6602 次" scope="cpu/trap/csr.sv,cpu/trap/core_trap.sv,cpu/common,cpu/tb,tools/rvgen.py,tools/rvasm.py,iss/iss.cpp"
+   @run cmd='make vsim-random N=100 GENFLAGS="--inject 37" PLUS="+irq=37" VSFLAGS="--max 100000"' must="100 个程序全部通过：.*中断 6602 次" scope="cpu/trap/csr.sv,cpu/trap/core_trap.sv,cpu/common,cpu/tb,tools/rvgen.py,tools/rvasm.py,iss/*.cpp,iss/*.h"
 :::
 
 ::: real 一个只有四值仿真看得见的错误

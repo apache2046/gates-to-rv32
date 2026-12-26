@@ -1,0 +1,139 @@
+{
+ "name": "count4",
+ "size_mm": [
+  42.0,
+  28.0
+ ],
+ "layers": 2,
+ "stack": "2-layer 1.6 mm",
+ "thickness_mm": 1.6104,
+ "parts": 20,
+ "parts_by_kind": {
+  "C": 4,
+  "D": 4,
+  "J": 1,
+  "R": 7,
+  "SW": 2,
+  "U": 2
+ },
+ "pads": 61,
+ "nets": 14,
+ "connections": 41,
+ "tracks": 88,
+ "track_mm": 204.7,
+ "vias": 11,
+ "drills_mm": {
+  "0.3": 4,
+  "0.35": 7,
+  "1.0": 2
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "routed": 14,
+   "fighting": 6,
+   "points": 199,
+   "looked": 852180
+  },
+  {
+   "round": 2,
+   "routed": 6,
+   "fighting": 4,
+   "points": 122,
+   "looked": 858242
+  },
+  {
+   "round": 3,
+   "routed": 4,
+   "fighting": 3,
+   "points": 68,
+   "looked": 816975
+  },
+  {
+   "round": 4,
+   "routed": 3,
+   "fighting": 2,
+   "points": 38,
+   "looked": 685941
+  },
+  {
+   "round": 5,
+   "routed": 2,
+   "fighting": 0,
+   "points": 0,
+   "looked": 651615
+  }
+ ],
+ "per_net": {
+  "+3V3": {
+   "pins": 11,
+   "mm": 53.08,
+   "vias": 7
+  },
+  "CLK": {
+   "pins": 2,
+   "mm": 4.93,
+   "vias": 0
+  },
+  "CLR_N": {
+   "pins": 3,
+   "mm": 22.11,
+   "vias": 2
+  },
+  "Q0": {
+   "pins": 2,
+   "mm": 6.91,
+   "vias": 0
+  },
+  "Q1": {
+   "pins": 2,
+   "mm": 5.35,
+   "vias": 0
+  },
+  "Q2": {
+   "pins": 2,
+   "mm": 4.7,
+   "vias": 0
+  },
+  "Q3": {
+   "pins": 2,
+   "mm": 3.9,
+   "vias": 0
+  },
+  "GND": {
+   "pins": 17,
+   "mm": 72.4,
+   "vias": 0
+  },
+  "Net-(C1-Pad1)": {
+   "pins": 3,
+   "mm": 9.62,
+   "vias": 2
+  },
+  "Net-(D1-A)": {
+   "pins": 2,
+   "mm": 2.6,
+   "vias": 0
+  },
+  "Net-(D2-A)": {
+   "pins": 2,
+   "mm": 2.6,
+   "vias": 0
+  },
+  "Net-(D3-A)": {
+   "pins": 2,
+   "mm": 2.6,
+   "vias": 0
+  },
+  "Net-(D4-A)": {
+   "pins": 2,
+   "mm": 2.6,
+   "vias": 0
+  },
+  "Net-(R1-Pad2)": {
+   "pins": 3,
+   "mm": 11.33,
+   "vias": 0
+  }
+ }
+}

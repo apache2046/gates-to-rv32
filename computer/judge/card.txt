@@ -1,0 +1,2 @@
+This card was made by judge/mkfat.py. It holds two programs for the G1 and this text.
+Every file is cut into pieces of 512 bytes that lie apart from each other, so a reader has to follow the chain in the FAT.

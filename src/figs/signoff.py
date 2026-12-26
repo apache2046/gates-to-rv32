@@ -79,62 +79,6 @@ def lvs():
     return f
 
 
-@fig("signoff_antenna")
-def antenna():
-    f = Fig(860, 330)
-    w, step = 262, 288
-
-    def base(x, title, sub):
-        f.rect(x, 8, w, 306, "f-paper s-io", 9, 'stroke-width="1"')
-        f.text(x + w / 2, 30, title, 14, "f-ink", weight=700)
-        f.text(x + w / 2, 292, sub, 12, "f-ink2")
-        f.raw(f'<rect x="{x + 12:g}" y="226" width="{w - 24:g}" height="42" rx="3" class="f-io" stroke-width="1"/>')
-        f.raw(f'<rect x="{x + 28:g}" y="226" width="58" height="12" class="f-mem" stroke-width="1"/>')
-        f.text(x + 57, 254, "发送端", 11.5, "f-ink2")
-        f.raw(f'<rect x="{x + 190:g}" y="215" width="26" height="9" class="f-hot" stroke-width="1.2"/>')
-        f.text(x + 203, 254, "栅极", 11.5, "f-ink2")
-
-    def bar(x0, x1, y, role, h=14):
-        f.raw(f'<rect x="{x0:g}" y="{y:g}" width="{x1 - x0:g}" height="{h}" class="f-{role}" stroke-width="1.2"/>')
-
-    def post(x, y0, y1):
-        f.raw(f'<rect x="{x:g}" y="{y0:g}" width="8" height="{y1 - y0:g}" class="b-ink" opacity=".7"/>')
-
-    x = 8
-    base(x, "① 第 1、2 层做好了", "长线只接着栅极，电荷没有地方去")
-    bar(x + 66, x + 246, 150, "ctl")
-    post(x + 200, 164, 215)
-    post(x + 53, 188, 226)
-    bar(x + 34, x + 66, 176, "data", 12)
-    for k in range(8):
-        f.text(x + 80 + k * 21, 139, "＋", 12, "t-hot", weight=700)
-    f.text(x + w / 2, 72, "刻蚀时，等离子体给金属充电", 12.5, "t-hot", weight=600)
-    for k in range(5):
-        f.wire((x + 84 + k * 34, 92), "v", 124, role="hot", width=1.4)
-    x = 8 + step
-    base(x, "② 办法一：换层跳一下", "长的那段到第 3 层做好时才接上栅极")
-    bar(x + 66, x + 170, 150, "ctl")
-    bar(x + 190, x + 218, 150, "ctl")
-    post(x + 200, 164, 215)
-    post(x + 53, 188, 226)
-    bar(x + 34, x + 66, 176, "data", 12)
-    post(x + 154, 116, 150)
-    post(x + 200, 116, 150)
-    bar(x + 146, x + 216, 102, "mem")
-    f.text(x + w / 2, 72, "靠近栅极处断开，从上一层跨过去", 12.5, "t-mem", weight=600)
-    x = 8 + 2 * step
-    base(x, "③ 办法二：加一个二极管", "电荷从二极管漏进衬底，栅极没事")
-    bar(x + 66, x + 246, 150, "ctl")
-    post(x + 200, 164, 215)
-    post(x + 53, 188, 226)
-    bar(x + 34, x + 66, 176, "data", 12)
-    post(x + 146, 164, 226)
-    f.raw(f'<rect x="{x + 130:g}" y="226" width="40" height="12" class="f-gold" stroke-width="1.2"/>')
-    f.text(x + 150, 254, "二极管", 11.5, "t-gold", weight=700)
-    f.text(x + w / 2, 72, "紧挨着栅极放一个专门的单元", 12.5, "t-gold", weight=600)
-    return f
-
-
 @fig("signoff_ir")
 def ir():
     f = Fig(840, 220)

@@ -1,0 +1,88 @@
+  00000000        47 个字节  假位流，仿真用
+  00100000      7412 个字节  1 号 monitor
+  00200000      2760 个字节  2 号 snake
+  00300000      2404 个字节  3 号 colors
+  00800000      4364 个字节  8 号 check
+[4201.0 us：DONE 亮了]
+
+G1F  RV32I 12.5 MHz, 128 KB + 8 MB
+
+G1 monitor. Type ? for help.
+> r 8
+
+
+G1 board check. Any key skips a step.
+[91mred[0m? press UP
+UP: ok
+[92mgreen[0m? press DOWN
+DOWN: ok
+[94mblue[0m? press LEFT
+LEFT: ok
+[97mall three[0m? press RIGHT
+RIGHT: ok
+[33msound[0m? press A
+A: ok
+EXT: ok
+PSRAM: ok
+flash ef4018
+flash: ok
+SD card: ok
+9 of 9 ok. Press a key.
+
+[174726.2 us：屏幕上是]
+                                                                                
+G1F  RV32I 12.5 MHz, 128 KB + 8 MB                                              
+                                                                                
+G1 monitor. Type ? for help.                                                    
+> r 8                                                                           
+                                                                                
+                                                                                
+G1 board check. Any key skips a step.                                           
+red? press UP                                                                   
+UP: ok                                                                          
+green? press DOWN                                                               
+DOWN: ok                                                                        
+blue? press LEFT                                                                
+LEFT: ok                                                                        
+all three? press RIGHT                                                          
+RIGHT: ok                                                                       
+sound? press A                                                                  
+A: ok                                                                           
+EXT: ok                                                                         
+PSRAM: ok                                                                       
+flash ef4018                                                                    
+flash: ok                                                                       
+SD card: ok                                                                     
+9 of 9 ok. Press a key.                                                         
+                                                                                
+
+G1F[烧写：flash 的 ID 是 ef4018，从 100000 起写了 2760 个字节，读回来都对]
+
+G1F  RV32I 12.5 MHz, 128 KB + 8 MB
+
+c[?25l  SNAKE             score 0000    best 0000           arrows or buttons         
+????????????????????????????????????????????????????????????????????????????????
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                   ????      ?                                                ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+?                                                                              ?
+????????????????????????????????????????????????????????????????????????????????
+PASS  tb_board：241253.1 us，每一只引脚都用到了：键盘、屏幕、灯、按键、声音、扩展口、两片存储器、存储卡、复位、USB

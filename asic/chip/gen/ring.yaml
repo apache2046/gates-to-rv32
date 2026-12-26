@@ -1,0 +1,61 @@
+# 每条边上的 IO 单元，按 LibreLane 要的次序：上下两边从左到右，左右两边从下到上。由 ring.py 生成，不要手改。
+PAD_SOUTH:
+  - p13_qspi_io3
+  - p14_qspi_io0
+  - p15_qspi_sck
+  - p16_flash_cs_n
+  - g16_iovss
+  - p17_qspi_io1
+  - p18_psram_cs_n
+  - p19_sd_cs_n
+  - p20_sd_sck
+  - p21_sd_mosi
+  - p22_iovdd
+  - g22_iovss
+  - p23_sd_miso
+  - g24_vss
+PAD_EAST:
+  - p25_ps2_clk
+  - p26_ps2_dat
+  - p27_audio
+  - p28_ext0
+  - p29_vdd
+  - p30_vdd
+  - g30_vss
+  - p31_ext1
+  - p32_ext2
+  - p33_iovdd
+  - g33_iovss
+  - p34_ext3
+  - p35_clk25
+  - p36_ext4
+PAD_NORTH:
+  - p48_vga_r1
+  - p47_vga_r0
+  - p46_vga_g1
+  - g45_vss
+  - p45_vga_g0
+  - p44_vga_b1
+  - p43_vga_b0
+  - p42_vga_hs
+  - p41_led_b_n
+  - g40_iovss
+  - p40_led_g_n
+  - p39_led_r_n
+  - p38_vga_vs
+  - p37_ext5
+PAD_WEST:
+  - p12_qspi_io2
+  - p11_btn_a_n
+  - p10_btn_right_n
+  - p09_uart_tx
+  - p08_rst_n
+  - p07_done
+  - p06_uart_rx
+  - g05_vss
+  - p05_vdd
+  - p04_btn_left_n
+  - p03_btn_down_n
+  - p02_btn_up_n
+  - g01_iovss
+  - p01_iovdd

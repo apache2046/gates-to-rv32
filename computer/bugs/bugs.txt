@@ -1,0 +1,193 @@
+# 故意写错的地方。每一条都是一个容易犯的错；测试台要是抓不住它，那个测试台就不能信。
+#
+#   == 名字 | 用什么抓 | 哪个文件 | 错在哪里
+#   -原来的这一段
+#   +改成这一段             一条里可以有几对
+#
+# 名字的前半截是模块名。“用什么抓”是一个 make 目标（可以带变量），几个之间用 + 分开，每一个都要抓得住。
+# plant.py 照着改出一份放在 build/bugs/ 里，原来的文件不动。make bug-名字 只试一条，make caught 全部试一遍。
+
+# ───────────────────────── flash 和 PSRAM ─────────────────────────
+== qspi_mem__hold | sim-qspi_mem + formal | rtl/qspi_mem.sv | 最后一个时钟之后，片选马上放开。APS6404L 只要 3 纳秒，这样写没有事；换成买得到的 LY68L6400，它要 20 纳秒
+-(active || run || open) ? {!ram, ram}
++(active || open) ? {!ram, ram}
+
+== qspi_mem__high | sim-qspi_mem + formal | rtl/qspi_mem.sv | 两次访问之间，片选只高一个周期
+-if (!cap && !stuck && (open || cs_n == 2'b11)) begin
++if (!cap && !stuck) begin
+
+== qspi_mem__long | sim-qspi_mem + formal | rtl/qspi_mem.sv | 长的 burst 一口气读完：片选低了十几微秒，PSRAM 没有空刷新，数据慢慢丢掉
+-assign brim   = ram && (&at[2 +: CW]);
++assign brim   = 1'b0;
+
+== qspi_mem__drive | sim-qspi_mem + formal | rtl/qspi_mem.sv | 放手晚了一个周期：对方已经开始送数据，两边打架。引脚前面还有一级触发器，忘了把它算进去就会这样
+-DUMMY, READ: io_oe <= 4'b0000;
++DUMMY, READ: io_oe <= {4{state == DUMMY || c == 3'd0}};
+
+== qspi_mem__stuck | sim-qspi_mem + formal | rtl/qspi_mem.sv | 主设备还没有来取，下一个字就把它盖掉了
+-assign stuck  = r_valid && !req.r_ready;
++assign stuck  = 1'b0;
+
+== qspi_mem__strobe | sim-qspi_mem | rtl/qspi_mem.sv | 只写半个字的时候，跳过的字节没有算进地址
+-off  <= off + 2'd1;
++off  <= off;
+
+== qspi_mem__seq | sim-qspi_mem | rtl/qspi_mem.sv | “正好接着上次读”判断得太粗：同一组 16 个字节里的都算
+-req.a_addr[23:2] == at) begin
++req.a_addr[23:4] == at[23:4]) begin
+
+== qspi_mem__wake | sim-qspi_mem | rtl/qspi_mem.sv | 忘了叫醒 flash。FPGA 装完位流就让它睡了，仿真里只要模型不管这件事，永远看不出来
+-3'd0:    op = 8'hab;
++3'd0:    op = 8'hff;
+
+== qspi_mem__qpi | sim-qspi_mem | rtl/qspi_mem.sv | 开机的次序里少了 F5：断电重来都是好的，按复位键就不行，因为 PSRAM 还留在 QPI 模式里
+-3'd1:    op = 8'hf5;
++3'd1:    op = 8'h00;
+
+== qspi_mem__calm | sim-qspi_mem | rtl/qspi_mem.sv | 开机只等了 40 微秒，PSRAM 要 150
+-if (step == 3'd0 ? at[PW+2] : at[PW-3]) begin
++if (step == 3'd0 ? at[PW] : at[PW-3]) begin
+
+# ───────────────────────── 终端 ─────────────────────────
+== term_ctl__clear | sim-term | rtl/term_ctl.sv | 滚动的时候，新露出来的那一行没有擦
+-job   <= FILL;
++job   <= READY;
+
+== term_ctl__wrap | sim-term | rtl/term_ctl.sv | 写满一行以后忘了记下来，下一个字写在同一格上
+-wrap <= last_col;
++wrap <= 1'b0;
+
+== term_ctl__erase | sim-term | rtl/term_ctl.sv | ESC [ K 应当擦到行末，它擦到了屏幕末尾
+-whole <= (ch == "J");
++whole <= 1'b1;
+
+== term_ctl__goto | sim-term | rtl/term_ctl.sv | ESC [ 5 H 没有写列号，应当当作 1
+-!(col == p || p == 8'h00 || last_col);
++!(col == p || last_col);
+
+== term_ctl__plain | sim-term | rtl/term_ctl.sv | ESC [ 0 m 没有取消反色
+-9'h000: pen_new = PLAIN;
++9'h000: pen_new = {pen_try.rev, PLAIN.bg, PLAIN.fg};
+
+== vga_text__brown | sim-term | rtl/vga_text.sv | 3 号颜色应当是棕色，它成了暗黄色
+-{c[1] && c != 4'd3, c[3] || c == 4'd3}
++{c[1], c[3]}
+
+== vga_text__ring | sim-term | rtl/vga_text.sv | 字符内存是一个圈，走到最后一格忘了回到 0：滚动几行以后才看得出来
+-ptr <= (ptr == 11'd1999) ? 11'd0 : ptr + 11'd1;
++ptr <= ptr + 11'd1;
+
+== term__race | sim-term | rtl/term.sv | 处理器和终端同一个周期写字符内存，处理器的那一次丢了
+-assign host_we = open && pwrite && !ctl_we;
++assign host_we = open && pwrite;
+
+# ───────────────────────── 键盘 ─────────────────────────
+== ps2_kbd__parity | sim-ps2_kbd | rtl/ps2_kbd.sv | 不查校验位：线上错了一位，照样当成按键
+-assign good = sh[10] && !sh[0] && (^sh[9:1]);
++assign good = sh[10] && !sh[0];
+
+== ps2_kbd__timeout | sim-ps2_kbd | rtl/ps2_kbd.sv | 一帧送到一半断了，后面的全部错位，再也对不上
+-else if (quiet == 8'hff)               n <= 4'd0;
++else if (1'b0)                         n <= 4'd0;
+
+== ps2_kbd__glitch | sim-ps2_kbd | rtl/ps2_kbd.sv | 时钟线没有滤波，一个毛刺就多数一位
+-assign fall   = sample && level && hist == 4'h0;
++assign fall   = sample && level && !hist[0];
+
+== ps2_kbd__fake | sim-ps2_kbd | rtl/ps2_kbd.sv | 有的键盘按方向键时，前面会送一个假的 Shift（E0 12）
+-8'h12: if (!ext) shift_l <= !up;
++8'h12: shift_l <= !up;
+
+== ps2_kbd__caps | sim-ps2_kbd | rtl/ps2_kbd.sv | 按住 Caps Lock 不放，键盘会重复送，它跟着来回翻
+-if (!up && !caps_held) caps <= !caps;
++if (!up) caps <= !caps;
+
+== line_merge__pushy | sim-line_merge | rtl/line_merge.sv | 键盘的字节先走：正在传程序的时候碰一下键盘，就丢一个字节
+-.data(have ? ch : data)
++.data(valid ? data : ch)
+-assign ready = tx_ready && !have;
++assign ready = tx_ready;
+
+# ───────────────────────── 整块板：线接错了 ─────────────────────────
+== g1_board__uart | board PLUS=+quick | tb/g1_board.sv | 控制台的两根线接反了：发对着发，收对着收
+-.p38_bdbus0(UART_RX), .p39_bdbus1(UART_TX)
++.p38_bdbus0(UART_TX), .p39_bdbus1(UART_RX)
+
+== g1_board__cs | board PLUS=+quick | tb/g1_board.sv | 两片存储器的片选接反了
+-.p1_cs_n(FLASH_CS_N)
++.p1_cs_n(PSRAM_CS_N)
+-.p1_ce_n(PSRAM_CS_N)
++.p1_ce_n(FLASH_CS_N)
+
+== g1_board__sio | board PLUS=+quick | tb/g1_board.sv | PSRAM 的两根数据线接反了。写反了，读回来又反一次，数据是对的；错的是命令和地址
+-.p3_sio2(QSPI_IO2)
++.p3_sio2(QSPI_IO3)
+-.p7_sio3(QSPI_IO3)
++.p7_sio3(QSPI_IO2)
+
+== g1_board__reset | board PLUS=+quick | tb/g1_board.sv | 复位线少了上拉电阻：复位芯片松了手，也没有人把它拉高
+-pullup (RST_N);      pullup (DONE);
++                     pullup (DONE);
+
+== g1_board__ground | board PLUS=+quick | tb/g1_board.sv | 显示器插座上有一只地脚没有接
+-J2_5, J2_6, J2_7, J2_8, J2_10, J3_3, J4_6, J6_2} = {8{GND}}
++J2_5, J2_6, J2_7, J2_8, J3_3, J4_6, J6_2} = {7{GND}}
+
+== g1_board__ps2 | board PLUS=+quick | tb/g1_board.sv | 键盘的时钟和数据接反了
+-.p2_s(PS2_CLK), .p3_d(J3_5)
++.p2_s(PS2_CLK), .p3_d(J3_1)
+-.p2_s(PS2_DAT), .p3_d(J3_1)
++.p2_s(PS2_DAT), .p3_d(J3_5)
+
+== g1_board__lamp | board PLUS=+quick | tb/g1_board.sv | 三色灯的绿和蓝接反了
+-.p1_blue_k(LED_B_N)
++.p1_blue_k(LED_G_N)
+-.p3_green_k(LED_G_N)
++.p3_green_k(LED_B_N)
+
+== g1_board__button | board PLUS=+quick | tb/g1_board.sv | 左右两个键接反了
+-SW3 (.p1(BTN_LEFT_N)
++SW3 (.p1(BTN_RIGHT_N)
+-SW4 (.p1(BTN_RIGHT_N)
++SW4 (.p1(BTN_LEFT_N)
+
+== g1_board__red | board PLUS=+quick | tb/g1_board.sv | 显示器的红和绿接反了：灰色的字看不出来，要看有颜色的
+-RED (.hi(VGA_R1)
++RED (.hi(VGA_G1)
+-GREEN (.hi(VGA_G1)
++GREEN (.hi(VGA_R1)
+
+== g1_board__dim | board PLUS=+quick | tb/g1_board.sv | 两根低位的颜色线接反了：十六种颜色里，只有棕色看得出来
+-RED (.hi(VGA_R1), .lo(VGA_R0)
++RED (.hi(VGA_R1), .lo(VGA_G0)
+-GREEN (.hi(VGA_G1), .lo(VGA_G0)
++GREEN (.hi(VGA_G1), .lo(VGA_R0)
+
+== g1_board__miso | board PLUS=+quick | tb/g1_board.sv | 烧写口读的是 flash 的数据入，不是数据出
+-.p12_4a(QSPI_IO1)
++.p12_4a(QSPI_IO0)
+
+# ───────────────────────── 整个系统 ─────────────────────────
+== g1_chip__keep | sim-g1_chip | rtl/g1_chip.sv | 按着复位，时钟和片选还在推：烧写器来写 flash，两边打架
+-assign {qspi_sck_oe, flash_cs_n_oe, psram_cs_n_oe}             = {3{awake}};
++assign {qspi_sck_oe, flash_cs_n_oe, psram_cs_n_oe}             = 3'b111;
+
+== g1_chip__late | sim-g1_chip | rtl/g1_chip.sv | 数据线等到下一个时钟沿才放开。晶振没有起振的时候，就是永远不放
+-= qspi_oe & {4{awake}};
++= qspi_oe;
+
+== g1_chip__noise | sim-g1_chip | rtl/g1_chip.sv | 晶振起振以前，串口线上是触发器里的随机数：碰巧是 0，电脑就收到一个乱码
+-assign uart_tx_o = tx || (CHIP && !awake);
++assign uart_tx_o = tx;
+
+== g1_soc__greedy | sim-g1_chip | rtl/g1_soc.sv | 软件说不要 JTAG 了，那四根脚还是不还
+-assign tdo_en = !gpio_out[31];
++assign tdo_en = 1'b1;
+
+== g1_soc__byte | run CHIP=f PLAY=monitor MS=2500 | rtl/g1_soc.sv | 真的犯过的错。core_multi 给的地址对齐到字，串口的 FIFO 控制寄存器在字的中间，永远写不到：字敲得快就丢
+-.mem_addr({mem_addr[31:2], ret.mem_addr[1:0]})
++.mem_addr(mem_addr)
+
+== g1_soc__window | run CHIP=c PLAY=monitor MS=2500 | rtl/g1_soc.sv | 变体 C 忘了把 D-cache 的地址换成 PSRAM 的：取指令对，读写数据全落空
+-assign d_req.a_addr = {(d_addr[31:23] == 9'h100) ? 9'h060 : d_addr[31:23], d_addr[22:0]};
++assign d_req.a_addr = d_addr;

@@ -1,8 +1,14 @@
 @gen homehero
 
+# 从一个原子到一台电脑 {#zoom}
+
+一张比一张大：头一张不到一纳米，最后一张占半张书桌。形状和尺寸都取自真实的数据，点进去就是讲它的那一章。
+
+@gen zoom
+
 # 你会做出什么 {#make}
 
-读完不算学会，做出来才算。沿途有六件拿得出手的东西，每一件都建在前面的零件上：
+读完不算学会，做出来才算。沿途有七件拿得出手的东西，每一件都建在前面的零件上：
 
 @gen milestones
 
@@ -10,7 +16,7 @@
 
 @gen skillmap :: 把鼠标放在一章上，看它需要先学什么；点一下就过去
 
-不必从头读到尾。想会写会验证，走到第四篇就够；想做处理器，再往下一篇；第七、八、九篇可以按兴趣挑着走。[[guide#plan|学习指南]]里可以按你每周的时间排出一份计划。
+不必从头读到尾。想会写会验证，走到第四篇就够；想做处理器，再往下一篇；从第七篇起，每一篇都可以按兴趣挑着走。[[guide#plan|学习指南]]里可以按你每周的时间排出一份计划。
 
 # 目录 {#toc}
 
@@ -47,9 +53,12 @@ python3 tools/doctor.py     # 逐个启动，确认能用
 | [[linux]] | Linux 内核镜像 | `python3 tools/setup.py --linux` |
 | [[tapeout]] | sky130 工艺库的一部分 | `python3 tools/setup.py --pdk` |
 | [[spice]] | 晶体管模型和单元网表 | `python3 tools/setup.py --spice` |
+| [[node]] | 7 nm 预测工艺 ASAP7 的单元库 | `python3 tools/setup.py --asap7` |
 | [[stdcell]] | 另外两种工艺的一部分 | `python3 tools/setup.py --ics55 --ihp` |
 | [[sta]] | OpenSTA | `python3 tools/setup.py --sta` |
 | [[gds]] | OpenROAD 和版图工具 | `python3 tools/setup.py --gds` |
+| [[padring]] | 一整颗芯片要的工艺库，和晶体管模型的编译器 | `python3 tools/setup.py --chip` |
+| [[schematic]] | KiCad，画原理图和电路板 | 自己从 [kicad.org](https://www.kicad.org/download/) 下载；不装也能读完，结果都存好了 |
 | [[readcores]] | 六颗开源处理器的源代码 | `python3 tools/setup.py --cores` |
 
 不想分几次装，就用 `python3 tools/setup.py --all`，全部装齐占 7 GB 左右；每一样有多大，加 `--check` 看。实验留下的中间文件都在各目录的 `build/` 里，随时可以用 `make clean` 清掉。
@@ -62,7 +71,8 @@ python3 tools/doctor.py     # 逐个启动，确认能用
 | `cpu/` | 从单周期到乱序的每一颗处理器，公用的验证环境和官方测试 |
 | `iss/` | 快速的指令集模拟器，也是逐条对照用的标准答案 |
 | `soc/` | 总线、外设、C 程序、小内核、调试模块、加速器、Linux |
-| `fpga/`、`asic/` | FPGA 的流程；工艺库、SPICE、综合、时序、功耗、可测性、版图 |
+| `fpga/`、`asic/` | FPGA 的流程；器件、工艺、SPICE、综合、时序、功耗、可测性、版图、封装 |
+| `pcb/`、`computer/` | 电路板的实验和 KiCad 工程；那台小电脑的 RTL、固件和仿真 |
 | `tools/` | 随课工具：安装、自检、批改练习、汇编器、模拟器……以及生成网页的脚本 |
 | `src/` | 书稿、图和交互部件 |
 | `book/` | 生成好的网页，离线就能看 |
