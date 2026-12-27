@@ -405,7 +405,7 @@ Magic 查到一半被杀掉了，也许是内存不够。报告文件已经建�
 
 @run cmd="make rec W=sram_power" must="触发器 +0\.012 +0\.260;;SRAM 宏 +0\.198 +2\.396;;下限是 0\.077 mW;;源文件没有改过"
 
-补一句 `set_power_activity -global` 就好了。难的是想到去怀疑它：报告的格式整整齐齐，没有一条警告。**手里有一个自己算的下限，才看得出报告在胡说。**
+补一句 `set_power_activity -global` 就好了；工具的这个毛病，[报给作者了](https://github.com/parallaxsw/OpenSTA/issues/650)。难的是想到去怀疑它：报告的格式整整齐齐，没有一条警告。**手里有一个自己算的下限，才看得出报告在胡说。**
 
 ## 两份检查，两个答案 {#disagree}
 

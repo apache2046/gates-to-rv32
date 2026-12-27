@@ -414,7 +414,7 @@ Yosys 数的是单元，nextpnr 数的是*位置*。ECP5 上，一个 `CCU2C` �
 
 @run cwd=fpga/style cmd="make -s short FULL=1 LOAD=1 FAM=ecp5" expect=2 keep="第|FAIL" must="第 0 个字  源代码 01  网表 00;;FAIL  六个字里坏了 6 个"
 
-它和芯片没有关系，换哪家都一样；到 12 月 24 日的版本还在。
+它和芯片没有关系，换哪家都一样；到 12 月 24 日的版本还在，[报给作者了](https://github.com/YosysHQ/yosys/issues/6743)。
 
 这三个错，源代码的仿真、时序报告、布局布线，没有一处吭过声。自己能做的有三件：
 
