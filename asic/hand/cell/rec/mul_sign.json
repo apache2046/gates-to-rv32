@@ -1,0 +1,17 @@
+{
+ "note": "乘法器：签核",
+ "date": "2026-12-29",
+ "seconds": 107.5,
+ "inputs": {
+  "asic/hand/cell/mul.py": "36a185c8cd042d70",
+  "asic/hand/cell/layouts/hand__fan_1.txt": "cf83dfb2dc254c1a",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/cell/rf_array.py": "8ecb63c008deba24",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/lib/signoff.py": "f0b50fd70112d7fa",
+  "asic/hand/lib/decks.py": "777857b37e358302",
+  "asic/hand/cell/mul_layout.py": "a79c20ec8e59271f"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "note": "窄一格的四种门和库里的比",
+ "date": "2026-12-29",
+ "seconds": 10.6,
+ "inputs": {
+  "asic/hand/cell/yard.py": "598463f7813f0114",
+  "asic/hand/cell/char.py": "bf570edcf2ffd4de",
+  "asic/hand/cell/sim.py": "2ca243f7012a01c8",
+  "asic/hand/cell/extract.py": "7398d9e3691d6ae1",
+  "asic/hand/cell/layouts/hand__a211oi_1.txt": "7f753c45175ca4db",
+  "asic/hand/cell/layouts/hand__a22oi_1.txt": "ddf35ab4889c6b73",
+  "asic/hand/cell/layouts/hand__o211ai_1.txt": "25e9d6b0221dc3cb",
+  "asic/hand/cell/layouts/hand__o31ai_1.txt": "0675b411bcdccad6",
+  "asic/hand/cell/stick.py": "446e814b728ceb6e",
+  "asic/hand/cell/views.py": "a0850faf6a75ed00"
+ }
+}

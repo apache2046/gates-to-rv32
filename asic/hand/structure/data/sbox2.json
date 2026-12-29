@@ -1,0 +1,288 @@
+{
+"runs": 1208,
+"sides": {
+"old": [
+{
+"rtl": "两张表，再二选一",
+"how": "map_a_mfs 5000",
+"area": 3727.32,
+"delay": 2412.1,
+"cells": 761,
+"xor": 0,
+"nand": 155
+},
+{
+"rtl": "两张表，再二选一",
+"how": "map_a_mfs 2500",
+"area": 3728.58,
+"delay": 2273.7,
+"cells": 761,
+"xor": 0,
+"nand": 155
+},
+{
+"rtl": "两张表，再二选一",
+"how": "asis_five 2500",
+"area": 3773.62,
+"delay": 1997.6,
+"cells": 745,
+"xor": 0,
+"nand": 93
+},
+{
+"rtl": "两张表，再二选一",
+"how": "map_a 2500",
+"area": 3816.16,
+"delay": 1816.7,
+"cells": 790,
+"xor": 0,
+"nand": 151
+},
+{
+"rtl": "两张表，再二选一",
+"how": "map_a_mfs 300",
+"area": 3891.23,
+"delay": 1796.9,
+"cells": 761,
+"xor": 0,
+"nand": 155
+},
+{
+"rtl": "两张表，再二选一",
+"how": "resyn_rs 5000",
+"area": 3894.99,
+"delay": 1751.6,
+"cells": 820,
+"xor": 0,
+"nand": 205
+},
+{
+"rtl": "两张表，再二选一",
+"how": "asis_five noabc 300",
+"area": 3963.8,
+"delay": 1637.6,
+"cells": 737,
+"xor": 0,
+"nand": 57
+},
+{
+"rtl": "两张表，再二选一",
+"how": "resyn_rs 2500",
+"area": 3993.83,
+"delay": 1538.1,
+"cells": 873,
+"xor": 0,
+"nand": 377
+},
+{
+"rtl": "两张表，再二选一",
+"how": "map_a 1500",
+"area": 4002.59,
+"delay": 1451.0,
+"cells": 790,
+"xor": 0,
+"nand": 151
+},
+{
+"rtl": "两张表，再二选一",
+"how": "map_a 300",
+"area": 4045.13,
+"delay": 1447.2,
+"cells": 790,
+"xor": 0,
+"nand": 151
+},
+{
+"rtl": "两张表，再二选一",
+"how": "map_a noabc 300",
+"area": 4295.37,
+"delay": 1397.9,
+"cells": 848,
+"xor": 0,
+"nand": 202
+},
+{
+"rtl": "两张表，再二选一",
+"how": "resyn_rs noabc 1500",
+"area": 4402.97,
+"delay": 1394.2,
+"cells": 1040,
+"xor": 0,
+"nand": 696
+},
+{
+"rtl": "两张表，再二选一",
+"how": "resyn_rs noabc 300",
+"area": 4448.02,
+"delay": 1264.7,
+"cells": 1040,
+"xor": 0,
+"nand": 696
+},
+{
+"rtl": "两张表，再二选一",
+"how": "resyn_rs 300",
+"area": 4474.29,
+"delay": 1191.3,
+"cells": 1044,
+"xor": 0,
+"nand": 694
+},
+{
+"rtl": "两张表，再二选一",
+"how": "AREA3 noabc 300",
+"area": 4583.15,
+"delay": 1182.8,
+"cells": 1038,
+"xor": 0,
+"nand": 769
+},
+{
+"rtl": "两张表，再二选一",
+"how": "lut_speed noabc 300",
+"area": 4762.07,
+"delay": 1147.8,
+"cells": 1077,
+"xor": 0,
+"nand": 665
+},
+{
+"rtl": "两张表，再二选一",
+"how": "speed noabc 300",
+"area": 4827.13,
+"delay": 1135.5,
+"cells": 1085,
+"xor": 0,
+"nand": 691
+},
+{
+"rtl": "两张表，再二选一",
+"how": "lut_speed 300",
+"area": 4935.98,
+"delay": 1131.4,
+"cells": 1137,
+"xor": 0,
+"nand": 748
+},
+{
+"rtl": "两张表，再二选一",
+"how": "speed 300",
+"area": 4972.27,
+"delay": 1125.8,
+"cells": 1151,
+"xor": 0,
+"nand": 748
+}
+],
+"new": [
+{
+"rtl": "151 个门的公式",
+"how": "nf_mfs noabc 100000",
+"area": 1094.8,
+"delay": 5067.9,
+"cells": 157,
+"xor": 91,
+"nand": 19
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_dch_nf 100000",
+"area": 1102.31,
+"delay": 4673.1,
+"cells": 156,
+"xor": 93,
+"nand": 25
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_dch_nf 5000",
+"area": 1124.83,
+"delay": 4656.3,
+"cells": 156,
+"xor": 93,
+"nand": 25
+},
+{
+"rtl": "151 个门的公式",
+"how": "nf_big 5000",
+"area": 1143.6,
+"delay": 4559.5,
+"cells": 164,
+"xor": 89,
+"nand": 20
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_nf 5000",
+"area": 1144.85,
+"delay": 4520.4,
+"cells": 152,
+"xor": 95,
+"nand": 21
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_twice 300",
+"area": 1241.19,
+"delay": 4350.3,
+"cells": 239,
+"xor": 5,
+"nand": 46
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_dch200_x 300",
+"area": 1336.28,
+"delay": 4306.0,
+"cells": 257,
+"xor": 0,
+"nand": 50
+},
+{
+"rtl": "151 个门的公式",
+"how": "nf_big 300",
+"area": 1361.31,
+"delay": 3928.2,
+"cells": 164,
+"xor": 89,
+"nand": 20
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_map 5000",
+"area": 1707.89,
+"delay": 3516.3,
+"cells": 402,
+"xor": 15,
+"nand": 296
+},
+{
+"rtl": "151 个门的公式",
+"how": "asis_map 300",
+"area": 1970.64,
+"delay": 3024.5,
+"cells": 402,
+"xor": 15,
+"nand": 296
+},
+{
+"rtl": "151 个门的公式",
+"how": "resyn_rs noabc 300",
+"area": 2298.45,
+"delay": 2947.7,
+"cells": 496,
+"xor": 13,
+"nand": 388
+},
+{
+"rtl": "151 个门的公式",
+"how": "speed 300",
+"area": 2907.79,
+"delay": 2617.4,
+"cells": 625,
+"xor": 8,
+"nand": 489
+}
+]
+}
+}

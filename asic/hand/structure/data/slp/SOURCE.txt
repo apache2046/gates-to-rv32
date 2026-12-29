@@ -1,0 +1,15 @@
+AES S-box circuits as straight-line programs (XOR, XNOR, AND, NOT; one gate a line)
+
+Origin   https://github.com/usnistgov/Circuits   commit 12030e3187853d670158608d986568416b425307 (26 November 2026), fetched 28 December 2026
+         folder data/slp/aes/aes-sbox, data/slp/aes/aes-sbox-sel (the box with its inverse), data/slp/aes/old-2020 (g128: the depth-16 circuit of Boyar and Peralta, 2012)
+         files unchanged; their headers say "Compiled by: NIST circuit complexity team", https://csrc.nist.gov/projects/circuit-complexity
+Authors  g128 is the only one from a paper.  The other nine carry time stamps from 10 October to 23 November 2026.  The README of data/slp/aes says (read on 29 December 2026):
+         "The circuits posted since 2026 were obtained via search with reasoning models based on large language models."
+         "The circuits can be easily verified as correct based on input/output behavior."
+         "The listed aes-sbox-sel/A{40,41} circuits were obtained from transformations to sbox/A{32,33} circuits."      (the 151-gate box with its inverse)
+         Smallest forward box in its table of circuits "added around 2020": 113 gates (32 AND, depth 27); in the table of 2026: 103 gates (XOR, XNOR and AND only).
+Terms    The repository has no licence file.  NIST states for works of its employees: "Pursuant to title 17 United States Code Section 105, works of NIST employees are not subject to
+         copyright protection in the United States. This data/work may be subject to foreign copyright. The data/work is provided by NIST as a public service and is expressly provided AS IS."
+         https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications  (read on 28 December 2026)
+         The circuits the repository marks as contributed from outside (28 ANDs; 35 ANDs with AND depth 3) are not used in this course.
+Checked  sbox.py recomputes every program for all 256 inputs against the definition in FIPS 197 before it uses it.

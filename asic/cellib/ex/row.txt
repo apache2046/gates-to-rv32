@@ -1,0 +1,5 @@
+# 画 y = !((a + b + c)·(d + e))。五列栅极，上面一行 P，下面一行 N，每根栅极上下贯通。
+# N 管：a b c 并联，接在 VGND 和 m 之间；d e 并联，接在 m 和 y 之间。
+# P 管：a b c 从 VPWR 到 y 串成一串（VPWR -a- s -b- t -c- y）；d e 串成另一串（VPWR -d- u -e- y）。
+# 从左到右怎样排，两行扩散区都不用断开？
+order = a b c d e

@@ -1,0 +1,518 @@
+{
+"block": "branch",
+"runs": {
+"工具，三个比较": 264,
+"工具，一次减法": 264,
+"工具，同样的结构": 176,
+"手工": 8
+},
+"different": {
+"工具，三个比较": 163,
+"工具，一次减法": 117,
+"工具，同样的结构": 92,
+"手工": 8
+},
+"structures": [
+"bk",
+"bk，快的收尾",
+"sklansky",
+"sklansky，快的收尾"
+],
+"rows": [
+{
+"side": "工具，三个比较",
+"target": 1000.0,
+"delay": 998.98,
+"area": 930.89,
+"cells": 151,
+"how": "ks D2 2000",
+"power": 45.3,
+"kinds": {
+"nand2b": 57,
+"nand2": 17,
+"nand4": 15,
+"nor2": 10,
+"a21o": 5,
+"nor2b": 5,
+"inv": 5,
+"a21oi": 4
+}
+},
+{
+"side": "工具，三个比较",
+"target": 1200.0,
+"delay": 1191.12,
+"area": 893.36,
+"cells": 151,
+"how": "ks D3 2000",
+"power": 43.5,
+"kinds": {
+"nand2b": 63,
+"nand2": 16,
+"nand4": 15,
+"nor2": 10,
+"inv": 5,
+"a21oi": 4,
+"nor2b": 4,
+"o22ai": 3
+}
+},
+{
+"side": "工具，三个比较",
+"target": 1500.0,
+"delay": 1499.12,
+"area": 558.04,
+"cells": 99,
+"how": "sklansky DS 500",
+"power": 30.0,
+"kinds": {
+"inv": 30,
+"nand2": 8,
+"nor2": 7,
+"o22ai": 6,
+"a21oi": 6,
+"o21ai": 5,
+"a2bb2oi": 4,
+"o2bb2ai": 4
+}
+},
+{
+"side": "工具，三个比较",
+"target": 2000.0,
+"delay": 1992.38,
+"area": 525.5,
+"cells": 92,
+"how": "DS 2000",
+"power": 28.3,
+"kinds": {
+"inv": 31,
+"o22ai": 10,
+"nand2": 7,
+"nand2b": 5,
+"a221oi": 5,
+"a2bb2oi": 4,
+"nor2": 4,
+"o221ai": 4
+}
+},
+{
+"side": "工具，三个比较",
+"target": 3000.0,
+"delay": 1992.38,
+"area": 525.5,
+"cells": 92,
+"how": "DS 2000",
+"power": 28.3,
+"kinds": {
+"inv": 31,
+"o22ai": 10,
+"nand2": 7,
+"nand2b": 5,
+"a221oi": 5,
+"a2bb2oi": 4,
+"nor2": 4,
+"o221ai": 4
+}
+},
+{
+"side": "工具，三个比较",
+"target": 5000.0,
+"delay": 1992.38,
+"area": 525.5,
+"cells": 92,
+"how": "DS 2000",
+"power": 28.3,
+"kinds": {
+"inv": 31,
+"o22ai": 10,
+"nand2": 7,
+"nand2b": 5,
+"a221oi": 5,
+"a2bb2oi": 4,
+"nor2": 4,
+"o221ai": 4
+}
+},
+{
+"side": "工具，一次减法",
+"target": 900.0,
+"delay": 898.97,
+"area": 899.61,
+"cells": 214,
+"how": "A3 1000",
+"power": 43.1,
+"kinds": {
+"nand2": 91,
+"inv": 53,
+"nor2": 29,
+"nand3": 11,
+"o21ai": 9,
+"nand4": 4,
+"xnor2": 3,
+"or2": 3
+}
+},
+{
+"side": "工具，一次减法",
+"target": 1000.0,
+"delay": 994.81,
+"area": 884.6,
+"cells": 153,
+"how": "ks D2 2000",
+"power": 42.0,
+"kinds": {
+"nand2b": 52,
+"nand4": 18,
+"nand2": 16,
+"nor2": 12,
+"inv": 9,
+"nor2b": 7,
+"a21oi": 5,
+"o21ai": 5
+}
+},
+{
+"side": "工具，一次减法",
+"target": 1200.0,
+"delay": 1192.98,
+"area": 704.43,
+"cells": 149,
+"how": "MB 1000",
+"power": 36.8,
+"kinds": {
+"inv": 39,
+"nand2": 28,
+"nor2": 22,
+"a21oi": 13,
+"o21ai": 12,
+"o22ai": 7,
+"nor3": 3,
+"nand3": 3
+}
+},
+{
+"side": "工具，一次减法",
+"target": 1500.0,
+"delay": 1432.44,
+"area": 512.99,
+"cells": 87,
+"how": "sklansky DS 500",
+"power": 27.4,
+"kinds": {
+"inv": 32,
+"o22ai": 9,
+"a22oi": 4,
+"a221oi": 4,
+"o221ai": 4,
+"o21ai": 4,
+"o2bb2ai": 3,
+"a2bb2oi": 3
+}
+},
+{
+"side": "工具，一次减法",
+"target": 2000.0,
+"delay": 1432.44,
+"area": 512.99,
+"cells": 87,
+"how": "sklansky DS 500",
+"power": 27.4,
+"kinds": {
+"inv": 32,
+"o22ai": 9,
+"a22oi": 4,
+"a221oi": 4,
+"o221ai": 4,
+"o21ai": 4,
+"o2bb2ai": 3,
+"a2bb2oi": 3
+}
+},
+{
+"side": "工具，一次减法",
+"target": 3000.0,
+"delay": 1432.44,
+"area": 512.99,
+"cells": 87,
+"how": "sklansky DS 500",
+"power": 27.4,
+"kinds": {
+"inv": 32,
+"o22ai": 9,
+"a22oi": 4,
+"a221oi": 4,
+"o221ai": 4,
+"o21ai": 4,
+"o2bb2ai": 3,
+"a2bb2oi": 3
+}
+},
+{
+"side": "工具，一次减法",
+"target": 5000.0,
+"delay": 1432.44,
+"area": 512.99,
+"cells": 87,
+"how": "sklansky DS 500",
+"power": 27.4,
+"kinds": {
+"inv": 32,
+"o22ai": 9,
+"a22oi": 4,
+"a221oi": 4,
+"o221ai": 4,
+"o21ai": 4,
+"o2bb2ai": 3,
+"a2bb2oi": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 900.0,
+"delay": 896.92,
+"area": 691.91,
+"cells": 118,
+"how": "D3 500 bk",
+"power": 31.8,
+"kinds": {
+"nand2b": 25,
+"nor2b": 18,
+"inv": 12,
+"a21oi": 9,
+"o21ai": 9,
+"nor2": 6,
+"nand2": 5,
+"nand3": 4
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1000.0,
+"delay": 995.04,
+"area": 625.6,
+"cells": 120,
+"how": "keep 500 bk",
+"power": 33.8,
+"kinds": {
+"inv": 39,
+"nand2": 15,
+"o22ai": 12,
+"a22oi": 12,
+"a21oi": 10,
+"o21ai": 9,
+"nor2": 6,
+"a31oi": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1200.0,
+"delay": 1198.43,
+"area": 570.55,
+"cells": 111,
+"how": "K8 100000 bk",
+"power": 29.2,
+"kinds": {
+"inv": 40,
+"nand2": 19,
+"o22ai": 13,
+"o21ai": 7,
+"nor2": 5,
+"a22o": 5,
+"a221oi": 5,
+"nand3": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1500.0,
+"delay": 1450.61,
+"area": 529.26,
+"cells": 92,
+"how": "N3 1000 bk，快的收尾",
+"power": 28.5,
+"kinds": {
+"inv": 32,
+"o22ai": 8,
+"nand2": 7,
+"a2bb2oi": 7,
+"a22oi": 5,
+"o221ai": 5,
+"a221oi": 4,
+"a21oi": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 2000.0,
+"delay": 1601.97,
+"area": 524.25,
+"cells": 93,
+"how": "area 2000 bk",
+"power": 26.6,
+"kinds": {
+"inv": 32,
+"o22ai": 10,
+"a21oi": 7,
+"a221oi": 5,
+"nand2": 5,
+"o2bb2ai": 4,
+"a22oi": 3,
+"nor2b": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 3000.0,
+"delay": 1601.97,
+"area": 524.25,
+"cells": 93,
+"how": "area 2000 bk",
+"power": 26.6,
+"kinds": {
+"inv": 32,
+"o22ai": 10,
+"a21oi": 7,
+"a221oi": 5,
+"nand2": 5,
+"o2bb2ai": 4,
+"a22oi": 3,
+"nor2b": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 5000.0,
+"delay": 1601.97,
+"area": 524.25,
+"cells": 93,
+"how": "area 2000 bk",
+"power": 26.6,
+"kinds": {
+"inv": 32,
+"o22ai": 10,
+"a21oi": 7,
+"a221oi": 5,
+"nand2": 5,
+"o2bb2ai": 4,
+"a22oi": 3,
+"nor2b": 3
+}
+},
+{
+"side": "手工",
+"target": 1000.0,
+"delay": 998.11,
+"area": 570.55,
+"cells": 120,
+"how": "bk，快的收尾",
+"power": 30.7,
+"kinds": {
+"inv": 38,
+"nand2": 17,
+"a22oi": 15,
+"o22ai": 15,
+"nor2": 14,
+"o21ai": 11,
+"a21oi": 6,
+"nand3": 4
+}
+},
+{
+"side": "手工",
+"target": 1200.0,
+"delay": 1172.93,
+"area": 530.51,
+"cells": 103,
+"how": "bk",
+"power": 28.5,
+"kinds": {
+"inv": 33,
+"a22oi": 15,
+"o22ai": 15,
+"o21ai": 12,
+"nor2": 10,
+"nand2": 6,
+"a21oi": 6,
+"xor2": 2
+}
+},
+{
+"side": "手工",
+"target": 1500.0,
+"delay": 1172.93,
+"area": 530.51,
+"cells": 103,
+"how": "bk",
+"power": 28.5,
+"kinds": {
+"inv": 33,
+"a22oi": 15,
+"o22ai": 15,
+"o21ai": 12,
+"nor2": 10,
+"nand2": 6,
+"a21oi": 6,
+"xor2": 2
+}
+},
+{
+"side": "手工",
+"target": 2000.0,
+"delay": 1172.93,
+"area": 530.51,
+"cells": 103,
+"how": "bk",
+"power": 28.5,
+"kinds": {
+"inv": 33,
+"a22oi": 15,
+"o22ai": 15,
+"o21ai": 12,
+"nor2": 10,
+"nand2": 6,
+"a21oi": 6,
+"xor2": 2
+}
+},
+{
+"side": "手工",
+"target": 3000.0,
+"delay": 1172.93,
+"area": 530.51,
+"cells": 103,
+"how": "bk",
+"power": 28.5,
+"kinds": {
+"inv": 33,
+"a22oi": 15,
+"o22ai": 15,
+"o21ai": 12,
+"nor2": 10,
+"nand2": 6,
+"a21oi": 6,
+"xor2": 2
+}
+},
+{
+"side": "手工",
+"target": 5000.0,
+"delay": 1172.93,
+"area": 530.51,
+"cells": 103,
+"how": "bk",
+"power": 28.5,
+"kinds": {
+"inv": 33,
+"a22oi": 15,
+"o22ai": 15,
+"o21ai": 12,
+"nor2": 10,
+"nand2": 6,
+"a21oi": 6,
+"xor2": 2
+}
+}
+],
+"machines": 2
+}

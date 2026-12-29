@@ -1,0 +1,30 @@
+{
+"工具，+": {
+"name": "hg_adder_0_2000_u95_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 225
+},
+"工具，同样的结构": {
+"name": "hg_adder_1_6000_u96_lef_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 161
+},
+"工具，每位点名一只与非门": {
+"name": "hg_adder_2_6000_u96_lef_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 159
+},
+"手工": {
+"name": "handgate_adder_2_6000_u96_lef_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 162
+}
+}

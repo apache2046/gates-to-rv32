@@ -1,0 +1,17 @@
+{
+ "note": "乘法器：加法树里有没有白放的加法器；工具自己综合同一个乘法器，最小最快能到多少",
+ "date": "2026-12-29",
+ "seconds": 4.5,
+ "inputs": {
+  "asic/hand/cell/mul_tree.py": "9608f00a449be83a",
+  "asic/hand/cell/mul.py": "36a185c8cd042d70",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/gate/rival.py": "73ad564f2da56518",
+  "asic/hand/gate/maps/fa.v": "a1cc7f681cbda74e",
+  "asic/hand/gate/maps/fa_back.v": "2a231638156251f2",
+  "asic/hand/gate/maps/rca.v": "60ea26441f339a79",
+  "asic/hand/place/rtl/mul16.sv": "06ff5625a0f7fd8e"
+ }
+}

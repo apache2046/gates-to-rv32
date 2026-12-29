@@ -1,0 +1,61 @@
+layer,datatype,name,zh,kind,manual
+11,44,ldntm,SONOS 的浅注入,mask,N-tip implant on SONOS devices
+18,20,hvtr,中阈值 P 管的注入,mask,High-Vt RF transistor implant
+61,20,nsm,封口环上的氮化硅,mask,Nitride seal mask
+64,5,nwell.label,名字：N 阱,label,
+64,16,nwell.pin,引脚：N 阱,label,(Text type)
+64,18,dnwell,深 N 阱：把一块 P 阱和衬底隔开,mask,Deep n-well region
+64,20,nwell,N 阱,mask,N-well region
+64,59,pwell.label,名字：P 阱,label,(Text and data type)
+65,20,diff,有源区：和脚下的阱相反的那种,mask,Active (diffusion) area (type opposite of well/substrate underneath)
+65,44,tap,有源区：和脚下的阱同一种，用来接阱,mask,Active (diffusion) area (type equal to the well/substrate underneath) (i.e.; N+ and P+)
+66,13,poly.res,记号：这一段多晶硅是电阻,mark,
+66,20,poly,多晶硅,mask,Polysilicon
+66,44,licon,接触孔：有源区或多晶硅到局部互连,mask,Contact to local interconnect
+67,5,li1.label,名字：局部互连,label,(Text type)
+67,16,li1.pin,引脚：局部互连,label,(Text and data)
+67,20,li1,局部互连,mask,Local interconnect
+67,44,mcon,孔：局部互连到第 1 层金属,mask,Contact from local interconnect to metal1
+68,5,met1.label,名字：第 1 层金属,label,(Text type)
+68,16,met1.pin,引脚：第 1 层金属,label,(Text and data)
+68,20,met1,第 1 层金属,mask,Metal 1
+68,44,via,过孔：第 1 层到第 2 层,mask,Contact from metal 1 to metal 2
+69,16,met2.pin,引脚：第 2 层金属,label,(Text and data)
+69,20,met2,第 2 层金属,mask,Metal 2
+69,44,via2,过孔：第 2 层到第 3 层,mask,Contact from metal 2 to metal 3
+70,16,met3.pin,引脚：第 3 层金属,label,(Text and data)
+70,20,met3,第 3 层金属,mask,Metal 3
+70,44,via3,过孔：第 3 层到第 4 层,mask,Contact from metal 3 to metal 4
+71,16,met4.pin,引脚：第 4 层金属,label,(Text and data)
+71,20,met4,第 4 层金属,mask,Metal 4
+71,44,via4,过孔：第 4 层到第 5 层,mask,Contact from metal 4 to metal 5
+72,16,met5.pin,引脚：第 5 层金属,label,(Text and data)
+72,20,met5,第 5 层金属,mask,Metal 5
+75,20,hvi,厚栅氧，5 V 的管子用,mask,High voltage (5.0V) thick oxide gate regions
+76,20,pad,最上面的玻璃开窗,mask,Passivation cut (opening over pads)
+78,44,hvtp,P 管的高阈值注入,mask,High-Vt LVPMOS implant
+79,20,urpm,2000 Ω 多晶硅电阻的注入,mask,2000 ohms/square polysilicon resistor implant
+80,20,tunm,SONOS 闪存管的隧道注入,mask,SONOS device tunnel implant
+81,1,areaid.sl,记号：封口环,mark,Seal ring identifier
+81,2,areaid.ce,记号：这里是存储器位元，用另一套规则,mark,Memory (SRAM) core cell identifier
+81,4,areaid.sc,记号：这里是标准单元，规则松一点,mark,Standard cell identifier
+81,14,areaid.ld,记号：这里抽头可以稀一点,mark,Low tap density (15um between taps) area. Must be at least 50um from padframe
+81,23,areaid.de,记号：这是二极管,mark,Diode identifier
+81,57,areaid.en,记号：漏极拉长的高压管,mark,Extended drain identifier
+81,60,areaid.lvn,记号：3 V 的原生管,mark,3.3V native NMOS identifier (absence indicates a 5V native NMOS)
+82,20,npn,记号：双极晶体管 NPN,mark,Base region identifier for NPN devices
+82,44,pnp,记号：双极晶体管 PNP,mark,Base nwell region identifier for PNP devices
+82,64,capacitor,记号：指状金属电容,mark,Identifier for interdigitated (vertical parallel plate (vpp)) capacitors
+83,44,text,说明文字,label,(Text type)
+86,20,rpm,300 Ω 多晶硅电阻的注入,mask,300 ohms/square polysilicon resistor implant
+89,44,capm,第 3 层金属上的电容上极板,mask,MiM capacitor plate over metal 3
+92,44,ncm,SRAM 里 N 管的注入,mask,N-core implant
+93,44,nsdm,N+ 源漏注入,mask,N+ source/drain implant
+94,20,psdm,P+ 源漏注入,mask,P+ source/drain implant
+95,20,npc,多晶硅接触孔周围去掉氮化硅,mask,Nitride poly cut (under licon1 areas)
+97,44,cap2m,第 4 层金属上的电容上极板,mask,MiM capacitor plate over metal 4
+122,16,pwell.pin,引脚：P 阱,label,(Text and data)
+125,20,hvntm,5 V N 管的浅注入,mask,High voltage N-tip implant
+125,44,lvtn,低阈值注入,mask,Low-Vt NMOS device
+235,4,prBoundary,单元的边界,mark,
+236,0,prBoundary,单元的边界,mark,

@@ -37,12 +37,13 @@ NEED = [                                    # 要先装什么：.tools/ 下的�
     ("pdk/sky130_spice", "spice", "asic/spice asic/pdn"),
     ("pdk/sky130_spice/analog_tt.spice", "spice", "asic/analog"),
     ("opensta/bin/sta", "sta", "asic/sta asic/power"),
+    ("opensta/bin/sta|librelane/venv/bin/sta", "sta", "asic/hand/gate asic/hand/lib"),          # 两个里有一个就行
     ("librelane/venv", "gds", "asic/gds asic/tiny"),
     ("librelane/openvaf", "chip", "asic/chip"),
     ("uvm", "uvm", "labs/uvm"),
     ("cores", "cores", "cpu/others"),
     (GCC, "riscv", "labs/iss labs/cache1 labs/cache2 labs/mext labs/cext labs/bpred cpu/bench cpu/ooo cpu/perf cpu/sys cpu/others soc fpga/soc fpga/board fpga/la pcb/g1 computer"),
-    ("pdk/sky130_fd_sc_hd", "pdk", "=asic asic/dft asic/sta asic/power asic/spice asic/analog asic/pdn asic/gds asic/tiny"),
+    ("pdk/sky130_fd_sc_hd", "pdk", "=asic asic/dft asic/sta asic/power asic/spice asic/analog asic/pdn asic/gds asic/tiny asic/cellib asic/hand"),
 ]
 
 
@@ -62,7 +63,7 @@ def targets() -> list[str]:
 
 def missing_tool(d: str) -> str:
     for pat, option, dirs in NEED:
-        if any(d == x.lstrip("=") or (x[0] != "=" and d.startswith(x + "/")) for x in dirs.split()) and not list((ROOT / ".tools").glob(pat)):
+        if any(d == x.lstrip("=") or (x[0] != "=" and d.startswith(x + "/")) for x in dirs.split()) and not any(list((ROOT / ".tools").glob(p)) for p in pat.split("|")):
             return SETUP + option
     return ""
 

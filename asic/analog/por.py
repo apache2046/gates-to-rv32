@@ -3,7 +3,7 @@
 
     python3 por.py ramp      五种上电速度，看撤销复位时电源到了多少伏（make por；make por-rc 换成只有电阻电容的那种）
     python3 por.py dip       电源中途掉下去又回来，有没有重新复位（make por-dip，加 DUT=por_rc.spice 看另一种）
-    python3 por.py temp      冷和热的时候，在多少伏撤销复位（make por-temp）
+    python3 por.py temp      冷和热的时候，在多少伏撤销复位，过了那个电压又等多久（make por-temp）
 
 要求：电源在 1.5 V 和 2.4 V 之间时 rst_n 必须是 0。2.4 V 以上带隙基准才准；1.5 V 以下比较器自己都没有电，rst_n 说了不算。
 环境变量 DUT 换一份电路文件。加 --json 只输出数据，画图用。
@@ -86,16 +86,23 @@ def dip(js: bool) -> None:
     sys.exit(0 if ok else 1)
 
 
+def wait(temp: float, level: float) -> float:
+    """电源 10 µs 就升好，从它经过 level 伏算起，又等了多少秒才撤销复位。"""
+    return release(*ramp_run(10e-6, temp=temp))[0] - 10e-6 * level / 3.3
+
+
 def temp(js: bool) -> None:
-    jobs = [(t, c) for t in (-40, 0, 25, 85, 125) for c in ("ss", "tt", "ff")]
+    temps = (-40, 0, 25, 85, 125)
+    jobs = [(t, c) for t in temps for c in ("ss", "tt", "ff")]
     got = {j: release(*w)[1] for j, w in zip(jobs, parallel(lambda j: ramp_run(10e-3, corner=j[1], temp=j[0]), jobs))}
+    late = dict(zip(temps, parallel(lambda t: wait(t, got[t, "tt"]), temps)))
     if js:
         print(json.dumps([[t, c, v] for (t, c), v in got.items()]))
         return
     print("撤销复位时的电源电压，电源 10 ms 升到 3.3 V")
-    print("  温度 °C      ss       tt       ff")
-    for t in (-40, 0, 25, 85, 125):
-        print(f"  {t:>6}   " + " ".join(f"{got[t, c]:6.2f} V" for c in ("ss", "tt", "ff")))
+    print("  温度 °C      ss       tt       ff      过了门槛再等（tt）")
+    for t in temps:
+        print(f"  {t:>6}   " + " ".join(f"{got[t, c]:6.2f} V" for c in ("ss", "tt", "ff")) + f"{1e6 * late[t]:18.1f} µs")
 
 
 if __name__ == "__main__":

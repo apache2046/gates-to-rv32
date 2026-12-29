@@ -1,0 +1,8 @@
+a21bo_1   = nand2_1(c, nand2_1(a, b))
+o21ba_1   = nor2_1(c, nor2_1(a, b))
+nor4bb_1  = nor3_1(a, b, nand2_1(c, d))
+or4b_1    = nand2_1(d, nor3_1(a, b, c))
+# nand2 加 o21ai 拼成 b、c 的同或，比 xnor2_1 不大也不小；再和 a 同或一次，两次取反抵消
+xor3_1    = p -> nand2_1(b, c); y -> xnor2_1(a, o21ai_1(b, c, p))
+# 最后一级是 nor2、xnor2 的两个：输出升高时要靠两只串联的 P 管
+heavy     = or4b_1

@@ -1,0 +1,15 @@
+{
+ "note": "寄存器堆：布完线以后带着延迟仿真",
+ "date": "2026-12-29",
+ "seconds": 19.4,
+ "inputs": {
+  "asic/hand/cell/rf_check.py": "25583f45c4c9028a",
+  "asic/hand/cell/rf_own.py": "307dcd19baf31d58",
+  "asic/hand/cell/tb/tb_rf.sv": "debd3c97dded9955",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/cell/rf_array.py": "8ecb63c008deba24",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae"
+ }
+}

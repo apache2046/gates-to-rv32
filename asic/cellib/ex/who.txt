@@ -1,0 +1,9 @@
+# data/unknown.txt 里有六个没有名字的单元。它们各是库里的什么？
+# 看电路：make show F=data/unknown.txt C="u1 u2 u3 u4 u5 u6"
+# 等号右边写功能名，不带大小号，例如 nand2。
+u1 = ?
+u2 = ?
+u3 = ?
+u4 = ?
+u5 = ?
+u6 = ?

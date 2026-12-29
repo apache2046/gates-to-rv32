@@ -1,0 +1,7 @@
+ok    random          PASS  随机程序：40 个（种子 1 – 40），共 29497 条指令、356 次异常，逐条与 rvsim 一致
+ok    random-irq      PASS  随机程序：40 个（种子 1 – 40），共 69231 条指令、340 次异常、2383 次中断，逐条与 rvsim 一致
+ok    vsim-rvtests    PASS  41 个程序全部通过：13121 条指令，14491 个周期，CPI = 1.10
+ok    vsim-random     PASS  300 个程序全部通过：223520 条指令，289103 个周期，CPI = 1.29
+ok    vsim-irq        PASS  100 个程序全部通过：185366 条指令，296775 个周期，CPI = 1.60，中断 6602 次
+ok    vsim-wide       PASS  50 个程序全部通过：35625 条指令，48324 个周期，CPI = 1.36
+PASS  全部通过

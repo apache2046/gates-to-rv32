@@ -20,6 +20,8 @@
 下载完再生成几个小文件，仿真时只要包含其中一个：
   models_tt.spice、models_ss.spice …    第一批的模型，一个工艺角一个文件
   analog_tt.spice、analog_ss.spice …    第二批里书上用得到的器件。厂家自己的总入口 sky130.lib.spice 每次要读一秒多，它不到十分之一秒
+  resistors_fixed.spice                 厂家的 models_resistors.spice，只改两处：补回 ngspice 读丢的温度系数，换掉 P 阱电阻的寄生二极管，见下面的 FIXES
+已经装过的，把同一条命令再运行一遍就会重写这几个小文件，不用重新下载。
 仿真器 ngspice 不在这里装：macOS 用 brew install ngspice，Ubuntu 用 sudo apt install ngspice。
 """
 from __future__ import annotations
@@ -56,6 +58,20 @@ CONT_FETS = ["esd_nfet_05v0_nvt", "esd_nfet_g5v0d10v5", "esd_pfet_g5v0d10v5", "n
 CONT_SHA256 = "7b6460de027a7e653c3211088303b0317353d69c7c80873863bd82866a2828fc"      # 这一批文件合在一起的校验和，算法见 fingerprint()
 ANALOG_FETS = ["nfet_01v8", "pfet_01v8", "pfet_01v8_hvt", "nfet_g5v0d10v5", "pfet_g5v0d10v5", "nfet_05v0_nvt"]      # 书上的模拟电路用到的
 ANALOG = {**{c: (c, "nom", 0) for c in CORNERS}, "hh": ("tt", "high", 0), "ll": ("tt", "low", 0), "mm": ("tt", "nom", 1)}      # 名字: (管子的工艺角, 电阻电容, 失配)
+
+# ngspice 47 的毛病：电阻的阻值写成带 v() 的式子时，.model 里的 tc1、tc2 被悄悄丢掉。2000 欧那种多晶硅电阻正是这样写的，于是冷热都不变；
+# 按模型文件它从 25 到 125 度要小 22%。这里把同一组系数写进式子（以 25 度为准），再从 .model 那一行拿掉，免得哪天 ngspice 改好了变成乘两次。
+# 每一项：(找到的原文，换成什么)，原文必须正好出现一次
+R2K = f"sw_{P}res_xhigh_po_rs"
+FIXES = [
+    ("/ (sub1+sub2*tanh(sub3*sub5)) }", f"/ (sub1+sub2*tanh(sub3*sub5)) * (1+(-1.47e-3-5e-7*{R2K})*(temper-25)+2.7e-6*(temper-25)*(temper-25)) }}"),
+    (f".model resbody r tc1 = {{-1.47e-3-5e-7*{R2K}}} tc2 = 2.7e-6 tnom = 25", ".model resbody r"),
+]
+# 第二处：隔离 P 阱做的电阻 res_iso_pw。它的寄生二极管写着 rs = 900*1e-12，ngspice 拿它除以面积，串联电阻只有几十皮欧，也就是 4e10 西门子。
+# 双精度的数加上 4e10 再减掉，留不住电阻自己的 2.6e-5 西门子，阻值于是一格一格地跳，26.5 微米长的一条在 25 度时多出 19%。
+# 给它一只自己的二极管，串联电阻按每平方微米 900 欧算；别的器件用的那只不动
+WELL = f"{P}model__parasitic__diode_pw2dn"
+FIXES += [(f"xdnw{k} r{k - 1} b {WELL} area", f"xdnw{k} r{k - 1} b {WELL}_r900 area") for k in (1, 2)]
 
 
 def digital_files() -> list[tuple[str, str]]:
@@ -135,17 +151,32 @@ def glue(corner: str) -> str:
         *[f'.include "{x}"' for x in inc], ""])
 
 
+def fixed_resistors() -> str:
+    text = local("pr", f"{CONT}/models_resistors.spice").read_text(encoding="utf-8")
+    for old, new in FIXES:
+        if text.count(old) != 1:
+            sys.exit(f"models_resistors.spice 里没有找到要改的那一句：{old}")
+        text = text.replace(old, new)
+    diodes = local("pr", f"{CONT}/models_diodes.spice").read_text(encoding="utf-8")
+    diode = re.search(rf"(?ms)^\.subckt\s+{WELL}\s.*?^\.ends {WELL}\n", diodes)[0]
+    if diode.count("rs = {900*1e-12}") != 1:
+        sys.exit("models_diodes.spice 里没有找到要改的那一句：rs = {900*1e-12}")
+    diode = diode.replace("rs = {900*1e-12}", "rs = 900").replace(WELL, WELL + "_r900")
+    return ("* 厂家的 models_resistors.spice，由 tools/setup_spice.py 改了两处：res_xhigh_po 的温度系数写进式子里，因为 ngspice 会丢掉 .model 里的；\n"
+            "* res_iso_pw 用自己的寄生二极管（在文件末尾），串联电阻是 900 欧·平方微米\n" + text + "\n" + diode)
+
+
 def glue_analog(name: str) -> str:
     """模拟电路用的那一套，照厂家的 sky130.lib.spice 里同名的一节写，只留下书上用得到的几种管子。"""
     fet, rc, mm = ANALOG[name]
     inc = [f"parameters_fet_{fet}", f"parameters_res_{rc}", f"parameters_cap_{rc}", "models_global", *(f"models_fet/{P}{f}" for f in ANALOG_FETS),
-           "models_bjt", "models_diodes", "models_resistors", "models_capacitors"]
+           "models_bjt", "models_diodes", "models_capacitors"]
     what = {"hh": "典型的管子，电阻和电容都偏大", "ll": "典型的管子，电阻和电容都偏小", "mm": "典型的管子，再给每个器件加上随机的失配"}.get(name, f"管子的工艺角 {fet}")
     return "\n".join([
         f"* sky130 模拟器件的模型，{what}：由 tools/setup_spice.py 生成",
         "* 尺寸一律以微米为单位（w=0.65 就是 0.65 um）",
         f".param mc_mm_switch={mm}", ".param mc_pr_switch=0", ".param corner_factor=1", ".param process_mc_factor=1", ".param mismatch_factor=1",
-        *[f'.include "models/{CONT}/{x}.spice"' for x in inc], ""])
+        *[f'.include "models/{CONT}/{x}.spice"' for x in inc], '.include "resistors_fixed.spice"', ""])
 
 
 def put(name: str, text: str) -> None:
@@ -187,11 +218,12 @@ def main(check: bool = False) -> None:
         sys.exit("模拟电路用的器件模型和写书时的不一样（校验和不对），已经删掉。重新运行本命令再下载一次；还是不对，多半是网络中间有东西改了内容。")
     for c in CORNERS:
         put(f"models_{c}.spice", glue(c))
+    put("resistors_fixed.spice", fixed_resistors())
     for c in ANALOG:
         put(f"analog_{c}.spice", glue_analog(c))
     todo = files()
     lines = ["sky130 的晶体管模型和提取网表的一部分，由 python3 tools/setup_spice.py 下载（只读数据，不要执行）。",
-             "models_*.spice 和 analog_*.spice 是下载之后生成的，其余与仓库里的文件逐字节相同。许可证都是 Apache-2.0，原文见各目录的 LICENSE。",
+             "models_*.spice、analog_*.spice 和 resistors_fixed.spice 是下载之后生成的，其余与仓库里的文件逐字节相同。许可证都是 Apache-2.0，原文见各目录的 LICENSE。",
              f"写本文件的日期：{datetime.date.today().isoformat()}", ""]
     for name, sha, date, sub in REPOS.values():
         lines += [f"{sub}/  来自 https://github.com/{name}", f"  提交 {sha}（{date}）"]

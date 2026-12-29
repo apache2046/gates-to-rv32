@@ -1,0 +1,10 @@
+{
+ "note": "同一份网表，有没有 improve_placement",
+ "date": "2026-12-29",
+ "seconds": 3.0,
+ "inputs": {
+  "asic/hand/structure/lump.py": "c500bd88db1e8c80",
+  "asic/hand/structure/rtl/sbox_table.sv": "3f5bbfe002f59727",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae"
+ }
+}

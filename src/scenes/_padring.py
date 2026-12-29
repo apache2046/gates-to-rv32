@@ -1,5 +1,5 @@
 """把一整颗芯片搭起来，padring_chip 和 padring_esd 共用；它自己不是场景。单位 mm，三个方向同一个比例。
-图形取自做好的 GDS，由 asic/chip/survey.py 量出来，存在 asic/chip/rec/shapes_scene_*.json；各层的高度取自 dev/notes/stack_sg13g2.csv。
+图形取自做好的 GDS，由 asic/chip/survey.py 量出来，存在 asic/chip/rec/shapes_scene_*.json；各层的高度取自 src/scenes/data/stack_sg13g2.csv。
 画了的：焊盘、IO 单元的外形、最上面两层厚金属、SRAM 宏的外形和垫在它上面的 Metal5、标准单元（隔得不到 3 µm 的并成一条）。
 没有画的：信号线、填充块、玻璃。硅片厚 0.254 mm，和封装那一章的场景 package_qfn 一样；方向也一样，第 1 脚在左上角。"""
 from __future__ import annotations

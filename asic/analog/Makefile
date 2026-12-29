@@ -16,7 +16,8 @@
 #   make wake                 64 个记一位的环，通电以后各停在哪里
 #   make por-rc    make por   五种上电速度
 #   make por-dip              电源中途掉下去；加 DUT=por_rc.spice 看教科书上的那种
-#   make por-temp             冷和热的时候在多少伏撤销复位
+#   make por-temp             冷和热的时候在多少伏撤销复位，又等多久
+#   make res-temp             两种电阻冷热差多少：厂家的文件原样、改过的、按公式手算，三样对照
 # 振荡器和锁相环（vco.spice、xtal.spice、pll.py）：
 #   make vco                  控制电压和频率；make vco-corners 换工艺角、温度、电源；make vco-save 重新写 vco_curve.csv
 #   make step                 时间步长把频率量错多少
@@ -44,7 +45,7 @@ export DUT R C1 C2 WN WP LP HV
 NOISE  := ^$$|^Note:|^Circuit:|^option SCALE|^Doing analysis|^Using KLU|^No\. of Data
 
 .PHONY: vbe bandgap bandgap-r2 bandgap-line bandgap-mc bandgap-states bandgap-start bandgap-wait bandgap-ghost ldo ldo-step ldo-loop ldo-ripple wake por por-rc por-dip por-temp \
-	vco vco-corners vco-save step xtal xtal-corners pll pll-early pll-jitter pll-spice shift shift-direct shift-low esd esd-power powerup widgets
+	vco vco-corners vco-save step xtal xtal-corners pll pll-early pll-jitter pll-spice shift shift-direct shift-low esd esd-power powerup widgets res-temp
 
 vbe: | $(B)
 	@$(PY) -c "import anlib; anlib.need_models()"
@@ -70,6 +71,8 @@ por-rc:
 	@DUT=por_rc.spice $(PY) por.py ramp
 por-dip por-temp:
 	@$(PY) por.py $(@:por-%=%)
+res-temp:
+	@$(PY) restemp.py
 
 vco:
 	@$(PY) osc.py vco

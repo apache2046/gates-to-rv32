@@ -1,0 +1,16 @@
+{
+ "note": "工具一方：mod3 的每份 RTL 各综合几百次",
+ "date": "2026-12-29",
+ "seconds": 38.6,
+ "inputs": {
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/structure/toolside.py": "b344e3a2aa9731b7",
+  "asic/hand/structure/rtl/mod3_chain.sv": "6682d0d47c64aeae",
+  "asic/hand/structure/rtl/mod3_codetree.sv": "7e713ef98dc52671",
+  "asic/hand/structure/rtl/mod3_digits.sv": "155a0f079fcc8517",
+  "asic/hand/structure/rtl/mod3_percent.sv": "3af44a8c6980fc1c",
+  "asic/hand/structure/rtl/mod3_signed.sv": "3716a3101ef4aa92",
+  "asic/hand/structure/rtl/mod3_tree.sv": "8579b52a2fe83786"
+ }
+}

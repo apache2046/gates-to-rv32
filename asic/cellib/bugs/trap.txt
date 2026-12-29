@@ -1,0 +1,6 @@
+a21bo_1   = nand2_1(c, nor2_1(a, b))
+o21ba_1   = nor2_1(c, nand2_1(a, b))
+nor4bb_1  = nor3_1(a, b, nor2_1(c, d))
+or4b_1    = nand2_1(d, nand3_1(a, b, c))
+xor3_1    = xor2_1(a, xnor2_1(b, c))
+heavy     = o21ba_1 xor3_1

@@ -1,0 +1,72 @@
+[
+ {
+  "short": "发表的设置",
+  "what": "前面那一章发表的那一颗",
+  "core": 191774,
+  "area": 125181,
+  "setup": 1.262,
+  "hold": 0.103,
+  "routed": true,
+  "from": "t_base"
+ },
+ {
+  "short": "线的电容换准",
+  "what": "把估线用的电容换成实测的",
+  "core": 159832,
+  "area": 121147,
+  "setup": 1.49,
+  "hold": 0.073,
+  "routed": false,
+  "from": "lad1_ll_d4_u0.6"
+ },
+ {
+  "short": "门控、换策略",
+  "what": "加自动时钟门控，综合策略一个一个试",
+  "core": 135299,
+  "area": 104838,
+  "setup": 0.75,
+  "hold": 0.088,
+  "routed": false,
+  "from": "lad2_ll_d4_icg_u0.6"
+ },
+ {
+  "short": "摆放时催一催",
+  "what": "摆放的时候把周期说短一两成",
+  "core": 128824,
+  "area": 104354,
+  "setup": 0.8,
+  "hold": 0.066,
+  "routed": false,
+  "from": "lad3_ll_d1_icg_u0.6"
+ },
+ {
+  "short": "边沿瞄准 1.2 ns",
+  "what": "边沿的目标从 0.75 放到 1.2 ns",
+  "core": 116049,
+  "area": 96609,
+  "setup": 0.39,
+  "hold": 0.072,
+  "routed": false,
+  "from": "lad4_ll_a1_icg_u0.63"
+ },
+ {
+  "short": "时钟树到门控为止",
+  "what": "时钟树只种到门控单元，门控单元用大号，全局布线以后再修一遍",
+  "core": 108399,
+  "area": 92016,
+  "setup": 1.27,
+  "hold": 0.122,
+  "routed": false,
+  "from": "or_ll_a2_icg_u0.68"
+ },
+ {
+  "short": "两个开关",
+  "what": "摆合法以后再搜一遍，看着时序摆；引脚后面不放缓冲器，摆放时少催一点",
+  "core": 91663,
+  "area": 85209,
+  "setup": 2.195,
+  "hold": 0.043,
+  "routed": true,
+  "from": "or_ll_a2_icg_u0.8_td"
+ }
+]

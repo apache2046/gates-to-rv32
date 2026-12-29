@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import subprocess
 import sys
@@ -77,16 +78,19 @@ def build(name: str, isa: str) -> Path:
     for f in sorted(HERE.glob("runtime/*")) + [HERE / s for s in sources] + sorted((HERE / sources[0]).parent.glob("**/*.h")):
         h.update(f.read_bytes())
     stamp = out.with_suffix(".stamp")
-    if out.exists() and stamp.exists() and stamp.read_text() == h.hexdigest():
-        return out
     out.parent.mkdir(parents=True, exist_ok=True)
-    for cmd in steps:
-        p = subprocess.run(cmd, cwd=HERE, env=tool_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        if p.returncode:
-            raise SystemExit(f"{name}（{isa}）编译失败：\n{p.stdout}")
-        if p.stdout.strip():
-            print(f"{name}（{isa}）：\n{p.stdout}")
-    stamp.write_text(h.hexdigest())
+    with open(out.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)                        # 几个线程同时要同一个程序：一个去编译，别的等它编完。不等的话，会拿到只写了一半的文件，仿真永远不结束
+        if out.exists() and stamp.exists() and stamp.read_text() == h.hexdigest():
+            return out
+        stamp.unlink(missing_ok=True)
+        for cmd in steps:
+            p = subprocess.run(cmd, cwd=HERE, env=tool_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if p.returncode:
+                raise SystemExit(f"{name}（{isa}）编译失败：\n{p.stdout}")
+            if p.stdout.strip():
+                print(f"{name}（{isa}）：\n{p.stdout}")
+        stamp.write_text(h.hexdigest())
     return out
 
 

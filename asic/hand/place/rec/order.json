@@ -1,0 +1,10 @@
+{
+ "note": "读口的第一级，哪几个字进同一个门",
+ "date": "2026-12-29",
+ "seconds": 0.3,
+ "inputs": {
+  "asic/hand/place/rf_tool.py": "99c4f08b651083bc",
+  "asic/hand/place/rf.py": "af683f1c6e16151e",
+  "asic/hand/place/rtl/rf_low.sv": "cb434ec893f81501"
+ }
+}

@@ -10,6 +10,8 @@ _SYS = ["cpu/common", "cpu/sys/rtl", "cpu/sys/tb", "cpu/sys/flow.py", "cpu/bench
 _SOC = ["cpu/common", "cpu/sys/rtl", "cpu/sys/tb", "soc/rtl", "soc/sw", "soc/sim", "soc/tb", "soc/bus/tb", "soc/Makefile", *_ISS]
 _UART = ["labs/fsm/uart_tx.sv", "labs/fsmd/uart_rx.sv"]
 _OOP = ["labs/oop/fifo.sv", "labs/oop/tb", "labs/oop/bugs"]
+_HAND = ["asic/hand/lib", "tools/asic.py", "tools/gds.py", "tools/gds_read.py", "tools/libview.py", "tools/netcmp.py", "tools/netsta.py", "tools/pdks.py"]
+_CPU = ["cpu/common", "cpu/trap/*.sv", "cpu/tb/synth_top.sv"]
 
 DEPS: dict[str, list[str]] = {
     "labs/bpred": [*_SYS, "labs/mext"],
@@ -67,10 +69,20 @@ DEPS: dict[str, list[str]] = {
     "pcb/basics": ["pcb/flow/out/count4", "pcb/flow/out/core", "src/widgets/pcb_*.js"],
     "pcb/si": ["asic/spice/xyplot.py", "src/widgets/si_*.js"],
     "asic/pdn": ["asic/spice/xyplot.py", "src/widgets/pdn_*.js"],
+    "asic/pdk": ["asic/chip/drc.py", "tools/gds.py", "src/widgets/pdk_*.js"],
     "asic/analog": ["asic/spice/xyplot.py", "src/widgets/analog_*.js"],
     "asic/device": ["asic/spice/xyplot.py", "src/widgets/silicon_*.js"],
     "asic/package": ["asic/chip/pads.csv", "computer/pins.csv", "src/widgets/package_*.js"],
     "asic/advpkg": ["src/widgets/advpkg_*.js", "asic/chip/pads.csv"],
     "asic/node": ["asic/designs.txt", "cpu/common", "cpu/trap/*.sv", "cpu/tb/synth_top.sv", "asic/fab/litho1d.py", "tools/asic.py", "tools/pdks.py", "tools/libview.py"],
+    "asic/cellib": ["asic/spice/*.py", "tools/gds_read.py", "tools/libview.py", "tools/pdks.py", "src/widgets/cells_*.js"],
+    "asic/hand/lib": _HAND[1:],
+    "asic/hand/gate": [*_HAND, *_CPU, "cpu/pipe/prog", "cpu/prog", "asic/sol/slimalu.sv", "src/widgets/handgate_*.js"],
+    "asic/hand/structure": [*_HAND, *_CPU, "asic/hand/llm/read.py", "src/widgets/structure_*.js"],
+    "asic/hand/cell": [*_HAND, "asic/hand/place/*.py", "asic/hand/place/rtl", "asic/designs.txt", "asic/pdk/deck.py", "asic/power/*.py", "asic/spice/*.py", "cpu/common", "src/widgets/handcell_*.js"],
+    "asic/hand/place": [*_HAND, "asic/power/*.py", "asic/power/prog", "asic/power/tb", "cpu/common", "tools/gds_draw.py", "tools/gds_pics.py", "tools/gds_sim.py", "tools/rvasm.py", "src/widgets/handplace_*.js"],
+    "asic/hand/llm": [*_HAND, "asic/hand/structure/*.py", "asic/hand/gate/tune.*", "asic/spice/spicelib.py", "asic/pdk/deck.py", "src/widgets/llmcraft_*.js"],
+    "asic/hand/soc": [*_HAND, *_CPU, "asic/hand/gate/*.py", "asic/hand/gate/nets", "asic/hand/place/*.py", "asic/hand/structure/*.py", "asic/cells", "asic/gds/designs", "asic/power/*.py", "asic/power/prog", "asic/rtl/icg.sv", "cpu/tb",
+                      "cpu/prog", "cpu/tests", "soc/rtl", "tools/gds_*.py", "tools/rvasm.py", "tools/rvgen.py", "src/widgets/handsoc_*.js"],
     "asic/signoff": ["cpu/common", "cpu/trap/*.sv", "asic/gds/*.py", "tools/gds.py"],
 }

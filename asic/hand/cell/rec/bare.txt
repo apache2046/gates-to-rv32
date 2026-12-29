@@ -1,0 +1,11 @@
+单位 ns              角    读一次  clk 落下→读口  最短周期   保持余量：新数据  新地址  最险的在
+handcell_bare_own    tt    1.45          1.46        3.14             0.724   0.386  grp_h0
+handcell_bare_own    ss    2.92          2.90        6.33             1.425   0.752  grp_h0
+handcell_bare_own    ff    0.89          0.87        1.90             0.491   0.250  grp_h0
+    tt，最慢的路上最久的一级：m_b0_h3_c0/ZB（hand__rf4r2_1）推 17 fF，0.53 ns
+handcell_bare_lib    tt    1.29          1.60        3.42             0.714   0.386  grp_h0
+handcell_bare_lib    ss    2.44          3.08        6.70             1.397   0.752  grp_h0
+handcell_bare_lib    ff    0.81          0.99        2.14             0.482   0.250  grp_h0
+    tt，这条路从时钟脚直通到读口，报告里没有逐级列出
+单元 842 个，15833 µm²；hand__rf4r2_1 × 256，mux2i_1 × 192，inv_2 × 158，inv_4 × 68，nor2_2 × 36，dlygate4sd3_1 × 32，and2_2 × 32，and2_4 × 31，and3_2 × 24，nand3_1 × 6，buf_8 × 6，conb_1 × 1
+单元 4554 个，27324 µm²；einvn_1 × 2048，a21oi_1 × 1984，mux2i_1 × 192，inv_4 × 68，inv_8 × 64，and2_2 × 64，dlygate4sd3_1 × 32，and2_4 × 31，inv_2 × 30，and3_2 × 24，nand3_1 × 6，buf_8 × 6，nor2_2 × 4，conb_1 × 1

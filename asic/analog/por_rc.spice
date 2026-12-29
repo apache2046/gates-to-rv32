@@ -3,7 +3,7 @@
 
 .subckt por_rc rst_n vdd
 
-* ① 约 1.7 兆欧的电阻，约 5 pF 的电容，时间常数约 9 us
+* ① 约 2.2 兆欧的电阻，约 5 pF 的电容，时间常数约 11 us（按画的 300 ÷ 0.35 个方块算只有 1.7 兆欧：这么窄的电阻，导电的宽度比画的还窄）
 XR1  vdd c 0  sky130_fd_pr__res_xhigh_po  w=0.35 l=300
 XC1  c   0    sky130_fd_pr__cap_mim_m3_1  w=50 l=50
 

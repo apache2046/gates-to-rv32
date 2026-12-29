@@ -1,0 +1,9 @@
+{
+ "note": "两个单元推一根线，晶体管级仿真",
+ "date": "2026-12-29",
+ "seconds": 0.7,
+ "inputs": {
+  "asic/hand/llm/fight.py": "146b5b3fcc792a51",
+  "asic/spice/spicelib.py": "62b2433aac450283"
+ }
+}

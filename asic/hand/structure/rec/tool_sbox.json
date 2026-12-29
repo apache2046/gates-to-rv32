@@ -1,0 +1,20 @@
+{
+ "note": "工具一方：sbox 的每份 RTL 各综合几百次",
+ "date": "2026-12-29",
+ "seconds": 24.0,
+ "inputs": {
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/structure/toolside.py": "b344e3a2aa9731b7",
+  "asic/hand/structure/rtl/sbox_103.sv": "cc0be6e9f6da2f97",
+  "asic/hand/structure/rtl/sbox_105.sv": "acd0f3b072254e15",
+  "asic/hand/structure/rtl/sbox_110.sv": "e88482444f17c8e0",
+  "asic/hand/structure/rtl/sbox_119.sv": "a90ef396fed9fe10",
+  "asic/hand/structure/rtl/sbox_127.sv": "c1ff94ad4ab70c25",
+  "asic/hand/structure/rtl/sbox_128.sv": "4759b5d3e4998390",
+  "asic/hand/structure/rtl/sbox_149.sv": "b78d3fa52706efb1",
+  "asic/hand/structure/rtl/sbox_159.sv": "3450770664f4b4b5",
+  "asic/hand/structure/rtl/sbox_163.sv": "8f295306bcfb86fc",
+  "asic/hand/structure/rtl/sbox_table.sv": "3f5bbfe002f59727"
+ }
+}

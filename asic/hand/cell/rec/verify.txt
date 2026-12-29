@@ -1,0 +1,10 @@
+out/：7 个单元：hand__nand2_1 3 格 3.75 µm²，hand__rf4r2_1 36 格 45.04 µm²，hand__fan_1 13 格 16.27 µm²，hand__a22oi_1 5 格 6.26 µm²，hand__a211oi_1 5 格 6.26 µm²，hand__o211ai_1 5 格 6.26 µm²，hand__o31ai_1 5 格 6.26 µm²
+PASS  hand__nand2_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 4 对 4，线 8 对 8）
+PASS  hand__rf4r2_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 56 对 56，线 52 对 52）
+PASS  hand__fan_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 24 对 24，线 19 对 19）
+PASS  hand__a22oi_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 8 对 8，线 12 对 12）
+PASS  hand__a211oi_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 8 对 8，线 12 对 12）
+PASS  hand__o211ai_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 8 对 8，线 12 对 12）
+PASS  hand__o31ai_1：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（器件 8 对 8，线 12 对 12）
+PASS  和库里的单元混着摆五行（第 1 种摆法）：设计规则 Magic 0 处、KLayout 0 条
+PASS  和库里的单元混着摆五行（第 2 种摆法）：设计规则 Magic 0 处、KLayout 0 条

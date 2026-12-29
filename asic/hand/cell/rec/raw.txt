@@ -1,0 +1,5 @@
+handcell_mul_fa_1_tool_90，Magic 写出来的原样：和 KLayout 自己拼的一份比，16 处不一样（层号：处数 93/44：2，94/20：2，95/20：12）；规则文件报 2 条
+      KLayout sky130A_mr.drc  psdm.1 : min. psdm spacing in periphery : 0.38um，第一处 (67.160, 32.103)
+      KLayout sky130A.lydrc  npc.4 : min. npc spacing to gate : 0.09um，第一处 (10.010, 6.637)
+handcell_mul_fa_1_tool_90，删掉顶层 Magic 补的 2643 个图形：和 KLayout 自己拼的一份比，0 处不一样；规则文件报 0 条
+PASS  删过以后，Magic 0 处、KLayout 0 条，版图和网表一致

@@ -1,0 +1,8 @@
+{
+"add_tool":{"cells":405,"area":1859.3,"pins":0.82907},
+"add_tree":{"cells":282,"area":1473.9,"pins":0.76401},
+"mul_area":{"cells":1294,"area":8470.6,"pins":0.63663},
+"mul_fast":{"cells":2873,"area":12049.0,"pins":0.92523},
+"mul_fa":{"cells":1097,"area":7857.5,"pins":0.5465},
+"decoder":{"cells":193,"area":802.02,"pins":0.9376}
+}

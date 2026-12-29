@@ -1,0 +1,72 @@
+# 六个单元，名字、线名都抹掉了；行的次序打乱了，源极和漏极也可能对调。格式和 data/cells.txt 一样：种类 宽 漏极 栅极 源极
+# p1 p2 … 是引脚，n1 n2 … 是单元里面的线
+
+.u1 p1 p2 p3 p4 VPWR VGND
+N 0.65 p1 p4 VGND
+P 1 n2 p3 VPWR
+P 1 n1 p2 n2
+N 0.65 VGND p2 p1
+N 0.65 VGND p3 p1
+P 1 p1 p4 n1
+
+.u2 p1 p2 p3 p4 VPWR VGND
+N 0.65 p1 p3 n2
+P 1 p1 p4 n1
+N 0.65 n2 p4 VGND
+N 0.65 VGND p2 n2
+P 0.7 p1 p3 VPWR
+P 1 n1 p2 VPWR
+
+.u3 p1 p2 p3 p4 VPWR VGND
+P 1 n4 p4 p3
+N 0.65 n1 p4 p3
+P 1 p3 p2 n2
+P 1 n3 p1 VPWR
+N 0.65 p3 p2 n5
+P 1 VPWR p1 n2
+N 0.65 n3 p1 VGND
+N 0.65 n1 p1 VGND
+P 1 n4 n3 VPWR
+N 0.65 n5 n3 VGND
+
+.u4 p1 p2 p3 VPWR VGND
+P 0.42 n2 n1 VPWR
+N 0.42 VGND p1 n3
+N 0.42 n1 p3 VGND
+P 0.42 n1 p3 VPWR
+P 0.42 n2 p1 VPWR
+N 0.42 n3 n1 n2
+N 0.65 VGND n2 p2
+P 1 VPWR n2 p2
+
+.u5 p1 p2 p3 VPWR VGND
+P 1 n2 p3 VPWR
+N 0.65 n3 p1 n1
+P 1 n1 p1 VPWR
+N 0.65 n4 n1 p2
+N 0.65 VGND p3 n4
+N 0.65 VGND p1 n4
+N 0.65 n3 p3 VGND
+P 1 VPWR p3 n1
+P 1 p2 n1 VPWR
+P 1 p2 p1 n2
+
+.u6 p1 p2 p3 VPWR VGND
+N 0.65 p1 n7 VGND
+N 0.42 n4 n8 VGND
+N 0.42 n2 n1 VGND
+N 0.65 n7 n3 VGND
+n 0.36 n9 n7 VGND
+P 0.64 VPWR n8 n4
+P 0.64 n6 n1 VPWR
+P 0.42 VPWR n7 n5
+n 0.36 n3 n4 n2
+n 0.36 n3 n8 n9
+P 0.64 n1 p3 VPWR
+P 0.64 n8 p2 VPWR
+P 1 VPWR n3 n7
+P 1 VPWR n7 p1
+P 0.42 n3 n4 n5
+N 0.42 n8 p2 VGND
+N 0.42 VGND p3 n1
+P 0.42 n3 n8 n6

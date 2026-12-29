@@ -1,0 +1,23 @@
+{
+"工具，点名六只反相器": {
+"name": "hg_shift_2_1200_u95_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 239
+},
+"工具，同样的结构": {
+"name": "hg_shift_3_1500_u95_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 241
+},
+"手工": {
+"name": "hg_shift_hand_1500_u95_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 241
+}
+}

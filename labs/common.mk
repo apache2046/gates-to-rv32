@@ -48,11 +48,12 @@ src = $(if $(DUT),$(DUT),$*.sv)
 
 # 编译仿真模型：命令原样打印（make -s 时不打印），编译信息里滤掉一句无害的提示：
 # “sorry: constant selects in always_* processes are not fully supported”，意思是这个块会多算几次，结果不受影响。
+# iverilog 的退出码是错误的个数，只留 8 位：正好 256 个错误时是 0，旧的 .vvp 还在的话，接着跑的就是旧程序。所以另外看一眼最后那句“N error(s)”。
 flag1 = $(firstword -$(MAKEFLAGS))
 quiet = $(if $(findstring =,$(flag1)),,$(findstring s,$(flag1)))
 define iv
 	$(if $(quiet),,$(info $(IVERILOG) $(strip $(1))))@$(IVERILOG) $(1) 2> $(B)/iv_$*.log; \
-	rc=$$?; grep -v "sorry: constant selects in always_" $(B)/iv_$*.log >&2; exit $$rc
+	rc=$$?; grep -v "sorry: constant selects in always_" $(B)/iv_$*.log >&2; if grep -q "^[0-9]* error(s) during" $(B)/iv_$*.log; then rc=1; fi; exit $$rc
 endef
 
 # 运行仿真。断言失败时 vvp 只打印一行 ERROR，退出码仍然是 0，测试台也可能照样打印 PASS；这里补上：只要出现过 ERROR 就算失败。

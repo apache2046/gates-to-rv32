@@ -1,0 +1,4 @@
+# N 行：并联的 a b c 从 VGND 出发走三只管子，停在 m；
+#        并联的 d e 正好从 m 接着走。
+# P 行：a b c 走到 y，倒着走 e d 就能接上。
+order = a b c e d

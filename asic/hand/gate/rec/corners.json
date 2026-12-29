@@ -1,0 +1,19 @@
+{
+ "note": "ALU 换到慢角和快角，再按慢角重新调大小号",
+ "date": "2026-12-29",
+ "seconds": 348.2,
+ "inputs": {
+  "asic/hand/gate/corners.py": "12f1ea0fe90413cc",
+  "asic/hand/gate/tune.cpp": "c72fca17e995f63b",
+  "asic/hand/gate/tune.py": "b49980a433a7008c",
+  "asic/hand/gate/nets/alu_core_hand_1400.v": "9527e8c8e60cfed3",
+  "asic/hand/gate/nets/alu_core_hand_1500.v": "9c510890b45162d0",
+  "asic/hand/gate/nets/alu_core_hand_1600.v": "6c36e144054ee308",
+  "asic/hand/gate/nets/alu_core_hand_1800.v": "38f9a83df2a61fd3",
+  "asic/hand/gate/nets/alu_core_hand_2000.v": "ef121b1ae821bf3a",
+  "asic/hand/gate/nets/alu_core_hand_2500.v": "ce73704ddbb430cb",
+  "asic/hand/gate/nets/alu_core_hand_3000.v": "4773b527b76078a6",
+  "asic/hand/gate/nets/alu_core_hand_4000.v": "4672d5700912c3aa",
+  "asic/hand/gate/data/alu_core.json": "de69d2fa5c09ac29"
+ }
+}

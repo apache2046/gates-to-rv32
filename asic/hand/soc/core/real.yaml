@@ -1,0 +1,35 @@
+# 和 config.yaml 只差三处：摆放时按实测的电容估线，修边沿的余地从 50% 降到 30%，全局布线允许先挤一点。
+# 处理器核 core_trap，和 asic/gds/designs/rv32 是同一份 RTL、同一套设置。只有约束换了写法：时间按周期的几成来分，换频率时不用重写。
+# 工具这一边的几十种设置都从这里出发，每次只改几项（tool.py 里那张表）。
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: rv32_top
+VERILOG_FILES:
+  - dir::../../../../cpu/common/alu_pkg.sv
+  - dir::../../../../cpu/common/rv_pkg.sv
+  - dir::../../../../cpu/common/alu.sv
+  - dir::../../../../cpu/common/regfile.sv
+  - dir::../../../../cpu/common/decoder.sv
+  - dir::../../../../cpu/common/lsu.sv
+  - dir::../../../../cpu/trap/csr.sv
+  - dir::../../../../cpu/trap/core_trap.sv
+  - dir::../../../gds/designs/rv32/rv32_top.sv
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20
+EXTRA_EXCLUDED_CELLS: ["sky130_fd_sc_hd__clkdlybuf4s*"]
+DESIGN_REPAIR_MAX_SLEW_PCT: 30
+DESIGN_REPAIR_MAX_CAP_PCT: 30
+GRT_ALLOW_CONGESTION: true
+# 每 µm 的电阻（kΩ）和电容（pF），OpenROAD-flow-scripts 给 sky130hd 用的那一组；LEF 里的电容只有它的一半
+LAYERS_RC:
+  "*":
+    li1: {res: 0.07176, cap: 0.0001499}
+    met1: {res: 0.00120565, cap: 0.000172375}
+    met2: {res: 0.00122132, cap: 0.000136233}
+    met3: {res: 0.000166281, cap: 0.000214962}
+    met4: {res: 0.000168093, cap: 0.000148128}
+    met5: {res: 0.0000183558, cap: 0.000154087}
+PNR_SDC_FILE: dir::core.sdc
+SIGNOFF_SDC_FILE: dir::core.sdc

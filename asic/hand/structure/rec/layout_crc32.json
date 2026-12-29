@@ -1,0 +1,18 @@
+{
+ "note": "crc32：各方网表布完线以后",
+ "date": "2026-12-29",
+ "seconds": 31.7,
+ "inputs": {
+  "asic/hand/structure/layout.py": "7b0b7da5793556b6",
+  "asic/hand/structure/nets/crc32/new_direct0_4024.v": "80848e32124a062a",
+  "asic/hand/structure/nets/crc32/new_direct5_1200.v": "3fca8317275925ce",
+  "asic/hand/structure/nets/crc32/new_direct6_1500.v": "ae1930696d642205",
+  "asic/hand/structure/nets/crc32/new_direct6_1788.v": "24ea8f725a1c913f",
+  "asic/hand/structure/nets/crc32/new_direct6_2059.v": "d25a3161111657d7",
+  "asic/hand/structure/nets/crc32/old_crc32_mask32_1200.v": "01b6a740c775a014",
+  "asic/hand/structure/nets/crc32/old_crc32_mask32_1500.v": "1630f415c0edbe36",
+  "asic/hand/structure/nets/crc32/old_crc32_mask32_1738.v": "0bea07883f1ab8a7",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/lib/signoff.py": "f0b50fd70112d7fa"
+ }
+}

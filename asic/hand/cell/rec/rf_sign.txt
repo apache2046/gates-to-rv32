@@ -1,0 +1,2 @@
+PASS  handcell_rf_h3：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（847 个器件）；和 KLayout 另拼的一份比，每层都一样
+PASS  handcell_rf_h4：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（863 个器件）；和 KLayout 另拼的一份比，每层都一样

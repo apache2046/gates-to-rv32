@@ -1,0 +1,1404 @@
+{
+"runs": 4832,
+"sides": {
+"old": [
+{
+"rtl": "一位一位地循环",
+"how": "nf_mfs 2500",
+"area": 613.09,
+"delay": 1826.9,
+"cells": 70,
+"xor": 70,
+"nand": 0
+},
+{
+"rtl": "一位一位地循环",
+"how": "nf_big 2500",
+"area": 616.84,
+"delay": 1684.4,
+"cells": 71,
+"xor": 70,
+"nand": 0
+},
+{
+"rtl": "一位一位地循环",
+"how": "map_a_mfs 2500",
+"area": 630.6,
+"delay": 1644.0,
+"cells": 72,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_dc2_emap 1500",
+"area": 654.38,
+"delay": 1477.8,
+"cells": 127,
+"xor": 20,
+"nand": 27
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_emap 1500",
+"area": 658.13,
+"delay": 1399.3,
+"cells": 124,
+"xor": 22,
+"nand": 38
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_dc2_emap noabc 1500",
+"area": 678.15,
+"delay": 1392.1,
+"cells": 126,
+"xor": 25,
+"nand": 24
+},
+{
+"rtl": "一位一位地循环",
+"how": "area 1500",
+"area": 698.17,
+"delay": 1330.8,
+"cells": 73,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "一位一位地循环",
+"how": "nf_big 1500",
+"area": 718.19,
+"delay": 1253.5,
+"cells": 71,
+"xor": 70,
+"nand": 0
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_dch200 300",
+"area": 741.96,
+"delay": 1229.9,
+"cells": 147,
+"xor": 1,
+"nand": 27
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_emap 300",
+"area": 744.46,
+"delay": 1208.8,
+"cells": 124,
+"xor": 22,
+"nand": 38
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_dc2_emap 300",
+"area": 792.01,
+"delay": 1205.1,
+"cells": 127,
+"xor": 20,
+"nand": 27
+},
+{
+"rtl": "一位一位地循环",
+"how": "area 300",
+"area": 795.76,
+"delay": 1154.6,
+"cells": 73,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "一位一位地循环",
+"how": "keep 1000",
+"area": 855.82,
+"delay": 1110.9,
+"cells": 81,
+"xor": 70,
+"nand": 6
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_map 1000",
+"area": 939.65,
+"delay": 1005.4,
+"cells": 174,
+"xor": 47,
+"nand": 76
+},
+{
+"rtl": "一位一位地循环",
+"how": "resyn_rs noabc 1000",
+"area": 962.17,
+"delay": 991.0,
+"cells": 183,
+"xor": 52,
+"nand": 107
+},
+{
+"rtl": "一位一位地循环",
+"how": "speed 1000",
+"area": 965.93,
+"delay": 969.0,
+"cells": 195,
+"xor": 44,
+"nand": 125
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_dch_map noabc 1000",
+"area": 1073.53,
+"delay": 967.6,
+"cells": 213,
+"xor": 44,
+"nand": 133
+},
+{
+"rtl": "一位一位地循环",
+"how": "resyn_rs 1000",
+"area": 1076.03,
+"delay": 901.8,
+"cells": 229,
+"xor": 39,
+"nand": 153
+},
+{
+"rtl": "一位一位地循环",
+"how": "asis_map 300",
+"area": 1102.31,
+"delay": 879.4,
+"cells": 174,
+"xor": 47,
+"nand": 76
+},
+{
+"rtl": "一位一位地循环",
+"how": "resyn_rs noabc 300",
+"area": 1128.58,
+"delay": 820.5,
+"cells": 183,
+"xor": 52,
+"nand": 107
+},
+{
+"rtl": "一位一位地循环",
+"how": "speed 300",
+"area": 1167.37,
+"delay": 808.3,
+"cells": 195,
+"xor": 44,
+"nand": 125
+},
+{
+"rtl": "一位一位地循环",
+"how": "AREA3 300",
+"area": 1243.69,
+"delay": 805.0,
+"cells": 203,
+"xor": 47,
+"nand": 126
+},
+{
+"rtl": "一位一位地循环",
+"how": "resyn_rs 300",
+"area": 1288.74,
+"delay": 775.5,
+"cells": 229,
+"xor": 39,
+"nand": 153
+},
+{
+"rtl": "一位一位地循环",
+"how": "lut_speed noabc 300",
+"area": 1395.09,
+"delay": 770.7,
+"cells": 247,
+"xor": 35,
+"nand": 165
+},
+{
+"rtl": "32 行异或",
+"how": "nf_big 2500",
+"area": 621.85,
+"delay": 1384.2,
+"cells": 71,
+"xor": 71,
+"nand": 0
+},
+{
+"rtl": "32 行异或",
+"how": "asis_dch_nf 2500",
+"area": 639.36,
+"delay": 1361.4,
+"cells": 73,
+"xor": 73,
+"nand": 0
+},
+{
+"rtl": "32 行异或",
+"how": "syn3 1500",
+"area": 645.62,
+"delay": 1307.0,
+"cells": 72,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "32 行异或",
+"how": "asis_emap 1500",
+"area": 661.88,
+"delay": 1289.9,
+"cells": 128,
+"xor": 20,
+"nand": 41
+},
+{
+"rtl": "32 行异或",
+"how": "syn3 noabc 1500",
+"area": 700.67,
+"delay": 1259.0,
+"cells": 71,
+"xor": 71,
+"nand": 0
+},
+{
+"rtl": "32 行异或",
+"how": "asis_emap 300",
+"area": 744.46,
+"delay": 1122.9,
+"cells": 128,
+"xor": 20,
+"nand": 41
+},
+{
+"rtl": "32 行异或",
+"how": "asis_dch200 300",
+"area": 778.25,
+"delay": 1076.9,
+"cells": 145,
+"xor": 0,
+"nand": 29
+},
+{
+"rtl": "32 行异或",
+"how": "asis_five 300",
+"area": 785.75,
+"delay": 1073.9,
+"cells": 142,
+"xor": 0,
+"nand": 27
+},
+{
+"rtl": "32 行异或",
+"how": "asis_dch_nf 300",
+"area": 789.51,
+"delay": 1052.8,
+"cells": 73,
+"xor": 73,
+"nand": 0
+},
+{
+"rtl": "32 行异或",
+"how": "syn3 300",
+"area": 807.02,
+"delay": 983.2,
+"cells": 72,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "32 行异或",
+"how": "asis_map noabc 1000",
+"area": 975.94,
+"delay": 975.5,
+"cells": 163,
+"xor": 43,
+"nand": 90
+},
+{
+"rtl": "32 行异或",
+"how": "asis_map 1000",
+"area": 995.96,
+"delay": 936.8,
+"cells": 191,
+"xor": 39,
+"nand": 114
+},
+{
+"rtl": "32 行异或",
+"how": "asis_map 300",
+"area": 1066.02,
+"delay": 856.1,
+"cells": 191,
+"xor": 39,
+"nand": 114
+},
+{
+"rtl": "32 行异或",
+"how": "lut_speed 1000",
+"area": 1141.09,
+"delay": 813.4,
+"cells": 264,
+"xor": 21,
+"nand": 212
+},
+{
+"rtl": "32 行异或",
+"how": "lut_speed 700",
+"area": 1196.15,
+"delay": 720.2,
+"cells": 264,
+"xor": 21,
+"nand": 212
+},
+{
+"rtl": "32 行异或",
+"how": "speed 300",
+"area": 1246.2,
+"delay": 713.9,
+"cells": 245,
+"xor": 33,
+"nand": 180
+},
+{
+"rtl": "32 行异或",
+"how": "lut_speed 300",
+"area": 1291.24,
+"delay": 668.4,
+"cells": 264,
+"xor": 21,
+"nand": 212
+}
+],
+"new": [
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "nf_big noabc 5000",
+"area": 543.02,
+"delay": 2431.6,
+"cells": 62,
+"xor": 62,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "keep 5000",
+"area": 550.53,
+"delay": 2384.4,
+"cells": 64,
+"xor": 62,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "asis_emap_mfs 2500",
+"area": 558.04,
+"delay": 2334.1,
+"cells": 104,
+"xor": 21,
+"nand": 33
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "asis_emap 2500",
+"area": 561.79,
+"delay": 2294.1,
+"cells": 104,
+"xor": 21,
+"nand": 33
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "speed 5000",
+"area": 571.8,
+"delay": 1905.9,
+"cells": 69,
+"xor": 62,
+"nand": 2
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "lut_speed 5000",
+"area": 603.08,
+"delay": 1831.9,
+"cells": 78,
+"xor": 60,
+"nand": 8
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "speed 2500",
+"area": 625.6,
+"delay": 1812.9,
+"cells": 89,
+"xor": 57,
+"nand": 17
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "lut_speed 2500",
+"area": 651.88,
+"delay": 1749.6,
+"cells": 92,
+"xor": 60,
+"nand": 19
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "asis_map 2500",
+"area": 666.89,
+"delay": 1740.7,
+"cells": 102,
+"xor": 53,
+"nand": 39
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "asis_map noabc 2500",
+"area": 675.65,
+"delay": 1694.3,
+"cells": 111,
+"xor": 47,
+"nand": 45
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "resyn_rs noabc 2500",
+"area": 696.92,
+"delay": 1604.6,
+"cells": 113,
+"xor": 48,
+"nand": 51
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "asis_map 1500",
+"area": 750.72,
+"delay": 1498.5,
+"cells": 135,
+"xor": 43,
+"nand": 55
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "resyn_rs noabc 1500",
+"area": 770.74,
+"delay": 1429.9,
+"cells": 136,
+"xor": 44,
+"nand": 78
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "DELAY4 1500",
+"area": 913.38,
+"delay": 1339.4,
+"cells": 64,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "speed 1500",
+"area": 922.13,
+"delay": 1261.4,
+"cells": 192,
+"xor": 36,
+"nand": 132
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "lut_speed 1500",
+"area": 933.4,
+"delay": 1256.8,
+"cells": 192,
+"xor": 38,
+"nand": 132
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "resyn_rs noabc 300",
+"area": 942.15,
+"delay": 1169.8,
+"cells": 136,
+"xor": 44,
+"nand": 78
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "lut_speed 300",
+"area": 1044.75,
+"delay": 1017.0,
+"cells": 192,
+"xor": 38,
+"nand": 132
+},
+{
+"rtl": "共享，级数不限，第 1 份",
+"how": "speed 300",
+"area": 1109.81,
+"delay": 995.5,
+"cells": 192,
+"xor": 36,
+"nand": 132
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "map_a_mfs 5000",
+"area": 543.02,
+"delay": 3067.6,
+"cells": 62,
+"xor": 62,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "asis_map 100000",
+"area": 546.77,
+"delay": 3053.3,
+"cells": 63,
+"xor": 62,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "asis_map 5000",
+"area": 550.53,
+"delay": 2901.1,
+"cells": 64,
+"xor": 62,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "nf_mfs 5000",
+"area": 551.78,
+"delay": 2618.9,
+"cells": 63,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "syn3 5000",
+"area": 555.53,
+"delay": 2469.9,
+"cells": 64,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "AREA1 noabc 2500",
+"area": 613.09,
+"delay": 2423.1,
+"cells": 62,
+"xor": 62,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "AREA2 5000",
+"area": 621.85,
+"delay": 2399.7,
+"cells": 63,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "AREA4 2500",
+"area": 623.1,
+"delay": 2253.2,
+"cells": 63,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "AREA2 2500",
+"area": 629.35,
+"delay": 2218.9,
+"cells": 63,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "speed noabc 5000",
+"area": 665.64,
+"delay": 1768.0,
+"cells": 87,
+"xor": 66,
+"nand": 9
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "DELAY4 noabc 2500",
+"area": 701.92,
+"delay": 1541.5,
+"cells": 72,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "DELAY4 noabc 1500",
+"area": 733.2,
+"delay": 1402.2,
+"cells": 72,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "DELAY4 noabc 300",
+"area": 845.81,
+"delay": 1233.2,
+"cells": 72,
+"xor": 72,
+"nand": 0
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "speed noabc 300",
+"area": 1063.52,
+"delay": 1038.5,
+"cells": 190,
+"xor": 42,
+"nand": 120
+},
+{
+"rtl": "共享，级数不限，第 2 份",
+"how": "lut_speed noabc 300",
+"area": 1233.68,
+"delay": 1012.3,
+"cells": 218,
+"xor": 43,
+"nand": 148
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_twice noabc 2500",
+"area": 594.32,
+"delay": 1611.9,
+"cells": 122,
+"xor": 7,
+"nand": 25
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "area 2500",
+"area": 595.57,
+"delay": 1447.0,
+"cells": 68,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_emap 2500",
+"area": 599.32,
+"delay": 1404.8,
+"cells": 121,
+"xor": 16,
+"nand": 41
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_nf 2500",
+"area": 604.33,
+"delay": 1389.4,
+"cells": 69,
+"xor": 69,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_nf 1500",
+"area": 611.84,
+"delay": 1334.2,
+"cells": 69,
+"xor": 69,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_dch_nf 1500",
+"area": 629.35,
+"delay": 1301.8,
+"cells": 69,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_dch_nf noabc 1500",
+"area": 636.86,
+"delay": 1269.1,
+"cells": 68,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "keep 1500",
+"area": 645.62,
+"delay": 1265.6,
+"cells": 72,
+"xor": 67,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_five 300",
+"area": 678.15,
+"delay": 1249.2,
+"cells": 135,
+"xor": 1,
+"nand": 29
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_dc2_emap 300",
+"area": 685.66,
+"delay": 1189.7,
+"cells": 119,
+"xor": 18,
+"nand": 26
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_dch200 300",
+"area": 700.67,
+"delay": 1146.0,
+"cells": 134,
+"xor": 0,
+"nand": 32
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_twice 300",
+"area": 701.92,
+"delay": 1140.5,
+"cells": 134,
+"xor": 1,
+"nand": 28
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_emap 300",
+"area": 716.94,
+"delay": 1060.5,
+"cells": 121,
+"xor": 16,
+"nand": 41
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_dch_nf 300",
+"area": 828.29,
+"delay": 1039.4,
+"cells": 69,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_map noabc 1000",
+"area": 862.08,
+"delay": 1001.1,
+"cells": 152,
+"xor": 36,
+"nand": 87
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_map 1000",
+"area": 889.6,
+"delay": 970.7,
+"cells": 147,
+"xor": 49,
+"nand": 68
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "resyn_rs noabc 1000",
+"area": 914.63,
+"delay": 954.9,
+"cells": 174,
+"xor": 45,
+"nand": 103
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "lut_speed 1000",
+"area": 928.39,
+"delay": 952.0,
+"cells": 179,
+"xor": 43,
+"nand": 114
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "speed 1000",
+"area": 942.15,
+"delay": 938.8,
+"cells": 181,
+"xor": 45,
+"nand": 112
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_dch_map noabc 1000",
+"area": 997.21,
+"delay": 938.3,
+"cells": 196,
+"xor": 43,
+"nand": 121
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "asis_map 300",
+"area": 1015.97,
+"delay": 916.5,
+"cells": 147,
+"xor": 49,
+"nand": 68
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "resyn_rs noabc 300",
+"area": 1029.74,
+"delay": 827.5,
+"cells": 174,
+"xor": 45,
+"nand": 103
+},
+{
+"rtl": "共享，最多 3 级，第 1 份",
+"how": "lut_speed 300",
+"area": 1074.78,
+"delay": 796.5,
+"cells": 179,
+"xor": 43,
+"nand": 114
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_twice noabc 2500",
+"area": 594.32,
+"delay": 1611.9,
+"cells": 122,
+"xor": 7,
+"nand": 24
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_dch_nf 2500",
+"area": 595.57,
+"delay": 1398.6,
+"cells": 68,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_nf 2500",
+"area": 613.09,
+"delay": 1389.5,
+"cells": 70,
+"xor": 70,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "resyn_rs noabc 2500",
+"area": 614.34,
+"delay": 1355.1,
+"cells": 75,
+"xor": 65,
+"nand": 6
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_dch_nf 1500",
+"area": 633.11,
+"delay": 1265.5,
+"cells": 68,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_emap 300",
+"area": 694.42,
+"delay": 1131.8,
+"cells": 121,
+"xor": 17,
+"nand": 39
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_emap_mfs 300",
+"area": 698.17,
+"delay": 1129.4,
+"cells": 119,
+"xor": 20,
+"nand": 38
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_dch_nf noabc 300",
+"area": 753.22,
+"delay": 1091.3,
+"cells": 68,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_dch_nf 300",
+"area": 783.25,
+"delay": 1040.0,
+"cells": 68,
+"xor": 68,
+"nand": 0
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_map noabc 1000",
+"area": 862.08,
+"delay": 1001.1,
+"cells": 152,
+"xor": 36,
+"nand": 87
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "resyn_rs noabc 1000",
+"area": 914.63,
+"delay": 954.9,
+"cells": 174,
+"xor": 45,
+"nand": 103
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "speed 1000",
+"area": 937.15,
+"delay": 938.4,
+"cells": 180,
+"xor": 44,
+"nand": 114
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "asis_dch_map noabc 1000",
+"area": 997.21,
+"delay": 938.3,
+"cells": 196,
+"xor": 43,
+"nand": 121
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "AREA3 300",
+"area": 1017.23,
+"delay": 884.3,
+"cells": 186,
+"xor": 42,
+"nand": 119
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "resyn_rs noabc 300",
+"area": 1029.74,
+"delay": 827.5,
+"cells": 174,
+"xor": 45,
+"nand": 103
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "speed 300",
+"area": 1092.3,
+"delay": 811.6,
+"cells": 180,
+"xor": 44,
+"nand": 114
+},
+{
+"rtl": "共享，最多 3 级，第 2 份",
+"how": "speed noabc 300",
+"area": 1139.84,
+"delay": 803.8,
+"cells": 192,
+"xor": 45,
+"nand": 113
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "map_a_mfs 2500",
+"area": 560.54,
+"delay": 1529.8,
+"cells": 64,
+"xor": 64,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dch_nf 2500",
+"area": 564.29,
+"delay": 1507.9,
+"cells": 65,
+"xor": 64,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dc2_emap 1500",
+"area": 590.57,
+"delay": 1439.4,
+"cells": 112,
+"xor": 17,
+"nand": 20
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "area 1500",
+"area": 621.85,
+"delay": 1292.4,
+"cells": 65,
+"xor": 65,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dch_nf 1500",
+"area": 631.86,
+"delay": 1278.5,
+"cells": 65,
+"xor": 64,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dc2_emap 300",
+"area": 669.39,
+"delay": 1204.3,
+"cells": 112,
+"xor": 17,
+"nand": 20
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dch200 300",
+"area": 718.19,
+"delay": 1190.4,
+"cells": 129,
+"xor": 0,
+"nand": 31
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "map_a_mfs 300",
+"area": 774.49,
+"delay": 1184.4,
+"cells": 64,
+"xor": 64,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dch_nf 300",
+"area": 782.0,
+"delay": 1129.9,
+"cells": 65,
+"xor": 64,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_map 1000",
+"area": 909.62,
+"delay": 998.0,
+"cells": 172,
+"xor": 37,
+"nand": 84
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "resyn_rs noabc 1000",
+"area": 928.39,
+"delay": 989.3,
+"cells": 195,
+"xor": 34,
+"nand": 137
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_dch_map 1000",
+"area": 943.4,
+"delay": 951.2,
+"cells": 191,
+"xor": 39,
+"nand": 133
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "speed 1000",
+"area": 975.94,
+"delay": 950.4,
+"cells": 205,
+"xor": 38,
+"nand": 140
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "lut_speed noabc 1000",
+"area": 988.45,
+"delay": 944.0,
+"cells": 215,
+"xor": 31,
+"nand": 156
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "asis_map 300",
+"area": 1037.24,
+"delay": 926.8,
+"cells": 172,
+"xor": 37,
+"nand": 84
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "speed 300",
+"area": 1069.78,
+"delay": 879.6,
+"cells": 205,
+"xor": 38,
+"nand": 140
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "lut_speed 300",
+"area": 1088.54,
+"delay": 866.1,
+"cells": 198,
+"xor": 42,
+"nand": 134
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "resyn_rs noabc 300",
+"area": 1103.56,
+"delay": 815.2,
+"cells": 195,
+"xor": 34,
+"nand": 137
+},
+{
+"rtl": "共享，最多 4 级，第 1 份",
+"how": "AREA3 300",
+"area": 1146.1,
+"delay": 796.6,
+"cells": 191,
+"xor": 39,
+"nand": 133
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "area 2500",
+"area": 551.78,
+"delay": 1823.2,
+"cells": 63,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_emap noabc 2500",
+"area": 551.78,
+"delay": 1774.8,
+"cells": 97,
+"xor": 29,
+"nand": 26
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_nf 2500",
+"area": 555.53,
+"delay": 1671.3,
+"cells": 64,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "keep 2500",
+"area": 569.3,
+"delay": 1660.3,
+"cells": 69,
+"xor": 61,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_emap 1500",
+"area": 574.3,
+"delay": 1448.4,
+"cells": 109,
+"xor": 17,
+"nand": 40
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_dc2_emap 1500",
+"area": 614.34,
+"delay": 1433.7,
+"cells": 114,
+"xor": 12,
+"nand": 28
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_twice noabc 300",
+"area": 615.59,
+"delay": 1424.5,
+"cells": 121,
+"xor": 3,
+"nand": 20
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "emap noabc 1500",
+"area": 643.12,
+"delay": 1413.4,
+"cells": 110,
+"xor": 24,
+"nand": 26
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_five 300",
+"area": 654.38,
+"delay": 1362.9,
+"cells": 128,
+"xor": 0,
+"nand": 26
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_emap 300",
+"area": 663.14,
+"delay": 1315.7,
+"cells": 109,
+"xor": 17,
+"nand": 40
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_dch_nf 300",
+"area": 683.16,
+"delay": 1279.8,
+"cells": 65,
+"xor": 63,
+"nand": 0
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_map noabc 1500",
+"area": 769.49,
+"delay": 1215.3,
+"cells": 151,
+"xor": 36,
+"nand": 89
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "keep noabc 1000",
+"area": 804.52,
+"delay": 1208.1,
+"cells": 90,
+"xor": 50,
+"nand": 32
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "resyn_rs noabc 1500",
+"area": 819.54,
+"delay": 1186.6,
+"cells": 157,
+"xor": 39,
+"nand": 99
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "speed noabc 1500",
+"area": 884.6,
+"delay": 1174.6,
+"cells": 172,
+"xor": 40,
+"nand": 114
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "resyn_rs noabc 1000",
+"area": 887.1,
+"delay": 1011.4,
+"cells": 157,
+"xor": 39,
+"nand": 99
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "asis_dch_map noabc 1000",
+"area": 948.41,
+"delay": 1008.2,
+"cells": 182,
+"xor": 36,
+"nand": 123
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "resyn_rs noabc 300",
+"area": 969.68,
+"delay": 945.3,
+"cells": 157,
+"xor": 39,
+"nand": 99
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "resyn_rs 300",
+"area": 1035.99,
+"delay": 927.5,
+"cells": 173,
+"xor": 40,
+"nand": 117
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "lut_speed 300",
+"area": 1042.25,
+"delay": 916.7,
+"cells": 200,
+"xor": 37,
+"nand": 134
+},
+{
+"rtl": "共享，最多 4 级，第 2 份",
+"how": "speed 300",
+"area": 1223.67,
+"delay": 805.6,
+"cells": 234,
+"xor": 30,
+"nand": 177
+}
+]
+}
+}

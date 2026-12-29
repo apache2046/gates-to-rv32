@@ -1,0 +1,26 @@
+met1 最细多宽，µm
+      0.14   sky130_fd_sc_hd__nom.tlef:107                   写着 0.14         布线工具照着它画
+      0.14   sky130A-drc.tech:447                            写着 140          Magic 里一格是 1 nm
+      0.14   sky130A_mr.drc:980                              写着 0.14         KLayout 的检查规则
+      0.14   rules.openrcx.sky130A.nom.calibre:319           写着 0.14         li1 算第 1 层
+met1 每方块多少 Ω
+     0.125   sky130_fd_sc_hd__nom.tlef:129                   写着 0.125        乘的是画的宽度
+     0.125   sky130A-extract.tech:117                        写着 125          毫欧，也按画的宽度
+     0.124   parameters_res_nom.spice:32                     写着 0.124        仿真用的电阻模型
+met1 的线比画的窄多少，µm
+    -0.039   models_resistors.spice:98                       写着 -0.039       负数：更窄
+0.14 µm 宽的 met1，每 µm 多少 Ω
+     1.238   rules.openrcx.sky130A.nom.calibre:320           写着 0.000618813  只写一半，kΩ。流程用的是这一张
+    0.9019   rules.openrcx.sky130A.nom.magic:320             写着 0.000450938
+    0.8929   rules.openrcx.sky130A.nom.spef_extractor:320    写着 0.000446429  没有 calibre 那张时才用它
+met1 对衬底的电容，每 µm² 多少 aF
+     25.78   sky130_fd_sc_hd__nom.tlef:122                   写着 25.7784E-6
+     26.01   sky130A-extract.tech:319                        写着 26.009
+met1 画在 GDS 的第几层
+        68   sky130A.lyp:1122                                写着 68           KLayout 的颜色表
+        68   sky130A.map:28                                  写着 68           DEF 换成 GDS 的对照表
+        68   sky130A-cifin.tech:1691                         写着 68           Magic 读 GDS 用的
+过孔 via4，一个多少 Ω
+      0.38   sky130_fd_sc_hd__nom.tlef:267                   写着 0.38
+      0.38   sky130A-extract.tech:137                        写着 380
+      3.41   parameters_res_nom.spice:63                     写着 3.41         和 via3 一模一样

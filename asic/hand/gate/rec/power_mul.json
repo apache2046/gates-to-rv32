@@ -1,0 +1,15 @@
+{
+ "note": "乘法器的功耗，毛刺也算：各方在 5 ns 和 8 ns 的赢家，随机的操作数",
+ "date": "2026-12-29",
+ "seconds": 13.8,
+ "inputs": {
+  "asic/hand/gate/power.py": "0c4525a9bf1c4a17",
+  "asic/hand/gate/glitch.cpp": "ad32488e19117692",
+  "asic/hand/gate/core.hpp": "0086ddddb3d981c6",
+  "asic/hand/gate/nets/mul_hand_10000.v": "f13f462c47e1730d",
+  "asic/hand/gate/nets/mul_hand_5000.v": "b5cbc82b2e0aaa41",
+  "asic/hand/gate/nets/mul_hand_6000.v": "90a528a90cea15ab",
+  "asic/hand/gate/nets/mul_hand_8000.v": "f13f462c47e1730d",
+  "asic/hand/gate/data/mul.json": "d2f3276e34bba47c"
+ }
+}

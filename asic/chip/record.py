@@ -10,13 +10,16 @@
 """
 from __future__ import annotations
 
+import ast
 import datetime
 import hashlib
+import io
 import json
 import re
 import subprocess
 import sys
 import time
+import tokenize
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -68,10 +71,26 @@ def bare(path: Path) -> bytes:
     text = path.read_text(encoding="utf-8", errors="replace")
     if path.suffix in (".sv", ".v"):
         text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
-    elif path.suffix in (".py", ".yaml", ".tcl", ".sdc"):
-        text = re.sub(r'""".*?"""', " ", text, flags=re.S) if path.suffix == ".py" else text
+    elif path.suffix == ".py":
+        return python(text)
+    elif path.suffix in (".yaml", ".tcl", ".sdc"):
         text = re.sub(r"(^|\s;?)#[^\n]*", " ", text)
     return " ".join(text.split()).encode()
+
+
+def python(text: str) -> bytes:
+    """Python 源文件：去掉注释和说明文字，别的都算。三引号里的 Tcl、Verilog 是程序的一部分，改了就要重录；只有单独成一句的字符串才是说明文字。
+    只按位置删，不看 Python 怎样切分源码：各个版本切得不一样，指纹却要一样。"""
+    rows = [x.encode() for x in text.split("\n")]
+    cut = [(n.lineno, n.col_offset, n.end_lineno, n.end_col_offset) for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)]
+    lines = text.split("\n")
+    for t in tokenize.generate_tokens(io.StringIO(text).readline):
+        if t.type == tokenize.COMMENT:
+            line, col = t.start
+            cut.append((line, len(lines[line - 1][:col].encode()), line, len(rows[line - 1])))
+    for a, x, b, y in sorted(cut, reverse=True):
+        rows[a - 1:b] = [rows[a - 1][:x] + rows[b - 1][y:]]
+    return b"\n".join(r.rstrip() for r in rows if r.strip())
 
 
 def prints(name: str) -> dict[str, str]:

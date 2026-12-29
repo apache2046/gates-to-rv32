@@ -1,0 +1,304 @@
+{
+ "icg_d4": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 4",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7719,
+  "syn_area": 81641,
+  "pre_setup": 1.22813407364487
+ },
+ "base": {
+  "set": [],
+  "rc": 0,
+  "syn_cells": 8644,
+  "syn_area": 95926,
+  "pre_setup": 1.4535448811556178
+ },
+ "syn_a0": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 0"
+  ],
+  "rc": 0,
+  "syn_cells": 8503,
+  "syn_area": 86681,
+  "pre_setup": -24.53897954291895
+ },
+ "syn_a1": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 1"
+  ],
+  "rc": 0,
+  "syn_cells": 8174,
+  "syn_area": 86626,
+  "pre_setup": -16.637518500479448
+ },
+ "syn_a3": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 3"
+  ],
+  "rc": 0,
+  "syn_cells": 11377,
+  "syn_area": 93839,
+  "pre_setup": 1.6702888434018166
+ },
+ "syn_a4": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 4"
+  ],
+  "rc": 1
+ },
+ "syn_a2": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 2"
+  ],
+  "rc": 0,
+  "syn_cells": 8280,
+  "syn_area": 86701,
+  "pre_setup": -15.91599430633208
+ },
+ "syn_d0": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 0"
+  ],
+  "rc": 0,
+  "syn_cells": 7557,
+  "syn_area": 91293,
+  "pre_setup": -20.06302025746295
+ },
+ "syn_d1": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 1"
+  ],
+  "rc": 0,
+  "syn_cells": 7736,
+  "syn_area": 90875,
+  "pre_setup": -21.108027922998037
+ },
+ "syn_d2": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 2"
+  ],
+  "rc": 0,
+  "syn_cells": 7567,
+  "syn_area": 90464,
+  "pre_setup": -16.083350217975642
+ },
+ "syn_d3": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 3"
+  ],
+  "rc": 0,
+  "syn_cells": 7669,
+  "syn_area": 91258,
+  "pre_setup": -22.215117485469122
+ },
+ "icg_a0": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 0",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7728,
+  "syn_area": 73881,
+  "pre_setup": -19.578366149121386
+ },
+ "icg_a1": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 1",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7472,
+  "syn_area": 73467,
+  "pre_setup": -21.35827219982594
+ },
+ "icg_a2": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 2",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7658,
+  "syn_area": 73723,
+  "pre_setup": -16.71576702146805
+ },
+ "icg_a4": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 4",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 1
+ },
+ "icg_a3": {
+  "set": [
+   "SYNTH_STRATEGY=AREA 3",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 10808,
+  "syn_area": 81020,
+  "pre_setup": 1.7004371725327707
+ },
+ "icg_d0": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 0",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7010,
+  "syn_area": 78015,
+  "pre_setup": -13.370831931214132
+ },
+ "icg_d1": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 1",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7045,
+  "syn_area": 77359,
+  "pre_setup": -10.689261334183913
+ },
+ "icg_d2": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 2",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7134,
+  "syn_area": 77410,
+  "pre_setup": -18.48101812783308
+ },
+ "icg_d3": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 3",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK"
+  ],
+  "rc": 0,
+  "syn_cells": 7138,
+  "syn_area": 77669,
+  "pre_setup": -12.11894263688412
+ },
+ "syn_d4": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 4"
+  ],
+  "rc": 0,
+  "syn_cells": 8644,
+  "syn_area": 95926,
+  "pre_setup": 1.4535448811556178
+ },
+ "full_d1_58": {
+  "set": [
+   "SYNTH_STRATEGY=DELAY 1",
+   "SYNTH_CLOCKGATE_MIN_WIDTH=4",
+   "SYNTH_CLOCKGATE_POSEDGE_ICG=sky130_fd_sc_hd__dlclkp_1/GATE/CLK/GCLK",
+   "FP_CORE_UTIL=58",
+   "PNR_SDC_FILE=dir::push20.sdc",
+   "MAX_FANOUT_CONSTRAINT=24"
+  ],
+  "full_rc": 0,
+  "final": {
+   "period": 20.0,
+   "die": [
+    376.25,
+    386.97
+   ],
+   "die_area": 145597,
+   "core_area": 132955,
+   "cells": 11395,
+   "cell_area": 104461,
+   "util": 0.78569,
+   "flops": 1806,
+   "clkbuf": 391,
+   "hold_buf": 314,
+   "rep_buf": 1963,
+   "diodes": 21,
+   "wire": 422528,
+   "vias": 85916,
+   "setup_ws": 1.5621930857750561,
+   "setup_vio": 0,
+   "hold_ws": 0.10700773903185663,
+   "hold_vio": 0,
+   "slew": 375,
+   "drc_route": 0,
+   "drc_magic": 0,
+   "lvs": 0,
+   "antenna": 0,
+   "xor": 0,
+   "disconnected": 0,
+   "pg": 0,
+   "seconds": 3831.13,
+   "power": {
+    "max_ff_n40C_1v95": 0.00512352,
+    "max_ss_100C_1v60": 0.003544097,
+    "max_tt_025C_1v80": 0.004411197,
+    "min_ff_n40C_1v95": 0.004938913,
+    "min_ss_100C_1v60": 0.003420162,
+    "min_tt_025C_1v80": 0.004254169,
+    "nom_ff_n40C_1v95": 0.005029914,
+    "nom_ss_100C_1v60": 0.003481292,
+    "nom_tt_025C_1v80": 0.004331589
+   },
+   "corners": {
+    "nom_tt_025C_1v80": [
+     3.40403093125843,
+     0.31858805384448596,
+     55
+    ],
+    "nom_ss_100C_1v60": [
+     1.7094983690268195,
+     0.6607583556219864,
+     242
+    ],
+    "nom_ff_n40C_1v95": [
+     4.0811355450234865,
+     0.11118750679317732,
+     12
+    ],
+    "min_tt_025C_1v80": [
+     3.449164607110379,
+     0.31124126379355005,
+     38
+    ],
+    "min_ss_100C_1v60": [
+     1.803769629159964,
+     0.6770511010137558,
+     123
+    ],
+    "min_ff_n40C_1v95": [
+     4.105684797238298,
+     0.10700773903185663,
+     5
+    ],
+    "max_tt_025C_1v80": [
+     3.400989808263368,
+     0.3263562845674887,
+     57
+    ],
+    "max_ss_100C_1v60": [
+     1.5621930857750561,
+     0.5984586329223991,
+     375
+    ],
+    "max_ff_n40C_1v95": [
+     4.084437792481325,
+     0.11441092841403859,
+     12
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "note": "诱人的错主意：直接从存储节点读",
+ "date": "2026-12-29",
+ "seconds": 19.5,
+ "inputs": {
+  "asic/hand/cell/tempting.py": "a6cf45b6efd59f68",
+  "asic/hand/cell/sim.py": "2ca243f7012a01c8",
+  "asic/hand/cell/char.py": "bf570edcf2ffd4de"
+ }
+}

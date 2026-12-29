@@ -1,0 +1,16 @@
+{
+ "note": "寄存器堆：自己的单元和同一个结构的库单元，还没有连线",
+ "date": "2026-12-29",
+ "seconds": 8.6,
+ "inputs": {
+  "asic/hand/cell/rf_own.py": "307dcd19baf31d58",
+  "asic/hand/cell/data/hand__rf4r2_1_ff.json": "56d6475f5bf937af",
+  "asic/hand/cell/data/hand__rf4r2_1_ss.json": "def4b577547e6379",
+  "asic/hand/cell/data/hand__rf4r2_1_tt.json": "56c9c72515b49c10",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/cell/rf_array.py": "8ecb63c008deba24",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae"
+ }
+}

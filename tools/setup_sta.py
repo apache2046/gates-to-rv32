@@ -53,6 +53,15 @@ def fetch(name: str) -> Path:
     return d
 
 
+def settle(d: Path) -> None:
+    """git 不记文件时间，取出来谁先谁后全凭运气。CUDD 的 configure 等几个文件是 automake 生成好、一起放在仓库里的，一旦看上去比来源旧，
+    make 就要重新生成，机器上没有 automake 就停在那里。照生成的先后，把时间排好。"""
+    files = [f for f in d.rglob("*") if f.is_file() and ".git" not in f.relative_to(d).parts]
+    t = max(f.stat().st_mtime for f in files)
+    for k, name in enumerate(("aclocal.m4", "config.h.in", "configure", "Makefile.in"), 1):
+        os.utime(d / name, (t + k, t + k))
+
+
 def brew_prefix(formula: str) -> Path | None:
     if not shutil.which("brew"):
         return None
@@ -69,7 +78,7 @@ def main(check: bool = False) -> None:
     if STA.exists() and "--force" not in sys.argv:
         print(f"已经装好：{STA.relative_to(ROOT)}")
         return
-    jobs = str(os.cpu_count() or 4)
+    jobs = str(min(os.cpu_count() or 4, 16))
     env = dict(ENV)
     cmake_args = [f"-DCMAKE_INSTALL_PREFIX={PREFIX}", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTS=OFF"]
     bison, flex, tcl = brew_prefix("bison"), brew_prefix("flex"), brew_prefix("tcl-tk@8")
@@ -84,10 +93,16 @@ def main(check: bool = False) -> None:
         # 指明 Homebrew 的 Tcl 8.6：PATH 里可能还有别的 Tcl（比如 conda 的），不能让 CMake 自己挑
         cmake_args += [f"-DTCL_LIBRARY={tcl}/lib/libtcl8.6.dylib", f"-DTCL_HEADER={tcl}/include/tcl-tk/tcl.h"]
 
+    elif missing := [n for n in ("cmake", "bison", "flex", "swig") if not shutil.which(n)]:
+        sys.exit(f"缺少编译用的工具：{'、'.join(missing)}。请先用系统的包管理器装好，Ubuntu 是\n"
+                 "    sudo apt install cmake bison flex swig tcl-dev libeigen3-dev\n"
+                 "装不了系统包也不要紧：版图工具（python3 tools/setup.py --gds）里自带一份 OpenSTA，在 .tools/librelane/venv/bin/sta。")
+
     # 1. CUDD
     cudd = fetch("cudd")
     cudd_prefix = PREFIX / "cudd"
     if not (cudd_prefix / "lib" / "libcudd.a").exists():
+        settle(cudd)
         run(["./configure", f"--prefix={cudd_prefix}", "--quiet"], cudd, env)
         run(["make", f"-j{jobs}", "-s"], cudd, env)
         run(["make", "install", "-s"], cudd, env)

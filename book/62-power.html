@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 62 章 功耗：每一次翻转都要付钱 · SystemVerilog × RV32 自学教程</title>
+<script>(function(){try{var t=localStorage.getItem('svrv.theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* SystemVerilog × RV32：页面样式。
+   颜色全部走变量，浅色 / 深色各一套。界面用“硅蓝”和“铜色”两个主色；图里的角色色（组合、时序、控制、存储、外部、警示、数据）只表示含义。 */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f7; --paper: #ffffff; --paper2: #f7f9fb; --ink: #18212c; --ink2: #455365; --ink3: #75839a;
+  --line: #dbe1e8; --line2: #e8ecf1; --shadow: 0 1px 2px rgba(20, 32, 50, .05), 0 6px 20px -12px rgba(20, 32, 50, .18);
+  --brand: #1d4f8c; --accent: #1f5fa8; --accent-ink: #174a85; --accent-bg: #e3edf9; --accent-line: #b5cfec;
+  --copper: #b5531c; --copper-ink: #97420f; --copper-bg: #fbeadf; --copper-line: #ecc3a6;
+  --link: #1760bd;
+  --comb: #1f56c9; --comb-bg: #e4ecfc; --seq: #b25a06; --seq-bg: #fdefd8; --ctl: #7438d8; --ctl-bg: #f0e8fd;
+  --mem: #17803f; --mem-bg: #e0f5e6; --io: #4a586b; --io-bg: #eef1f5; --hot: #c9341a; --hot-bg: #fde6df;
+  --data: #0b7a75; --data-bg: #dcf2f0; --gold: #957000; --gold-bg: #fcf3cd;
+  --fig-ink: #18212c; --fig-ink2: #56647a; --fig-wire: #3b495c; --fig-bg: #ffffff; --fig-grid: #e6ebf0;
+  --code-bg: #fbfcfd; --code-line: #dfe5ec; --term-bg: #121922; --term-ink: #d6dde7; --term-dim: #8494a8; --term-ok: #6fd69a; --term-bad: #ff917c; --term-cmd: #f5cc73;
+  --k: #6d37c4; --t: #0b7285; --n: #a8530a; --s: #17803f; --c: #7c8798; --f: #1f56c9; --p: #b8286c; --o: #455365;
+  --wave-hi: #0b7a75; --wave-clk: #b25a06; --wave-bus: #1f56c9; --wave-bus-bg: #eaf0fd; --wave-x: #c9341a; --wave-x-bg: #fbdcd4; --wave-grid: #e3e8ee; --wave-mark: #b8286c;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", "PingFang SC", "Noto Sans CJK SC", monospace;
+  --side: 280px; --rail: 232px; --top: 52px; --col: 900px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1419; --paper: #171d25; --paper2: #1c232c; --ink: #e3e8ee; --ink2: #aab6c5; --ink3: #7b8a9e;
+  --line: #2b3542; --line2: #232c37; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -14px rgba(0, 0, 0, .8);
+  --brand: #2b67ad; --accent: #7fb2ee; --accent-ink: #a5caf5; --accent-bg: #182b43; --accent-line: #2d4a6e;
+  --copper: #ee9a66; --copper-ink: #f5b78e; --copper-bg: #3a2416; --copper-line: #6b442a;
+  --link: #7db7ff;
+  --comb: #86adff; --comb-bg: #182a4e; --seq: #f3b257; --seq-bg: #38290f; --ctl: #bda1ff; --ctl-bg: #2a2050;
+  --mem: #66d58f; --mem-bg: #12351f; --io: #a9b7ca; --io-bg: #212b37; --hot: #ff8f77; --hot-bg: #46211a;
+  --data: #4fcac2; --data-bg: #0f3332; --gold: #e6c34f; --gold-bg: #373010;
+  --fig-ink: #e3e8ee; --fig-ink2: #a3b0c0; --fig-wire: #b2bfcf; --fig-bg: #171d25; --fig-grid: #242d38;
+  --code-bg: #131920; --code-line: #28323e; --term-bg: #0a0e13; --term-ink: #d6dde7;
+  --k: #c5a3ff; --t: #62cad8; --n: #f3b257; --s: #7dd79f; --c: #7e8b9b; --f: #86adff; --p: #ff92c2; --o: #aab6c5;
+  --wave-hi: #4fcac2; --wave-clk: #f3b257; --wave-bus: #86adff; --wave-bus-bg: #172544; --wave-x: #ff8f77; --wave-x-bg: #46211a; --wave-grid: #242d38; --wave-mark: #ff92c2;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 18px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.85 var(--font); text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre, kbd, .mono { font-family: var(--mono); }
+svg text { font-family: var(--font); }
+svg .m { font-family: var(--mono); }
+::selection { background: var(--accent-bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+a.term { color: inherit; border-bottom: 1.5px dotted var(--accent); cursor: help; }
+a.term:hover { text-decoration: none; background: var(--accent-bg); }
+
+/* ───────── 顶栏 ───────── */
+.topbar { position: fixed; inset: 0 0 auto 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.topbar .crumb { color: var(--ink3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
+.topbar .crumb i { font-style: normal; margin: 0 8px; opacity: .6; }
+.topbar .spacer { flex: 1; }
+.topbar a.top { color: var(--ink2); font-size: 14px; white-space: nowrap; }
+.topbar a.top:hover { color: var(--accent); }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; flex: none; }
+.iconbtn:hover { color: var(--accent); border-color: var(--accent-line); }
+.iconbtn svg { width: 17px; height: 17px; }
+.find { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink3); font: 13.5px var(--font); cursor: pointer; white-space: nowrap; }
+.find svg { width: 15px; height: 15px; } .find kbd { margin-left: 18px; }
+.find:hover { border-color: var(--accent-line); color: var(--accent); }
+#menu-btn { display: none; }
+.readbar { position: fixed; top: calc(var(--top) - 1px); left: 0; height: 2px; width: 0; background: var(--copper); z-index: 31; }
+
+/* ───────── 侧栏 ───────── */
+.side { position: fixed; top: var(--top); bottom: 0; left: 0; width: var(--side); overflow-y: auto; padding: 14px 10px 40px 12px; border-right: 1px solid var(--line); background: var(--paper); z-index: 20; scrollbar-width: thin; }
+.side a.home { display: block; padding: 6px 10px; border-radius: 7px; color: var(--ink2); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.side a.home:hover, .side a.ch:hover { background: var(--paper2); text-decoration: none; color: var(--ink); }
+.side a.home.on { color: var(--accent-ink); background: var(--accent-bg); }
+.side details { margin: 2px 0; }
+.side summary { display: flex; align-items: baseline; gap: 9px; padding: 7px 10px; border-radius: 7px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 680; color: var(--ink); }
+.side summary::-webkit-details-marker { display: none; }
+.side summary:hover { background: var(--paper2); }
+.side summary i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--copper); min-width: 1.4em; }
+.side summary small { margin-left: auto; font: 11px var(--mono); color: var(--ink3); font-weight: 500; }
+.side a.ch { display: flex; gap: 9px; align-items: baseline; padding: 4.5px 10px 4.5px 12px; margin-left: 8px; color: var(--ink2); font-size: 13.8px; line-height: 1.5; border-left: 2px solid var(--line2); }
+.side a.ch b { font: 600 11.5px/1 var(--mono); color: var(--ink3); min-width: 20px; }
+.side a.ch.on { color: var(--accent-ink); font-weight: 650; border-left-color: var(--copper); background: var(--accent-bg); border-radius: 0 7px 7px 0; }
+.side a.ch.on b { color: var(--copper); }
+.side a.ch.proj b { color: var(--copper); }
+.side a.ch.off { opacity: .42; pointer-events: none; }
+.side a.ch.done::after { content: "✓"; margin-left: auto; color: var(--mem); font-weight: 700; }
+
+/* ───────── 右侧：本页目录 ───────── */
+.rail { position: fixed; top: calc(var(--top) + 30px); right: 0; width: var(--rail); max-height: calc(100vh - var(--top) - 60px); overflow-y: auto; padding: 0 18px 20px 6px; font-size: 13px; line-height: 1.5; scrollbar-width: none; }
+.rail b { display: block; font-size: 12px; color: var(--ink3); font-weight: 650; padding: 0 0 6px 13px; letter-spacing: .06em; }
+.rail a { display: block; color: var(--ink3); padding: 3.5px 0 3.5px 12px; border-left: 1px solid var(--line); }
+.rail a.l2 { padding-left: 24px; font-size: 12.5px; }
+.rail a:hover { color: var(--ink); text-decoration: none; }
+.rail a.on { color: var(--accent-ink); border-left-color: var(--copper); box-shadow: inset 1px 0 0 var(--copper); font-weight: 600; }
+
+/* ───────── 正文框架 ───────── */
+main { margin-left: var(--side); margin-right: var(--rail); padding: calc(var(--top) + 32px) 36px 90px; }
+.page { max-width: var(--col); margin: 0 auto; }
+.hero { margin: 0 0 40px; padding: 0 0 26px; border-bottom: 1px solid var(--line); }
+.hero .kicker { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; color: var(--ink3); }
+.hero .kicker .no { font-weight: 700; color: #fff; background: var(--brand); padding: 2px 11px; border-radius: 6px; font-size: 13.5px; }
+.hero h1 { margin: 14px 0 10px; font-size: 35px; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+.hero .lead { margin: 0; color: var(--ink2); font-size: 17.5px; line-height: 1.8; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.chip b { font-weight: 680; color: var(--ink); }
+.chip.tool { font-family: var(--mono); font-size: 12px; background: none; border-style: dashed; }
+.chip.lv1 { color: var(--mem); border-color: var(--mem); } .chip.lv2 { color: var(--comb); border-color: var(--comb); } .chip.lv3 { color: var(--ctl); border-color: var(--ctl); }
+.hero .goals { margin: 22px 0 0; padding: 16px 20px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.hero .goals > b, .hero .needs > b { font-size: 14px; }
+.hero .goals ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; margin: 8px 0 0; padding: 0; list-style: none; }
+.hero .goals li { position: relative; padding-left: 22px; margin: 0; font-size: 14.8px; line-height: 1.65; color: var(--ink2); }
+.hero .goals li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 10px; height: 5.5px; border-left: 2px solid var(--copper); border-bottom: 2px solid var(--copper); transform: rotate(-45deg); }
+.hero .needs { margin-top: 12px; font-size: 14px; color: var(--ink2); } .hero .needs > b { margin-right: 10px; color: var(--ink); }
+
+.page h2 { margin: 62px 0 14px; font-size: 25px; line-height: 1.4; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 13px; }
+.page h2 .sn { font: 700 15px/1 var(--mono); color: var(--copper); flex: none; }
+.page h3 { margin: 38px 0 10px; font-size: 19px; line-height: 1.45; }
+.page h4 { margin: 26px 0 6px; font-size: 16px; color: var(--ink2); }
+.page p { margin: 14px 0; }
+.page ul, .page ol { margin: 12px 0; padding-left: 1.5em; }
+.page li { margin: 6px 0; } .page li > p { margin: 6px 0; }
+.page li::marker { color: var(--ink3); }
+.page strong { font-weight: 680; }
+.page em { font-style: normal; color: var(--copper-ink); font-weight: 600; }
+.page mark { background: var(--gold-bg); color: inherit; padding: 1px 4px; border-radius: 4px; }
+.page hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+:not(pre) > code { font-size: .87em; padding: 1.5px 5px; border-radius: 5px; background: var(--io-bg); color: var(--ink); overflow-wrap: anywhere; }
+kbd { font-size: .78em; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); color: var(--ink2); }
+blockquote { margin: 22px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--copper); color: var(--ink2); font-size: 17px; }
+blockquote p { margin: 6px 0; }
+.builderr { white-space: pre-wrap; background: var(--hot-bg); border: 1px solid var(--hot); border-radius: 8px; padding: 12px; font-size: 13px; }
+
+/* 表格 */
+.tbl { margin: 20px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.6px; line-height: 1.65; }
+.tbl th { text-align: left; padding: 8px 14px; background: var(--paper2); color: var(--ink2); font-size: 13.2px; font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 8px 14px; border-top: 1px solid var(--line2); vertical-align: top; }
+.tbl tr:first-child td { border-top: 0; }
+.tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; } .tbl td.c, .tbl th.c { text-align: center; }
+.tbl td code { overflow-wrap: normal; }
+.tblcap { margin: -12px 2px 22px; font-size: 13.8px; line-height: 1.65; color: var(--ink2); }
+.tbl .yes { color: var(--mem); font-weight: 700; } .tbl .no { color: var(--hot); font-weight: 700; }
+
+/* 代码与终端 */
+.code { margin: 20px 0; border: 1px solid var(--code-line); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
+.code .bar { display: flex; align-items: center; gap: 10px; padding: 5px 8px 5px 14px; border-bottom: 1px solid var(--code-line); font-size: 12.5px; color: var(--ink3); background: var(--paper2); }
+.code .bar .file { font-family: var(--mono); color: var(--ink2); font-weight: 600; }
+.code .bar a.file:hover { color: var(--link); }
+.code .bar .lang { margin-left: auto; font-size: 11.5px; }
+.copy { border: 1px solid transparent; background: none; color: var(--ink3); border-radius: 6px; padding: 2px 8px; font: 12px var(--font); cursor: pointer; white-space: nowrap; }
+.copy:hover { color: var(--accent); border-color: var(--accent-line); }
+.code pre { margin: 0; padding: 12px 16px; overflow-x: auto; font-size: 13.2px; line-height: 1.64; tab-size: 4; }
+.code pre code { display: block; width: max-content; min-width: 100%; }
+.code .ln { display: inline-block; width: 2.4em; margin-right: 14px; text-align: right; color: var(--ink3); opacity: .55; user-select: none; }
+.code .hl { display: inline-block; width: 100%; background: var(--gold-bg); box-shadow: -16px 0 0 var(--gold-bg), 16px 0 0 var(--gold-bg); }
+.term .cj { letter-spacing: calc(2ch - 1em); }
+.code .cm { display: inline-block; margin-left: 12px; font: 700 16px/1 var(--font); color: var(--copper); user-select: none; }
+.code .codecap { padding: 8px 16px 9px; border-top: 1px solid var(--code-line); font-size: 13.5px; line-height: 1.6; color: var(--ink2); }
+.tk-k { color: var(--k); font-weight: 600; } .tk-t { color: var(--t); } .tk-n { color: var(--n); } .tk-s { color: var(--s); }
+.tk-c { color: var(--c); } .tk-f { color: var(--f); } .tk-p { color: var(--p); } .tk-o { color: var(--o); }
+.term { margin: 20px 0; }
+div.term { border-radius: 10px; background: var(--term-bg); color: var(--term-ink); overflow: hidden; }
+.term .bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; font-size: 12px; color: var(--term-dim); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.term .bar .dots { display: inline-flex; gap: 5px; margin-right: 6px; } .term .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #39465a; }
+.term .bar .cwd { font-family: var(--mono); } .term .bar .tag { margin-left: auto; font-size: 11.5px; } .term .bar .tag.real { color: var(--term-ok); }
+.term .copy { color: var(--term-dim); }
+.term pre { margin: 0; padding: 11px 16px 13px; font-size: 12.8px; line-height: 1.62; overflow-x: auto; }
+.term .l { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 1.2em; text-indent: -1.2em; min-height: 1.62em; }
+.term .cmd { color: var(--term-cmd); font-weight: 600; padding-left: 2.4em; text-indent: -2.4em; } .term .cmd::before { content: "$ "; color: var(--term-dim); font-weight: 400; }
+.term .ok { color: var(--term-ok); font-weight: 600; } .term .bad { color: var(--term-bad); font-weight: 600; } .term .dim { color: var(--term-dim); }
+.term .cut { color: var(--term-dim); } .term .warnl { color: var(--term-cmd); }
+.runcap { margin-top: -8px !important; font-size: 14px; color: var(--ink2); }
+
+/* 图 */
+figure { margin: 26px 0; }
+.fig { border: 1px solid var(--line); border-radius: 12px; background: var(--fig-bg); padding: 16px 16px 11px; }
+.fig .art { overflow-x: auto; text-align: center; }
+.fig .art > svg { max-width: 100%; height: auto; }
+.fig .art > img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 0 auto; }
+.fig.zoomable .art { cursor: zoom-in; }
+figcaption { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line2); font-size: 13.8px; line-height: 1.65; color: var(--ink2); display: flex; gap: 10px; align-items: baseline; text-align: left; }
+figcaption .no { flex: none; font-weight: 700; font-size: 13px; color: var(--copper-ink); }
+figcaption .src { flex: none; margin-left: auto; font: 11px/1 var(--mono); color: var(--ink3); white-space: nowrap; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: var(--fig-bg); display: none; place-items: center; padding: 30px; cursor: zoom-out; overflow: auto; }
+.lightbox.on { display: grid; }
+.lightbox svg, .lightbox img { width: min(1700px, 96vw); height: auto; }
+
+/* 图内通用类（SVG） */
+.f-ink { fill: var(--fig-ink); } .f-ink2 { fill: var(--fig-ink2); } .f-dim { fill: var(--ink3); }
+.f-wire { stroke: var(--fig-wire); fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.f-bus { stroke-width: 3.2; } .f-dash { stroke-dasharray: 5 4; }
+.f-box { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.4; } .f-plain { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.f-comb { fill: var(--comb-bg); stroke: var(--comb); } .f-seq { fill: var(--seq-bg); stroke: var(--seq); } .f-ctl { fill: var(--ctl-bg); stroke: var(--ctl); }
+.f-mem { fill: var(--mem-bg); stroke: var(--mem); } .f-io { fill: var(--io-bg); stroke: var(--io); } .f-hot { fill: var(--hot-bg); stroke: var(--hot); }
+.f-data { fill: var(--data-bg); stroke: var(--data); } .f-gold { fill: var(--gold-bg); stroke: var(--gold); } .f-paper { fill: var(--fig-bg); stroke: var(--line); }
+.s-comb { stroke: var(--comb); } .s-seq { stroke: var(--seq); } .s-ctl { stroke: var(--ctl); } .s-mem { stroke: var(--mem); } .s-io { stroke: var(--io); } .s-hot { stroke: var(--hot); } .s-data { stroke: var(--data); } .s-gold { stroke: var(--gold); } .s-ink { stroke: var(--fig-ink); } .s-dim { stroke: var(--ink3); } .s-line { stroke: var(--line); }
+.t-comb { fill: var(--comb); } .t-seq { fill: var(--seq); } .t-ctl { fill: var(--ctl); } .t-mem { fill: var(--mem); } .t-io { fill: var(--io); } .t-hot { fill: var(--hot); } .t-data { fill: var(--data); } .t-gold { fill: var(--gold); }
+.b-comb { fill: var(--comb); } .b-seq { fill: var(--seq); } .b-ctl { fill: var(--ctl); } .b-mem { fill: var(--mem); } .b-io { fill: var(--io); } .b-hot { fill: var(--hot); } .b-data { fill: var(--data); } .b-gold { fill: var(--gold); } .b-ink { fill: var(--fig-ink); } .b-paper { fill: var(--fig-bg); } .b-none { fill: none; }
+
+/* 原理图（netlistsvg 输出，去掉自带样式后套用） */
+.sch svg { stroke: var(--fig-wire); fill: none; stroke-width: 1.15; }
+.sch svg text { fill: var(--fig-ink); stroke: none; font: 600 10px var(--mono); }
+.sch svg .nodelabel { text-anchor: middle; } .sch svg .inputPortLabel { text-anchor: end; } .sch svg .splitjoinBody { fill: var(--fig-wire); }
+.sch svg [data-k="dff"] > path, .sch svg [data-k="dff"] > rect { stroke: var(--seq); fill: var(--seq-bg); }
+.sch svg [data-k="mux"] > path { stroke: var(--ctl); fill: var(--ctl-bg); }
+.sch svg [data-k="op"] > circle, .sch svg [data-k="op"] > path, .sch svg [data-k="op"] > rect { stroke: var(--comb); }
+.sch svg [data-k="gate"] > path, .sch svg [data-k="gate"] > circle { stroke: var(--comb); fill: var(--comb-bg); }
+.sch svg [data-k="port"] > path { stroke: var(--io); fill: var(--io-bg); }
+.sch svg [data-k="const"] > rect { stroke: var(--ink3); stroke-dasharray: 3 2; }
+.sch svg [data-k="generic"] > rect { stroke: var(--mem); fill: var(--mem-bg); }
+
+/* 波形 */
+.wave svg { font-family: var(--mono); }
+.wave .art { position: relative; }
+.wave .w-name { fill: var(--fig-ink); font: 600 12px var(--mono); } .wave .w-sub { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-grid { stroke: var(--wave-grid); stroke-width: 1; } .wave .w-edge { stroke: var(--wave-clk); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.wave .w-tick { fill: var(--ink3); font: 10.5px var(--mono); }
+.wave .w-bit { stroke: var(--wave-hi); stroke-width: 1.8; fill: none; stroke-linejoin: round; } .wave .w-bitfill { fill: var(--wave-hi); opacity: .13; stroke: none; }
+.wave .w-clk { stroke: var(--wave-clk); } .wave .w-clkfill { fill: var(--wave-clk); opacity: .12; stroke: none; }
+.wave .w-bus { stroke: var(--wave-bus); stroke-width: 1.4; fill: var(--wave-bus-bg); stroke-linejoin: round; } .wave .w-val { fill: var(--fig-ink); font: 600 11.5px var(--mono); text-anchor: middle; }
+.wave .w-x { stroke: var(--wave-x); stroke-width: 1.4; fill: var(--wave-x-bg); } .wave .w-xt { fill: var(--wave-x); font: 700 11px var(--mono); text-anchor: middle; }
+.wave .w-z { stroke: var(--gold); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.wave .w-mark { stroke: var(--wave-mark); stroke-width: 1.3; stroke-dasharray: 5 3; } .wave .w-markt { fill: var(--wave-mark); font: 600 11.5px var(--font); }
+.wave .w-band { fill: var(--gold); opacity: .13; } .wave .w-row { fill: var(--paper2); opacity: .7; }
+.wave .w-sep { stroke: var(--gold); stroke-width: 1; opacity: .55; } .wave .w-bandt { fill: var(--ink2); font: 600 11px var(--font); }
+.wave .w-val, .wave .w-xt { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; } .wave .w-val { stroke: var(--wave-bus-bg); } .wave .w-xt { stroke: var(--wave-x-bg); }
+.wave .w-hl { stroke: var(--hot); } .wave .w-group { fill: var(--ink3); font: 700 10.5px var(--font); }
+.wave .w-cur { stroke: var(--fig-ink); stroke-width: 1; pointer-events: none; }
+.wavebox { position: fixed; z-index: 70; pointer-events: none; display: none; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 10px; font: 12px/1.6 var(--mono); color: var(--ink); }
+.wavebox b { color: var(--copper-ink); } .wavebox table { border-collapse: collapse; } .wavebox td { padding: 0 10px 0 0; } .wavebox td + td { font-weight: 700; padding-right: 0; }
+.fsm-state circle { fill: var(--paper2); stroke: var(--fig-wire); stroke-width: 1.6; } .fsm-state.acc circle { fill: var(--seq-bg); stroke: var(--seq); }
+.fsm-state.on circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3.5; }
+.fsm-edge path { fill: none; stroke: var(--fig-wire); stroke-width: 1.5; } .fsm-edge.on path { stroke: var(--hot); stroke-width: 3; }
+
+/* 数据图：系列色用 dataviz 的校验脚本在两种底色上验过；文字一律用正文色 */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --c-grid: #e6ebf0; --c-axis: #bcc6d2; --q1: #e6f0fd; --q2: #b6d5f8; --q3: #84b9f3; --q4: #519ced; --q5: #257de0; --q6: #1757ac; --q7: #0e3d7e; }
+:root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --c-grid: #26303b; --c-axis: #445163; --q1: #16222f; --q2: #0e3d7e; --q3: #1757ac; --q4: #2370cd; --q5: #338ced; --q6: #6aabf1; --q7: #b6d5f8; }
+.chart .art { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+.chart .c-grid { stroke: var(--c-grid); stroke-width: 1; } .chart .c-axis { stroke: var(--c-axis); stroke-width: 1; } .chart .c-ref { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .c-tick { fill: var(--ink2); font: 11px var(--font); font-variant-numeric: tabular-nums; }
+.chart .c-title { fill: var(--ink); font: 650 13.5px var(--font); } .chart .c-lab { fill: var(--ink); font: 12px var(--font); } .chart .c-leg { fill: var(--ink2); font: 12px var(--font); }
+.chart .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-dot { stroke: var(--fig-bg); stroke-width: 2; } .chart .c-hit { fill: transparent; stroke: none; outline: none; }
+.c-s1 { stroke: var(--s1); } .c-s2 { stroke: var(--s2); } .c-s3 { stroke: var(--s3); } .c-s4 { stroke: var(--s4); } .c-s5 { stroke: var(--s5); } .c-s6 { stroke: var(--s6); }
+.c-f1 { fill: var(--s1); } .c-f2 { fill: var(--s2); } .c-f3 { fill: var(--s3); } .c-f4 { fill: var(--s4); } .c-f5 { fill: var(--s5); } .c-f6 { fill: var(--s6); }
+.c-q1 { fill: var(--q1); } .c-q2 { fill: var(--q2); } .c-q3 { fill: var(--q3); } .c-q4 { fill: var(--q4); } .c-q5 { fill: var(--q5); } .c-q6 { fill: var(--q6); } .c-q7 { fill: var(--q7); }
+.c-qt { font: 11px var(--mono); fill: var(--ink); } .c-qt.inv { fill: var(--paper); }
+.tipbox { position: fixed; z-index: 75; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font: 13px/1.6 var(--font); padding: 6px 11px; border-radius: 7px; max-width: 380px; box-shadow: var(--shadow); }
+details.datatable { margin: -14px 0 26px; font-size: 13.5px; } details.datatable > summary { cursor: pointer; color: var(--ink3); font-size: 13px; padding: 2px 4px; } details.datatable .tbl { margin: 8px 0 0; }
+
+/* 提示框 */
+.box { margin: 22px 0; padding: 13px 18px 13px 19px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--c1); background: var(--paper); --c1: var(--accent); --c2: var(--accent-bg); }
+.box > .hd { font-weight: 680; font-size: 15.5px; margin-bottom: 2px; }
+.box > .hd .tag { font-size: 13px; font-weight: 700; color: var(--c1); margin-right: 9px; }
+.box > :last-child { margin-bottom: 0; } .box p { margin: 8px 0; } .box .code, .box .term, .box .tbl { margin: 12px 0; }
+.box.note { --c1: var(--comb); } .box.tip { --c1: var(--mem); } .box.warn { --c1: var(--hot); } .box.tool { --c1: var(--ctl); }
+.box.hist { --c1: var(--gold); } .box.rule { --c1: var(--copper); background: color-mix(in srgb, var(--copper-bg) 40%, var(--paper)); } .box.real { --c1: var(--io); } .box.ask { --c1: var(--data); }
+details.fold { margin: 22px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+details.fold > summary { cursor: pointer; padding: 10px 16px; font-weight: 640; list-style: none; display: flex; align-items: baseline; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--ink3); } details.fold[open] > summary::before { content: "▾"; }
+details.fold > summary .tag { font-size: 13px; font-weight: 700; color: var(--copper-ink); } details.fold > summary small { margin-left: auto; font-size: 12.5px; color: var(--ink3); font-weight: 500; }
+details.fold > .in { padding: 2px 18px 12px; border-top: 1px solid var(--line2); }
+details.filefold > .in { padding: 0; border: 0; } details.filefold .code { margin: 0; border-width: 1px 0 0; border-radius: 0 0 10px 10px; }
+
+/* 先猜后看 */
+.predict { margin: 22px 0; border: 1.5px dashed var(--accent-line); border-radius: 12px; padding: 13px 18px; background: color-mix(in srgb, var(--accent-bg) 45%, var(--paper)); }
+.predict > .hd { font-weight: 680; } .predict > .hd .tag { color: var(--accent-ink); font-weight: 700; font-size: 13.5px; margin-right: 9px; }
+.predict details { margin-top: 8px; }
+.predict summary, .ex summary { cursor: pointer; display: inline-block; padding: 3px 12px; border-radius: 7px; border: 1px solid var(--accent-line); color: var(--accent-ink); font-size: 13.8px; font-weight: 600; list-style: none; background: var(--paper); }
+.predict summary::-webkit-details-marker, .ex summary::-webkit-details-marker { display: none; }
+.predict .datatable > summary, .ex .datatable > summary { display: block; border: 0; background: none; font-weight: 400; }
+.predict .fold > summary, .ex .fold > summary { border: 0; background: none; color: inherit; }
+.predict .ans { margin-top: 8px; }
+
+/* 实验 */
+.lab { margin: 34px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
+.lab > .hd { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; background: var(--accent-bg); }
+.lab > .hd .no { font-weight: 700; font-size: 14px; color: var(--accent-ink); flex: none; }
+.lab > .hd h3 { margin: 0; font-size: 17.5px; } .lab > .hd .dir { margin-left: auto; font: 12px var(--mono); color: var(--ink3); white-space: nowrap; }
+.lab > .in { padding: 6px 20px 12px; }
+.page ol.steps { list-style: none; padding: 0; counter-reset: st; }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 38px; margin: 16px 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 2px; width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; font: 700 13px/1 var(--mono); color: #fff; background: var(--brand); }
+
+/* 两栏 */
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 18px; margin: 22px 0; align-items: start; }
+.cols > .col > :first-child, .vs > .col > :first-child { margin-top: 0; } .cols > .col > :last-child, .vs > .col > :last-child { margin-bottom: 0; } .cols.mid { align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs > .col { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: var(--paper); }
+.vs > .col:first-child { border-top: 3px solid var(--comb); } .vs > .col:last-child { border-top: 3px solid var(--seq); }
+.vs.bad > .col:first-child { border-top-color: var(--hot); } .vs.bad > .col:last-child { border-top-color: var(--mem); }
+
+/* 章末：要点、自查、自测、练习、常见错误、新词、卡片 */
+.key, .selfcheck, .quiz, .pits, .terms { margin: 30px 0; padding: 18px 22px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.key { margin-top: 54px; border-top: 4px solid var(--brand); }
+.key > .hd, .selfcheck > .hd, .quiz > .hd, .pits > .hd, .terms > .hd { font-weight: 700; font-size: 17.5px; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.hd small { color: var(--ink3); font-weight: 500; font-size: 13px; }
+.key ul { padding-left: 1.2em; margin: 6px 0 2px; } .key li { margin: 7px 0; }
+.selfcheck ul { list-style: none; padding: 0; margin: 4px 0 0; } .selfcheck li { margin: 3px 0; } .selfcheck label { display: flex; gap: 10px; align-items: baseline; cursor: pointer; padding: 3px 0; }
+.selfcheck input { accent-color: var(--mem); width: 15px; height: 15px; position: relative; top: 2px; flex: none; } .selfcheck input:checked + span { color: var(--ink3); }
+.pits .tbl, .terms .tbl { margin: 10px 0 0; } .pits td:first-child { width: 30%; } .terms td:first-child { white-space: nowrap; } .terms td:nth-child(2) { white-space: nowrap; }
+.q { padding: 12px 0; border-top: 1px solid var(--line2); } .q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 620; margin: 0 0 8px; }
+.q label { display: flex; gap: 10px; align-items: baseline; padding: 5px 12px; margin: 5px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; background: var(--paper2); }
+.q label:hover { border-color: var(--accent-line); } .q input[type=radio] { accent-color: var(--accent); }
+.q.right label.sel { border-color: var(--mem); background: var(--mem-bg); } .q.wrong label.sel { border-color: var(--hot); background: var(--hot-bg); }
+.q .fill { display: flex; gap: 8px; } .q .fill input { font: 15px var(--mono); padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); width: 240px; }
+.q .fill button { font: 13.5px var(--font); padding: 4px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); cursor: pointer; } .q .fill .give { border-color: transparent; color: var(--ink3); }
+.q.right .fill input { border-color: var(--mem); background: var(--mem-bg); } .q.wrong .fill input { border-color: var(--hot); background: var(--hot-bg); }
+.q .why { display: none; margin: 8px 0 0; padding: 8px 13px; border-radius: 8px; background: var(--paper2); font-size: 14.6px; color: var(--ink2); }
+.q.right .why, .q.wrong.told .why, .q.wrong:not(.f) .why { display: block; } .q .why b { color: var(--ink); }
+.ex { margin: 18px 0; padding: 14px 20px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.ex > .hd { display: flex; gap: 11px; align-items: baseline; font-size: 16.5px; } .ex > .hd .tag { font-size: 14px; font-weight: 700; color: var(--copper-ink); flex: none; } .ex > .hd b { font-weight: 680; }
+.ex .stars { margin-left: auto; color: var(--copper); letter-spacing: 1px; font-size: 14px; } .ex .stars i { font-style: normal; color: var(--line); }
+.ex .exrun { display: flex; gap: 10px; align-items: center; margin: 12px 0; padding: 6px 8px 6px 12px; border-radius: 8px; background: var(--paper2); border: 1px solid var(--line2); }
+.ex .exrun code { background: none; padding: 0; font-size: 13px; } .ex .exrun small { color: var(--ink3); font-size: 12.5px; } .ex .exrun .copy { margin-left: auto; }
+.ex .exrun .st { font-size: 12.5px; color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: var(--paper); } .ex .exrun .st.ok { color: var(--mem); border-color: var(--mem); font-weight: 650; }
+.ex details { margin-top: 8px; } .ex details.hint { display: inline-block; margin-right: 8px; vertical-align: top; } .ex details.hint[open] { display: block; margin-right: 0; }
+.ex details > .in { margin: 8px 0 4px; padding: 2px 16px 4px; border-left: 3px solid var(--accent-line); }
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; padding: 14px 16px 16px !important; }
+.card { min-height: 96px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); font: 14.4px/1.65 var(--font); cursor: pointer; }
+.card .b { display: none; color: var(--ink2); } .card .f { font-weight: 620; } .card.turn { background: var(--accent-bg); border-color: var(--accent-line); } .card.turn .f { display: none; } .card.turn .b { display: block; }
+
+/* 章末导航 */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 44px 0 0; }
+.pager a { display: block; padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.pager a:hover { border-color: var(--accent); text-decoration: none; }
+.pager a small { display: block; color: var(--ink3); font-size: 13px; } .pager a.next { text-align: right; } .pager a b { font-size: 16px; }
+.done-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 34px; padding: 8px 18px; border-radius: 8px; border: 1px solid var(--accent-line); background: var(--paper); color: var(--accent-ink); font: 600 14.5px var(--font); cursor: pointer; }
+.done-btn[aria-pressed="true"] { background: var(--mem); color: #fff; border-color: var(--mem); }
+:root[data-theme="dark"] .done-btn[aria-pressed="true"] { color: #08130c; }
+footer.colophon { margin: 44px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.8px; line-height: 1.75; } footer.colophon code { font-size: 11.5px; }
+
+/* 搜索 */
+.finder { position: fixed; inset: 0; z-index: 80; background: rgba(12, 20, 32, .42); display: none; } .finder.on { display: block; }
+.finder .panel { width: min(760px, 92vw); margin: 9vh auto 0; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .5); overflow: hidden; }
+.finder input { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 18px var(--font); padding: 15px 20px; outline: none; }
+.finder .hits { max-height: 62vh; overflow-y: auto; padding: 8px; } .finder .none { padding: 18px; color: var(--ink3); font-size: 14.5px; }
+.finder a { display: block; padding: 8px 13px; border-radius: 9px; color: var(--ink); } .finder a.cur, .finder a:hover { background: var(--accent-bg); text-decoration: none; }
+.finder a small { color: var(--ink3); font-size: 12.8px; } .finder a b { display: block; font-size: 15px; font-weight: 640; line-height: 1.5; } .finder a p { margin: 1px 0 0; font-size: 13.4px; line-height: 1.6; color: var(--ink2); } .finder mark { background: var(--gold-bg); color: inherit; border-radius: 3px; }
+
+/* 汇总页：筛选框、复习卡片 */
+.filter { display: flex; align-items: center; gap: 14px; margin: 18px 0 10px; color: var(--ink3); font-size: 14px; }
+.filter input { flex: 1; font: 16px var(--font); padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.letters { font: 600 14px var(--mono); word-spacing: 8px; } .terms-all td:nth-child(2), .terms-all td:last-child, .pits-all td:last-child { white-space: nowrap; } .terms-all table, .pits-all table { table-layout: fixed; } .terms-all th:first-child { width: 21%; } .terms-all th:nth-child(2) { width: 16%; } .terms-all th:last-child, .pits-all th:last-child { width: 6.6em; }
+.terms-all td:first-child { overflow-wrap: anywhere; } .terms-all td:nth-child(2) { white-space: normal; } .pits-all th:first-child { width: 28%; }
+.terms-all tr:target td { background: var(--gold-bg); }
+.deckface { min-height: 190px; margin: 14px 0; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper2); cursor: pointer; font-size: 18px; line-height: 1.8; }
+.nostore { margin: 0 0 18px; padding: 9px 15px; border: 1px solid var(--line); border-left: 4px solid var(--hot); border-radius: 9px; background: var(--paper); font-size: 14.5px; }
+.deckface .dq { font-weight: 640; } .deckface .da { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink2); } .decksum { font-size: 13.5px; color: var(--ink3); }
+
+/* 学习指南与首页：全书地图、学习计划、摸底测验 */
+.sm-e { fill: none; stroke: var(--accent-line); stroke-width: 1.3; opacity: .55; } .sm-e.near { stroke-width: 2.4; opacity: 1; }
+.pick .sm-e { opacity: .1; } .pick .sm-e.up { stroke: var(--copper); opacity: 1; stroke-width: 2; } .pick .sm-e.dn { stroke: var(--accent); opacity: 1; stroke-width: 2; }
+.sm-no { fill: var(--copper); font: 700 11.5px var(--font); } .sm-part { fill: var(--ink); font: 680 13.5px var(--font); }
+.sm-n { cursor: pointer; outline: none; } .sm-n.off { cursor: default; } .sm-n circle, .sm-n rect { fill: var(--paper); stroke: var(--accent); stroke-width: 1.8; } .sm-n.proj rect { stroke: var(--copper); }
+.sm-id { fill: var(--accent-ink); font: 700 12px var(--mono); text-anchor: middle; } .sm-n.proj .sm-id { fill: var(--copper-ink); } .sm-t { fill: var(--ink2); font: 11.6px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.sm-n.off circle, .sm-n.off rect { stroke: var(--line); } .sm-n.off .sm-id, .sm-n.off .sm-t { fill: var(--ink3); }
+.sm-n.done circle, .sm-n.done rect { fill: var(--mem); stroke: var(--mem); } .sm-n.done .sm-id { fill: var(--paper); }
+.pick .sm-n { opacity: .28; } .pick .sm-n.me, .pick .sm-n.up, .pick .sm-n.dn { opacity: 1; } .sm-n.me circle, .sm-n.me rect { stroke-width: 4; } .sm-n.me .sm-t { fill: var(--ink); font-weight: 680; }
+.sm-n.up:not(.done) circle, .sm-n.up:not(.done) rect { fill: var(--copper-bg); stroke: var(--copper); } .sm-n.dn:not(.done) circle, .sm-n.dn:not(.done) rect { fill: var(--accent-bg); }
+.sm-info { min-height: 3.7em; margin: 0 0 6px; } .sm-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; } .sm-key span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); margin-left: 12px; } .sm-key span:first-child { margin-left: 0; }
+.sm-key .k1 { border-radius: 4px; border-color: var(--copper); } .sm-key .k2 { background: var(--copper-bg); border-color: var(--copper); } .sm-key .k3 { background: var(--accent-bg); } .sm-key .k4 { background: var(--mem); border-color: var(--mem); }
+.widget input[type=range] { accent-color: var(--accent); width: 190px; } .widget input[type=date] { font: 13.5px var(--mono); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); }
+.plan { max-height: 430px; overflow-y: auto; } .plan td { vertical-align: top; } .plan td:nth-child(2), .plan td:last-child { white-space: nowrap; } .plan thead th { position: sticky; top: 0; background: var(--paper); }
+.opts { display: grid; gap: 8px; margin: 10px 0; } .widget button.opt { text-align: left; font-size: 15px; padding: 9px 16px; } .widget button.opt.dim { color: var(--ink3); border-style: dashed; } .widget .qt { font-weight: 620; }
+.place td { vertical-align: top; } .place td:first-child { white-space: nowrap; font-weight: 700; } .place td:last-child { min-width: 9em; } .place .yes { color: var(--mem); } .place .no { color: var(--hot); }
+
+/* 附录：速查表的例子、支持矩阵 */
+.cheat { margin: 20px 0; } .cheat .code { margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cheat .made { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 14px; border: 1px solid var(--code-line); border-top: 0; border-radius: 0 0 10px 10px; background: var(--paper); font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.cheat .made b { font-size: 13px; color: var(--copper-ink); } .cheat .made span { padding: 1px 9px; border-radius: 6px; background: var(--paper2); border: 1px solid var(--line); white-space: nowrap; } .cheat .made span i { font-style: normal; color: var(--ink3); font-size: 12px; margin-left: 2px; }
+.sup th { text-align: center; } .sup th:first-child { text-align: left; } .sup th small { display: block; font-weight: 500; color: var(--ink3); font-size: 11.5px; }
+.sup td { text-align: center; font-weight: 700; padding-top: 5px; padding-bottom: 5px; } .sup td:first-child { text-align: left; font-weight: 400; }
+.sup td.ok { color: var(--mem); } .sup td.no { color: var(--hot); background: color-mix(in srgb, var(--hot) 7%, transparent); } .sup td.half { color: var(--gold); } .sup td.na { color: var(--ink3); font-weight: 400; }
+.sup tr.grp td { text-align: left; font-size: 12.5px; font-weight: 700; color: var(--ink3); background: var(--paper2); }
+.nldm table { font: 12.5px var(--mono); } .nldm td, .nldm th { padding: 6px 9px; } .nldm tbody th { background: var(--paper2); color: var(--ink2); }
+
+/* 交互部件通用 */
+.widget { margin: 24px 0; padding: 14px 18px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.widget > .hd { font-weight: 680; margin-bottom: 10px; } .widget > .hd .tag { color: var(--data); font-weight: 700; font-size: 13.5px; margin-right: 9px; }
+.widget .hint { color: var(--ink3); font-size: 13.5px; }
+.widget button.b, .widget select, .widget input[type=text], .widget input[type=number], .widget textarea { font: 13.5px var(--font); padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.widget input[type=text], .widget input[type=number], .widget textarea { font-family: var(--mono); cursor: text; }
+.widget button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); } .widget button.b.primary { background: var(--brand); border-color: var(--brand); color: #fff; } .widget button.b:disabled { opacity: .45; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper2); }
+.seg button { font: 600 13.5px var(--mono); padding: 4px 12px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink2); cursor: pointer; } .seg button:first-child { border-left: 0; } .seg button.on { background: var(--brand); color: #fff; }
+.vchip { display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--mono); border: 1.5px solid; }
+.vchip.v0 { color: var(--io); background: var(--io-bg); border-color: var(--io); } .vchip.v1 { color: var(--data); background: var(--data-bg); border-color: var(--data); } .vchip.vx { color: var(--hot); background: var(--hot-bg); border-color: var(--hot); } .vchip.vz { color: var(--gold); background: var(--gold-bg); border-color: var(--gold); }
+.wrow { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 8px 0; } .wrow label { font: 600 13.5px var(--font); color: var(--ink2); display: inline-flex; gap: 8px; align-items: center; }
+.wtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; } .wtable td, .wtable th { padding: 5px 12px 5px 0; border-top: 1px solid var(--line2); vertical-align: middle; text-align: left; } .wtable th { color: var(--ink3); font-size: 12.8px; font-weight: 600; }
+.bitrow { display: flex; gap: 6px; flex-wrap: wrap; } .bitcell { display: grid; justify-items: center; gap: 3px; } .bitcell small { font: 10.5px var(--mono); color: var(--ink3); }
+.bitbtn { width: 42px; height: 44px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper2); color: var(--ink3); font: 700 19px var(--mono); cursor: pointer; } .bitbtn.on { background: var(--data-bg); border-color: var(--data); color: var(--data); } .bitbtn.sign.on { background: var(--seq-bg); border-color: var(--seq); color: var(--seq); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; } .readout { border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; background: var(--paper2); } .readout small { display: block; color: var(--ink3); font-size: 12px; } .readout b { font: 700 19px var(--mono); }
+.dp-live .dp-w, .dp-live .dp-b { opacity: .16; transition: opacity .18s; } .dp-live .dp-w.on, .dp-live .dp-b.on { opacity: 1; } .dp-live .dp-w.on path { stroke-width: 2.6; }
+.insn-bits { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 12px 0 8px; }
+.ig { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 5px; border-radius: 8px; border: 1.2px solid var(--line); background: var(--paper2); } .ig small { font: 10px/1.1 var(--mono); color: var(--ink3); white-space: nowrap; } .ig small.nm { font-weight: 700; font-size: 10.5px; color: var(--ink2); } .ig-cells { display: flex; gap: 1px; }
+.ib { width: 19px; height: 26px; padding: 0; border: 0; border-radius: 4px; font: 700 13.5px var(--mono); background: transparent; color: var(--ink3); cursor: pointer; } .ib.on { color: var(--ink); } .ib:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ig.r-io { background: var(--io-bg); border-color: var(--io); } .ig.r-seq { background: var(--seq-bg); border-color: var(--seq); } .ig.r-ctl { background: var(--ctl-bg); border-color: var(--ctl); } .ig.r-comb { background: var(--comb-bg); border-color: var(--comb); } .ig.r-data { background: var(--data-bg); border-color: var(--data); } .ig.r-gold { background: var(--gold-bg); border-color: var(--gold); }
+.insn-asm { font: 700 16px var(--mono); color: var(--ink); } .wnote { min-height: 1.8em; font-size: 14px; color: var(--ink2); margin-top: 6px; }
+
+@media (min-width: 1680px) { :root { --side: 310px; --rail: 270px; --col: 980px; } body { font-size: 16.5px; } }
+@media (max-width: 1240px) { :root { --rail: 0px; } .rail { display: none; } }
+@media (max-width: 980px) {
+  :root { --side: 0px; } #menu-btn { display: inline-grid; } .side { width: 300px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); } body.nav-open .side { transform: none; }
+  main { padding: calc(var(--top) + 22px) 16px 70px; } .hero h1 { font-size: 27px; } .hero .goals ul, .cols, .vs, .pager { grid-template-columns: minmax(0, 1fr); }
+  .topbar .crumb, .topbar a.top, .find span, .find kbd { display: none; }
+}
+@media print { .topbar, .side, .rail, .readbar, .copy, .done-btn, .pager { display: none !important; } main { margin: 0; padding: 0; } body { background: #fff; } details > * { display: block !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ───────── 三维图 ───────── */
+.s3-lead { fill: none; stroke: var(--fig-ink2); stroke-width: 1.3; }
+.s3-halo { fill: none; stroke: var(--fig-bg); stroke-width: 4.2; opacity: .72; }
+.s3-dot { fill: var(--fig-ink); stroke: var(--fig-bg); stroke-width: 1.4; }
+.s3-plate { fill: var(--fig-bg); opacity: .9; }
+.s3-near { fill: none; stroke: var(--fig-ink2); stroke-width: 1.3; } .s3-next { fill: none; stroke: var(--fig-ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.s3-text { fill: var(--fig-ink); font-size: 13px; font-weight: 640; paint-order: stroke; stroke: var(--fig-bg); stroke-width: 3.6px; stroke-linejoin: round; }
+.fig.scene .art { overflow: visible; }
+.s3-pic svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.s3-stage { position: relative; } .s3-stage canvas { border-radius: 8px; } .s3-tags { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.s3-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 10px 0 2px; }
+.s3-say { text-align: center; font-size: 14.5px; color: var(--ink2); min-height: 1.9em; margin-top: 6px; } .s3-say b { color: var(--ink); margin-right: 10px; }
+.s3 button.b { font: 13.5px var(--font); padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper2); color: var(--ink); cursor: pointer; }
+.s3 button.b:hover { border-color: var(--accent-line); color: var(--accent-ink); } .s3 button.b:disabled { opacity: .55; cursor: default; }
+.s3 .s3-spin { font-weight: 620; color: var(--accent-ink); border-color: var(--accent-line); background: var(--accent-bg); }
+.s3-tools { margin-top: 6px; } .s3-tools .wrow { justify-content: center; } .s3-tools input[type=range] { accent-color: var(--accent); width: 170px; } .s3-tools .hint { color: var(--ink3); font-size: 13px; }
+.s3-layers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; } .s3-layers button.b { font-size: 12.5px; padding: 2px 10px; color: var(--ink3); text-decoration: line-through; } .s3-layers button.b.on { color: var(--accent-ink); text-decoration: none; border-color: var(--accent-line); }
+
+</style>
+</head>
+<body data-page="power" data-base="">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="ah-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ink"/></marker><marker id="ah-comb" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-comb"/></marker><marker id="ah-seq" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-seq"/></marker><marker id="ah-ctl" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-ctl"/></marker><marker id="ah-mem" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-mem"/></marker><marker id="ah-io" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-io"/></marker><marker id="ah-hot" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-hot"/></marker><marker id="ah-data" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-data"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0.5,1 L9.5,5 L0.5,9 Z" class="b-gold"/></marker><pattern id="hatch-x" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--wave-x);stroke-width:2;opacity:.5"/></pattern></defs></svg>
+<header class="topbar">
+<button type="button" class="iconbtn" id="menu-btn" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="var(--brand)"/><path d="M7 22V10h5.2a3.6 3.6 0 0 1 0 7.2H7m5 0 4 4.8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 20.5h2.6v-9h3v9h2.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/></svg><span>SystemVerilog × RV32 自学教程</span></a>
+<span class="crumb">第十篇　从 RTL 到整颗芯片<i>/</i>功耗</span><span class="spacer"></span>
+<a class="top" href="guide.html">学习指南</a><a class="top" href="playground.html">RV32 实验台</a><a class="top" href="cards.html">复习卡片</a>
+<button type="button" class="find" id="find-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>搜索全书</span><kbd>/</kbd></button>
+<button type="button" class="iconbtn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6"/></svg></button>
+</header>
+<div class="readbar"></div>
+<nav class="side" aria-label="教程目录"><a class="home" href="../index.html">教程首页</a><details><summary><i>一</i>起步<small data-part="start"></small></summary><a class="ch" data-ch="toolbox" href="01-toolbox.html"><b>1</b><span>装好工具，第一个电路</span></a><a class="ch" data-ch="gates" href="02-gates.html"><b>2</b><span>从晶体管到逻辑门</span></a><a class="ch" data-ch="latchff" href="03-latchff.html"><b>3</b><span>锁存器与触发器</span></a><a class="ch" data-ch="bits" href="04-bits.html"><b>4</b><span>位、向量与数</span></a></details><details><summary><i>二</i>组合逻辑<small data-part="comb"></small></summary><a class="ch" data-ch="comb" href="05-comb.html"><b>5</b><span>选择与译码</span></a><a class="ch" data-ch="adders" href="06-adders.html"><b>6</b><span>加法器一家</span></a><a class="ch" data-ch="alu" href="07-alu.html"><b>7</b><span>比较、移位与 ALU</span></a><a class="ch" data-ch="muldiv" href="08-muldiv.html"><b>8</b><span>乘、除与小数</span></a><a class="ch proj" data-ch="calc" href="p1-calc.html"><b>P1</b><span>七段显示计算器</span></a></details><details><summary><i>三</i>时序逻辑<small data-part="seq"></small></summary><a class="ch" data-ch="clocked" href="09-clocked.html"><b>9</b><span>时钟、寄存器与 &lt;=</span></a><a class="ch" data-ch="timing" href="10-timing.html"><b>10</b><span>时钟能跑多快</span></a><a class="ch" data-ch="fsm" href="11-fsm.html"><b>11</b><span>状态机</span></a><a class="ch" data-ch="fsmd" href="12-fsmd.html"><b>12</b><span>状态机加数据通路</span></a><a class="ch" data-ch="debug" href="13-debug.html"><b>13</b><span>出了错怎么追</span></a><a class="ch" data-ch="mem" href="14-mem.html"><b>14</b><span>存储器与寄存器堆</span></a><a class="ch" data-ch="tinycpu" href="15-tinycpu.html"><b>15</b><span>四条指令的处理器</span></a><a class="ch" data-ch="stream" href="16-stream.html"><b>16</b><span>握手、FIFO 与仲裁</span></a><a class="ch" data-ch="compose" href="17-compose.html"><b>17</b><span>把设计写大</span></a><a class="ch proj" data-ch="uartcalc" href="p2-uartcalc.html"><b>P2</b><span>串口计算器</span></a></details><details><summary><i>四</i>验证<small data-part="verif"></small></summary><a class="ch" data-ch="simulator" href="18-simulator.html"><b>18</b><span>仿真器是怎么工作的</span></a><a class="ch" data-ch="testbench" href="19-testbench.html"><b>19</b><span>自检、随机与覆盖率</span></a><a class="ch" data-ch="sva" href="20-sva.html"><b>20</b><span>断言</span></a><a class="ch" data-ch="formal" href="21-formal.html"><b>21</b><span>形式验证</span></a><a class="ch" data-ch="oop" href="22-oop.html"><b>22</b><span>面向对象的测试台</span></a><a class="ch" data-ch="uvm" href="23-uvm.html"><b>23</b><span>UVM</span></a><a class="ch" data-ch="cocotb" href="24-cocotb.html"><b>24</b><span>用 Python 写测试台</span></a><a class="ch proj" data-ch="bughunt" href="p3-bughunt.html"><b>P3</b><span>抓虫大赛</span></a></details><details><summary><i>五</i>RV32I 处理器<small data-part="cpu"></small></summary><a class="ch" data-ch="isa" href="25-isa.html"><b>25</b><span>RV32I 指令集</span></a><a class="ch" data-ch="iss" href="26-iss.html"><b>26</b><span>指令集模拟器与工具链</span></a><a class="ch" data-ch="single" href="27-single.html"><b>27</b><span>单周期处理器</span></a><a class="ch" data-ch="multi" href="28-multi.html"><b>28</b><span>多周期处理器</span></a><a class="ch" data-ch="cpuverif" href="29-cpuverif.html"><b>29</b><span>把处理器测到放心</span></a><a class="ch" data-ch="pipe1" href="30-pipe1.html"><b>30</b><span>五级流水（上）</span></a><a class="ch" data-ch="pipe2" href="31-pipe2.html"><b>31</b><span>五级流水（下）</span></a><a class="ch" data-ch="trap" href="32-trap.html"><b>32</b><span>异常、中断与特权级</span></a><a class="ch proj" data-ch="newinsn" href="p4-newinsn.html"><b>P4</b><span>给处理器加指令</span></a></details><details><summary><i>六</i>让处理器更快<small data-part="uarch"></small></summary><a class="ch" data-ch="mext" href="33-mext.html"><b>33</b><span>乘除法与多周期部件</span></a><a class="ch" data-ch="cext" href="34-cext.html"><b>34</b><span>压缩指令</span></a><a class="ch" data-ch="bpred" href="35-bpred.html"><b>35</b><span>分支预测</span></a><a class="ch" data-ch="cache1" href="36-cache1.html"><b>36</b><span>cache（上）</span></a><a class="ch" data-ch="cache2" href="37-cache2.html"><b>37</b><span>cache（下）</span></a><a class="ch" data-ch="dual" href="38-dual.html"><b>38</b><span>双发射</span></a><a class="ch" data-ch="ooo" href="39-ooo.html"><b>39</b><span>乱序执行</span></a><a class="ch" data-ch="perf" href="40-perf.html"><b>40</b><span>性能分析</span></a></details><details><summary><i>七</i>从核到系统<small data-part="soc"></small></summary><a class="ch" data-ch="bus" href="41-bus.html"><b>41</b><span>总线与互连</span></a><a class="ch" data-ch="soc" href="42-soc.html"><b>42</b><span>SoC 与 C 程序</span></a><a class="ch" data-ch="periph" href="43-periph.html"><b>43</b><span>外设、DMA 与中断控制器</span></a><a class="ch" data-ch="kernel" href="44-kernel.html"><b>44</b><span>写一个小内核</span></a><a class="ch" data-ch="gdb" href="45-gdb.html"><b>45</b><span>用 GDB 调试处理器</span></a><a class="ch" data-ch="accel" href="46-accel.html"><b>46</b><span>自定义指令与矩阵加速器</span></a><a class="ch" data-ch="linux" href="47-linux.html"><b>47</b><span>启动 Linux</span></a><a class="ch proj" data-ch="game" href="p5-game.html"><b>P5</b><span>做一台游戏机</span></a></details><details><summary><i>八</i>FPGA<small data-part="fpga"></small></summary><a class="ch" data-ch="fpga" href="48-fpga.html"><b>48</b><span>FPGA 里有什么</span></a><a class="ch" data-ch="closure" href="49-closure.html"><b>49</b><span>布局布线与时序收敛</span></a><a class="ch" data-ch="board" href="50-board.html"><b>50</b><span>上板与板上调试</span></a></details><details><summary><i>九</i>半导体与工艺<small data-part="device"></small></summary><a class="ch" data-ch="tapeout" href="51-tapeout.html"><b>51</b><span>芯片的一生与工艺库</span></a><a class="ch" data-ch="silicon" href="52-silicon.html"><b>52</b><span>半导体与晶体管</span></a><a class="ch" data-ch="fab" href="53-fab.html"><b>53</b><span>晶圆厂里的几百步</span></a><a class="ch" data-ch="spice" href="54-spice.html"><b>54</b><span>晶体管级仿真</span></a><a class="ch" data-ch="analog" href="55-analog.html"><b>55</b><span>基准、稳压、复位与锁相环</span></a><a class="ch" data-ch="node" href="56-node.html"><b>56</b><span>先进工艺</span></a></details><details open><summary><i>十</i>从 RTL 到整颗芯片<small data-part="chip"></small></summary><a class="ch" data-ch="pdk" href="57-pdk.html"><b>57</b><span>工艺库里有什么</span></a><a class="ch" data-ch="cells" href="58-cells.html"><b>58</b><span>标准单元库</span></a><a class="ch" data-ch="stdcell" href="59-stdcell.html"><b>59</b><span>综合到标准单元</span></a><a class="ch" data-ch="sta" href="60-sta.html"><b>60</b><span>静态时序分析</span></a><a class="ch" data-ch="cdc" href="61-cdc.html"><b>61</b><span>跨时钟域与复位</span></a><a class="ch on" data-ch="power" href="62-power.html"><b>62</b><span>功耗</span></a><a class="ch" data-ch="dft" href="63-dft.html"><b>63</b><span>可测性设计</span></a><a class="ch" data-ch="gds" href="64-gds.html"><b>64</b><span>从网表到版图</span></a><a class="ch" data-ch="pdn" href="65-pdn.html"><b>65</b><span>供电、串扰与电迁移</span></a><a class="ch" data-ch="signoff" href="66-signoff.html"><b>66</b><span>签核与开源流片</span></a><a class="ch" data-ch="padring" href="67-padring.html"><b>67</b><span>整颗芯片：焊盘与封口</span></a><a class="ch proj" data-ch="tinychip" href="p6-tinychip.html"><b>P6</b><span>一颗自己的小芯片</span></a></details><details><summary><i>十一</i>封装、电路板与整机<small data-part="board"></small></summary><a class="ch" data-ch="package" href="68-package.html"><b>68</b><span>封装（上）</span></a><a class="ch" data-ch="advpkg" href="69-advpkg.html"><b>69</b><span>封装（下）：2.5D 与 3D</span></a><a class="ch" data-ch="pcb" href="70-pcb.html"><b>70</b><span>电路板是怎样做出来的</span></a><a class="ch" data-ch="schematic" href="71-schematic.html"><b>71</b><span>画原理图</span></a><a class="ch" data-ch="pcblayout" href="72-pcblayout.html"><b>72</b><span>布局与布线</span></a><a class="ch" data-ch="si" href="73-si.html"><b>73</b><span>信号与电源完整性</span></a><a class="ch" data-ch="bringup" href="74-bringup.html"><b>74</b><span>打样、焊接与上电</span></a><a class="ch proj" data-ch="computer" href="p7-computer.html"><b>P7</b><span>一台自己的小电脑</span></a></details><details><summary><i>十二</i>手工打磨<small data-part="craft"></small></summary><a class="ch" data-ch="handgate" href="75-handgate.html"><b>75</b><span>手工搭门</span></a><a class="ch" data-ch="structure" href="76-structure.html"><b>76</b><span>工具想不到的结构</span></a><a class="ch" data-ch="handcell" href="77-handcell.html"><b>77</b><span>自己画一个单元</span></a><a class="ch" data-ch="handplace" href="78-handplace.html"><b>78</b><span>手工布局布线</span></a><a class="ch" data-ch="handsoc" href="79-handsoc.html"><b>79</b><span>整颗处理器再做一遍</span></a><a class="ch" data-ch="llmcraft" href="80-llmcraft.html"><b>80</b><span>让 LLM 当优化工程师</span></a></details><details><summary><i>十三</i>再往前<small data-part="next"></small></summary><a class="ch" data-ch="readcores" href="81-readcores.html"><b>81</b><span>读懂开源处理器</span></a><a class="ch" data-ch="capstone" href="82-capstone.html"><b>82</b><span>毕业设计</span></a></details><details><summary><i>附</i>附录与速查<small data-part="ref"></small></summary><a class="ch" data-ch="cheat_rtl" href="a1-cheat_rtl.html"><b>A1</b><span>可综合写法速查</span></a><a class="ch" data-ch="cheat_verif" href="a2-cheat_verif.html"><b>A2</b><span>验证写法速查</span></a><a class="ch" data-ch="toolref" href="a3-toolref.html"><b>A3</b><span>工具命令与支持矩阵</span></a><a class="ch" data-ch="rv32ref" href="a4-rv32ref.html"><b>A4</b><span>RV32 指令卡</span></a><a class="ch" data-ch="trouble" href="a5-trouble.html"><b>A5</b><span>排错手册</span></a><a class="ch" data-ch="glossary" href="a6-glossary.html"><b>A6</b><span>术语表</span></a><a class="ch" data-ch="formulas" href="a7-formulas.html"><b>A7</b><span>公式与数量级</span></a><a class="ch" data-ch="interview" href="a8-interview.html"><b>A8</b><span>自测 152 题</span></a><a class="ch" data-ch="resources" href="a9-resources.html"><b>A9</b><span>资料与标准</span></a></details><details><summary><i></i>学习工具<small data-part="tools"></small></summary><a class="ch" data-ch="guide" href="guide.html"><b>·</b><span>学习指南</span></a><a class="ch" data-ch="cards" href="cards.html"><b>·</b><span>复习卡片</span></a><a class="ch" data-ch="playground" href="playground.html"><b>·</b><span>RV32 实验台</span></a></details></nav>
+<main>
+<article class="page"><header class="hero"><div class="kicker"><span class="no">第 62 章</span><span>第十篇　从 RTL 到整颗芯片</span></div><h1>功耗：每一次翻转都要付钱</h1><p class="lead">手机发烫、电池不够用、芯片要降频，说到底都是功耗。先弄清功耗从哪里来，再用仿真得到的翻转数据估算自己的处理器，最后动手省：clock gating、操作数隔离、降电压。</p><div class="meta"><span class="chip lv3">深入</span><span class="chip">约 <b>2.2</b> 小时</span><span class="chip"><b>12</b> 个实验</span><span class="chip"><b>12</b> 张图</span><span class="chip"><b>7</b> 道自测题</span><span class="chip"><b>6</b> 道练习，另约 <b>3.5</b> 小时</span><span class="chip tool">OpenSTA</span><span class="chip tool">yosys</span><span class="chip tool">iverilog</span><span class="chip tool">ngspice</span></div><div class="goals"><b>学完这一章，你能</b><ul><li>把功耗分成翻转、短路、漏电三份，说出各由什么决定</li><li>用真实程序的翻转活动估算处理器的功耗</li><li>加上 clock gating，量出省了多少、代价是什么</li><li>说清电源门控、多电压域和 DVFS 各解决什么问题</li><li>用能量而不是功率比较两个设计</li></ul></div><div class="needs"><b>需要先学</b><a href="60-sta.html">第 60 章《静态时序分析》</a> · <a href="54-spice.html">第 54 章《晶体管级仿真》</a></div></header><p>同一颗处理器，一次在算 CRC，一次在原地转圈等别人。你猜等的时候能省多少电？量出来只省四成：什么有用的事也不做，它照样花掉算 CRC 时的六成。这一章把电花在哪里一笔一笔查清楚，从一根线翻一次开始，查到处理器的每一条指令，再动手把它降下来。</p>
+<h2 id="three"><span class="sn">62.1</span><span>电花在三个地方</span></h2>
+<p><a href="02-gates.html">第 2 章《从晶体管到逻辑门》</a>把晶体管当成理想的开关，<a href="54-spice.html">第 54 章《晶体管级仿真》</a>量过真实的管子。门花电只有三种方式：</p>
+<figure class="fig draw zoomable" id="fig-power_three"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 270" width="860" height="270" role="img"><text x="144" y="18" dy=".35em" font-size="14" text-anchor="middle" class="t-data" font-weight="700" >翻转：给电容充电、放电</text><path d="M76,46 L170,46" class="f-wire s-data" style="stroke-width:2.8"/><text x="68" y="46" dy=".35em" font-size="11.5" text-anchor="end" class="t-data" font-weight="700" >V</text><path d="M76,206 L270,206" class="f-wire s-io" style="stroke-width:2.8"/><text x="68" y="206" dy=".35em" font-size="11.5" text-anchor="end" class="t-io" font-weight="700" >0</text><path d="M120,62 V76 H112 V100 H120 V114" class="b-none s-mem" stroke-width="2.4" stroke-linecap="round"/><path d="M107,76 V100" class="b-none s-mem" stroke-width="2.2"/><circle cx="102.5" cy="88" r="3.6" class="b-paper s-mem" stroke-width="1.6"/><path d="M99,88 H90" class="b-none s-mem" stroke-width="1.8"/><path d="M120,138 V152 H112 V176 H120 V190" class="b-none s-io" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 3"/><path d="M107,152 V176" class="b-none s-io" stroke-width="2.2"/><path d="M107,164 H90" class="b-none s-io" stroke-width="1.8"/><path d="M120,46 L120,62" class="f-wire s-data" style="stroke-width:2"/><path d="M120,114 L120,138" class="f-wire s-data" style="stroke-width:2"/><path d="M120,190 L120,206" class="f-wire s-io" style="stroke-width:2"/><path d="M120,126 L230,126" class="f-wire s-data" style="stroke-width:2"/><path d="M230,126 L230,140.95" class="f-wire s-gold" style="stroke-width:2"/><path d="M215.05,140.95 L244.95,140.95" class="f-wire s-gold" style="stroke-width:2.6"/><path d="M215.05,149 L244.95,149" class="f-wire s-gold" style="stroke-width:2.6"/><path d="M230,149 L230,165.1" class="f-wire s-gold" style="stroke-width:2"/><path d="M230,165 L230,206" class="f-wire s-gold" style="stroke-width:2"/><path d="M136,56 L136,105 Q136,112 143,112 L214,112" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2.8"/><text x="424" y="18" dy=".35em" font-size="14" text-anchor="middle" class="t-hot" font-weight="700" >短路：两只管子都半开</text><path d="M356,46 L450,46" class="f-wire s-data" style="stroke-width:2.8"/><text x="348" y="46" dy=".35em" font-size="11.5" text-anchor="end" class="t-data" font-weight="700" >V</text><path d="M356,206 L450,206" class="f-wire s-io" style="stroke-width:2.8"/><text x="348" y="206" dy=".35em" font-size="11.5" text-anchor="end" class="t-io" font-weight="700" >0</text><path d="M400,62 V76 H392 V100 H400 V114" class="b-none s-comb" stroke-width="1.8" stroke-linecap="round"/><path d="M387,76 V100" class="b-none s-comb" stroke-width="2.2"/><circle cx="382.5" cy="88" r="3.6" class="b-paper s-comb" stroke-width="1.6"/><path d="M379,88 H370" class="b-none s-comb" stroke-width="1.8"/><path d="M400,138 V152 H392 V176 H400 V190" class="b-none s-comb" stroke-width="1.8" stroke-linecap="round"/><path d="M387,152 V176" class="b-none s-comb" stroke-width="2.2"/><path d="M387,164 H370" class="b-none s-comb" stroke-width="1.8"/><path d="M400,46 L400,62" class="f-wire s-data" style="stroke-width:2"/><path d="M400,114 L400,138" class="f-wire s-data" style="stroke-width:2"/><path d="M400,190 L400,206" class="f-wire s-io" style="stroke-width:2"/><path d="M400,126 L454,126" class="f-wire s-data" style="stroke-width:2"/><path d="M416,56 L416,198" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2.8"/><text x="704" y="18" dy=".35em" font-size="14" text-anchor="middle" class="t-gold" font-weight="700" >漏电：关着也漏</text><path d="M636,46 L730,46" class="f-wire s-data" style="stroke-width:2.8"/><text x="628" y="46" dy=".35em" font-size="11.5" text-anchor="end" class="t-data" font-weight="700" >V</text><path d="M636,206 L730,206" class="f-wire s-io" style="stroke-width:2.8"/><text x="628" y="206" dy=".35em" font-size="11.5" text-anchor="end" class="t-io" font-weight="700" >0</text><path d="M680,62 V76 H672 V100 H680 V114" class="b-none s-comb" stroke-width="1.8" stroke-linecap="round"/><path d="M667,76 V100" class="b-none s-comb" stroke-width="2.2"/><circle cx="662.5" cy="88" r="3.6" class="b-paper s-comb" stroke-width="1.6"/><path d="M659,88 H650" class="b-none s-comb" stroke-width="1.8"/><path d="M680,138 V152 H672 V176 H680 V190" class="b-none s-io" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 3"/><path d="M667,152 V176" class="b-none s-io" stroke-width="2.2"/><path d="M667,164 H650" class="b-none s-io" stroke-width="1.8"/><path d="M680,46 L680,62" class="f-wire s-data" style="stroke-width:2"/><path d="M680,114 L680,138" class="f-wire s-data" style="stroke-width:2"/><path d="M680,190 L680,206" class="f-wire s-io" style="stroke-width:2"/><path d="M680,126 L734,126" class="f-wire s-data" style="stroke-width:2"/><path d="M696,56 L696,198" class="f-wire s-hot f-dash" marker-end="url(#ah-hot)" style="stroke-width:1.4"/><text x="144" y="232" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" >每翻一次付一次</text><text x="144" y="252" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink2" >½ · C · V² × 每秒翻的次数</text><text x="424" y="232" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" >只在翻转的途中有</text><text x="424" y="252" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink2" >输入越缓越多</text><text x="704" y="232" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" >只要通着电就有</text><text x="704" y="252" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink2" >越热、阈值越低越多</text></svg></div><figcaption><span class="no">图 62-1</span><span>红线是电流走的路。左：经过电容，每翻一次付一次。中：两只管子都半开着，从电源直通到地。右：两只都关着，还是漏过去一点。</span></figcaption></figure>
+<ul><li><em>翻转</em>。输出从 0 变 1，给后面的电容充电；变回 0，把这些电倒进地里。</li><li><em>短路</em>。翻转的途中，上下两只管子会有一小会儿都半开着。输入的边沿越缓，这一会儿越长。工艺库把它算进“单元内部”那一份，不单独列出来。</li><li><em>漏电</em>。关着的管子也漏，通着电就一直漏，和干不干活没有关系。越热漏得越多，阈值越低漏得越多。</li></ul>
+<p>头两样只在翻转时才有，合起来叫<em>动态功耗</em>。</p>
+<div class="box rule"><div class="hd"><span class="tag">规则</span>一根线翻转要多少功率</div><p><strong>翻转功耗 = ½ × 电容 × 电压² × 每秒翻的次数</strong></p>
+<p><a href="54-spice.html#energy">上次量过</a>，一个来回从电源拿走 C·V²，所以翻一次记一半。每秒翻的次数等于时钟频率乘以<em>活动率</em>，也就是平均每个周期翻几次。时钟线每个周期一上一下，活动率是 2；平常的数据线远不到 1。</p>
+<p>单位正好凑得上：1 fF 在 1 V 下，C·V² 是 1 fJ；每秒花一百万次 1 fJ，就是 1 nW。</p></div>
+<p>式子里只有三样东西能动：电容、电压、翻的次数。后面每一种省电的办法，动的都是其中一样。</p>
+<h2 id="hand"><span class="sn">62.2</span><span>自己算一笔</span></h2>
+<p>先拿最小的电路练手：一个 4 位的二进制计数器，综合出来 12 个单元。每根线的电容从工艺库里查，每根线翻了几次从仿真的波形里数，剩下的是乘法。</p>
+<section class="lab" id="lab-hand"><div class="hd"><span class="no">实验 62.1</span><h3>每根线一行，和工具对账</h3><span class="dir">asic/power/</span></div><div class="in"><ol class="steps"><li><p>运行。脚本读网表、读库、读波形，一根线一根线地乘：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make hand">复制命令</button></div><pre><span class="l cmd">make hand</span><span class="l">4 位二进制计数器，50 MHz，每个输出接 50 fF。每根线：½ × C × V² × 每秒翻的次数</span><span class="l">  <span class="cj">线</span>          <span class="cj">由谁驱动</span>        <span class="cj">电容</span> fF    <span class="cj">每周期翻几次</span>     µW</span><span class="l">  q[0]        dfxtp_1          60.94       1.000       4.936</span><span class="l">  q[1]        dfxtp_1          58.61       0.500       2.374</span><span class="l">  q[2]        dfxtp_1          53.80       0.250       1.089</span><span class="l">  q[3]        dfxtp_1          54.51       0.125       0.552</span><span class="l">  _04_        and3_1            6.94       0.250       0.141</span><span class="l">  _01_        nor2_1            1.68       1.000       0.136</span><span class="l">  _07_        a21oi_1           2.37       0.500       0.096</span><span class="l">  _00_        o21a_1            1.68       0.500       0.068</span><span class="l">  _05_        a21oi_1           2.32       0.250       0.047</span><span class="l">  _03_        nor3_1            1.68       0.250       0.034</span><span class="l">  _06_        xnor2_1           2.35       0.125       0.024</span><span class="l">  _02_        nor2_1            1.68       0.125       0.017</span><span class="l">  自己算的合计 9.513 µW，OpenSTA 报的翻转功耗 9.584 µW，相差 -0.7%</span></pre></div></li><li>拿第一行按一遍计算器。<code>q[0]</code> 接着 50 fF 的负载，再加上后面几个门的输入电容 10.94 fF；它每个周期翻一次，每秒 5000 万次。½ × 60.94 fF × (1.8 V)² × 5000 万 = 4.94 µW。</li></ol></div></section>
+<p>四个输出一个比一个闲：<code>q[0]</code> 每个周期翻一次，<code>q[3]</code> 八个周期才翻一次，功耗也跟着减半、再减半。<code>_01_</code> 翻得和 <code>q[0]</code> 一样勤，可是它只接着 1.68 fF，花的是 <code>q[0]</code> 的三十六分之一。<strong>勤快的线要短，长的线要懒。</strong> 后面好几种办法都是这句话。</p>
+<p>合计和 OpenSTA 差 0.7%，没有再往下追。这里算的只是线上的翻转；单元内部花掉的那一份，要去查库里的 <code>internal_power</code> 表，从下一节起让工具去查。</p>
+<h2 id="flow"><span class="sn">62.3</span><span>从一个程序到微瓦</span></h2>
+<p>整颗处理器有六千多个单元，算法一样，查表和相加换成工具来做：</p>
+<figure class="fig draw zoomable" id="fig-power_flow"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 236" width="860" height="236" role="img"><rect x="10" y="20" width="116" height="54" rx="9" class="f-comb" stroke-width="1.5"/><text x="68" y="38" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >RTL</text><text x="68" y="57" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >处理器</text><rect x="190" y="20" width="130" height="54" rx="9" class="f-comb" stroke-width="1.5"/><text x="255" y="38" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >门级网表</text><text x="255" y="57" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >六千多个单元</text><rect x="10" y="150" width="116" height="54" rx="9" class="f-io" stroke-width="1.5"/><text x="68" y="168" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >程序</text><text x="68" y="187" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >crc.s</text><rect x="190" y="150" width="130" height="54" rx="9" class="f-ctl" stroke-width="1.5"/><text x="255" y="168" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >门级仿真</text><text x="255" y="187" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >Icarus</text><rect x="388" y="150" width="136" height="54" rx="9" class="f-data" stroke-width="1.5"/><text x="456" y="168" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >VCD</text><text x="456" y="187" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >每根线翻了几次</text><rect x="388" y="20" width="136" height="54" rx="9" class="f-mem" stroke-width="1.5"/><text x="456" y="38" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >工艺库 .lib</text><text x="456" y="57" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >电容、内部能量</text><rect x="600" y="86" width="116" height="58" rx="9" class="f-hot" stroke-width="1.5"/><text x="658" y="106" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >OpenSTA</text><text x="658" y="125" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >report_power</text><rect x="766" y="86" width="84" height="58" rx="9" class="f-gold" stroke-width="1.5"/><text x="808" y="106" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >µW</text><text x="808" y="125" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >按组、按单元</text><path d="M126,47 L190,47" class="f-wire s-comb" marker-end="url(#ah-comb)"/><text x="158" y="34" dy=".35em" font-size="11.5" text-anchor="middle" class="t-comb" font-weight="650" >综合</text><path d="M126,177 L190,177" class="f-wire s-io" marker-end="url(#ah-io)"/><path d="M255,74 L255,150" class="f-wire s-comb" marker-end="url(#ah-comb)"/><path d="M320,177 L388,177" class="f-wire s-ctl" marker-end="url(#ah-ctl)"/><path d="M524,177 L555,177 Q562,177 562,170 L562,135 Q562,128 569,128 L600,128" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M524,47 L555,47 Q562,47 562,54 L562,95 Q562,102 569,102 L600,102" class="f-wire s-mem" marker-end="url(#ah-mem)"/><path d="M255,74 L255,108 Q255,115 262,115 L600,115" class="f-wire s-comb" marker-end="url(#ah-comb)"/><path d="M716,115 L766,115" class="f-wire s-hot" marker-end="url(#ah-hot)"/><text x="420" y="106" dy=".35em" font-size="11.5" text-anchor="middle" class="t-comb" font-weight="650" >网表也要读：谁接着谁</text></svg></div><figcaption><span class="no">图 62-2</span><span>程序决定每根线翻几次，工艺库决定翻一次多少钱，网表决定谁接着谁。</span></figcaption></figure>
+<p>中间那个 VCD 就是平时拿来看波形的文件，每根线每变一次记一行。<code>crc</code> 跑完，这个文件有 8.7 MB。另有一种格式叫 <em>SAIF</em>，只记每根线一共翻了几次、有多少时间是 1，小得多，OpenSTA 也读。</p>
+<section class="lab" id="lab-report"><div class="hd"><span class="no">实验 62.2</span><h3>问 OpenSTA</h3><span class="dir">asic/power/</span></div><div class="in"><p>处理器是<a href="27-single.html">单周期的那一颗</a>，程序是 <code>crc</code>，时钟 50 MHz。</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make report">复制命令</button></div><pre><span class="l cmd">make report</span><span class="l">交给 OpenSTA 的脚本，build/report_crc.tcl：</span><span class="l"> </span><span class="l">  read_liberty ../../.tools/pdk/sky130_fd_sc_hd/timing/sky130_fd_sc_hd__tt_025C_1v80.lib</span><span class="l">  read_verilog ../build/core_single__sky130_tt.v</span><span class="l">  link_design synth_top</span><span class="l">  create_clock -name clk -period 20 [get_ports clk]</span><span class="l">  set_input_delay 1 -clock clk [all_inputs -no_clocks]</span><span class="l">  set_output_delay 1 -clock clk [all_outputs]</span><span class="l">  set_driving_cell -lib_cell sky130_fd_sc_hd__inv_2 [all_inputs -no_clocks]</span><span class="l">  set_load 0.0335 [all_outputs]</span><span class="l">  read_vcd -scope tb_gl/dut build/core_single__sky130_tt_crc.vcd</span><span class="l">  report_power</span><span class="l">  exit</span><span class="l"> </span><span class="l">它的回答，单位是瓦：</span><span class="l"> </span><span class="l">  Group                  Internal  Switching    Leakage      Total</span><span class="l">                            Power      Power      Power      Power (Watts)</span><span class="l">  ----------------------------------------------------------------</span><span class="l">  Sequential             2.16e-03   1.08e-05   8.53e-09   2.17e-03  58.8%</span><span class="l">  Combinational          6.85e-04   8.34e-04   1.17e-08   1.52e-03  41.2%</span><span class="l">  Clock                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%</span><span class="l">  Macro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%</span><span class="l">  Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%</span><span class="l">  ----------------------------------------------------------------</span><span class="l">  Total                  2.85e-03   8.45e-04   2.02e-08   3.69e-03 100.0%</span><span class="l">                            77.1%      22.9%       0.0%</span></pre></div></div></section>
+<p>脚本的前八行和<a href="60-sta.html">第 60 章《静态时序分析》</a>里的一样，多出来的只有两行：<code>read_vcd</code> 读进翻转的记录，<code>-scope</code> 说明波形里的哪一层对应这份网表；<code>report_power</code> 要结果。表里 <code>Sequential</code> 是触发器，<code>Combinational</code> 是其余的门；<code>Internal</code> 花在单元里面，<code>Switching</code> 花在单元输出的那根线上。</p>
+<div class="box note"><div class="hd"><span class="tag">概念</span>时钟线要自己补</div><p><code>Clock</code> 那一行是 0，可是时钟明明每个周期都在翻。OpenSTA 把一根线的翻转记在驱动它的单元头上，<code>clk</code> 从端口进来，没有单元驱动它，这一份就哪一行都没有。补上不难：1056 只触发器的时钟脚合计 1.98 pF，一个来回 C·V²，每秒 5000 万个来回，得 321 µW。下面的表都已经补上了。布线之后，时钟由一级一级的缓冲器送过来，报告里自然就有了。</p></div>
+<section class="lab" id="lab-programs"><div class="hd"><span class="no">实验 62.3</span><h3>四个程序，同一颗处理器</h3><span class="dir">asic/power/</span></div><div class="in"><p><code>spin</code> 原地转圈，<code>copy</code> 搬数据，<code>sort</code> 排序，<code>crc</code> 算 CRC。</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make programs">复制命令</button></div><pre><span class="l cmd">make programs</span><span class="l">core_single，50 MHz，1.8 V，25 °C，综合后的网表（1056 个触发器）。单位 µW</span><span class="l"><span class="cj">程序</span>           <span class="cj">时钟线</span>   <span class="cj">触发器内部</span>   <span class="cj">组合逻辑</span>   <span class="cj">触发器输出</span>    <span class="cj">漏电</span>     <span class="cj">合计</span>    <span class="cj">其中时钟</span></span><span class="l">spin <span class="cj">原地转圈</span>     321       2150          1         0.0    0.019     2472     100%</span><span class="l">copy <span class="cj">搬数据　</span>     321       2160       1057        10.9    0.020     3549      70%</span><span class="l">sort <span class="cj">排序　　</span>     321       2157       1001         9.7    0.020     3489      71%</span><span class="l">crc  <span class="cj">算</span> CRC     321       2162       1519        10.8    0.020     4013      62%</span></pre></div>
+<figure class="fig chart" id="fig-power_programs"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 168" width="760" height="168" role="img" aria-label="core_single，50 MHz，1.8 V（mW）"><text class="c-title" x="0" y="18">core_single，50 MHz，1.8 V（mW）</text><rect class="c-f1" x="0.0" y="31" width="12" height="12" rx="3"/><text class="c-leg" x="17.0" y="41">时钟线</text><rect class="c-f2" x="69.0" y="31" width="12" height="12" rx="3"/><text class="c-leg" x="86.0" y="41">触发器内部，跟着时钟走</text><rect class="c-f3" x="234.0" y="31" width="12" height="12" rx="3"/><text class="c-leg" x="251.0" y="41">组合逻辑</text><line class="c-axis" x1="102" y1="54" x2="102" y2="164"/><text class="c-lab" x="94" y="70.0" text-anchor="end">spin　原地转圈</text><rect class="c-f1" x="102.0" y="58" width="45.6" height="16" tabindex="0" data-tip="spin　原地转圈 · 时钟线：0.32 mW"/><rect class="c-f2" x="149.6" y="58" width="316.5" height="16" tabindex="0" data-tip="spin　原地转圈 · 触发器内部，跟着时钟走：2.15 mW"/><path class="c-f3" d="M468.1,58 h0.5 a0.5,0.5 0 0 1 0.5,0.5 v15.0 a0.5,0.5 0 0 1 -0.5,0.5 h-0.5 Z" tabindex="0" data-tip="spin　原地转圈 · 组合逻辑：0.00 mW"/><text class="c-lab" x="475.2" y="70.0" style="font-weight:650">2.47 mW</text><text class="c-lab" x="94" y="96.0" text-anchor="end">copy　搬数据</text><rect class="c-f1" x="102.0" y="84" width="45.6" height="16" tabindex="0" data-tip="copy　搬数据 · 时钟线：0.32 mW"/><rect class="c-f2" x="149.6" y="84" width="318.1" height="16" tabindex="0" data-tip="copy　搬数据 · 触发器内部，跟着时钟走：2.16 mW"/><path class="c-f3" d="M469.7,84 h152.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-152.6 Z" tabindex="0" data-tip="copy　搬数据 · 组合逻辑：1.06 mW"/><text class="c-lab" x="633.2" y="96.0" style="font-weight:650">3.54 mW</text><text class="c-lab" x="94" y="122.0" text-anchor="end">sort　排序</text><rect class="c-f1" x="102.0" y="110" width="45.6" height="16" tabindex="0" data-tip="sort　排序 · 时钟线：0.32 mW"/><rect class="c-f2" x="149.6" y="110" width="317.6" height="16" tabindex="0" data-tip="sort　排序 · 触发器内部，跟着时钟走：2.16 mW"/><path class="c-f3" d="M469.2,110 h144.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-144.4 Z" tabindex="0" data-tip="sort　排序 · 组合逻辑：1.00 mW"/><text class="c-lab" x="624.5" y="122.0" style="font-weight:650">3.48 mW</text><text class="c-lab" x="94" y="148.0" text-anchor="end">crc　算 CRC</text><rect class="c-f1" x="102.0" y="136" width="45.6" height="16" tabindex="0" data-tip="crc　算 CRC · 时钟线：0.32 mW"/><rect class="c-f2" x="149.6" y="136" width="318.3" height="16" tabindex="0" data-tip="crc　算 CRC · 触发器内部，跟着时钟走：2.16 mW"/><path class="c-f3" d="M469.9,136 h221.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-221.1 Z" tabindex="0" data-tip="crc　算 CRC · 组合逻辑：1.52 mW"/><text class="c-lab" x="702.0" y="148.0" style="font-weight:650">4.00 mW</text></svg></div><figcaption><span class="no">图 62-3</span><span>蓝色和橙色都跟着时钟走，四个程序几乎一样长；只有最右边一段由程序决定。</span><span class="src">实测数据</span></figcaption></figure><details class="datatable"><summary>这张图的数据表</summary><div class="tbl "><table><thead><tr><th>程序</th><th class="r">时钟线 mW</th><th class="r">触发器内部 mW</th><th class="r">组合逻辑 mW</th></tr></thead><tbody><tr><td>spin　原地转圈</td><td class="r">0.321</td><td class="r">2.150</td><td class="r">0.001</td></tr><tr><td>copy　搬数据</td><td class="r">0.321</td><td class="r">2.160</td><td class="r">1.057</td></tr><tr><td>sort　排序</td><td class="r">0.321</td><td class="r">2.157</td><td class="r">1.001</td></tr><tr><td>crc　算 CRC</td><td class="r">0.321</td><td class="r">2.162</td><td class="r">1.519</td></tr></tbody></table></div></details></div></section>
+<p><strong>时钟花掉了一大半。</strong> 不管跑什么，时钟每个周期都要送到 1056 只触发器。<code>spin</code> 里，这就是全部。</p>
+<p><strong>触发器不存新值也花电。</strong> 2150 µW 摊到每只触发器、每个周期，是 41 fJ，比一个反相器推着四个反相器来回翻一次（36 fJ）还多。原因在触发器里面：它有自己的两级反相器，把时钟送给里面的<a href="03-latchff.html#dff">两扇门</a>。时钟一动，它们就跟着动，<code>d</code> 变没变都一样。</p>
+<p><strong>漏电几乎看不见</strong>，只有 0.02 µW。这是 25 °C 时的 130 nm 高密度库，<a href="#volt">后面</a>会换到 100 °C 再看。</p>
+<div class="predict"><div class="hd"><span class="tag">先猜后看</span>不跑程序，让工具自己猜</div><p>没有波形，OpenSTA 也会报一个数：它假设每根输入线每个周期翻 0.1 次，再一级一级往后推。对这颗处理器的组合逻辑，它猜 390 µW。<code>spin</code> 和 <code>crc</code> 真的跑起来，各是多少？</p><details><summary>想好了，看答案</summary><div class="ans"><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make default">复制命令</button></div><pre><span class="l cmd">make default</span><span class="l">core_single 的组合逻辑功耗（µW）</span><span class="l">  <span class="cj">不仿真，每根输入线假设每个周期翻</span> 0.1 <span class="cj">次：</span>    390</span><span class="l">  仿真 spin（原地转圈）：　　　　　　　　　    0.8</span><span class="l">  仿真 crc（一直在算）：　　　　　　　　　    1519</span></pre></div>
+<p>一个只有它的五百分之一，一个是它的将近四倍。同一个电路，翻得勤不勤由程序说了算。看到一份功耗报告，先问一句：跑的是什么程序？</p></div></details></div>
+<h2 id="modules"><span class="sn">62.4</span><span>花在哪个模块</span></h2>
+<section class="lab" id="lab-modules"><div class="hd"><span class="no">实验 62.4</span><h3>按模块分账</h3><span class="dir">asic/power/</span></div><div class="in"><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make modules">复制命令</button></div><pre><span class="l cmd">make modules</span><span class="l">core_single 保留模块层次再综合一遍，按模块分（µW，不含时钟线）</span><span class="l">  <span class="cj">模块</span>                               crc    copy</span><span class="l">  <span class="cj">寄存器堆</span>                          3087    2859</span><span class="l">  ALU                                397     238</span><span class="l">  <span class="cj">译码器</span>                              27      20</span><span class="l">  <span class="cj">访存对齐</span>                            55      45</span><span class="l">  <span class="cj">其余（</span>PC<span class="cj">、比较器、选择器）</span>         291     217</span></pre></div>
+<figure class="fig chart" id="fig-power_modules"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 190" width="720" height="190" role="img" aria-label="跑 crc 时各个模块的功耗，不含时钟线"><text class="c-title" x="0" y="18">跑 crc 时各个模块的功耗，不含时钟线</text><line class="c-axis" x1="176" y1="30" x2="176" y2="186"/><text class="c-lab" x="168" y="47.0" text-anchor="end">寄存器堆</text><path class="c-f1" d="M176,34 h467.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-467.0 Z" tabindex="0" data-tip="寄存器堆：3,087 µW"/><text class="c-lab" x="654.0" y="47.0" style="font-weight:650">3,087 µW</text><text class="c-lab" x="168" y="77.0" text-anchor="end">ALU</text><path class="c-f1" d="M176,64 h56.6 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-56.6 Z" tabindex="0" data-tip="ALU：397 µW"/><text class="c-lab" x="243.6" y="77.0" style="font-weight:650">397 µW</text><text class="c-lab" x="168" y="107.0" text-anchor="end">译码器</text><path class="c-f1" d="M176,94 h2.1 a2.0597667638483963,2.0597667638483963 0 0 1 2.0597667638483963,2.0597667638483963 v13.880466472303208 a2.0597667638483963,2.0597667638483963 0 0 1 -2.0597667638483963,2.0597667638483963 h-2.1 Z" tabindex="0" data-tip="译码器：27 µW"/><text class="c-lab" x="187.1" y="107.0" style="font-weight:650">27 µW</text><text class="c-lab" x="168" y="137.0" text-anchor="end">访存对齐</text><path class="c-f1" d="M176,124 h4.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-4.4 Z" tabindex="0" data-tip="访存对齐：55 µW"/><text class="c-lab" x="191.4" y="137.0" style="font-weight:650">55 µW</text><text class="c-lab" x="168" y="167.0" text-anchor="end">其余（PC、比较器、选择器）</text><path class="c-f1" d="M176,154 h40.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-40.4 Z" tabindex="0" data-tip="其余（PC、比较器、选择器）：291 µW"/><text class="c-lab" x="227.4" y="167.0" style="font-weight:650">291 µW</text></svg></div><figcaption><span class="no">图 62-4</span><span>同一颗处理器，跑 <code>crc</code>。</span><span class="src">实测数据</span></figcaption></figure><details class="datatable"><summary>这张图的数据表</summary><div class="tbl "><table><thead><tr><th>模块</th><th class="r">crc µW</th><th class="r">copy µW</th></tr></thead><tbody><tr><td>寄存器堆</td><td class="r">3087</td><td class="r">2859</td></tr><tr><td>ALU</td><td class="r">397</td><td class="r">238</td></tr><tr><td>译码器</td><td class="r">27</td><td class="r">20</td></tr><tr><td>访存对齐</td><td class="r">55</td><td class="r">45</td></tr><tr><td>其余（PC、比较器、选择器）</td><td class="r">291</td><td class="r">217</td></tr></tbody></table></div></details></div></section>
+<p>寄存器堆一家占了八成，真正在算东西的 ALU 只占一成。原因就是上一节那一条：32 个寄存器，1024 只触发器，一个周期最多写其中的 32 只，可是时钟每个周期都送到每一只。动手的地方很清楚：<strong>不写的那些，不要给它们时钟。</strong></p>
+<p>为了能按模块分，这一次综合保留了模块的边界，工具不能跨着边界优化，所以合计比上一节多了不到 5%。</p>
+<h2 id="gating"><span class="sn">62.5</span><span>不用的时候，停掉时钟</span></h2>
+<p><code>if (en) q &lt;= d;</code> 综合出来是左边的样子：触发器每个周期都收时钟，不该更新的时候，前面的选择器把旧值再送回去，自己存自己一遍。</p>
+<figure class="fig draw zoomable" id="fig-power_icg"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 262" width="860" height="262" role="img"><text x="200" y="18" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >使能写在 if 里</text><text x="640" y="18" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="700" >时钟门控</text><path d="M120,66 L146,77.16 L146,116.84 L120,128 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><text x="128" y="86.6667" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" >0</text><text x="128" y="107.333" dy=".35em" font-size="10.5" text-anchor="middle" class="t-ctl m" font-weight="700" >1</text><rect x="210" y="72" width="70" height="50" rx="5" class="f-seq" stroke-width="1.5"/><text x="245" y="97" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >32 位</text><path d="M238,122 L245,113 L252,122" class="b-none s-seq" stroke-width="1.5"/><path d="M146,97 L210,97" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M280,97 L330,97" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M300,97 L300,53 Q300,46 293,46 L99,46 Q92,46 92,53 L92,79.6667 Q92,86.6667 99,86.6667 L120,86.6667" class="f-wire s-data" marker-end="url(#ah-data)"/><circle cx="300" cy="97" r="3.2" class="b-data"/><text x="60" y="107.333" dy=".35em" font-size="13" text-anchor="end" class="f-ink m" font-weight="700" >d</text><path d="M66,107.333 L120,107.333" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M133,160 L133,122.42" class="f-wire s-ctl" marker-end="url(#ah-ctl)"/><text x="133" y="172" dy=".35em" font-size="13" text-anchor="middle" class="t-ctl m" font-weight="700" >en</text><path d="M60,204 L238,204 Q245,204 245,197 L245,122" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2.6"/><text x="54" y="204" dy=".35em" font-size="13" text-anchor="end" class="t-hot m" font-weight="700" >clk</text><text x="200" y="232" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >时钟每个周期都到；不写的时候，把旧值再写一遍</text><text x="200" y="250" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >每一位前面还要一个选择器</text><rect x="520" y="170" width="96" height="58" rx="9" class="f-hot" stroke-width="1.5"/><text x="568" y="190" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >ICG</text><text x="568" y="209" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >锁存器 + 与门</text><rect x="700" y="72" width="70" height="50" rx="5" class="f-seq" stroke-width="1.5"/><text x="735" y="97" dy=".35em" font-size="13" text-anchor="middle" class="f-ink" font-weight="650" >32 位</text><path d="M728,122 L735,113 L742,122" class="b-none s-seq" stroke-width="1.5"/><text x="584" y="97" dy=".35em" font-size="13" text-anchor="end" class="f-ink m" font-weight="700" >d</text><path d="M590,97 L700,97" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M770,97 L820,97" class="f-wire s-data" marker-end="url(#ah-data)"/><text x="468" y="186" dy=".35em" font-size="13" text-anchor="end" class="t-ctl m" font-weight="700" >en</text><path d="M474,186 L520,186" class="f-wire s-ctl" marker-end="url(#ah-ctl)"/><text x="468" y="212" dy=".35em" font-size="13" text-anchor="end" class="t-hot m" font-weight="700" >clk</text><path d="M474,212 L520,212" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2.6"/><path d="M616,199 L728,199 Q735,199 735,192 L735,122" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2.6"/><text x="676" y="187" dy=".35em" font-size="13" text-anchor="middle" class="t-hot m" font-weight="700" >gclk</text><text x="640" y="250" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >en 为 0，时钟沿根本不来；选择器也省了</text><path d="M424,8 L424,254" class="f-wire s-line" style="stroke-width:1.2"/></svg></div><figcaption><span class="no">图 62-5</span><span>功能一样。左边每一位一个选择器，时钟照来不误；右边整组共用一个门控单元，<code>en</code> 为 0 时时钟沿根本到不了。</span></figcaption></figure>
+<p>右边的办法叫<em>时钟门控</em>。中间那个单元不能换成一个普通的与门：里面的锁存器保证，使能在时钟为高时变了，也要等时钟变低才放行，<a href="51-tapeout.html#flops">讲工艺库时</a>画过它的波形。</p>
+<section class="lab" id="lab-bank"><div class="hd"><span class="no">实验 62.5</span><h3>八个 32 位的字</h3><span class="dir">asic/power/</span></div><div class="in"><ol class="steps"><li><p>两种写法放在一个文件里。<code>GATE == 1</code> 自己放门控单元，另一支是平常的写法：</p><div class="code"><div class="bar"><a class="file" href="../asic/power/rtl/bank.sv">asic/power/rtl/bank.sv</a><span class="note">第 25–33 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">for</span> (<span class="tk-k">genvar</span> i = <span class="tk-n">0</span>; i &lt; N; i++) <span class="tk-k">begin</span> : g_word
+    <span class="tk-k">if</span> (GATE == <span class="tk-n">1</span>) <span class="tk-k">begin</span> : g_icg
+        <span class="tk-t">logic</span> gclk;
+        icg u_icg (.clk, .en (hit[i]), .gclk);
+        <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> gclk) q[i] &lt;= wdata;
+    <span class="tk-k">end</span> <span class="tk-k">else</span> <span class="tk-k">begin</span> : g_mux
+        <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">if</span> (hit[i]) q[i] &lt;= wdata;
+    <span class="tk-k">end</span>
+<span class="tk-k">end</span></code></pre></div></li><li><p>写得勤、写得少，各量一次。“工具门控”用的是平常的写法，只在综合时多给一个选项，让工具自己去找共用一个使能的触发器：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make bank">复制命令</button></div><pre><span class="l cmd">make bank</span><span class="l">8 个 32 位的字，50 MHz。每个周期有这么大的机会写一个字：合计功耗 µW（含时钟线）</span><span class="l">              100%      50%      10%      <span class="cj">面积</span> µm²</span><span class="l">  <span class="cj">不门控　</span>     767      727      691        9569</span><span class="l">  <span class="cj">工具门控</span>     219      166      122        6645</span><span class="l">  <span class="cj">手工门控</span>     217      164      120        6594</span></pre></div></li></ol></div></section>
+<ul><li>十个周期才写一次，不门控也要花 691 µW；门控之后 120 µW。</li><li>每个周期都写一个字，照样省七成：八个字里总有七个用不着时钟。</li><li>面积少了三成。256 个选择器换成了 8 个门控单元。</li><li>手工放的和工具放的几乎一样。所以平常照旧写 <code>if (en)</code>，综合时把门控打开；<a href="59-stdcell.html#flops">第 59 章《综合到标准单元》</a>说“一整组共用一个使能”，为的就是让工具找得到。手工例化留给工具看不出来的情形，比如整个模块有一段时间没事做。</li></ul>
+<section class="lab" id="lab-gating"><div class="hd"><span class="no">实验 62.6</span><h3>整颗处理器</h3><span class="dir">asic/power/</span></div><div class="in"><p>处理器的 RTL 一个字不改，综合时打开门控，再跑一遍四个程序：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make gating">复制命令</button></div><pre><span class="l cmd">make gating</span><span class="l">core_single 加上时钟门控（综合时 --icg，RTL 一个字没改）。单位 µW，时钟 = 时钟线 + 触发器内部 + 门控单元</span><span class="l"><span class="cj">程序</span>      <span class="cj">时钟：之前</span> → <span class="cj">之后</span>     <span class="cj">组合逻辑：之前</span> → <span class="cj">之后</span>     <span class="cj">合计：之前</span> → <span class="cj">之后</span></span><span class="l">spin        2471 →   143                1 →     1              2472 →   144   <span class="cj">省</span> 94%</span><span class="l">copy        2481 →   261             1057 →   890              3549 →  1160   <span class="cj">省</span> 67%</span><span class="l">sort        2478 →   243             1001 →   855              3489 →  1106   <span class="cj">省</span> 68%</span><span class="l">crc         2483 →   297             1519 →  1351              4013 →  1658   <span class="cj">省</span> 59%</span><span class="l">面积 57684 → 46455 µm²：每一位前面那个“写还是不写”的选择器不要了</span></pre></div>
+<figure class="fig chart" id="fig-power_gating"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 272" width="760" height="272" role="img" aria-label="core_single，50 MHz，1.8 V（mW）"><text class="c-title" x="0" y="18">core_single，50 MHz，1.8 V（mW）</text><rect class="c-f1" x="0.0" y="31" width="12" height="12" rx="3"/><text class="c-leg" x="17.0" y="41">时钟（时钟线、触发器内部、门控单元）</text><rect class="c-f2" x="249.0" y="31" width="12" height="12" rx="3"/><text class="c-leg" x="266.0" y="41">组合逻辑</text><line class="c-axis" x1="112" y1="54" x2="112" y2="268"/><text class="c-lab" x="104" y="70.0" text-anchor="end">原地转圈　不门控</text><rect class="c-f1" x="112.0" y="58" width="357.9" height="16" tabindex="0" data-tip="原地转圈　不门控 · 时钟（时钟线、触发器内部、门控单元）：2.47 mW"/><path class="c-f2" d="M471.9,58 h0.5 a0.5,0.5 0 0 1 0.5,0.5 v15.0 a0.5,0.5 0 0 1 -0.5,0.5 h-0.5 Z" tabindex="0" data-tip="原地转圈　不门控 · 组合逻辑：0.00 mW"/><text class="c-lab" x="479.1" y="70.0" style="font-weight:650">2.47 mW</text><text class="c-lab" x="104" y="96.0" text-anchor="end">原地转圈　门控</text><rect class="c-f1" x="112.0" y="84" width="18.8" height="16" tabindex="0" data-tip="原地转圈　门控 · 时钟（时钟线、触发器内部、门控单元）：0.14 mW"/><path class="c-f2" d="M132.8,84 h0.5 a0.5,0.5 0 0 1 0.5,0.5 v15.0 a0.5,0.5 0 0 1 -0.5,0.5 h-0.5 Z" tabindex="0" data-tip="原地转圈　门控 · 组合逻辑：0.00 mW"/><text class="c-lab" x="139.9" y="96.0" style="font-weight:650">0.14 mW</text><text class="c-lab" x="104" y="122.0" text-anchor="end">搬数据　不门控</text><rect class="c-f1" x="112.0" y="110" width="359.5" height="16" tabindex="0" data-tip="搬数据　不门控 · 时钟（时钟线、触发器内部、门控单元）：2.48 mW"/><path class="c-f2" d="M473.5,110 h149.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-149.9 Z" tabindex="0" data-tip="搬数据　不门控 · 组合逻辑：1.06 mW"/><text class="c-lab" x="634.4" y="122.0" style="font-weight:650">3.54 mW</text><text class="c-lab" x="104" y="148.0" text-anchor="end">搬数据　门控</text><rect class="c-f1" x="112.0" y="136" width="36.0" height="16" tabindex="0" data-tip="搬数据　门控 · 时钟（时钟线、触发器内部、门控单元）：0.26 mW"/><path class="c-f2" d="M150.0,136 h125.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-125.6 Z" tabindex="0" data-tip="搬数据　门控 · 组合逻辑：0.89 mW"/><text class="c-lab" x="286.6" y="148.0" style="font-weight:650">1.15 mW</text><text class="c-lab" x="104" y="174.0" text-anchor="end">排序　不门控</text><rect class="c-f1" x="112.0" y="162" width="359.0" height="16" tabindex="0" data-tip="排序　不门控 · 时钟（时钟线、触发器内部、门控单元）：2.48 mW"/><path class="c-f2" d="M473.0,162 h141.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-141.9 Z" tabindex="0" data-tip="排序　不门控 · 组合逻辑：1.00 mW"/><text class="c-lab" x="625.9" y="174.0" style="font-weight:650">3.48 mW</text><text class="c-lab" x="104" y="200.0" text-anchor="end">排序　门控</text><rect class="c-f1" x="112.0" y="188" width="33.4" height="16" tabindex="0" data-tip="排序　门控 · 时钟（时钟线、触发器内部、门控单元）：0.24 mW"/><path class="c-f2" d="M147.4,188 h120.5 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-120.5 Z" tabindex="0" data-tip="排序　门控 · 组合逻辑：0.85 mW"/><text class="c-lab" x="278.9" y="200.0" style="font-weight:650">1.10 mW</text><text class="c-lab" x="104" y="226.0" text-anchor="end">算 CRC　不门控</text><rect class="c-f1" x="112.0" y="214" width="359.7" height="16" tabindex="0" data-tip="算 CRC　不门控 · 时钟（时钟线、触发器内部、门控单元）：2.48 mW"/><path class="c-f2" d="M473.7,214 h217.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-217.3 Z" tabindex="0" data-tip="算 CRC　不门控 · 组合逻辑：1.52 mW"/><text class="c-lab" x="702.0" y="226.0" style="font-weight:650">4.00 mW</text><text class="c-lab" x="104" y="252.0" text-anchor="end">算 CRC　门控</text><rect class="c-f1" x="112.0" y="240" width="41.3" height="16" tabindex="0" data-tip="算 CRC　门控 · 时钟（时钟线、触发器内部、门控单元）：0.30 mW"/><path class="c-f2" d="M155.3,240 h192.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-192.9 Z" tabindex="0" data-tip="算 CRC　门控 · 组合逻辑：1.35 mW"/><text class="c-lab" x="359.2" y="252.0" style="font-weight:650">1.65 mW</text></svg></div><figcaption><span class="no">图 62-6</span><span>每个程序两行，上面不门控，下面门控。橙色也短了一点：寄存器堆每一位前面的选择器没有了，写回的数据不必每个周期在一千个选择器上跑一遍。</span><span class="src">实测数据</span></figcaption></figure><details class="datatable"><summary>这张图的数据表</summary><div class="tbl "><table><thead><tr><th></th><th class="r">时钟 mW</th><th class="r">组合逻辑 mW</th></tr></thead><tbody><tr><td>原地转圈　不门控</td><td class="r">2.471</td><td class="r">0.001</td></tr><tr><td>原地转圈　门控</td><td class="r">0.143</td><td class="r">0.001</td></tr><tr><td>搬数据　不门控</td><td class="r">2.481</td><td class="r">1.057</td></tr><tr><td>搬数据　门控</td><td class="r">0.261</td><td class="r">0.890</td></tr><tr><td>排序　不门控</td><td class="r">2.478</td><td class="r">1.001</td></tr><tr><td>排序　门控</td><td class="r">0.243</td><td class="r">0.855</td></tr><tr><td>算 CRC　不门控</td><td class="r">2.483</td><td class="r">1.519</td></tr><tr><td>算 CRC　门控</td><td class="r">0.297</td><td class="r">1.351</td></tr></tbody></table></div></details></div></section>
+<p><code>crc</code> 省掉近六成，<code>spin</code> 省掉九成多，面积还小了两成。等待时花的电，从算 CRC 时的六成降到不足一成。</p>
+<div class="box ask"><div class="hd"><span class="tag">你可能会问</span>FPGA 上也要这样做吗</div><p>不用自己搭。FPGA 的触发器<a href="03-latchff.html#ffpins">自带使能脚</a>，时钟走专用的线；用普通逻辑搭一个门控，反而把时钟引到普通的线上去了。写 <code>if (en)</code>，两边都合适。真要停掉一大片，用厂家提供的带使能的时钟缓冲器。</p></div>
+<h2 id="race"><span class="sn">62.6</span><span>门控单元自己也有延迟</span></h2>
+<p>省电有代价。时钟要穿过门控单元，后面的触发器就比别人晚半纳秒收到它。把两颗处理器的网表拿来，跑同一个 <code>crc</code>，仿真三遍：单元没有延迟；有延迟，但假设时钟同时到每一只触发器；有延迟，门控单元的也照实算。</p>
+<section class="lab" id="lab-race"><div class="hd"><span class="no">实验 62.7</span><h3>一个错的答案</h3><span class="dir">asic/power/</span></div><div class="in"><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make race">复制命令</button></div><pre><span class="l cmd">make race</span><span class="l">程序 crc 的答案，三种仿真；和 OpenSTA 让时钟真的穿过门控单元之后，最紧的保持时间余量</span><span class="l"><span class="cj">处理器</span>    <span class="cj">单元没有延迟</span>   <span class="cj">有延迟，时钟同时到</span>   <span class="cj">有延迟，门控单元也有</span>      <span class="cj">门控时钟晚到</span>    <span class="cj">保持时间余量</span></span><span class="l"><span class="cj">单周期</span>      2b00326f         2b00326f             2b00326f            0.498 ns      +0.491 ns</span><span class="l"><span class="cj">多周期</span>      2b00326f         2b00326f             00000000            0.498 ns      -0.142 ns  ← <span class="cj">不够</span></span><span class="l">多周期最紧的路 u_regs.q[5] → a[5]：新数据 0.415 ns 就到，时钟 0.498 ns 才到，还要保持 0.060 ns</span></pre></div></div></section>
+<p>CRC 的答案应当是 <code>2b00326f</code>，多周期处理器最后一次却得到 0。最后一行指出了错在哪里：<code>a</code> 前面的门控单元让时钟晚到 0.498 ns，寄存器堆读出来的新数据只过了两个门，0.415 ns 就到了。时钟沿来的时候，该存的旧值已经被冲掉。</p>
+<p>这是<a href="03-latchff.html#hold">保持时间不够</a>，和频率无关，降频也没有用。真的芯片靠两样东西防它：<a href="64-gds.html#cts">做时钟树</a>的时候让各处的时钟差不多同时到，门控单元的延迟也算在里面；再逐条检查保持时间，不够的路上插缓冲器。单周期处理器这次没有错，只是因为它的每条路都够长。</p>
+<div class="box warn"><div class="hd"><span class="tag">陷阱</span>从这里往后的一条假设</div><p>这一章的网表还没有时钟树。后面凡是带延迟的仿真，都把门控单元的延迟当成 0，也就是假设时钟树已经把这段差补平了。</p></div>
+<h2 id="iso"><span class="sn">62.7</span><span>不用的时候，让输入别动</span></h2>
+<p>组合逻辑没有时钟可停，它花不花电，只看输入动不动。乘法器的结果没有人要，输入线上的数却每个周期都在变，它就每个周期空算一遍。<a href="07-alu.html">第 7 章《比较、移位与 ALU》</a>留下的那个问题在这里回答：</p>
+<figure class="fig draw zoomable" id="fig-power_iso"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 188" width="860" height="188" role="img"><text x="210" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >操作数直接进：每个周期都空算一遍</text><rect x="210" y="50" width="110" height="84" rx="9" class="f-hot" stroke-width="1.5"/><text x="265" y="83" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >乘法器</text><text x="265" y="102" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >一千多个单元</text><text x="54" y="72" dy=".35em" font-size="13" text-anchor="end" class="f-ink m" font-weight="700" >a</text><path d="M60,72 L210,72" class="f-wire s-data" marker-end="url(#ah-data)"/><text x="54" y="112" dy=".35em" font-size="13" text-anchor="end" class="f-ink m" font-weight="700" >b</text><path d="M60,112 L210,112" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M320,92 L366,92" class="f-wire s-data" marker-end="url(#ah-data)"/><text x="640" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >操作数隔离：不用的时候输入钉在 0</text><rect x="640" y="50" width="110" height="84" rx="9" class="f-mem" stroke-width="1.5"/><text x="695" y="83" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >乘法器</text><text x="695" y="102" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >一千多个单元</text><text x="484" y="72" dy=".35em" font-size="13" text-anchor="end" class="f-ink m" font-weight="700" >a</text><path d="M552,61 H571.72 A11.56,11.56 0 0 1 571.72,84.12 H552 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><path d="M490,67.2 L552,67.2" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M583.28,72.56 L640,72.56" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M530,160 L530,84.6464 Q530,77.6464 537,77.6464 L552,77.6464" class="f-wire s-ctl"/><text x="484" y="112" dy=".35em" font-size="13" text-anchor="end" class="f-ink m" font-weight="700" >b</text><path d="M552,101 H571.72 A11.56,11.56 0 0 1 571.72,124.12 H552 Z" class="f-ctl" stroke-width="1.5" stroke-linejoin="round"/><path d="M490,107.2 L552,107.2" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M583.28,112.56 L640,112.56" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M530,160 L530,124.646 Q530,117.646 537,117.646 L552,117.646" class="f-wire s-ctl"/><text x="530" y="172" dy=".35em" font-size="13" text-anchor="middle" class="t-ctl m" font-weight="700" >en</text><path d="M750,92 L796,92" class="f-wire s-data" marker-end="url(#ah-data)"/></svg></div><figcaption><span class="no">图 62-7</span><span>左：要不要结果，乘法器都在翻。右：不要的时候，与门把两个操作数压成 0，里面的一千多个单元一动不动。</span></figcaption></figure>
+<section class="lab" id="lab-mul"><div class="hd"><span class="no">实验 62.8</span><h3>一个时常闲着的乘法器</h3><span class="dir">asic/power/</span></div><div class="in"><ol class="steps"><li><p>三种写法。<code>MODE = 2</code> 换一个办法：用寄存器保住上一次的操作数，输入完全不动，代价是结果晚一个周期：</p><div class="code"><div class="bar"><a class="file" href="../asic/power/rtl/mul_iso.sv">asic/power/rtl/mul_iso.sv</a><span class="note">第 17–29 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">if</span> (MODE == <span class="tk-n">2</span>) <span class="tk-k">begin</span> : g_hold
+    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) <span class="tk-k">begin</span>
+        <span class="tk-k">if</span> (en) <span class="tk-k">begin</span>
+            ma &lt;= a;
+            mb &lt;= b;
+        <span class="tk-k">end</span>
+        take &lt;= en;
+    <span class="tk-k">end</span>
+<span class="tk-k">end</span> <span class="tk-k">else</span> <span class="tk-k">begin</span> : g_comb
+    <span class="tk-k">assign</span> ma   = (MODE == <span class="tk-n">1</span>) ? a &amp; {<span class="tk-n">16</span>{en}} : a;
+    <span class="tk-k">assign</span> mb   = (MODE == <span class="tk-n">1</span>) ? b &amp; {<span class="tk-n">16</span>{en}} : b;
+    <span class="tk-k">assign</span> take = en;
+<span class="tk-k">end</span></code></pre></div></li><li><p>每个周期都用，和八个周期用一次，各量一遍：</p><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make mul">复制命令</button></div><pre><span class="l cmd">make mul</span><span class="l">16 × 16 乘法器，50 MHz，输入每个周期都换。合计功耗 µW（含时钟线）</span><span class="l">                    <span class="cj">每个周期都用</span>    <span class="cj">八个周期用一次</span>     <span class="cj">面积</span> µm²</span><span class="l">  <span class="cj">操作数直接进　</span>       648              592            9369</span><span class="l">  <span class="cj">不用时压成</span> 0<span class="cj">　</span>       649              220            9585</span><span class="l">  <span class="cj">不用时保持不动</span>       772              242           10299</span></pre></div></li></ol></div></section>
+<p>这叫<em>操作数隔离</em>。八个周期用一次时省掉六成多，面积只多 2%；每个周期都用，它一点好处也没有。保持不动听上去更省，不必压成 0 再变回来，可是多出来的 32 只触发器自己要收时钟，这里反而输给了与门。</p>
+<p>什么时候值得做，问三件事：这一块大不大，闲的时候多不多，使能来得早不早。使能要是比操作数还晚，操作数会先漏进去一次。那排与门也在路上，会占掉一点时间。</p>
+<h2 id="code"><span class="sn">62.8</span><span>少翻几根线的编码</span></h2>
+<p>计数器从 7 走到 8，二进制 <code>0111</code> 变 <code>1000</code>，四根线全翻。换成<a class="term" href="a6-glossary.html#t-graycode" data-tip="Gray code（格雷码）：相邻两个数只差一位的编码">格雷码</a>，每一步只翻一根。该不该把计数器都换成格雷码？</p>
+<section class="lab" id="lab-code"><div class="hd"><span class="no">实验 62.9</span><h3>三种计数器，两种线</h3><span class="dir">asic/power/</span></div><div class="in"><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make code">复制命令</button></div><pre><span class="l cmd">make code</span><span class="l">0 – 15 循环计数，50 MHz。合计功耗 µW（含时钟线）</span><span class="l">          <span class="cj">每周期翻几根线</span>    <span class="cj">每根线</span> 33 fF<span class="cj">（附近的门）</span>    <span class="cj">每根线</span> 1000 fF<span class="cj">（很长的线）</span></span><span class="l">  <span class="cj">二进制</span>        1.88                 19.5                       166.1</span><span class="l">  <span class="cj">格雷码</span>        1.00                 26.4                       104.0</span><span class="l">  <span class="cj">独热码</span>        2.00                 46.5                       202.2</span></pre></div>
+<figure class="fig chart" id="fig-power_code"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 130" width="390" height="130" role="img" aria-label="每根线 33 fF：附近的门"><text class="c-title" x="0" y="18">每根线 33 fF：附近的门</text><line class="c-axis" x1="49" y1="30" x2="49" y2="126"/><text class="c-lab" x="41" y="47.0" text-anchor="end">二进制</text><path class="c-f1" d="M49,34 h111.7 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-111.7 Z" tabindex="0" data-tip="二进制：19.5 µW"/><text class="c-lab" x="171.7" y="47.0" style="font-weight:650">19.5 µW</text><text class="c-lab" x="41" y="77.0" text-anchor="end">格雷码</text><path class="c-f1" d="M49,64 h152.7 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-152.7 Z" tabindex="0" data-tip="格雷码：26.4 µW"/><text class="c-lab" x="212.7" y="77.0" style="font-weight:650">26.4 µW</text><text class="c-lab" x="41" y="107.0" text-anchor="end">独热码</text><path class="c-f1" d="M49,94 h272.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-272.0 Z" tabindex="0" data-tip="独热码：46.5 µW"/><text class="c-lab" x="332.0" y="107.0" style="font-weight:650">46.5 µW</text></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 130" width="390" height="130" role="img" aria-label="每根线 1000 fF：很长的线"><text class="c-title" x="0" y="18">每根线 1000 fF：很长的线</text><line class="c-axis" x1="49" y1="30" x2="49" y2="126"/><text class="c-lab" x="41" y="47.0" text-anchor="end">二进制</text><path class="c-f1" d="M49,34 h216.2 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-216.2 Z" tabindex="0" data-tip="二进制：166.1 µW"/><text class="c-lab" x="276.2" y="47.0" style="font-weight:650">166.1 µW</text><text class="c-lab" x="41" y="77.0" text-anchor="end">格雷码</text><path class="c-f1" d="M49,64 h133.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-133.8 Z" tabindex="0" data-tip="格雷码：104 µW"/><text class="c-lab" x="193.8" y="77.0" style="font-weight:650">104 µW</text><text class="c-lab" x="41" y="107.0" text-anchor="end">独热码</text><path class="c-f1" d="M49,94 h264.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-264.0 Z" tabindex="0" data-tip="独热码：202.2 µW"/><text class="c-lab" x="324.0" y="107.0" style="font-weight:650">202.2 µW</text></svg></div><figcaption><span class="no">图 62-8</span><span>同样从 0 数到 15。线短的时候二进制最省，线长的时候格雷码最省。</span><span class="src">实测数据</span></figcaption></figure><details class="datatable"><summary>这张图的数据表</summary><div class="tbl "><table><thead><tr><th>编码</th><th class="r">每周期翻几根</th><th class="r">33 fF 时 µW</th><th class="r">1000 fF 时 µW</th></tr></thead><tbody><tr><td>二进制</td><td class="r">1.88</td><td class="r">19.5</td><td class="r">166.1</td></tr><tr><td>格雷码</td><td class="r">1.00</td><td class="r">26.4</td><td class="r">104.0</td></tr><tr><td>独热码</td><td class="r">2.00</td><td class="r">46.5</td><td class="r">202.2</td></tr></tbody></table></div></details></div></section>
+<p>线短的时候，二进制最省。格雷码每步少翻一根，可是它要多存一份数，多出来的触发器每个周期都收时钟，比省下来的翻转还贵。线长到 1000 fF，一次翻转就很值钱了，格雷码省掉近四成。独热码每步固定翻两根，还要 16 只触发器，两边都不占便宜；<a href="11-fsm.html">状态机</a>用它是为了译码快，不是为了省电。</p>
+<p>所以改编码只用在长线上：跨过整颗芯片的地址总线，或者芯片的引脚。</p>
+<h2 id="glitch"><span class="sn">62.9</span><span>毛刺也要付钱</span></h2>
+<p>到这里为止的仿真里，单元没有延迟，输入一变，输出立刻就是最后的值。真的电路里，先到的输入让输出翻过去，后到的再把它翻回来，这是<a class="term" href="a6-glossary.html#t-glitch" data-tip="glitch（毛刺）：组合逻辑稳定之前，输出上短暂的错误跳动">毛刺</a>。功能上不要紧，等它稳定就行；可是每翻一次都要付钱。</p>
+<section class="lab" id="lab-glitch"><div class="hd"><span class="no">实验 62.10</span><h3>把延迟加回去</h3><span class="dir">asic/power/</span></div><div class="in"><p>同样的网表，同样的输入，这一次给每个单元填上工艺库算出来的延迟：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make glitch">复制命令</button></div><pre><span class="l cmd">make glitch</span><span class="l">同样的网表、同样的输入，仿真两遍：先让单元没有延迟，再给每个单元填上它自己的延迟</span><span class="l">                          <span class="cj">一共翻了多少次</span>            <span class="cj">组合逻辑</span> µW       <span class="cj">毛刺占</span></span><span class="l">  乘法器（16 × 16，每个周期换操作数）</span><span class="l">                         427128 →   891333           512 →   1012       49%</span><span class="l">  处理器（core_single，门控，crc）</span><span class="l">                        1534807 →  2569997          1351 →   2048       34%</span></pre></div></div></section>
+<p>乘法器翻的次数多了一倍，组合逻辑的功耗里一半是毛刺；处理器里是三分之一。门的级数越多，几条路长短差得越远，毛刺越多，乘法器里部分积一层一层地加，最典型。能做的有三件：</p>
+<ul><li>大块组合逻辑的输入先存一级，让它们同时到。</li><li>从中间切一刀。毛刺过不了触发器，<a href="30-pipe1.html">流水线</a>顺带就把它挡住了。</li><li>不用的时候隔离操作数，毛刺也一起省掉。</li></ul>
+<div class="box note"><div class="hd"><span class="tag">概念</span>这一份只是估计</div><p>仿真器处理窄脉冲的办法很粗：比门的延迟还窄就整个吞掉，宽一点就当成满幅的一上一下（<a href="18-simulator.html">第 18 章《仿真器是怎么工作的》</a>里叫惯性延迟）。真的电路里，窄脉冲只升到一半，花的也是一部分。</p></div>
+<h2 id="volt"><span class="sn">62.10</span><span>降电压，降频率</span></h2>
+<section class="lab" id="lab-corners"><div class="hd"><span class="no">实验 62.11</span><h3>同样的翻转，换三个工艺角</h3><span class="dir">asic/power/</span></div><div class="in"><p>网表不变，翻转的记录不变，只把库换掉：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make corners">复制命令</button></div><pre><span class="l cmd">make corners</span><span class="l">同一份网表、同一份翻转记录（crc），换三个工艺角的库</span><span class="l"><span class="cj">工艺角</span>             <span class="cj">翻转和内部</span> µW   <span class="cj">是</span> tt <span class="cj">的</span>   V² <span class="cj">的比值</span>      <span class="cj">漏电</span> µW     <span class="cj">最高频率</span> MHz</span><span class="l">tt_025C_1v80           1658        1.00       1.00          0.017           81</span><span class="l">ss_100C_1v60           1289        0.78       0.79         27.302           44</span><span class="l">ff_n40C_1v95           1983        1.20       1.17          0.034          117</span></pre></div></div></section>
+<p>第三列和第四列几乎重合：动态功耗跟着电压的平方走。漏电从 0.017 µW 涨到 27 µW，一千六百倍，主要是温度的功劳，<a href="54-spice.html#leak">第 54 章《晶体管级仿真》</a>里量过单个的门。</p>
+<p>电压能省电，频率呢？频率减半，功率减半，可是同样多的指令要跑两倍的时间，乘起来一样。<strong>只降频率，不省能量。</strong> 频率降下来的真正用处是腾出时间：门可以慢一点了，电压就可以跟着降。电压和频率一起调，叫 <em>DVFS</em>。</p>
+<figure class="fig chart" id="fig-power_dvfs"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" role="img" aria-label="core_single（门控）跑 crc，每条指令的能量"><text class="c-title" x="6" y="17">core_single（门控）跑 crc，每条指令的能量</text><line class="c-line c-s2" x1="6" y1="33" x2="22" y2="33"/><text class="c-leg" x="27" y="37">一直用 1.8 V</text><line class="c-line c-s1" x1="118" y1="33" x2="134" y2="33"/><text class="c-leg" x="139" y="37">电压降到刚好够</text><text class="c-tick" x="6" y="59">pJ</text><line class="c-axis" x1="52" y1="280.0" x2="624" y2="280.0"/><text class="c-tick" x="45" y="284.0" text-anchor="end">0</text><line class="c-grid" x1="52" y1="202.9" x2="624" y2="202.9"/><text class="c-tick" x="45" y="206.9" text-anchor="end">20</text><line class="c-grid" x1="52" y1="125.8" x2="624" y2="125.8"/><text class="c-tick" x="45" y="129.8" text-anchor="end">40</text><line class="c-axis" x1="52" y1="280" x2="624" y2="280"/><line class="c-axis" x1="52.0" y1="280" x2="52.0" y2="284"/><text class="c-tick" x="52.0" y="297" text-anchor="middle">0</text><line class="c-axis" x1="119.3" y1="280" x2="119.3" y2="284"/><text class="c-tick" x="119.3" y="297" text-anchor="middle">10</text><line class="c-axis" x1="186.6" y1="280" x2="186.6" y2="284"/><text class="c-tick" x="186.6" y="297" text-anchor="middle">20</text><line class="c-axis" x1="253.9" y1="280" x2="253.9" y2="284"/><text class="c-tick" x="253.9" y="297" text-anchor="middle">30</text><line class="c-axis" x1="321.2" y1="280" x2="321.2" y2="284"/><text class="c-tick" x="321.2" y="297" text-anchor="middle">40</text><line class="c-axis" x1="388.5" y1="280" x2="388.5" y2="284"/><text class="c-tick" x="388.5" y="297" text-anchor="middle">50</text><line class="c-axis" x1="455.8" y1="280" x2="455.8" y2="284"/><text class="c-tick" x="455.8" y="297" text-anchor="middle">60</text><line class="c-axis" x1="523.1" y1="280" x2="523.1" y2="284"/><text class="c-tick" x="523.1" y="297" text-anchor="middle">70</text><line class="c-axis" x1="590.4" y1="280" x2="590.4" y2="284"/><text class="c-tick" x="590.4" y="297" text-anchor="middle">80</text><text class="c-tick" x="338" y="315" text-anchor="middle">需要的频率 MHz</text><path class="c-line c-s2" d="M52.0,92.7 L594.0,92.7"/><path class="c-line c-s1" d="M67.1,243.1 L94.7,233.1 L137.6,222.0 L247.6,196.5 L367.4,166.5 L484.6,131.9 L594.0,92.7"/><circle class="c-dot c-f1" cx="67.1" cy="243.1" r="4"/><circle class="c-dot c-f1" cx="94.7" cy="233.1" r="4"/><circle class="c-dot c-f1" cx="137.6" cy="222.0" r="4"/><circle class="c-dot c-f1" cx="247.6" cy="196.5" r="4"/><circle class="c-dot c-f1" cx="367.4" cy="166.5" r="4"/><circle class="c-dot c-f1" cx="484.6" cy="131.9" r="4"/><circle class="c-dot c-f1" cx="594.0" cy="92.7" r="4"/><text class="c-lab" x="77.2" y="257.1" text-anchor="start">0.8 V</text><text class="c-lab" x="147.7" y="236.1" text-anchor="start">1 V</text><text class="c-lab" x="257.6" y="210.6" text-anchor="start">1.2 V</text><text class="c-lab" x="377.5" y="180.5" text-anchor="start">1.4 V</text><text class="c-lab" x="494.7" y="146.0" text-anchor="start">1.6 V</text><circle class="c-hit" cx="52.0" cy="92.7" r="9" tabindex="0" data-tip="一直用 1.8 V　0 MHz，48.6 pJ"/><circle class="c-hit" cx="594.0" cy="92.7" r="9" tabindex="0" data-tip="一直用 1.8 V　80.54 MHz，48.6 pJ"/><circle class="c-hit" cx="67.1" cy="243.1" r="9" tabindex="0" data-tip="电压降到刚好够　2.249 MHz，9.585 pJ"/><circle class="c-hit" cx="94.7" cy="233.1" r="9" tabindex="0" data-tip="电压降到刚好够　6.351 MHz，12.16 pJ"/><circle class="c-hit" cx="137.6" cy="222.0" r="9" tabindex="0" data-tip="电压降到刚好够　12.71 MHz，15.04 pJ"/><circle class="c-hit" cx="247.6" cy="196.5" r="9" tabindex="0" data-tip="电压降到刚好够　29.06 MHz，21.65 pJ"/><circle class="c-hit" cx="367.4" cy="166.5" r="9" tabindex="0" data-tip="电压降到刚好够　46.86 MHz，29.44 pJ"/><circle class="c-hit" cx="484.6" cy="131.9" r="9" tabindex="0" data-tip="电压降到刚好够　64.29 MHz，38.41 pJ"/><circle class="c-hit" cx="594.0" cy="92.7" r="9" tabindex="0" data-tip="电压降到刚好够　80.54 MHz，48.6 pJ"/></svg></div><figcaption><span class="no">图 62-9</span><span>单周期处理器跑 <code>crc</code>，每条指令要多少能量。1.8 V 的那一点是这一章量的（已经算上毛刺），能量和延迟随电压怎样变，借用<a href="54-spice.html#energy">反相器的仿真结果</a>，所以整条线是推算。</span><span class="src">推算：两章的实测相乘</span></figcaption></figure><details class="datatable"><summary>这张图的数据表</summary><div class="tbl "><table><thead><tr><th>电压 V</th><th class="r">最高频率 MHz</th><th class="r">每条指令 pJ</th></tr></thead><tbody><tr><td>0.80</td><td class="r">2.2</td><td class="r">9.6</td></tr><tr><td>0.90</td><td class="r">6.4</td><td class="r">12.2</td></tr><tr><td>1.00</td><td class="r">12.7</td><td class="r">15.0</td></tr><tr><td>1.20</td><td class="r">29.1</td><td class="r">21.7</td></tr><tr><td>1.40</td><td class="r">46.9</td><td class="r">29.4</td></tr><tr><td>1.60</td><td class="r">64.3</td><td class="r">38.4</td></tr><tr><td>1.80</td><td class="r">80.5</td><td class="r">48.6</td></tr></tbody></table></div></details>
+<figure class="fig draw zoomable" id="fig-power_race"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 214" width="860" height="214" role="img"><text x="210" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >跑完就歇：1.8 V，80 MHz</text><path d="M60,40 L60,168" class="f-wire s-line" style="stroke-width:1.4"/><path d="M60,168 L380,168" class="f-wire s-line" marker-end="url(#ah-ink)"/><rect x="61" y="56" width="100" height="112" rx="2" class="f-hot" stroke-width="1.3"/><text font-size="12" text-anchor="middle" class="f-ink" font-weight="650" ><tspan x="111" y="103.9" dy=".35em">同样多</tspan><tspan x="111" y="120.1" dy=".35em">的指令</tspan></text><text x="250" y="156" dy=".35em" font-size="12" text-anchor="middle" class="f-ink2" >时钟关掉</text><path d="M339,40 L339,168" class="f-wire s-ctl f-dash" style="stroke-width:1.4"/><text x="339" y="184" dy=".35em" font-size="12" text-anchor="middle" class="t-ctl" font-weight="650" >期限</text><text x="54" y="50" dy=".35em" font-size="11.5" text-anchor="end" class="f-ink2" >功率</text><text x="640" y="18" dy=".35em" font-size="13.5" text-anchor="middle" class="f-ink" font-weight="700" >刚好赶上：1.2 V，约 29 MHz</text><path d="M490,40 L490,168" class="f-wire s-line" style="stroke-width:1.4"/><path d="M490,168 L810,168" class="f-wire s-line" marker-end="url(#ah-ink)"/><rect x="491" y="150" width="278" height="18" rx="2" class="f-mem" stroke-width="1.3"/><text x="630" y="132" dy=".35em" font-size="12" text-anchor="middle" class="f-ink" font-weight="650" >同样多的指令，能量剩 45%</text><path d="M769,40 L769,168" class="f-wire s-ctl f-dash" style="stroke-width:1.4"/><text x="769" y="184" dy=".35em" font-size="12" text-anchor="middle" class="t-ctl" font-weight="650" >期限</text><text x="484" y="50" dy=".35em" font-size="11.5" text-anchor="end" class="f-ink2" >功率</text><text x="430" y="204" dy=".35em" font-size="12.5" text-anchor="middle" class="f-ink" >方块的面积就是能量</text></svg></div><figcaption><span class="no">图 62-10</span><span>任务有期限，提前做完再歇着，不如刚好赶上。右边慢到将近三分之一，方块的面积却小了一半多。</span></figcaption></figure>
+<p>下面的部件把四个旋钮放在一起。1.8 V、50 MHz 的数是前面量到的，没有算毛刺；别的电压和频率按上面那条线推算。</p>
+<script type="application/json" id="power-data">{"fmax":80.54,"volts":[[0.8,0.1972,35.8073],[0.9,0.2503,12.681],[1.0,0.3094,6.3347],[1.2,0.4456,2.7715],[1.4,0.6058,1.7186],[1.6,0.7904,1.2527],[1.8,1.0,1.0],[1.95,1.1741,0.8781]],"progs":{"spin":{"zh":"原地转圈","plain":{"clk":2470.9,"comb":0.8,"leak":0.019},"gated":{"clk":142.7,"comb":0.8,"leak":0.016}},"copy":{"zh":"搬数据","plain":{"clk":2481.3,"comb":1067.6,"leak":0.02},"gated":{"clk":260.7,"comb":899.2,"leak":0.017}},"sort":{"zh":"排序","plain":{"clk":2478.0,"comb":1011.0,"leak":0.02},"gated":{"clk":242.9,"comb":863.6,"leak":0.017}},"crc":{"zh":"算 CRC","plain":{"clk":2482.6,"comb":1530.2,"leak":0.02},"gated":{"clk":297.2,"comb":1360.8,"leak":0.017}}}}</script>
+<div class="widget" data-w="power_knobs" data-args="{}"><div class="hd"><span class="tag">动手试</span>电压、频率、程序、门控</div><div class="w-body"><noscript>这个部件需要浏览器开启 JavaScript。</noscript></div></div>
+<p>先拖频率，看“每条指令”那一格几乎不动；再点“这个频率用最低的电压”，看它降下来。把电压拖到 0.8 V，最快只剩 2 MHz 多一点。</p>
+<div class="box real"><div class="hd"><span class="tag">真实项目里</span>先升电压，再升频率</div><p>切换的次序不能反。要变快，先把电压升上去，等它稳了再提频率；要变慢，先降频率，再降电压。中间的任何一刻，频率都不能超过当时的电压撑得住的那个数。</p>
+<p>电压也不能一直降下去。先撑不住的常常是<a href="54-spice.html#mc">存储器</a>：逻辑门只是变慢，存储单元会丢数。</p></div>
+<h2 id="epi"><span class="sn">62.11</span><span>比能量，不比功率</span></h2>
+<p>功率是每秒花多少，电池里装的是能量。两颗处理器做同一件事，要比的是做完它一共花多少：</p>
+<p><strong>每条指令的能量 = 功率 ÷ 频率 × CPI</strong></p>
+<section class="lab" id="lab-cores"><div class="hd"><span class="no">实验 62.12</span><h3>四颗处理器，同一个程序</h3><span class="dir">asic/power/</span></div><div class="in"><div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make cores">复制命令</button></div><pre><span class="l cmd">make cores</span><span class="l">四颗处理器跑 crc（1496 条指令），都加了时钟门控，50 MHz，1.8 V，毛刺也算在内。能量 = 功率 ÷ 频率 × CPI</span><span class="l"><span class="cj">处理器</span>          <span class="cj">面积</span> µm²   <span class="cj">最高频率</span>    CPI   <span class="cj">百万条</span>/<span class="cj">秒</span>   <span class="cj">功率</span> µW   <span class="cj">时钟和触发器</span>   <span class="cj">每条指令</span> pJ</span><span class="l"><span class="cj">多周期</span>            42697     113 MHz    3.15        36        1221           369          76.8</span><span class="l"><span class="cj">单周期</span>            46455      81 MHz    1.00        81        2430           373          48.6</span><span class="l"><span class="cj">五级流水</span>          57423     113 MHz    1.26        90        2806          1140          70.6</span><span class="l"><span class="cj">流水</span> + <span class="cj">中断</span>       75806     107 MHz    1.26        85        3540          1739          89.1</span></pre></div>
+<figure class="fig chart" id="fig-power_cores"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 340" width="620" height="340" role="img" aria-label="四颗处理器跑 crc"><text class="c-title" x="12" y="18">四颗处理器跑 crc</text><line class="c-axis" x1="58" y1="296.0" x2="600" y2="296.0"/><text class="c-tick" x="50" y="300.0" text-anchor="end">0</text><line class="c-grid" x1="58" y1="244.8" x2="600" y2="244.8"/><text class="c-tick" x="50" y="248.8" text-anchor="end">20</text><line class="c-grid" x1="58" y1="193.6" x2="600" y2="193.6"/><text class="c-tick" x="50" y="197.6" text-anchor="end">40</text><line class="c-grid" x1="58" y1="142.4" x2="600" y2="142.4"/><text class="c-tick" x="50" y="146.4" text-anchor="end">60</text><line class="c-grid" x1="58" y1="91.2" x2="600" y2="91.2"/><text class="c-tick" x="50" y="95.2" text-anchor="end">80</text><line class="c-grid" x1="58" y1="40.0" x2="600" y2="40.0"/><text class="c-tick" x="50" y="44.0" text-anchor="end">100</text><text class="c-tick" x="58.0" y="313" text-anchor="middle">0</text><text class="c-tick" x="166.4" y="313" text-anchor="middle">20</text><text class="c-tick" x="274.8" y="313" text-anchor="middle">40</text><text class="c-tick" x="383.2" y="313" text-anchor="middle">60</text><text class="c-tick" x="491.6" y="313" text-anchor="middle">80</text><text class="c-tick" x="600.0" y="313" text-anchor="middle">100</text><text class="c-tick" x="329.0" y="334" text-anchor="middle">最快每秒多少百万条指令</text><text class="c-tick" x="58" y="31" text-anchor="start">每条指令 pJ</text><circle class="c-dot c-f1" cx="518.7" cy="67.9" r="5.5"/><text class="c-lab" x="528.7" y="71.9" text-anchor="start">流水 + 中断</text><circle class="c-hit" cx="518.7" cy="67.9" r="13" tabindex="0" data-tip="流水 + 中断：最快每秒多少百万条指令 85，每条指令 pJ 89.1"/><circle class="c-dot c-f1" cx="253.1" cy="99.4" r="5.5"/><text class="c-lab" x="263.1" y="103.4" text-anchor="start">多周期</text><circle class="c-hit" cx="253.1" cy="99.4" r="13" tabindex="0" data-tip="多周期：最快每秒多少百万条指令 36，每条指令 pJ 76.8"/><circle class="c-dot c-f1" cx="545.8" cy="115.3" r="5.5"/><text class="c-lab" x="555.8" y="119.3" text-anchor="start">五级流水</text><circle class="c-hit" cx="545.8" cy="115.3" r="13" tabindex="0" data-tip="五级流水：最快每秒多少百万条指令 90，每条指令 pJ 70.6"/><circle class="c-dot c-f1" cx="497.0" cy="171.6" r="5.5"/><text class="c-lab" x="507.0" y="175.6" text-anchor="start">单周期</text><circle class="c-hit" cx="497.0" cy="171.6" r="13" tabindex="0" data-tip="单周期：最快每秒多少百万条指令 81，每条指令 pJ 48.6"/></svg></div><figcaption><span class="no">图 62-11</span><span>越靠右越快，越靠下越省。数据表里把每条指令的能量分成了两份。</span><span class="src">实测数据</span></figcaption></figure><details class="datatable"><summary>这张图的数据表</summary><div class="tbl "><table><thead><tr><th>处理器</th><th class="r">百万条 / 秒</th><th class="r">pJ / 条</th><th class="r">其中时钟和触发器</th><th class="r">组合逻辑</th><th class="r">不算毛刺时 pJ / 条</th></tr></thead><tbody><tr><td>多周期</td><td class="r">36</td><td class="r">76.8</td><td class="r">23.2</td><td class="r">53.6</td><td class="r">61.9</td></tr><tr><td>单周期</td><td class="r">81</td><td class="r">48.6</td><td class="r">7.5</td><td class="r">41.1</td><td class="r">33.2</td></tr><tr><td>五级流水</td><td class="r">90</td><td class="r">70.6</td><td class="r">28.7</td><td class="r">41.9</td><td class="r">60.8</td></tr><tr><td>流水 + 中断</td><td class="r">85</td><td class="r">89.1</td><td class="r">43.8</td><td class="r">45.3</td><td class="r">79.9</td></tr></tbody></table></div></details>
+<p>“最快”那一列和<a href="59-stdcell.html#cores">第 59 章《综合到标准单元》</a>的表对不上，因为条件不同：这里的网表开着时钟门控，约束里还给输入、输出端口各留了 1 ns。比快慢，只在同一张表里比。</p></div></section>
+<ul><li><strong>功率最低的不是最省的。</strong> 多周期处理器的功率只有单周期的一半，可是一条指令要三个多周期，能量反而多六成。</li><li><strong>快要用能量换。</strong> 五级流水比单周期快一成，每条指令多花四成半。组合逻辑两边几乎一样，都是四十来皮焦；多出来的全在时钟和触发器上，7.5 对 28.7 pJ。</li><li><strong>顺手加的东西也要付钱。</strong> 带中断的那颗又多了四分之一，八成多在时钟和触发器上。里面有两个 64 位的计数器，每个周期都在加，练习 <code>slowcnt</code> 就来治它。</li></ul>
+<div class="box warn"><div class="hd"><span class="tag">陷阱</span>存储器不在里面</div><p>每条指令至少取一次指令。工艺库给一块 1 KB 的 SRAM 写着：一个时钟周期约 19 pJ，选中没选中写的是同一个数，所以只能当量级看。可见存储器花的和核在同一个量级。单周期处理器还要求存储器当拍就读出来，SRAM 做不到，<a href="59-stdcell.html#mem">换别的</a>又大得多。“单周期最省”只说核自己，不能说整个系统。</p></div>
+<h2 id="domain"><span class="sn">62.12</span><span>断电</span></h2>
+<p>停了时钟，漏电还在。要连它一起省，得把电源断开，这叫<em>电源门控</em>。断电的那一块和它的邻居，要多几样东西：</p>
+<figure class="fig draw zoomable" id="fig-power_domain"><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" width="860" height="300" role="img"><path d="M30,30 L830,30" class="f-wire s-data" style="stroke-width:3"/><text x="24" y="30" dy=".35em" font-size="13" text-anchor="end" class="t-data" font-weight="700" >V</text><rect x="150" y="52" width="150" height="40" rx="9" class="f-hot" stroke-width="1.5"/><text x="225" y="72" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >电源开关</text><path d="M225,30 L225,52" class="f-wire s-data" style="stroke-width:2.4"/><path d="M225,92 L225,124" class="f-wire s-hot" marker-end="url(#ah-hot)" style="stroke-width:2.4"/><rect x="40" y="124" width="372" height="124" rx="12" class="b-none s-ctl" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/><rect x="54" y="114" width="230" height="20" rx="6" class="b-paper"/><text x="169" y="124" dy=".35em" font-size="12" text-anchor="middle" class="t-ctl" font-weight="650" >可以断电的区域（例如一个乘法加速器）</text><rect x="62" y="156" width="132" height="60" rx="9" class="f-io" stroke-width="1.5"/><text x="128" y="177" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >普通触发器</text><text x="128" y="196" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >断电就丢</text><rect x="212" y="156" width="180" height="60" rx="9" class="f-mem" stroke-width="1.5"/><text x="302" y="177" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >保持寄存器</text><text x="302" y="196" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >一小块一直有电，存着要紧的几位</text><rect x="470" y="156" width="104" height="60" rx="9" class="f-gold" stroke-width="1.5"/><text x="522" y="177" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >隔离单元</text><text x="522" y="196" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >断电时输出钉在 0</text><path d="M412,186 L470,186" class="f-wire s-data" marker-end="url(#ah-data)"/><rect x="640" y="124" width="180" height="124" rx="9" class="f-comb" stroke-width="1.5"/><text x="730" y="177" dy=".35em" font-size="14" text-anchor="middle" class="f-ink" font-weight="650" >一直有电的区域</text><text x="730" y="196" dy=".35em" font-size="11.5" text-anchor="middle" class="f-ink2" >处理器、唤醒逻辑</text><path d="M574,186 L640,186" class="f-wire s-data" marker-end="url(#ah-data)"/><path d="M730,30 L730,124" class="f-wire s-data" style="stroke-width:2.4"/><path d="M730,248 L730,273 Q730,280 723,280 L25,280 Q18,280 18,273 L18,79 Q18,72 25,72 L150,72" class="f-wire s-ctl f-dash" marker-end="url(#ah-ctl)"/><text x="430" y="268" dy=".35em" font-size="12" text-anchor="middle" class="t-ctl" font-weight="650" >先隔离，再保存，最后断电；上电时反过来</text></svg></div><figcaption><span class="no">图 62-12</span><span>左边的区域可以断电，右边一直有电。虚线是唤醒逻辑发出来的开关信号。</span></figcaption></figure>
+<div class="tbl"><table><thead><tr><th>多出来的东西</th><th>没有它会怎样</th></tr></thead><tbody><tr><td>电源开关：一排很宽的管子，串在电源和这一块之间</td><td>断不了电</td></tr><tr><td><em>隔离单元</em>：断电时把输出钉在 0 或 1</td><td>输出的电压飘在半空，下一级的两只管子都半开着，费电，结果也不可信</td></tr><tr><td><em>保持寄存器</em>：旁边带一个一直有电的小锁存器</td><td>醒来以后什么都忘了，只能从头复位</td></tr><tr><td><em>电平转换单元</em>：两个区域电压不同时用</td><td>1.2 V 的 1 送进 1.8 V 的门，P 管关不严，一直有电流流过</td></tr></tbody></table></div>
+<p>次序也有讲究：停时钟，隔离，保存，断电；醒来时倒着做一遍，中间加一次复位。</p>
+<p>RTL 里没有“电源”这样东西，这些意图写在另一个文件里，格式叫 <em>UPF</em>，标准号是 IEEE 1801，写法是 Tcl。综合、仿真、布局的工具都读它：仿真器会让断了电的区域全变成 x，忘了隔离，错误就露出来。</p>
+<div class="code"><div class="bar"><span class="file">UPF 里的两句话：断电时把输出钉在 0；断电前保存，醒来后取回</span><span class="lang">Tcl</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">set_isolation</span> iso_mul <span class="tk-t">-domain</span> PD_MUL <span class="tk-t">-isolation_signal</span> {iso_en} <span class="tk-t">-clamp_value</span> <span class="tk-n">1</span>&#x27;b0
+<span class="tk-k">set_retention</span> ret_mul <span class="tk-t">-domain</span> PD_MUL <span class="tk-t">-save_signal</span> {SAVE posedge} <span class="tk-t">-restore_signal</span> {RESTORE negedge}</code></pre></div>
+<p>这两行没有在这里运行过，写法取自<a href="https://dvcon-proceedings.org/wp-content/uploads/upf-generic-references-unleashing-the-full-potential.pdf" target="_blank" rel="noopener">一篇讲 UPF 的会议论文</a>。</p>
+<p>值不值得断，算一笔账：省下来的漏电，抵不抵得过开关、隔离、保存和唤醒花掉的。这颗处理器常温下漏电 0.017 µW，停掉时钟就够了。换成阈值低的快管子，阈值每降 88 mV <a href="54-spice.html#lab-fets">漏电就大十倍</a>，账就反过来了。</p>
+<div class="box real"><div class="hd"><span class="tag">真实项目里</span>一颗芯片不能全部同时亮着</div><p>晶体管越做越小，同样的面积能放下的越来越多，电压却降得慢了，每次翻转省下来的能量赶不上数目的增长。2011 年<a href="https://research.cs.wisc.edu/vertical/papers/2011/isca11-darksilicon.pdf" target="_blank" rel="noopener">一篇论文</a>推算：到 22 nm，固定大小的芯片有 21% 必须关着；到 8 nm，超过一半。关着的那部分叫<em>暗硅</em>。既然不能全开，就多放几种专用的块，用到哪块开哪块，<a href="46-accel.html">第 46 章《自定义指令与矩阵加速器》</a>是其中一种。时钟门控和断电，是让这种做法行得通的两个开关。</p></div>
+<h2 id="list"><span class="sn">62.13</span><span>低功耗设计检查表</span></h2>
+<p>拿到一个设计，从上往下问：</p>
+<div class="tbl"><table><thead><tr><th>先问</th><th>怎么做</th><th>这一章量到的</th></tr></thead><tbody><tr><td>是用什么程序量的？</td><td>用真的程序的翻转记录，不用默认的活动率</td><td>同一颗处理器的组合逻辑，0.8 – 1519 µW</td></tr><tr><td>每只触发器每个周期都需要时钟吗？</td><td>写成 <code>if (en)</code>，综合时打开门控</td><td>省 59% – 94%，面积少两成</td></tr><tr><td>有没有一直在走的计数器？</td><td>高位单独门控</td><td>练习 <code>slowcnt</code>：86 → 27 µW</td></tr><tr><td>大块运算闲着的时候在空算吗？</td><td>操作数隔离</td><td>592 → 220 µW</td></tr><tr><td>长线和引脚翻得多吗？</td><td>格雷码；不用时保持不动</td><td>166 → 104 µW</td></tr><tr><td>毛刺多吗？</td><td>输入先存一级，长的逻辑中间切一刀</td><td>处理器组合逻辑的三分之一</td></tr><tr><td>能慢一点吗？</td><td>降频率，同时降电压</td><td>1.2 V 时能量剩 45%</td></tr><tr><td>会闲很久吗？</td><td>先停时钟；漏电大，再断电</td><td>时钟全停后只剩漏电，0.017 µW</td></tr></tbody></table></div>
+<h2 id="trust"><span class="sn">62.14</span><span>这些数能信到哪里</span></h2>
+<div class="tbl"><table><thead><tr><th>算进去了</th><th>没有算进去</th></tr></thead><tbody><tr><td>每个单元的输入电容、内部能量、漏电</td><td>单元之间的连线：布线之后才知道有多长（<a href="64-gds.html">第 64 章《从网表到版图》</a>）</td></tr><tr><td>真实程序的翻转，在门级网表上数的；四个程序的结果都和 RTL 仿真一致</td><td>时钟树的缓冲器和它的线</td></tr><tr><td>毛刺，只在写明的几处</td><td>存储器、引脚</td></tr><tr><td>库里的三个工艺角</td><td>硅片上的实测</td></tr></tbody></table></div>
+<p>连线和时钟树只会让这些数变大。所以绝对值当下限看；改之前和改之后的比较，两边缺的东西一样，可信得多。</p>
+<section class="key" id="key"><div class="hd">本章要点</div><ul><li>功耗三份：翻转、短路、漏电。翻转那份是 ½·C·V² 乘以每秒翻的次数。</li><li>活动率由程序决定。不说跑什么程序的功耗数字没有意义。</li><li>不加门控时，时钟花掉一大半；触发器不存新值，每个周期照样花 41 fJ。</li><li>写 <code>if (en)</code>，综合时打开时钟门控：省功耗，也省面积。门控单元自己的延迟要由时钟树补平。</li><li>闲着的大块用操作数隔离；格雷码只在长线上划算；毛刺能占组合逻辑功耗的三分之一到一半。</li><li>只降频率不省能量，降电压才省，按平方省。</li><li>比较两个设计用每条指令（或每个任务）的能量，还要说清存储器算没算。</li></ul></section>
+<section class="pits" id="pits"><div class="hd">常见错误<small>全书的汇总在 <a href="a5-trouble.html">排错手册</a></small></div><div class="tbl"><table><thead><tr><th>看到什么</th><th>多半是因为</th><th>怎么办</th></tr></thead><tbody><tr><td>组合逻辑的功耗和“不给波形”时一模一样</td><td><code>read_vcd</code> 的 <code>-scope</code> 写错了，一根线都没对上；工具不报错，退回默认的活动率</td><td>用 <code>report_activity_annotation</code> 看有多少引脚没有对上，正常应当接近 0</td></tr><tr><td>报告里时钟的功耗是 0</td><td>时钟从端口进来，没有单元驱动它</td><td>自己补 C·V²·f</td></tr><tr><td>加了门控，程序的结果偶尔不对</td><td>拿使能直接和时钟相与；或者门控单元的延迟让保持时间不够</td><td>用库里的门控单元；做完时钟树再查保持时间</td></tr><tr><td>门控之后，复位清不掉一部分寄存器</td><td>复位的时候使能是 0，时钟沿到不了</td><td>使能里或上复位</td></tr><tr><td>加了操作数隔离，功耗没有降</td><td>这一块几乎每个周期都在用；或者使能比操作数来得晚</td><td>先量它有多少时间闲着</td></tr><tr><td>换成格雷码、独热码，功耗反而高了</td><td>多出来的触发器每个周期都要收时钟</td><td>只在长线上用</td></tr><tr><td>两个人对同一个设计报的功耗差一倍</td><td>一个算了毛刺，一个没有；或者程序不同、工艺角不同</td><td>报数时写明程序、频率、电压、温度、有没有延迟和连线</td></tr></tbody></table></div></section>
+<section class="selfcheck" id="check"><div class="hd">学完自查<small>说得出、做得到才打勾；打不了勾的，回到对应的小节</small></div><ul><li><label><input type="checkbox" data-k="power.0"><span>我能说出三种功耗各由什么决定，哪一种在停掉时钟之后还在</span></label></li><li><label><input type="checkbox" data-k="power.1"><span>给我电容、电压、频率和活动率，我能算出一根线的翻转功耗</span></label></li><li><label><input type="checkbox" data-k="power.2"><span>我能说出从一个程序到一个功耗数字要经过哪几步，每一步提供什么</span></label></li><li><label><input type="checkbox" data-k="power.3"><span>我能解释为什么门控单元里要有锁存器，以及它的延迟会惹出什么事</span></label></li><li><label><input type="checkbox" data-k="power.4"><span>我能说出操作数隔离、格雷码各在什么时候反而吃亏</span></label></li><li><label><input type="checkbox" data-k="power.5"><span>我能解释为什么只降频率不省能量</span></label></li><li><label><input type="checkbox" data-k="power.6"><span>给我功率、频率和 CPI，我能算出每条指令的能量</span></label></li><li><label><input type="checkbox" data-k="power.7"><span>我能说出电源门控需要哪几样东西，以及断电的次序</span></label></li></ul></section>
+<section class="quiz" id="quiz"><div class="hd">自测<small>答完立即看解析</small></div><div class="q"><p class="qt">1. 一根线 20 fF，电源 1.0 V，时钟 100 MHz，平均每个周期翻一次。它的翻转功耗是多少微瓦？</p><div class="fill"><input type="text" autocomplete="off" spellcheck="false" data-a="1|1 µW|1.0" placeholder="填答案，回车"><button type="button">核对</button><button type="button" class="give">看答案</button></div><div class="why"><b>解析</b>　½ × 20 fF × 1² × 1 亿次 = 1 µW。</div></div><div class="q"><p class="qt">2. 处理器在原地转圈，寄存器一个都没有更新，也没有做时钟门控。它的功耗主要花在哪里？</p><label><input type="radio" name="q2" value="0"><span>漏电</span></label><label><input type="radio" name="q2" value="0"><span>ALU 在空算</span></label><label><input type="radio" name="q2" value="1"><span>时钟，和每只触发器内部跟着时钟翻的那几个反相器</span></label><div class="why"><b>解析</b>　实测 2472 µW 里几乎全部是时钟线和触发器内部。</div></div><div class="q"><p class="qt">3. 时钟门控之后，面积为什么反而变小？</p><label><input type="radio" name="q3" value="0"><span>门控单元比触发器小</span></label><label><input type="radio" name="q3" value="1"><span>每一位前面保持旧值的选择器不需要了</span></label><label><input type="radio" name="q3" value="0"><span>工具把用不到的寄存器删掉了</span></label><div class="why"><b>解析</b>　256 个选择器换成 8 个门控单元，面积少三成。</div></div><div class="q"><p class="qt">4. 把频率降到一半，电压不变，跑完同一个程序花的能量会怎样？</p><label><input type="radio" name="q4" value="0"><span>减半</span></label><label><input type="radio" name="q4" value="1"><span>几乎不变</span></label><label><input type="radio" name="q4" value="0"><span>降到四分之一</span></label><div class="why"><b>解析</b>　功率减半，时间加倍。要省能量，得趁着变慢把电压降下来。</div></div><div class="q"><p class="qt">5. 一颗处理器 50 MHz 时功率 2.5 mW，CPI 是 1.2。平均每条指令花多少皮焦？</p><div class="fill"><input type="text" autocomplete="off" spellcheck="false" data-a="60|60 pJ" placeholder="填答案，回车"><button type="button">核对</button><button type="button" class="give">看答案</button></div><div class="why"><b>解析</b>　2.5 mW ÷ 50 MHz = 每个周期 50 pJ，乘 1.2。</div></div><div class="q"><p class="qt">6. 一个乘法器几乎每个周期都要用。给它加操作数隔离，会怎样？</p><label><input type="radio" name="q6" value="0"><span>省掉六成</span></label><label><input type="radio" name="q6" value="1"><span>省不了，还多一排与门的面积和延迟</span></label><label><input type="radio" name="q6" value="0"><span>毛刺会变多</span></label><div class="why"><b>解析</b>　每个周期都用时，实测 648 对 649 µW。</div></div><div class="q"><p class="qt">7. 模块断电之后，它的输出为什么要经过隔离单元？</p><label><input type="radio" name="q7" value="0"><span>防止电流倒灌回去把它重新打开</span></label><label><input type="radio" name="q7" value="1"><span>断电后输出的电压停在半空，会让下一级的两种管子都半开，也读不出确定的 0 或 1</span></label><label><input type="radio" name="q7" value="0"><span>为了让断电更快</span></label><div class="why"><b>解析</b>　隔离单元一直有电，断电期间把输出钉在约定的值上。</div></div></section>
+<h2 id="ex"><span class="sn">62.15</span><span>练习</span></h2>
+<div class="ex" id="ex-ledger"><div class="hd"><span class="tag">练习 62.1</span><b>四道算术题</b><span class="stars" title="基础">★<i>★★</i></span></div><p>打开 <code>asic/power/ex/ledger.txt</code>，把四个问号换成数。都是这一章用过的式子，误差不超过 2% 就算对。</p><div class="exrun"><span class="st" data-ex="power/ledger">未做</span><code>make grade-ledger</code><small>在 asic/power 里运行</small><button type="button" class="copy" data-copy="make grade-ledger">复制</button></div><details class="hint"><summary>提示 1</summary><div class="in"><p>第 1 题和<a href="#hand">自己算一笔</a>那一节的第一行是同一个式子。第 2 题先想清楚：时钟线每个周期翻几次？</p></div></details><details class="hint"><summary>提示 2</summary><div class="in"><p>第 4 题先算每个周期花多少：3.5 mW ÷ 50 MHz。毫瓦除以兆赫，单位正好是纳焦，1 nJ = 1000 pJ。</p></div></details><details class="sol"><summary>参考解答</summary><div class="in"><details class="fold filefold"><summary><span class="tag">代码</span><span>完整文件</span><code>asic/power/sol/ledger.txt</code><small>8 行</small></summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/power/sol/ledger.txt">asic/power/sol/ledger.txt</a><span class="lang">文本</span><button type="button" class="copy">复制</button></div><pre><code><span class="ln">1</span># 1. ½ × 20 fF × 1.8² × 0.25 × 100 MHz
+<span class="ln">2</span>wire    (µW)  = 0.81
+<span class="ln">3</span># 2. 时钟每个周期翻两次：½ × 2 pF × 1.8² × 2 × 100 MHz
+<span class="ln">4</span>clock   (µW)  = 648
+<span class="ln">5</span># 3. (1.2 ÷ 1.8)²
+<span class="ln">6</span>ratio         = 0.444
+<span class="ln">7</span># 4. 3.5 mW ÷ 50 MHz = 每个周期 70 pJ，再乘 1.3
+<span class="ln">8</span>energy  (pJ)  = 91</code></pre></div></div></details>
+<p>第 2 题最容易错。时钟一个周期一上一下，翻两次，½ 和 2 抵消，正好是 C·V²·f。同样 100 MHz，一整棵 2 pF 的时钟网，抵得上八百根这样的数据线。</p></div></details></div>
+<div class="ex" id="ex-2"><div class="hd"><span class="tag">练习 62.2</span><b>功率高的反而省</b><span class="stars" title="基础">★<i>★★</i></span></div><p>两颗加速器做同一件事。甲：2 mW，10 ms 做完。乙：3 mW，5 ms 做完。活儿每 20 ms 来一次，做完就停掉时钟，停着的时候两颗都还剩 0.1 mW。哪一颗更省电？差多少？</p><details class="hint"><summary>提示</summary><div class="in"><p>功率乘时间是能量，1 mW × 1 ms = 1 µJ。把 20 ms 里干活的一段和歇着的一段分开算。</p></div></details><details class="sol"><summary>参考解答</summary><div class="in"><p>甲：2 × 10 + 0.1 × 10 = 21 µJ。乙：3 × 5 + 0.1 × 15 = 16.5 µJ。乙的功率高一半，每次任务却少花 21%。</p>
+<p>如果歇着的时候停不下来，还照样花干活时的功率，那么甲 40 µJ，乙 60 µJ，结论就反过来了。“快点做完再歇着”成立的前提，是歇得下来。</p></div></details></div>
+<div class="ex" id="ex-gate"><div class="hd"><span class="tag">练习 62.3</span><b>亲手放一个门控单元</b><span class="stars" title="应用">★★<i>★</i></span></div><p><code>ex/gate.sv</code> 是 16 级、每级 16 位的延迟线，平均八个周期才往后挪一级，可是 256 只触发器每个周期都收时钟，705 µW。用 <code>icg</code> 模块改成时钟门控，合计功耗降到 150 µW 以下，功能不变。综合时没有打开自动门控，要自己来。</p><div class="exrun"><span class="st" data-ex="power/gate">未做</span><code>make grade-gate</code><small>在 asic/power 里运行</small><button type="button" class="copy" data-copy="make grade-gate">复制</button></div><details class="hint"><summary>提示 1</summary><div class="in"><p>先声明一根线 <code>gclk</code>，再例化：<code>icg u_icg (.clk (clk), .en (en), .gclk (gclk));</code>。256 只触发器可以共用一个。</p></div></details><details class="hint"><summary>提示 2</summary><div class="in"><p>触发器改成 <code>always_ff @(posedge gclk)</code>。既然不该动的时候时钟沿根本不来，里面的 <code>if (en)</code> 还需要吗？</p></div></details><details class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/power/sol/gate.sv">asic/power/sol/gate.sv</a><span class="note">第 9–16 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-t">logic</span>        gclk;
+ 
+icg u_icg (.clk (clk), .en (en), .gclk (gclk));
+ 
+<span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> gclk) <span class="tk-k">begin</span>
+    tap[<span class="tk-n">0</span>] &lt;= d;
+    <span class="tk-k">for</span> (<span class="tk-t">int</span> i = <span class="tk-n">1</span>; i &lt; <span class="tk-n">16</span>; i++) tap[i] &lt;= tap[i-<span class="tk-n">1</span>];
+<span class="tk-k">end</span></code></pre></div>
+<p>105 µW，面积也从 8143 降到 5142 µm²。</p>
+<p>图省事写成 <code>assign gclk = clk &amp; en;</code> 会怎样？测试台在时钟沿之后 1 ns 换使能，那时候时钟还是高的，与门立刻多放出一个沿，数据多挪了一级，判题马上就能发现。<code>bugs/gate_and.sv</code> 就是这样写的，可以拿它试试。</p></div></details></div>
+<div class="ex" id="ex-graybus"><div class="hd"><span class="tag">练习 62.4</span><b>让长总线少翻几根</b><span class="stars" title="应用">★★<i>★</i></span></div><p>地址要经过很长的总线送到远处，大多一个接一个地递增。<code>ex/graybus.sv</code> 直接把二进制送出去，512 个地址一共翻 1020 根。改 <code>tx</code> 和 <code>rx</code>，让递增的地址每次只翻一根，对面收到的还是原来的地址。<code>bus</code> 仍然要从触发器直接送出去，检查会看这一点。</p><div class="exrun"><span class="st" data-ex="power/graybus">未做</span><code>make grade-graybus</code><small>在 asic/power 里运行</small><button type="button" class="copy" data-copy="make grade-graybus">复制</button></div><details class="hint"><summary>提示 1</summary><div class="in"><p>二进制转格雷码：<code>b ^ (b &gt;&gt; 1)</code>。<a href="61-cdc.html#bus">第 61 章《跨时钟域与复位》</a>用过它。</p></div></details><details class="hint"><summary>提示 2</summary><div class="in"><p>转回来：第 i 位等于格雷码第 i 位往上所有位的异或，<code>^(bus &gt;&gt; i)</code>。</p></div></details><details class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/power/sol/graybus.sv">asic/power/sol/graybus.sv</a><span class="note">第 7–16 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code>    <span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk) bus &lt;= addr ^ (addr &gt;&gt; <span class="tk-n">1</span>);
+<span class="tk-k">endmodule</span>
+ 
+<span class="tk-k">module</span> rx (
+    <span class="tk-k">input</span>  <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] bus,
+    <span class="tk-k">output</span> <span class="tk-t">logic</span> [<span class="tk-n">7</span>:<span class="tk-n">0</span>] addr
+);
+    <span class="tk-c">// 第 i 位 = 第 i 位往上所有位的异或</span>
+    <span class="tk-k">always_comb</span>
+        <span class="tk-k">for</span> (<span class="tk-t">int</span> i = <span class="tk-n">0</span>; i &lt; <span class="tk-n">8</span>; i++) addr[i] = ^(bus &gt;&gt; i);</code></pre></div>
+<p>翻的次数从 1020 降到 512。注意 <code>bus</code> 是从触发器直接出来的：要是把异或放在触发器后面，长线上会出毛刺，省下来的又赔进去了。</p>
+<p>这一招只对递增的地址有用。随机的地址，两种编码平均都要翻一半的线。</p></div></details></div>
+<div class="ex" id="ex-5"><div class="hd"><span class="tag">练习 62.5</span><b>给一个任务选电压</b><span class="stars" title="应用">★★<i>★</i></span></div><p>单周期处理器每 20 ms 要跑完 40 万条指令，跑的是 <code>crc</code> 那样的活儿，停掉时钟之后花的电可以不计。三种做法：甲，1.8 V、81 MHz 跑完再停；乙，1.8 V，降到刚好来得及的频率；丙，同样的频率，电压也降到刚好撑得住。用上面的部件，算出三种做法每次任务各花多少能量。每条指令在 1.8 V 下按 48.6 pJ 算。</p><details class="hint"><summary>提示 1</summary><div class="in"><p>单周期处理器 CPI 是 1。20 ms 跑 40 万条，频率要多少？</p></div></details><details class="hint"><summary>提示 2</summary><div class="in"><p>在部件里把频率调到 20 MHz，点“这个频率用最低的电压”，看“每条指令”从多少降到多少，把这个比例乘到 48.6 上。</p></div></details><details class="sol"><summary>参考解答</summary><div class="in"><p>频率要 20 MHz。甲和乙一样，40 万 × 48.6 pJ = 19.4 µJ：只降频率不省能量。丙大约 1.11 V，每条指令剩 38%，约 7.4 µJ，省了六成多。</p>
+<p>乙白白变慢了四倍，什么也没换到。频率降下来而电压不动，是最常见的假省电。</p></div></details></div>
+<div class="ex" id="ex-slowcnt"><div class="hd"><span class="tag">练习 62.6</span><b>一直在走的计数器</b><span class="stars" title="挑战">★★★<i></i></span></div><p><a href="32-trap.html">第 32 章《异常、中断与特权级》</a>里的 <code>mcycle</code> 每个周期加 1，越高的位翻得越少，时钟却照样送到每一位。<code>ex/slowcnt.sv</code> 是这样的一个 32 位计数器，86 µW；50 MHz 下，它的最高位要 43 秒才翻一次。功能不变（每个周期的值都要对，中途还会复位一次），把合计功耗降到 40 µW 以下。</p><div class="exrun"><span class="st" data-ex="power/slowcnt">未做</span><code>make grade-slowcnt</code><small>在 asic/power 里运行</small><button type="button" class="copy" data-copy="make grade-slowcnt">复制</button></div><details class="hint"><summary>提示 1</summary><div class="in"><p>哪些位每个周期都要动？只有低几位。高位在什么时候才需要时钟沿？</p></div></details><details class="hint"><summary>提示 2</summary><div class="in"><p>把计数器切成两段。低 4 位照旧用 <code>clk</code>；高 28 位用门控后的时钟，低 4 位全是 1 的时候，下一个沿才需要进位。</p></div></details><details class="hint"><summary>提示 3</summary><div class="in"><p>仿真报“复位之后高位不对”？复位那一刻低位不见得全是 1，时钟沿到不了高位。使能还要或上什么？</p></div></details><details class="sol"><summary>参考解答</summary><div class="in"><div class="code"><div class="bar"><a class="file" href="../asic/power/sol/slowcnt.sv">asic/power/sol/slowcnt.sv</a><span class="note">第 7–18 行</span><span class="lang">SystemVerilog</span><button type="button" class="copy">复制</button></div><pre><code><span class="tk-k">localparam</span> <span class="tk-t">int</span> LOW = <span class="tk-n">4</span>;
+ 
+<span class="tk-t">logic</span> [LOW-<span class="tk-n">1</span>:<span class="tk-n">0</span>]  lo;
+<span class="tk-t">logic</span> [<span class="tk-n">31</span>:LOW]   hi;
+<span class="tk-t">logic</span>            gclk, wrap;
+ 
+<span class="tk-k">assign</span> wrap = &amp;lo;
+icg u_icg (.clk (clk), .en (wrap || rst), .gclk (gclk));
+ 
+<span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> clk)  lo &lt;= rst ? <span class="tk-n">&#x27;0</span> : lo + LOW&#x27;(<span class="tk-n">1</span>);
+<span class="tk-k">always_ff</span> @(<span class="tk-k">posedge</span> gclk) hi &lt;= rst ? <span class="tk-n">&#x27;0</span> : hi + (<span class="tk-n">32</span>-LOW)&#x27;(<span class="tk-n">1</span>);
+<span class="tk-k">assign</span> q = {hi, lo};</code></pre></div>
+<p>27 µW，不到原来的三分之一。低位留几位最好？一位一位地试：</p>
+<div class="term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="cwd">asic/power</span><span class="tag real">实测输出</span><button type="button" class="copy" data-copy="make lowbits">复制命令</button></div><pre><span class="l cmd">make lowbits</span><span class="l"><span class="cj">低位留几位</span>     <span class="cj">合计功耗</span> µW     <span class="cj">面积</span> µm²</span><span class="l">     1              53.0            1195</span><span class="l">     2              35.5            1186</span><span class="l">     3              28.7            1184</span><span class="l">     4              26.7            1181</span><span class="l">     5              26.8            1179</span><span class="l">     6              28.1            1176</span><span class="l">     8              32.1            1171</span><span class="l">    12              41.2            1161</span></pre></div>
+<p>留得太少，高位要频繁地开时钟；留得太多，低位那几只触发器一直在收时钟。中间很平，4 位、5 位几乎一样。</p></div></details></div>
+<section class="terms" id="terms"><div class="hd">本章新词<small>全书的汇总在 <a href="a6-glossary.html">术语表</a></small></div><div class="tbl"><table><thead><tr><th>英文</th><th>中文</th><th>一句话</th></tr></thead><tbody><tr id="term-dynpower"><td><b>dynamic power</b></td><td>动态功耗</td><td>翻转时才花的功率：给电容充放电，加上翻转途中的直通电流</td></tr><tr id="term-activity"><td><b>switching activity</b></td><td>活动率</td><td>一根线平均每个周期翻几次；由程序决定，时钟线是 2</td></tr><tr id="term-saif"><td><b>SAIF</b></td><td>翻转统计文件</td><td>只记每根线翻了几次、多少时间是 1，比波形文件小得多</td></tr><tr id="term-clkgating"><td><b>clock gating</b></td><td>时钟门控</td><td>一组触发器不用更新时，让时钟沿到不了它们</td></tr><tr id="term-opiso"><td><b>operand isolation</b></td><td>操作数隔离</td><td>不要结果的周期里，让一块组合逻辑的输入保持不动</td></tr><tr id="term-dvfs"><td><b>DVFS</b></td><td>动态电压频率调节</td><td>活儿不急时降频率，趁机把电压也降下来</td></tr><tr id="term-epi"><td><b>energy per instruction</b></td><td>每条指令的能量</td><td>功率 ÷ 频率 × CPI，比较两颗处理器谁更省的尺子</td></tr><tr id="term-powergate"><td><b>power gating</b></td><td>电源门控</td><td>用开关管把一整块的电源断开，连漏电一起省掉</td></tr><tr id="term-isocell"><td><b>isolation cell</b></td><td>隔离单元</td><td>一块电路断电时，把它的输出钉在固定的值上</td></tr><tr id="term-retreg"><td><b>retention register</b></td><td>保持寄存器</td><td>旁边带一个一直有电的小锁存器，断电时不丢数</td></tr><tr id="term-levelshift"><td><b>level shifter</b></td><td>电平转换单元</td><td>信号从一个电压的区域走到另一个电压的区域时用</td></tr><tr id="term-upf"><td><b>UPF (IEEE 1801)</b></td><td>统一功耗格式</td><td>描述哪一块能断电、怎样隔离和保存的文件</td></tr><tr id="term-darksi"><td><b>dark silicon</b></td><td>暗硅</td><td>因为功耗的限制，芯片上不能同时工作的那一部分</td></tr></tbody></table></div></section>
+<details class="fold cards" id="cards"><summary><span class="tag">复习卡片</span>14 张，点一下翻面<small>全书的卡片按间隔重复的办法安排在 <a href="cards.html">复习页</a></small></summary><div class="in cardgrid"><button type="button" class="card"><span class="f">功耗分哪三份？</span><span class="b">翻转（给电容充放电）、短路（翻转途中的直通电流）、漏电（一直有）。</span></button><button type="button" class="card"><span class="f">翻转功耗的公式？</span><span class="b">½ × C × V² × 每秒翻的次数。时钟线每个周期翻两次，正好是 C·V²·f。</span></button><button type="button" class="card"><span class="f">活动率由什么决定？</span><span class="b">由跑的程序决定。同一颗处理器的组合逻辑，实测从 0.8 到 1519 µW。</span></button><button type="button" class="card"><span class="f">从程序到功耗要哪几样输入？</span><span class="b">门级网表、仿真得到的翻转记录（VCD 或 SAIF）、工艺库。</span></button><button type="button" class="card"><span class="f">什么有用的事都不做的处理器，电花在哪里？</span><span class="b">时钟线，和每只触发器里面跟着时钟翻的反相器。</span></button><button type="button" class="card"><span class="f">时钟门控为什么还省面积？</span><span class="b">每一位前面保持旧值的选择器不要了，换成整组共用的一个门控单元。</span></button><button type="button" class="card"><span class="f">门控单元的延迟会惹什么事？</span><span class="b">后面的触发器晚收到时钟，新数据可能抢先到，保持时间不够；要靠时钟树补平。</span></button><button type="button" class="card"><span class="f">操作数隔离什么时候没用？</span><span class="b">那一块几乎每个周期都在用的时候。</span></button><button type="button" class="card"><span class="f">格雷码什么时候省电？</span><span class="b">线很长、负载很重，而且值是一个接一个递增的时候。</span></button><button type="button" class="card"><span class="f">毛刺在功能上不要紧，为什么还要管？</span><span class="b">每翻一次都花能量；乘法器里它占了组合逻辑功耗的一半。</span></button><button type="button" class="card"><span class="f">只降频率省不省能量？</span><span class="b">不省。功率减半，时间加倍。要同时降电压。</span></button><button type="button" class="card"><span class="f">DVFS 切换的次序？</span><span class="b">变快：先升电压再升频率。变慢：先降频率再降电压。</span></button><button type="button" class="card"><span class="f">每条指令的能量怎么算？</span><span class="b">功率 ÷ 频率 × CPI。</span></button><button type="button" class="card"><span class="f">电源门控要多哪几样东西？</span><span class="b">电源开关、隔离单元、保持寄存器；两边电压不同时还要电平转换。</span></button></div></details>
+<p>处理器花多少电、花在哪里，现在都有数了。芯片做回来以后，怎样在几秒钟里挑出坏的那一颗？下一章<a href="63-dft.html">第 63 章《可测性设计》</a>来回答。</p>
+<details class="fold"><summary><span class="tag">深入</span>延伸阅读</summary><div class="in"><ul><li>OpenSTA 的<a href="https://github.com/The-OpenROAD-Project/OpenSTA" target="_blank" rel="noopener">说明文档和源码</a>：<code>report_power</code>、<code>read_vcd</code>、<code>set_power_activity</code> 的全部选项。</li><li><a href="https://research.cs.wisc.edu/vertical/papers/2011/isca11-darksilicon.pdf" target="_blank" rel="noopener">Dark Silicon and the End of Multicore Scaling</a>，ISCA 2011：暗硅那两个数字的来处，也讲清楚了它们是怎样推算出来的。</li><li><code>asic/power/flow.py</code>：这一章的每个数都从那里来。脚本留在 <code>build/*.tcl</code>，改几行就能问自己的问题。</li></ul></div></details><button type="button" class="done-btn" data-id="power" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>标记为已学完</span></button><nav class="pager"><a href="61-cdc.html" rel="prev"><small>← 上一篇：第 61 章</small><b>跨时钟域与复位</b></a><a class="next" href="63-dft.html" rel="next"><small>下一篇：第 63 章 →</small><b>可测性设计</b></a></nav><footer class="colophon">这一页的终端输出、波形、原理图和数据图，是构建网页时运行随课代码得到的；你在自己的电脑上敲同样的命令，应当看到同样的结果。<br>构建所用工具：<code>iverilog 14.0</code> · <code>verilator 5.055</code> · <code>yosys 0.71+101</code> · <code>sby 0.71-7-gb21f778</code> · 构建日期 2026-12-30</footer></article>
+</main>
+<aside class="rail"><b>本页</b><a class="l1" href="#three">电花在三个地方</a><a class="l1" href="#hand">自己算一笔</a><a class="l1" href="#flow">从一个程序到微瓦</a><a class="l1" href="#modules">花在哪个模块</a><a class="l1" href="#gating">不用的时候，停掉时钟</a><a class="l1" href="#race">门控单元自己也有延迟</a><a class="l1" href="#iso">不用的时候，让输入别动</a><a class="l1" href="#code">少翻几根线的编码</a><a class="l1" href="#glitch">毛刺也要付钱</a><a class="l1" href="#volt">降电压，降频率</a><a class="l1" href="#epi">比能量，不比功率</a><a class="l1" href="#domain">断电</a><a class="l1" href="#list">低功耗设计检查表</a><a class="l1" href="#trust">这些数能信到哪里</a><a class="l1" href="#ex">练习</a></aside>
+<script>
+window.LAB = window.LAB || {}; window.LAB_WIDGETS = window.LAB_WIDGETS || {};
+// 电压、频率、程序、时钟门控四个旋钮，看功率和每条指令的能量。
+// 数据是页面里 id="power-data" 的那段 JSON：50 MHz、1.8 V 下实测的功耗，和 SPICE 量到的“电压 → 能量、延迟”。其余由这里按比例推算。
+(function () {
+  function at(rows, v, k) {                                         // 在实测的电压点之间插值；延迟跨几个数量级，取对数再插
+    var i = 0; while (i < rows.length - 2 && rows[i + 1][0] <= v) i++;
+    var a = rows[i], b = rows[i + 1], u = (v - a[0]) / (b[0] - a[0]);
+    return Math.exp((1 - u) * Math.log(a[k]) + u * Math.log(b[k]));
+  }
+  function model(d, prog, gated, v, f) {
+    var p = d.progs[prog][gated ? 'gated' : 'plain'], s = at(d.volts, v, 1) * f / 50, clk = p.clk * s, comb = p.comb * s;
+    return { clk: clk, comb: comb, leak: p.leak, total: clk + comb + p.leak, fmax: d.fmax / at(d.volts, v, 2), epi: (clk + comb + p.leak) / f };
+  }
+  window.LAB_WIDGETS = window.LAB_WIDGETS || {};
+  window.LAB_WIDGETS.power_knobs = function (el) {
+    var h = LAB.h, d = JSON.parse(document.getElementById('power-data').textContent), st = { p: 'crc', g: true, v: 1.8, f: 50 };
+    var rv = h('input', { type: 'range', min: 0.8, max: 1.95, step: 0.01, 'aria-label': '电源电压', oninput: function () { st.v = +rv.value; draw(); } });
+    var rf = h('input', { type: 'range', min: 0, max: 100, step: 0.5, 'aria-label': '时钟频率', oninput: function () { st.f = Math.pow(10, rf.value / 50); draw(); } });
+    var lv = h('b', {}), lf = h('b', {}), seg = h('div', { class: 'seg', role: 'group', 'aria-label': '程序' }), gate = h('button', { class: 'b', type: 'button', onclick: function () { st.g = !st.g; draw(); } });
+    Object.keys(d.progs).forEach(function (k) { seg.appendChild(h('button', { type: 'button', 'data-k': k, onclick: function () { st.p = k; draw(); } }, [d.progs[k].zh])); });
+    var bar = h('div', { style: 'display:flex;gap:2px;height:28px;margin:12px 0 6px' }), out = h('div', { class: 'readouts' }), note = h('div', { class: 'wnote', 'aria-live': 'polite' });
+    el.appendChild(h('div', { class: 'wrow' }, [seg, gate]));
+    el.appendChild(h('div', { class: 'wrow' }, [h('label', {}, ['电源电压', rv, lv]), h('label', {}, ['时钟频率', rf, lf])]));
+    el.appendChild(h('div', { class: 'wrow' }, [h('button', { class: 'b', type: 'button', onclick: function () { st.f = model(d, st.p, st.g, st.v, 1).fmax * 0.999; draw(); } }, ['这个电压能跑多快就多快']),
+      h('button', { class: 'b', type: 'button', onclick: function () { var v = 0.8; while (v < 1.95 && model(d, st.p, st.g, v, 1).fmax < st.f) v += 0.01; st.v = Math.min(1.95, v); draw(); } }, ['这个频率用最低的电压'])]));
+    [bar, out, note].forEach(function (x) { el.appendChild(x); });
+    function draw() {
+      var m = model(d, st.p, st.g, st.v, st.f), ok = st.f <= m.fmax, full = 5200;
+      rv.value = st.v; rf.value = 50 * Math.log(st.f) / Math.LN10;
+      lv.textContent = st.v.toFixed(2) + ' V'; lf.textContent = st.f.toFixed(st.f < 10 ? 1 : 0) + ' MHz';
+      [].forEach.call(seg.children, function (b) { var on = b.getAttribute('data-k') === st.p; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); });
+      gate.textContent = '时钟门控：' + (st.g ? '开' : '关'); gate.setAttribute('aria-pressed', st.g);
+      bar.textContent = '';
+      [['时钟', m.clk, 's1'], ['组合逻辑', m.comb, 's2']].forEach(function (s) {
+        bar.appendChild(h('div', { title: s[0] + ' ' + s[1].toFixed(0) + ' µW', style: 'background:var(--' + s[2] + ');border-radius:4px;width:' + Math.max(0.3, Math.min(100, 100 * s[1] / full)) + '%' }));
+      });
+      out.textContent = '';
+      [['功率', m.total >= 1000 ? (m.total / 1000).toFixed(2) + ' mW' : m.total.toFixed(1) + ' µW'], ['其中时钟', (100 * m.clk / m.total).toFixed(0) + '%'], ['每条指令', m.epi.toFixed(1) + ' pJ'], ['一百万条指令要', (1000 / st.f).toFixed(1) + ' ms'], ['这个电压最快', m.fmax.toFixed(m.fmax < 10 ? 1 : 0) + ' MHz']]
+        .forEach(function (x) { out.appendChild(h('div', { class: 'readout' }, [h('small', {}, [x[0]]), h('b', {}, [x[1]])])); });
+      note.textContent = ok ? '蓝色是时钟，橙色是组合逻辑。1.8 V、50 MHz 的数是实测，别的电压和频率由实测的两条曲线推算。' : '跑不到：' + st.v.toFixed(2) + ' V 下最快只有 ' + m.fmax.toFixed(1) + ' MHz。升电压，或者降频率。';
+      note.style.color = ok ? '' : 'var(--hot)';
+    }
+    draw();
+  };
+  window.LAB_WIDGETS.power_knobs.model = model;
+})();
+
+/* SystemVerilog × RV32：页面行为。主题、目录、复制、自测、放大、波形光标、搜索、学习进度、交互部件。
+   没有外部依赖，file:// 打开也能用。部件写在 src/widgets/<名字>.js：
+     LAB_WIDGETS.名字 = function (el, args) { ... };   el 是空的容器，args 是书稿里写的参数；LAB.h 用来造节点。 */
+(function () {
+  'use strict';
+  var root = document.documentElement, LAB = window.LAB = window.LAB || {};
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('svrv.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('svrv.' + k, v); } catch (e) { /* 私密模式下不保存 */ } }
+  };
+  LAB.store = store;
+  var kept = true;                                    /* 浏览器让不让这一页存东西 */
+  try { localStorage.setItem('svrv.try', '1'); localStorage.removeItem('svrv.try'); } catch (e) { kept = false; }
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  LAB.$ = $; LAB.$$ = $$;
+  /* LAB.h('div', {class: 'x', onclick: fn, text: '…'}, [子节点或字符串]) */
+  LAB.h = function (tag, attrs, kids) {
+    var svg = /^(svg|g|path|rect|circle|line|text|polyline|polygon|tspan)$/.test(tag);
+    var el = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'text') el.textContent = attrs[k];
+      else if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  };
+  var h = LAB.h;
+  function setOf(key) { var o = {}; store.get(key, '').split(',').forEach(function (k) { if (k) o[k] = 1; }); return o; }
+  LAB.done = setOf('done');
+
+  function ready() {
+    var page = document.body.getAttribute('data-page'), base = document.body.getAttribute('data-base') || '';
+
+    /* 主题 */
+    $('#theme-btn').addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', t); store.set('theme', t);
+    });
+    $('#menu-btn').addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+
+    /* 复制 */
+    $$('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        if (text === null) {
+          var pre = $('pre', b.closest('.code')).cloneNode(true);
+          $$('.ln,.cm', pre).forEach(function (n) { n.remove(); });
+          text = pre.textContent;
+        }
+        var old = b.textContent, done = function () { b.textContent = '已复制'; setTimeout(function () { b.textContent = old; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+        function fallback() { var ta = h('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* 忽略 */ } ta.remove(); done(); }
+      });
+    });
+
+    /* 自测：选择题与填空题 */
+    $$('.q').forEach(function (q) {
+      $$('input[type=radio]', q).forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          $$('label', q).forEach(function (l) { l.classList.remove('sel'); });
+          inp.parentNode.classList.add('sel');
+          q.classList.toggle('right', inp.value === '1'); q.classList.toggle('wrong', inp.value !== '1');
+        });
+      });
+      var box = $('.fill', q);
+      if (!box) return;
+      var inp = $('input', box), norm = function (s) { return s.toLowerCase().replace(/[\s,，_]/g, '').replace(/[。．]$/, ''); };
+      function judge() {
+        if (!inp.value.trim()) return;
+        var ok = inp.getAttribute('data-a').split('|').some(function (a) { return norm(a) === norm(inp.value); });
+        q.classList.add('f'); q.classList.toggle('right', ok); q.classList.toggle('wrong', !ok);
+      }
+      $('button', box).addEventListener('click', judge);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') judge(); });
+      inp.addEventListener('input', function () { q.classList.remove('right', 'wrong', 'told'); });
+      $('.give', box).addEventListener('click', function () { q.classList.add('f', 'wrong', 'told'); q.classList.remove('right'); });
+    });
+
+    /* 复习卡片、学完自查 */
+    $$('.card').forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('turn'); }); });
+    var checks = setOf('check');
+    $$('.selfcheck input').forEach(function (i) {
+      var k = i.getAttribute('data-k'); i.checked = !!checks[k];
+      i.addEventListener('change', function () { if (i.checked) checks[k] = 1; else delete checks[k]; store.set('check', Object.keys(checks).join(',')); });
+    });
+
+    /* 图放大 */
+    var lb = h('div', { class: 'lightbox' }); document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); lb.innerHTML = ''; });
+    $$('.fig.zoomable .art').forEach(function (art) {
+      art.addEventListener('click', function () {
+        var g = $('svg,img', art); if (!g) return;
+        var wrap = h('div', { class: art.parentNode.className.replace(/zoomable|wide|\bfig\b/g, '') }), c = g.cloneNode(true);
+        if (c.tagName === 'svg') { c.removeAttribute('width'); c.removeAttribute('height'); } else c.removeAttribute('style');
+        wrap.appendChild(c); lb.innerHTML = ''; lb.appendChild(wrap); lb.classList.add('on');
+      });
+    });
+
+    /* 悬停提示：任何带 data-tip 的元素（数据图、术语） */
+    var tip = h('div', { class: 'tipbox' }); document.body.appendChild(tip);
+    function showTip(el, x, y) {
+      tip.textContent = el.getAttribute('data-tip'); tip.style.display = 'block';
+      var w = tip.offsetWidth, hh = tip.offsetHeight;
+      tip.style.left = Math.max(6, Math.min(x - w / 2, innerWidth - w - 6)) + 'px';
+      tip.style.top = (y - hh - 14 < 60 ? y + 20 : y - hh - 14) + 'px';
+    }
+    function hideTip() { tip.style.display = 'none'; }
+    LAB.tip = showTip; LAB.untip = hideTip;
+    document.addEventListener('mousemove', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t, e.clientX, e.clientY); else if (tip.style.display === 'block') hideTip(); });
+    document.addEventListener('focusin', function (e) { var t = e.target.closest('[data-tip]'); if (t) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top); } });
+    document.addEventListener('focusout', hideTip);
+
+    /* 波形光标：鼠标放在波形上，显示那一刻每一行的值 */
+    var wb = h('div', { class: 'wavebox' }); document.body.appendChild(wb);
+    $$('.fig.wave[data-wave]').forEach(function (f) {
+      var d, svg = $('svg', f), cur;
+      svg.addEventListener('mousemove', function (e) {
+        d = d || JSON.parse(f.getAttribute('data-wave'));
+        var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * d.W / r.width;
+        if (x < d.g || x > d.g + d.w) return leave();
+        if (!cur) { cur = h('line', { class: 'w-cur', y1: d.t, y2: d.e }); svg.appendChild(cur); }
+        cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.style.display = '';
+        var t = d.a + (x - d.g) / d.w * (d.b - d.a), rows = d.r.map(function (row) {
+          var v = ''; for (var i = 0; i < row.s.length && row.s[i][0] <= x + 0.05; i++) v = row.s[i][1];
+          return '<tr><td>' + esc(row.n) + '</td><td>' + esc(v) + '</td></tr>';
+        }).join('');
+        wb.innerHTML = (d.u ? '<b>' + (Math.round(t * 10) / 10) + ' ' + d.u + '</b>' : '') + '<table>' + rows + '</table>';
+        wb.style.display = 'block';
+        wb.style.left = (e.clientX + 18 + wb.offsetWidth > innerWidth ? e.clientX - 18 - wb.offsetWidth : e.clientX + 18) + 'px';
+        wb.style.top = Math.max(60, Math.min(e.clientY - wb.offsetHeight / 2, innerHeight - wb.offsetHeight - 8)) + 'px';
+      });
+      function leave() { wb.style.display = 'none'; if (cur) cur.style.display = 'none'; }
+      svg.addEventListener('mouseleave', leave);
+    });
+
+    /* 阅读进度、本页目录高亮、侧栏定位 */
+    var bar = $('.readbar'), links = $$('.rail a'), heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function onScroll() {
+      var max = root.scrollHeight - root.clientHeight, cur = -1;
+      bar.style.width = (max > 0 ? root.scrollTop / max * 100 : 0) + '%';
+      for (var i = 0; i < heads.length; i++) if (heads[i] && heads[i].getBoundingClientRect().top < 130) cur = i;
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    var on = $('.side a.ch.on'), side = $('.side');
+    if (on) side.scrollTop = Math.max(0, on.offsetTop - side.clientHeight / 2);
+
+    /* 学习进度：网页里手动标记的，加上 tools/grade.py 写进 progress.js 的练习结果 */
+    LAB.paint = function () {
+      var P = window.LAB_PROGRESS || {};
+      $$('[data-ch]').forEach(function (el) { el.classList.toggle('done', !!LAB.done[el.getAttribute('data-ch')]); });
+      $$('[data-part]').forEach(function (el) {
+        var all = $$('.ch:not(.off)', el.closest('details')), n = all.filter(function (a) { return LAB.done[a.getAttribute('data-ch')]; }).length;
+        el.textContent = n ? n + '/' + all.length : '';
+      });
+      var btn = $('.done-btn');
+      if (btn) { var d = !!LAB.done[btn.getAttribute('data-id')]; btn.setAttribute('aria-pressed', d ? 'true' : 'false'); $('span', btn).textContent = d ? '已学完' : '标记为已学完'; }
+      $$('.st[data-ex]').forEach(function (s) { var r = P[s.getAttribute('data-ex')]; s.className = 'st' + (r === 'ok' ? ' ok' : ''); s.textContent = r === 'ok' ? '已通过' : r === 'bad' ? '还没通过' : '未做'; });
+      document.dispatchEvent(new Event('lab-progress'));
+    };
+    var db = $('.done-btn');
+    if (db) db.addEventListener('click', function () {
+      var id = db.getAttribute('data-id');
+      if (LAB.done[id]) delete LAB.done[id]; else LAB.done[id] = 1;
+      store.set('done', Object.keys(LAB.done).join(',')); LAB.paint();
+    });
+    LAB.paint(); addEventListener('load', LAB.paint);
+    if (db) store.set('last', page);                  /* 首页的“接着看”：只记章和项目，查一下附录、翻几张卡片不算 */
+    if (!kept) $('.page').insertBefore(h('p', { class: 'nostore' }, ['这个浏览器不让本地的网页保存东西，学习进度、自查的勾和卡片换一页就没有了。', h('a', { href: base + 'guide.html#keep', text: '怎么办' })]), $('.page').firstChild);
+
+    /* 全文搜索：第一次打开时才载入索引 */
+    var finder = h('div', { class: 'finder' }, [h('div', { class: 'panel' }, [h('input', { type: 'text', placeholder: '搜概念、信号名、命令、报错信息……', spellcheck: 'false' }), h('div', { class: 'hits' })])]);
+    document.body.appendChild(finder);
+    var fin = $('input', finder), hits = $('.hits', finder), sel = 0, timer;
+    function openFind() { finder.classList.add('on'); fin.focus(); fin.select(); if (!window.LAB_SEARCH) { hits.innerHTML = '<div class="none">正在载入索引……</div>'; var s = h('script', { src: base + 'search.js' }); s.onload = search; s.onerror = function () { hits.innerHTML = '<div class="none">没有找到 book/search.js</div>'; }; document.body.appendChild(s); } }
+    function closeFind() { finder.classList.remove('on'); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function search() {
+      var words = fin.value.trim().toLowerCase().split(/\s+/).filter(Boolean), out = [];
+      if (!words.length) { hits.innerHTML = '<div class="none">输入一个或几个词。空格隔开表示都要出现。</div>'; return; }
+      (window.LAB_SEARCH || []).forEach(function (p, pi) {
+        p.s.forEach(function (sec) {
+          var title = (p.n + ' ' + p.t + ' ' + sec[1]).toLowerCase(), body = sec[2].toLowerCase(), score = 0;
+          for (var i = 0; i < words.length; i++) { var inT = title.indexOf(words[i]) >= 0, at = body.indexOf(words[i]); if (!inT && at < 0) return; score += (inT ? 60 : 0) + (at >= 0 ? 10 + Math.min(12, body.split(words[i]).length) : 0); }
+          out.push([score - pi * 0.01, p, sec]);
+        });
+      });
+      out.sort(function (a, b) { return b[0] - a[0]; }); sel = 0;
+      if (!out.length) { hits.innerHTML = '<div class="none">没有找到。换个说法，或者试试英文名。</div>'; return; }
+      hits.innerHTML = out.slice(0, 40).map(function (r, i) {
+        var p = r[1], s = r[2], at = Math.max(0, s[2].toLowerCase().indexOf(words[0]) - 28), txt = (at ? '…' : '') + s[2].slice(at, at + 120) + '…';
+        words.forEach(function (w) { txt = mark(txt, w); });
+        return '<a href="' + base + p.f + (s[0] ? '#' + s[0] : '') + '"' + (i ? '' : ' class="cur"') + '><small>' + esc((p.n ? p.n + '　' : '') + p.t) + '</small><b>' + esc(s[1] || '开头') + '</b><p>' + esc(txt).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>') + '</p></a>';
+      }).join('');
+    }
+    function mark(t, w) { var out = '', low = t.toLowerCase(), i = 0, j; while ((j = low.indexOf(w, i)) >= 0) { out += t.slice(i, j) + '\u0001' + t.slice(j, j + w.length) + '\u0002'; i = j + w.length; } return out + t.slice(i); }
+    fin.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 90); });
+    finder.addEventListener('mousedown', function (e) { if (e.target === finder) closeFind(); });
+    $('#find-btn').addEventListener('click', openFind);
+    document.addEventListener('keydown', function (e) {
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+      if (e.key === 'Escape') { closeFind(); lb.click(); }
+      else if (finder.classList.contains('on')) {
+        var as = $$('a', hits);
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && as.length) { e.preventDefault(); as[sel] && as[sel].classList.remove('cur'); sel = (sel + (e.key === 'ArrowDown' ? 1 : as.length - 1)) % as.length; as[sel].classList.add('cur'); as[sel].scrollIntoView({ block: 'nearest' }); }
+        else if (e.key === 'Enter' && as[sel]) location.href = as[sel].href;
+      }
+      else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === '/') { e.preventDefault(); openFind(); }
+        else if (e.key === 'n' || e.key === 'p') { var a = $('.pager a[rel=' + (e.key === 'n' ? 'next' : 'prev') + ']'); if (a) location.href = a.href; }
+      }
+    });
+
+    /* 交互部件 */
+    var W = window.LAB_WIDGETS || {};
+    $$('.s3[data-w]').forEach(function (el) {                     // 三维图：框里已经有图片，部件只往下添按钮
+      try { W[el.getAttribute('data-w')](el, JSON.parse(el.getAttribute('data-args'))); } catch (e) { /* 没有按钮也能看图 */ }
+    });
+    $$('.widget[data-w]').forEach(function (el) {
+      var fn = W[el.getAttribute('data-w')], box = $('.w-body', el), args = {};
+      if (!fn) return;
+      try { args = JSON.parse(el.getAttribute('data-args') || '{}'); } catch (e) { /* 用默认参数 */ }
+      box.innerHTML = '';
+      try { fn(box, args); } catch (e) { box.textContent = '部件加载失败：' + e.message; }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
+</script>
+<script src="progress.js" onerror="this.remove()"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# 五个小门拼的全加器，进位输出少了一次取反
+r = nor2_1(a, b); p = a21oi_1(a, b, r); cn = inv_1(ci); n = nand2_1(p, cn); s = o21ai_1(p, cn, n); co = o21ai_1(a, b, n)

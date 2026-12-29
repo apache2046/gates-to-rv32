@@ -1,0 +1,9 @@
+{
+ "note": "同一份网表，工具摆的和公式摆的，每一类线多长",
+ "date": "2026-12-29",
+ "seconds": 1.4,
+ "inputs": {
+  "asic/hand/place/look.py": "509610acc7cb68f9",
+  "asic/hand/place/rf.py": "af683f1c6e16151e"
+ }
+}

@@ -1,0 +1,447 @@
+{
+"block": "lt",
+"runs": {
+"工具，一个运算符": 264,
+"工具，同样的结构": 176,
+"手工": 2
+},
+"different": {
+"工具，一个运算符": 134,
+"工具，同样的结构": 101,
+"手工": 2
+},
+"structures": [
+"参考答案",
+"一位一位"
+],
+"rows": [
+{
+"side": "工具，一个运算符",
+"target": 700.0,
+"delay": 698.82,
+"area": 761.98,
+"cells": 127,
+"how": "sklansky D3 1500",
+"power": 36.0,
+"kinds": {
+"nand2b": 52,
+"nand2": 11,
+"nor2b": 11,
+"nand4": 10,
+"nor2": 6,
+"o21ai": 6,
+"nand3": 4,
+"nor3": 4
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 800.0,
+"delay": 799.71,
+"area": 646.87,
+"cells": 138,
+"how": "sklansky K7 700",
+"power": 34.1,
+"kinds": {
+"inv": 39,
+"nor2": 33,
+"nand2": 16,
+"a21oi": 11,
+"o21ai": 11,
+"nand3": 6,
+"a22oi": 5,
+"nand4": 4
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 1000.0,
+"delay": 979.87,
+"area": 578.05,
+"cells": 100,
+"how": "sklansky A0 100000",
+"power": 29.3,
+"kinds": {
+"inv": 26,
+"a21oi": 11,
+"o22ai": 9,
+"nor2b": 7,
+"a22oi": 6,
+"nand2": 6,
+"nand2b": 5,
+"o21ai": 4
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 1200.0,
+"delay": 1195.51,
+"area": 566.79,
+"cells": 104,
+"how": "T5 1000",
+"power": 28.8,
+"kinds": {
+"inv": 35,
+"o22ai": 9,
+"a22oi": 9,
+"nor2": 9,
+"o21ai": 7,
+"nand2": 6,
+"o22a": 4,
+"o211ai": 4
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 1500.0,
+"delay": 1495.24,
+"area": 541.77,
+"cells": 92,
+"how": "ks area 300",
+"power": 27.2,
+"kinds": {
+"inv": 32,
+"o22ai": 8,
+"o21ai": 6,
+"a22oi": 5,
+"o2bb2ai": 5,
+"nand2": 4,
+"o221ai": 4,
+"a21oi": 3
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 2000.0,
+"delay": 1660.75,
+"area": 535.51,
+"cells": 92,
+"how": "ks area 300",
+"power": 26.5,
+"kinds": {
+"inv": 32,
+"o22ai": 8,
+"o21ai": 6,
+"a22oi": 5,
+"o2bb2ai": 5,
+"nand2": 4,
+"o221ai": 4,
+"a21oi": 3
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 3000.0,
+"delay": 2958.17,
+"area": 440.42,
+"cells": 81,
+"how": "ks DS 100000",
+"power": 23.0,
+"kinds": {
+"inv": 33,
+"o22ai": 12,
+"a21oi": 8,
+"o2bb2ai": 5,
+"nand2": 4,
+"a211oi": 2,
+"nor2": 2,
+"a2bb2oi": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 600.0,
+"delay": 599.35,
+"area": 645.62,
+"cells": 153,
+"how": "K8 300 一位一位",
+"power": 31.5,
+"kinds": {
+"nand2": 51,
+"inv": 42,
+"nor2": 16,
+"o21ai": 14,
+"nand3": 11,
+"a21oi": 8,
+"or2": 7,
+"a31oi": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 700.0,
+"delay": 699.14,
+"area": 555.53,
+"cells": 117,
+"how": "keep 300 一位一位",
+"power": 28.5,
+"kinds": {
+"inv": 31,
+"nand2": 20,
+"a21oi": 16,
+"o21ai": 15,
+"nor2": 10,
+"nand3": 7,
+"o31ai": 6,
+"o211ai": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 800.0,
+"delay": 798.08,
+"area": 480.46,
+"cells": 95,
+"how": "keep 300 参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 33,
+"o22ai": 13,
+"nand2": 13,
+"a22oi": 12,
+"a21oi": 8,
+"nor2": 4,
+"o21ai": 3,
+"o2bb2ai": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1000.0,
+"delay": 967.49,
+"area": 450.43,
+"cells": 80,
+"how": "N2 1000 参考答案",
+"power": 24.1,
+"kinds": {
+"inv": 32,
+"o22ai": 11,
+"a22oi": 9,
+"o21ai": 4,
+"a2bb2oi": 3,
+"o221ai": 3,
+"a21oi": 3,
+"a221oi": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1200.0,
+"delay": 1029.59,
+"area": 450.43,
+"cells": 80,
+"how": "N2 1000 参考答案",
+"power": 23.8,
+"kinds": {
+"inv": 32,
+"o22ai": 11,
+"a22oi": 9,
+"o21ai": 4,
+"a2bb2oi": 3,
+"o221ai": 3,
+"a21oi": 3,
+"a221oi": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1500.0,
+"delay": 1029.59,
+"area": 450.43,
+"cells": 80,
+"how": "N2 1000 参考答案",
+"power": 23.8,
+"kinds": {
+"inv": 32,
+"o22ai": 11,
+"a22oi": 9,
+"o21ai": 4,
+"a2bb2oi": 3,
+"o221ai": 3,
+"a21oi": 3,
+"a221oi": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 2000.0,
+"delay": 1935.61,
+"area": 445.43,
+"cells": 78,
+"how": "area 100000 参考答案",
+"power": 24.1,
+"kinds": {
+"inv": 32,
+"o22ai": 10,
+"a2bb2oi": 5,
+"a22oi": 4,
+"a221oi": 4,
+"a21oi": 3,
+"o2bb2ai": 3,
+"o21ai": 3
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 3000.0,
+"delay": 2414.56,
+"area": 437.92,
+"cells": 78,
+"how": "DS 300 一位一位",
+"power": 23.7,
+"kinds": {
+"inv": 32,
+"o22ai": 9,
+"o21ai": 6,
+"nand2": 4,
+"a2bb2oi": 4,
+"a222oi": 4,
+"a221oi": 3,
+"a22oi": 3
+}
+},
+{
+"side": "手工",
+"target": 600.0,
+"delay": 597.08,
+"area": 611.84,
+"cells": 152,
+"how": "一位一位",
+"power": 31.5,
+"kinds": {
+"nor2": 49,
+"nand2": 40,
+"inv": 32,
+"o21ai": 21,
+"a21oi": 10
+}
+},
+{
+"side": "手工",
+"target": 700.0,
+"delay": 697.3,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+},
+{
+"side": "手工",
+"target": 800.0,
+"delay": 705.83,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+},
+{
+"side": "手工",
+"target": 1000.0,
+"delay": 705.83,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+},
+{
+"side": "手工",
+"target": 1200.0,
+"delay": 705.83,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+},
+{
+"side": "手工",
+"target": 1500.0,
+"delay": 705.83,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+},
+{
+"side": "手工",
+"target": 2000.0,
+"delay": 705.83,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+},
+{
+"side": "手工",
+"target": 3000.0,
+"delay": 705.83,
+"area": 457.94,
+"cells": 91,
+"how": "参考答案",
+"power": 25.1,
+"kinds": {
+"inv": 32,
+"a22oi": 16,
+"o22ai": 15,
+"o21ai": 10,
+"nor2": 10,
+"a21oi": 5,
+"nand2": 3
+}
+}
+],
+"machines": 2
+}

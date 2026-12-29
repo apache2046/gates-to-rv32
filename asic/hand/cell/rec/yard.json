@@ -1,0 +1,11 @@
+{
+ "note": "量法对不对：库里的单元，我们量的和代工厂的比",
+ "date": "2026-12-29",
+ "seconds": 23.7,
+ "inputs": {
+  "asic/hand/cell/yard.py": "598463f7813f0114",
+  "asic/hand/cell/char.py": "bf570edcf2ffd4de",
+  "asic/hand/cell/sim.py": "2ca243f7012a01c8",
+  "asic/hand/cell/extract.py": "7398d9e3691d6ae1"
+ }
+}

@@ -1,0 +1,36 @@
+PASS  handplace_rf_ff_u80_t4000_real_ant      设计规则 0 处，版图和网表一致（4214 个器件）
+PASS  handplace_rf_icg_u80_t4000_real_gates_ant设计规则 0 处，版图和网表一致（2737 个器件）
+PASS  handplace_rf_idx_u78_t4500_real_buf_ant 设计规则 0 处，版图和网表一致（3181 个器件）
+PASS  handplace_rf_one_u78_t4500_real_buf_ant 设计规则 0 处，版图和网表一致（2438 个器件）
+PASS  handplace_rf_aoi_u36_t4500_real_buf_ant 设计规则 0 处，版图和网表一致（3667 个器件）
+PASS  handplace_rf_ord_u68_t4500_real_buf_ant 设计规则 0 处，版图和网表一致（3760 个器件）
+PASS  handplace_rf_same_u73_t5000_lef_ant     设计规则 0 处，版图和网表一致（3661 个器件）
+PASS  handplace_rf                            设计规则 0 处，版图和网表一致（3660 个器件）
+PASS  handplace_rf_fast                       设计规则 0 处，版图和网表一致（3691 个器件）
+handplace_rf_ff_u80_t4000_real_ant，4202 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  触发器版只做证明
+handplace_rf_icg_u80_t4000_real_gates_ant，2714 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  触发器版只做证明
+handplace_rf_idx_u78_t4500_real_buf_ant，3165 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同
+handplace_rf_one_u78_t4500_real_buf_ant，2427 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同
+handplace_rf_aoi_u36_t4500_real_buf_ant，3649 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同
+handplace_rf_ord_u68_t4500_real_buf_ant，3754 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同
+handplace_rf_same_u73_t5000_lef_ant，3655 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同
+handplace_rf，3655 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同
+handplace_rf_fast，3686 个单元
+PASS  归纳法成立：从任何一个对得上的状态出发，读口和 992 位存储一直对得上
+PASS  4321 个周期：两个读口和 992 位存储每个周期末尾都和 RTL 相同

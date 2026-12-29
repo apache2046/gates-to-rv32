@@ -1,0 +1,9 @@
+# 六个数，各在哪个文件里？把 ? 换成“数  文件名”，中间空一格。文件都在 data/ 里，用编辑器打开找，不要用脚本
+# 例子： met1_width = 0.14  sky130_fd_sc_hd__nom.tlef
+
+via3_mA     = 0.48  sky130_fd_sc_hd__nom.tlef      # 一个 via3 最多通多少毫安的直流
+met4_height = 4.0211  sky130A-extract.tech      # 第 4 层金属的底面离硅多高，µm
+met3_track  = 0.68  tracks.info      # 第 3 层金属的轨道间距，µm
+met4_couple = 0.1083  rules.openrcx.sky130A.nom.calibre      # 两根最细的 met4 隔 0.3 µm，下面只有衬底：每 µm 对*一边*邻居的耦合电容，fF
+nwell_space = 1.27  sky130A-drc.tech      # 两块 N 阱至少隔多远，µm
+layer_97_44 = cap2m  layers.csv      # GDS 里的 97/44 是哪一层，写英文名字

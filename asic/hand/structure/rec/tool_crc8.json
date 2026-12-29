@@ -1,0 +1,18 @@
+{
+ "note": "工具一方：crc8 的每份 RTL 各综合几百次",
+ "date": "2026-12-29",
+ "seconds": 14.5,
+ "inputs": {
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/structure/toolside.py": "b344e3a2aa9731b7",
+  "asic/hand/structure/rtl/crc32_loop8.sv": "fee2f15979e0bce6",
+  "asic/hand/structure/rtl/crc32_mask8.sv": "6049e462257f7867",
+  "asic/hand/structure/rtl/crc32_s8_c0_1.sv": "c8ee68473bbbdee9",
+  "asic/hand/structure/rtl/crc32_s8_c0_2.sv": "938fb1f0b45553aa",
+  "asic/hand/structure/rtl/crc32_s8_c3_1.sv": "8ba5f9e24b470414",
+  "asic/hand/structure/rtl/crc32_s8_c3_2.sv": "459745c3a362fcc9",
+  "asic/hand/structure/rtl/crc32_s8_c4_1.sv": "0b59420f233a80d2",
+  "asic/hand/structure/rtl/crc32_s8_c4_2.sv": "1bd693dddb157d70"
+ }
+}

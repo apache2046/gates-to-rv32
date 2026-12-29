@@ -1,0 +1,6 @@
+PASS  handcell_mul_fa_1_mine_90：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（705 个器件）；和 KLayout 另拼的一份比，每层都一样
+PASS  handcell_mul_fa_1_tool_90：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（705 个器件）；和 KLayout 另拼的一份比，每层都一样
+PASS  handcell_mul_own_mine_90：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（753 个器件）；和 KLayout 另拼的一份比，每层都一样
+PASS  handcell_mul_own_tool_90：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（753 个器件）；和 KLayout 另拼的一份比，每层都一样
+PASS  handcell_mul_fast_mine_90：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（834 个器件）；和 KLayout 另拼的一份比，每层都一样
+PASS  handcell_mul_fast_tool_90：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（834 个器件）；和 KLayout 另拼的一份比，每层都一样

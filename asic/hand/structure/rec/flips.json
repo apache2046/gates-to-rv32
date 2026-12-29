@@ -1,0 +1,9 @@
+{
+ "note": "触发器改存反码",
+ "date": "2026-12-29",
+ "seconds": 3.2,
+ "inputs": {
+  "asic/hand/structure/polish.py": "a8bf679769e21104",
+  "asic/hand/structure/polish.cpp": "2551950901ddc7de"
+ }
+}

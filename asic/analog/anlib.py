@@ -59,6 +59,8 @@ def ngspice() -> str:
 def need_models() -> None:
     if not (MODELS / "analog_tt.spice").exists():
         sys.exit("没有找到模拟器件的模型。在课程根目录运行（装过旧版的也要再运行一次，会补上缺的 2 MB）：python3 tools/setup.py --spice")
+    if not (MODELS / "resistors_fixed.spice").exists():
+        sys.exit("装着的模型是旧版：ngspice 会读丢一种电阻的温度系数，新版补了回来（原因见 restemp.py）。在课程根目录再运行一次，不用重新下载：python3 tools/setup.py --spice")
 
 
 def run(text: str, name: str, timeout: int = 900, may_miss: bool = False) -> Result:

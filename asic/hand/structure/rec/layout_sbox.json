@@ -1,0 +1,22 @@
+{
+ "note": "sbox：各方网表布完线以后",
+ "date": "2026-12-29",
+ "seconds": 28.8,
+ "inputs": {
+  "asic/hand/structure/layout.py": "7b0b7da5793556b6",
+  "asic/hand/structure/nets/sbox/new_sbox_105_5840.v": "343cae91fba7f0d8",
+  "asic/hand/structure/nets/sbox/new_sbox_119_2918.v": "0de02e5a35862cba",
+  "asic/hand/structure/nets/sbox/new_sbox_159_1599.v": "2bee442e6c6192cd",
+  "asic/hand/structure/nets/sbox/new_sbox_159_1997.v": "30a13126c2686c1c",
+  "asic/hand/structure/nets/sbox/new_sbox_163_1374.v": "5f977a2549a926d2",
+  "asic/hand/structure/nets/sbox/old_sbox_table_10756.v": "3d64836be42b6ccc",
+  "asic/hand/structure/nets/sbox/old_sbox_table_1196.v": "6ced3b628a1329c4",
+  "asic/hand/structure/nets/sbox/old_sbox_table_1399.v": "83515b5012edf7e4",
+  "asic/hand/structure/nets/sbox/old_sbox_table_1599.v": "0dd71cabfb4ffa09",
+  "asic/hand/structure/nets/sbox/old_sbox_table_1995.v": "b08e8673fa4fcdee",
+  "asic/hand/structure/nets/sbox/old_sbox_table_2972.v": "792f3e959bf97836",
+  "asic/hand/structure/nets/sbox/old_sbox_table_924.v": "8feeaf4b856e804f",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/lib/signoff.py": "f0b50fd70112d7fa"
+ }
+}

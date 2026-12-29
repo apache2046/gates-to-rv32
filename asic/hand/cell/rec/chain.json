@@ -1,0 +1,13 @@
+{
+ "note": "进位链：三种全加器",
+ "date": "2026-12-29",
+ "seconds": 20.0,
+ "inputs": {
+  "asic/hand/cell/chain.py": "501aefa6e0b1c54d",
+  "asic/hand/cell/sim.py": "2ca243f7012a01c8",
+  "asic/hand/cell/extract.py": "7398d9e3691d6ae1",
+  "asic/hand/cell/layouts/hand__fan_1.txt": "cf83dfb2dc254c1a",
+  "asic/hand/cell/stick.py": "446e814b728ceb6e",
+  "asic/hand/cell/views.py": "a0850faf6a75ed00"
+ }
+}

@@ -1,0 +1,837 @@
+{
+"runs": 3624,
+"sides": {
+"old": [
+{
+"rtl": "百分号",
+"how": "emap noabc 100000",
+"area": 620.6,
+"delay": 8059.6,
+"cells": 109,
+"xor": 0,
+"nand": 19
+},
+{
+"rtl": "百分号",
+"how": "map_a_mfs 100000",
+"area": 646.87,
+"delay": 7428.4,
+"cells": 125,
+"xor": 1,
+"nand": 38
+},
+{
+"rtl": "百分号",
+"how": "asis_dch200 100000",
+"area": 661.88,
+"delay": 7395.8,
+"cells": 133,
+"xor": 1,
+"nand": 12
+},
+{
+"rtl": "百分号",
+"how": "asis_five 100000",
+"area": 663.14,
+"delay": 7134.7,
+"cells": 131,
+"xor": 0,
+"nand": 13
+},
+{
+"rtl": "百分号",
+"how": "asis_dch200 300",
+"area": 699.42,
+"delay": 6831.4,
+"cells": 133,
+"xor": 1,
+"nand": 12
+},
+{
+"rtl": "百分号",
+"how": "asis_dch_nf 300",
+"area": 745.72,
+"delay": 6730.6,
+"cells": 126,
+"xor": 6,
+"nand": 32
+},
+{
+"rtl": "百分号",
+"how": "asis_dch200_x 300",
+"area": 764.48,
+"delay": 6721.9,
+"cells": 135,
+"xor": 0,
+"nand": 13
+},
+{
+"rtl": "百分号",
+"how": "asis_five 300",
+"area": 794.51,
+"delay": 6557.7,
+"cells": 131,
+"xor": 0,
+"nand": 13
+},
+{
+"rtl": "百分号",
+"how": "map_a 300",
+"area": 818.28,
+"delay": 6536.2,
+"cells": 165,
+"xor": 2,
+"nand": 59
+},
+{
+"rtl": "百分号",
+"how": "nf_mfs 100000",
+"area": 907.12,
+"delay": 6277.9,
+"cells": 162,
+"xor": 4,
+"nand": 46
+},
+{
+"rtl": "百分号",
+"how": "resyn_rs 5000",
+"area": 914.63,
+"delay": 4895.1,
+"cells": 216,
+"xor": 0,
+"nand": 168
+},
+{
+"rtl": "百分号",
+"how": "asis_dch_map 5000",
+"area": 972.18,
+"delay": 4846.4,
+"cells": 231,
+"xor": 0,
+"nand": 178
+},
+{
+"rtl": "百分号",
+"how": "resyn_rs 300",
+"area": 1043.5,
+"delay": 4618.0,
+"cells": 216,
+"xor": 0,
+"nand": 168
+},
+{
+"rtl": "百分号",
+"how": "AREA3 300",
+"area": 1101.06,
+"delay": 4405.7,
+"cells": 231,
+"xor": 0,
+"nand": 178
+},
+{
+"rtl": "百分号",
+"how": "speed 100000",
+"area": 1382.58,
+"delay": 4219.5,
+"cells": 309,
+"xor": 1,
+"nand": 75
+},
+{
+"rtl": "百分号",
+"how": "speed 5000",
+"area": 1709.14,
+"delay": 2906.9,
+"cells": 402,
+"xor": 1,
+"nand": 180
+},
+{
+"rtl": "百分号",
+"how": "speed 300",
+"area": 1787.96,
+"delay": 2658.1,
+"cells": 402,
+"xor": 1,
+"nand": 180
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_dc2_emap noabc 5000",
+"area": 864.58,
+"delay": 3837.3,
+"cells": 134,
+"xor": 4,
+"nand": 26
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_dc2_emap 5000",
+"area": 877.09,
+"delay": 3812.2,
+"cells": 148,
+"xor": 4,
+"nand": 27
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_five 5000",
+"area": 904.62,
+"delay": 3762.6,
+"cells": 187,
+"xor": 0,
+"nand": 41
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_dch200 noabc 5000",
+"area": 907.12,
+"delay": 3616.0,
+"cells": 191,
+"xor": 0,
+"nand": 46
+},
+{
+"rtl": "四进制数字相加",
+"how": "area 5000",
+"area": 982.19,
+"delay": 3615.4,
+"cells": 128,
+"xor": 62,
+"nand": 13
+},
+{
+"rtl": "四进制数字相加",
+"how": "area noabc 5000",
+"area": 985.95,
+"delay": 3596.5,
+"cells": 124,
+"xor": 62,
+"nand": 13
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_nf 5000",
+"area": 990.95,
+"delay": 3596.1,
+"cells": 129,
+"xor": 64,
+"nand": 15
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_five noabc 300",
+"area": 995.96,
+"delay": 3378.9,
+"cells": 187,
+"xor": 0,
+"nand": 54
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_dch200_x noabc 300",
+"area": 1029.74,
+"delay": 3274.6,
+"cells": 195,
+"xor": 0,
+"nand": 53
+},
+{
+"rtl": "四进制数字相加",
+"how": "asis_dch200 noabc 300",
+"area": 1047.25,
+"delay": 3243.0,
+"cells": 191,
+"xor": 0,
+"nand": 46
+},
+{
+"rtl": "四进制数字相加",
+"how": "lut_speed noabc 100000",
+"area": 1153.61,
+"delay": 3044.3,
+"cells": 229,
+"xor": 36,
+"nand": 67
+},
+{
+"rtl": "四进制数字相加",
+"how": "resyn_rs 5000",
+"area": 1281.23,
+"delay": 2694.5,
+"cells": 304,
+"xor": 2,
+"nand": 203
+},
+{
+"rtl": "四进制数字相加",
+"how": "resyn_rs 2500",
+"area": 1298.75,
+"delay": 2504.3,
+"cells": 304,
+"xor": 2,
+"nand": 203
+},
+{
+"rtl": "四进制数字相加",
+"how": "resyn_rs noabc 2500",
+"area": 1331.28,
+"delay": 2437.5,
+"cells": 307,
+"xor": 4,
+"nand": 218
+},
+{
+"rtl": "四进制数字相加",
+"how": "resyn_rs noabc 300",
+"area": 1548.99,
+"delay": 2353.5,
+"cells": 307,
+"xor": 4,
+"nand": 218
+},
+{
+"rtl": "四进制数字相加",
+"how": "speed noabc 2500",
+"area": 1675.36,
+"delay": 2338.4,
+"cells": 400,
+"xor": 5,
+"nand": 302
+},
+{
+"rtl": "四进制数字相加",
+"how": "speed noabc 300",
+"area": 1850.52,
+"delay": 2070.8,
+"cells": 400,
+"xor": 5,
+"nand": 302
+},
+{
+"rtl": "四进制数字相加",
+"how": "lut_speed noabc 300",
+"area": 2043.21,
+"delay": 1977.9,
+"cells": 460,
+"xor": 2,
+"nand": 350
+}
+],
+"new": [
+{
+"rtl": "余数的树",
+"how": "nf_mfs 2500",
+"area": 718.19,
+"delay": 1989.5,
+"cells": 129,
+"xor": 5,
+"nand": 34
+},
+{
+"rtl": "余数的树",
+"how": "nf_mfs noabc 2500",
+"area": 728.2,
+"delay": 1970.1,
+"cells": 133,
+"xor": 10,
+"nand": 32
+},
+{
+"rtl": "余数的树",
+"how": "emap 2500",
+"area": 760.73,
+"delay": 1836.0,
+"cells": 130,
+"xor": 21,
+"nand": 14
+},
+{
+"rtl": "余数的树",
+"how": "map_a_mfs 2500",
+"area": 777.0,
+"delay": 1748.4,
+"cells": 146,
+"xor": 22,
+"nand": 48
+},
+{
+"rtl": "余数的树",
+"how": "map_a_mfs 300",
+"area": 797.01,
+"delay": 1660.1,
+"cells": 146,
+"xor": 22,
+"nand": 48
+},
+{
+"rtl": "余数的树",
+"how": "asis_dch200_x noabc 300",
+"area": 835.8,
+"delay": 1619.6,
+"cells": 169,
+"xor": 0,
+"nand": 69
+},
+{
+"rtl": "余数的树",
+"how": "asis_dch200 noabc 300",
+"area": 854.57,
+"delay": 1618.2,
+"cells": 174,
+"xor": 0,
+"nand": 65
+},
+{
+"rtl": "余数的树",
+"how": "map_a 300",
+"area": 870.84,
+"delay": 1497.7,
+"cells": 164,
+"xor": 22,
+"nand": 49
+},
+{
+"rtl": "余数的树",
+"how": "dch_map_a 300",
+"area": 942.15,
+"delay": 1481.9,
+"cells": 185,
+"xor": 8,
+"nand": 61
+},
+{
+"rtl": "余数的树",
+"how": "map_a noabc 1500",
+"area": 962.17,
+"delay": 1481.4,
+"cells": 206,
+"xor": 0,
+"nand": 64
+},
+{
+"rtl": "余数的树",
+"how": "speed noabc 2500",
+"area": 974.68,
+"delay": 1249.4,
+"cells": 238,
+"xor": 3,
+"nand": 167
+},
+{
+"rtl": "余数的树",
+"how": "speed noabc 1500",
+"area": 1012.22,
+"delay": 1100.0,
+"cells": 251,
+"xor": 0,
+"nand": 178
+},
+{
+"rtl": "余数的树",
+"how": "speed noabc 1000",
+"area": 1152.36,
+"delay": 1022.0,
+"cells": 251,
+"xor": 0,
+"nand": 178
+},
+{
+"rtl": "余数的树",
+"how": "speed noabc 300",
+"area": 1162.36,
+"delay": 1017.9,
+"cells": 251,
+"xor": 0,
+"nand": 178
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "asis_emap_mfs 2500",
+"area": 701.92,
+"delay": 2095.7,
+"cells": 140,
+"xor": 4,
+"nand": 35
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "asis_amap_mfs 2500",
+"area": 763.23,
+"delay": 2027.0,
+"cells": 140,
+"xor": 12,
+"nand": 27
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "area noabc 2500",
+"area": 793.26,
+"delay": 2007.7,
+"cells": 140,
+"xor": 27,
+"nand": 58
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "asis_emap_mfs 300",
+"area": 807.02,
+"delay": 1867.4,
+"cells": 140,
+"xor": 4,
+"nand": 35
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "resyn_rs 5000",
+"area": 832.05,
+"delay": 1859.6,
+"cells": 157,
+"xor": 28,
+"nand": 71
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "dch_map_a 300",
+"area": 903.37,
+"delay": 1818.0,
+"cells": 171,
+"xor": 18,
+"nand": 75
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "resyn_rs noabc 2500",
+"area": 1171.12,
+"delay": 1522.0,
+"cells": 284,
+"xor": 0,
+"nand": 173
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "resyn_rs noabc 1500",
+"area": 1208.66,
+"delay": 1505.0,
+"cells": 284,
+"xor": 0,
+"nand": 173
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "asis_map 1500",
+"area": 1287.48,
+"delay": 1490.9,
+"cells": 319,
+"xor": 0,
+"nand": 159
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "resyn_rs noabc 300",
+"area": 1355.05,
+"delay": 1433.2,
+"cells": 284,
+"xor": 0,
+"nand": 173
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "resyn_rs 300",
+"area": 1377.57,
+"delay": 1416.0,
+"cells": 292,
+"xor": 0,
+"nand": 169
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "asis_map 300",
+"area": 1413.86,
+"delay": 1407.0,
+"cells": 319,
+"xor": 0,
+"nand": 159
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "speed noabc 300",
+"area": 1487.68,
+"delay": 1337.1,
+"cells": 306,
+"xor": 0,
+"nand": 212
+},
+{
+"rtl": "两个零、带负号的树",
+"how": "lut_speed 300",
+"area": 1629.06,
+"delay": 1335.8,
+"cells": 334,
+"xor": 0,
+"nand": 188
+},
+{
+"rtl": "换过编码的链条",
+"how": "asis_amap_mfs noabc 100000",
+"area": 454.19,
+"delay": 6433.8,
+"cells": 92,
+"xor": 0,
+"nand": 8
+},
+{
+"rtl": "换过编码的链条",
+"how": "asis_map noabc 100000",
+"area": 462.94,
+"delay": 6283.2,
+"cells": 96,
+"xor": 0,
+"nand": 11
+},
+{
+"rtl": "换过编码的链条",
+"how": "asis_amap_mfs noabc 300",
+"area": 494.22,
+"delay": 5954.6,
+"cells": 92,
+"xor": 0,
+"nand": 8
+},
+{
+"rtl": "换过编码的链条",
+"how": "dch_map_a noabc 300",
+"area": 618.09,
+"delay": 5880.0,
+"cells": 122,
+"xor": 0,
+"nand": 10
+},
+{
+"rtl": "换过编码的链条",
+"how": "dch_map_a 300",
+"area": 655.63,
+"delay": 5788.8,
+"cells": 124,
+"xor": 0,
+"nand": 30
+},
+{
+"rtl": "换过编码的链条",
+"how": "nf_mfs 100000",
+"area": 660.63,
+"delay": 5254.3,
+"cells": 128,
+"xor": 5,
+"nand": 45
+},
+{
+"rtl": "换过编码的链条",
+"how": "nf_mfs 300",
+"area": 680.65,
+"delay": 5062.9,
+"cells": 128,
+"xor": 5,
+"nand": 45
+},
+{
+"rtl": "换过编码的链条",
+"how": "resyn_rs noabc 5000",
+"area": 813.28,
+"delay": 4260.1,
+"cells": 199,
+"xor": 0,
+"nand": 164
+},
+{
+"rtl": "换过编码的链条",
+"how": "nf_big 5000",
+"area": 837.05,
+"delay": 4119.0,
+"cells": 148,
+"xor": 9,
+"nand": 45
+},
+{
+"rtl": "换过编码的链条",
+"how": "resyn_rs noabc 300",
+"area": 864.58,
+"delay": 4085.4,
+"cells": 199,
+"xor": 0,
+"nand": 164
+},
+{
+"rtl": "换过编码的链条",
+"how": "nf_big 300",
+"area": 893.36,
+"delay": 3903.3,
+"cells": 148,
+"xor": 9,
+"nand": 45
+},
+{
+"rtl": "换过编码的链条",
+"how": "lut_speed 100000",
+"area": 1282.48,
+"delay": 3860.3,
+"cells": 277,
+"xor": 9,
+"nand": 88
+},
+{
+"rtl": "换过编码的链条",
+"how": "speed 100000",
+"area": 1312.51,
+"delay": 3667.5,
+"cells": 287,
+"xor": 7,
+"nand": 88
+},
+{
+"rtl": "换过编码的链条",
+"how": "lut_speed 5000",
+"area": 1632.82,
+"delay": 2626.8,
+"cells": 371,
+"xor": 11,
+"nand": 165
+},
+{
+"rtl": "换过编码的链条",
+"how": "lut_speed 2500",
+"area": 1645.33,
+"delay": 2444.1,
+"cells": 371,
+"xor": 11,
+"nand": 165
+},
+{
+"rtl": "换过编码的链条",
+"how": "lut_speed 300",
+"area": 1716.65,
+"delay": 2317.8,
+"cells": 371,
+"xor": 11,
+"nand": 165
+},
+{
+"rtl": "换过编码的树",
+"how": "resyn_rs_amap 2500",
+"area": 554.28,
+"delay": 1779.5,
+"cells": 104,
+"xor": 0,
+"nand": 23
+},
+{
+"rtl": "换过编码的树",
+"how": "asis_dch_nf 2500",
+"area": 601.83,
+"delay": 1756.7,
+"cells": 113,
+"xor": 9,
+"nand": 28
+},
+{
+"rtl": "换过编码的树",
+"how": "asis_dch_nf noabc 2500",
+"area": 609.33,
+"delay": 1690.6,
+"cells": 112,
+"xor": 9,
+"nand": 28
+},
+{
+"rtl": "换过编码的树",
+"how": "resyn_rs_amap noabc 300",
+"area": 645.62,
+"delay": 1662.9,
+"cells": 104,
+"xor": 0,
+"nand": 23
+},
+{
+"rtl": "换过编码的树",
+"how": "resyn_rs_amap 300",
+"area": 658.13,
+"delay": 1615.6,
+"cells": 104,
+"xor": 0,
+"nand": 23
+},
+{
+"rtl": "换过编码的树",
+"how": "speed noabc 5000",
+"area": 736.96,
+"delay": 1558.9,
+"cells": 139,
+"xor": 28,
+"nand": 54
+},
+{
+"rtl": "换过编码的树",
+"how": "asis_dch_nf noabc 300",
+"area": 759.48,
+"delay": 1551.8,
+"cells": 112,
+"xor": 9,
+"nand": 28
+},
+{
+"rtl": "换过编码的树",
+"how": "resyn_rs 1500",
+"area": 904.62,
+"delay": 1333.4,
+"cells": 221,
+"xor": 0,
+"nand": 165
+},
+{
+"rtl": "换过编码的树",
+"how": "asis_dch_map 1500",
+"area": 938.4,
+"delay": 1278.3,
+"cells": 232,
+"xor": 0,
+"nand": 171
+},
+{
+"rtl": "换过编码的树",
+"how": "resyn_rs 300",
+"area": 972.18,
+"delay": 1209.1,
+"cells": 221,
+"xor": 0,
+"nand": 165
+},
+{
+"rtl": "换过编码的树",
+"how": "AREA3 300",
+"area": 1010.97,
+"delay": 1181.0,
+"cells": 232,
+"xor": 0,
+"nand": 171
+},
+{
+"rtl": "换过编码的树",
+"how": "AREA3 noabc 300",
+"area": 1054.76,
+"delay": 1172.0,
+"cells": 253,
+"xor": 0,
+"nand": 190
+},
+{
+"rtl": "换过编码的树",
+"how": "lut_speed 300",
+"area": 1181.13,
+"delay": 1073.1,
+"cells": 245,
+"xor": 0,
+"nand": 183
+}
+]
+}
+}

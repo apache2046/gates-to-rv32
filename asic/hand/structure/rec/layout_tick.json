@@ -1,0 +1,18 @@
+{
+ "note": "tick：各方网表布完线以后",
+ "date": "2026-12-29",
+ "seconds": 12.8,
+ "inputs": {
+  "asic/hand/structure/layout.py": "7b0b7da5793556b6",
+  "asic/hand/structure/nets/tick/new_tick_lfsr_868_1045.v": "3fd2395e84bdbfcf",
+  "asic/hand/structure/nets/tick/new_tick_lfsr_868_687.v": "861adcd9ca816781",
+  "asic/hand/structure/nets/tick/new_tick_lfsr_868_733.v": "4a1f5f657f921447",
+  "asic/hand/structure/nets/tick/new_tick_lfsr_868_947.v": "37b5c82946bea3a9",
+  "asic/hand/structure/nets/tick/old_tick_down_1188.v": "30d362d4cde1f353",
+  "asic/hand/structure/nets/tick/old_tick_down_1499.v": "06b27c1b0e161c2f",
+  "asic/hand/structure/nets/tick/old_tick_down_2145.v": "3707d33e08f89f4a",
+  "asic/hand/structure/nets/tick/old_tick_down_988.v": "3f10019b71f12a1e",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/lib/signoff.py": "f0b50fd70112d7fa"
+ }
+}

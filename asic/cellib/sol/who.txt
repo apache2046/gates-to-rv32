@@ -1,0 +1,6 @@
+u1 = nor3
+u2 = o21ai
+u3 = mux2i
+u4 = and2b
+u5 = xnor2
+u6 = dlxtp

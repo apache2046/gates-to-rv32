@@ -1,0 +1,11 @@
+  文件        画错了什么  mini.py    Magic              _mr.drc      .lydrc 原样  .lydrc 全开
+  good        好的        -          -                  -            -            -
+  contact     孔贴着栅极  -          licon.11           -            -            licon.11
+  endcap      栅极没出头  poly.8     poly.8             -            -            poly.8
+  narrow      沟道太窄    difftap.2  difftap.2          -            -            difftap.2
+  npc         没画 npc    -          -                  -            -            -
+  nwell       N 阱太近    difftap.9  difftap.9 nwell.4  -            -            difftap.9
+  short_gate  栅极太细    poly.1a    poly.1a            poly.1a      -            poly.1a
+  two_sides   li1 太小    li.5 li.6  li.5 li.6          li.5 li.6    li.5 li.6    li.5 li.6
+  wide        宽金属太挤  m1.3 m1.6  m1.6 m1.3b         m1.3ab m1.6  m1.3ab m1.6  m1.3ab m1.6
+没有报错的写 -。每份版图查几条：_mr.drc 256，.lydrc 原样 145，全开 381；翻不了的句子 0 句

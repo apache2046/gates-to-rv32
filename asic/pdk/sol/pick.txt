@@ -1,0 +1,7 @@
+# 五个用途，各选一种晶体管。名字和量出来的数在 data/fets.csv 里，前面的 sky130_fd_pr__ 可以不写
+
+speed = nfet_01v8_lvt      # 1.8 V 的 N 管，开的电流最大，漏多少不管
+sleep = pfet_01v8_hvt      # 1.8 V 的 P 管，关着的时候漏得最少
+pad5  = nfet_g5v0d10v5      # 接在 5 V 引脚上的 N 管，关着的时候每 µm 漏不到 1 nA
+cell  = nfet_01v8      # 存储单元里的 1.8 V N 管，关着的时候每 µm 漏不到 1 pA
+start = nfet_05v0_nvt      # 刚上电、栅极只有 0.3 V 时就要能通的 N 管，漏极可能是 5 V

@@ -3,6 +3,6 @@
  "date": "2026-12-26",
  "seconds": 0.1,
  "inputs": {
-  "asic/chip/latch.py": "0c4f36f48a8ee427"
+  "asic/chip/latch.py": "cfc80e7a47997b4b"
  }
 }

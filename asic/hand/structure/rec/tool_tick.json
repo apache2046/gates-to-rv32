@@ -1,0 +1,13 @@
+{
+ "note": "工具一方：tick 的每份 RTL 各综合几百次",
+ "date": "2026-12-29",
+ "seconds": 3.9,
+ "inputs": {
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/structure/toolside.py": "b344e3a2aa9731b7",
+  "asic/hand/structure/rtl/tick_down.sv": "ef89d8dd5daa9eec",
+  "asic/hand/structure/rtl/tick_lfsr_868.sv": "79eda4c08c28ccc6",
+  "asic/hand/structure/rtl/tick_up.sv": "45a121af7172fabe"
+ }
+}

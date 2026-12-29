@@ -67,7 +67,9 @@ def prepare(cwd: Path, sources: str, out: Path, lib: str | None, top: str, defs:
     # 先把每个库单元都读成黑盒，再用写明了功能的那些盖掉：剩下的黑盒就是时钟门控这类没有 function 的单元
     cells = f"read_liberty -lib -ignore_miss_func {lib}; read_liberty -overwrite -ignore_miss_func {lib}; " if lib else ""
     ys = f"{cells}read_verilog -sv {defs} {sources}; {par}hierarchy -check -top {top}; proc; "
-    if mapped:                  # 原样展开，不做任何优化。实例名先藏起来：打平之后 “实例名.引脚名” 就不会混进信号的名字里
+    if mapped:                  # 先看有没有两个单元推同一根线：展开以后就看不出来了，Yosys 会挑其中一个来算，照样能证明“相等”
+        ys += "check; "
+        # 原样展开，不做任何优化。实例名先藏起来：打平之后 “实例名.引脚名” 就不会混进信号的名字里
         ys += "rename -hide c:*; flatten -noscopeinfo; opt_expr; opt_clean; "
     else:                       # 存储器、运算符、状态机按综合时同样的步骤展开，只是不请 ABC 重新组织逻辑
         ys += f"flatten -noscopeinfo; synth -top {top} -flatten -noabc -run coarse:check; "
@@ -75,6 +77,9 @@ def prepare(cwd: Path, sources: str, out: Path, lib: str | None, top: str, defs:
     r = subprocess.run(["yosys", "-q", "-p", ys + f"write_json {out}"], cwd=cwd, env=tool_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
     if r.returncode:
         raise SystemExit("展开网表时出错：\n" + (r.stdout + r.stderr).strip()[-1500:])
+    twice = re.findall(r"multiple conflicting drivers for (\S+?):?\n", r.stdout + r.stderr)
+    if mapped and twice:
+        raise SystemExit(f"网表里有 {len(twice)} 根线被两个单元同时推着，例如 {twice[0]}：这样的网表不能拿来证明")
     return Netlist(out)
 
 

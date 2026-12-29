@@ -146,14 +146,17 @@ def program(name: str, isa: str = "rv32i", base: int = 0) -> Path:
     for f in [*sorted((HERE / "runtime").iterdir()), BENCH / "runtime/rt.c", *[BENCH / s for s in srcs], *sorted((BENCH / srcs[0]).parent.glob("**/*.h"))]:
         h.update(f.read_bytes())
     stamp = out.with_suffix(".stamp")
-    if out.exists() and stamp.exists() and stamp.read_text() == h.hexdigest():
-        return out
     out.parent.mkdir(parents=True, exist_ok=True)
-    for s in steps:
-        p = run(s, BENCH)
-        if p.returncode:
-            sys.exit(f"FAIL  {name}（{isa}）编译失败：\n{p.stdout}")
-    stamp.write_text(h.hexdigest())
+    with open(out.with_suffix(".lock"), "w") as lock:             # 几颗核同时测，要的是同一个程序：一个去编译，别的等它编完
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if out.exists() and stamp.exists() and stamp.read_text() == h.hexdigest():
+            return out
+        stamp.unlink(missing_ok=True)
+        for s in steps:
+            p = run(s, BENCH)
+            if p.returncode:
+                sys.exit(f"FAIL  {name}（{isa}）编译失败：\n{p.stdout}")
+        stamp.write_text(h.hexdigest())
     return out
 
 

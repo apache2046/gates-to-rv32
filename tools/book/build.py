@@ -389,6 +389,7 @@ def finish(book: Book, whole: bool) -> int:
         if c["id"] in pages:
             idx.append({"f": c["file"], "n": c["label"], "t": c["short"], "s": pages[c["id"]]["search"]})
     write_whole(OUT / "search.js", "window.LAB_SEARCH=" + json.dumps(idx, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    write_whole(ROOT / "404.html", moved({c["id"]: c["file"] for c in book.chapters if c["id"] in pages and c["id"] != "index"}))
     if not (OUT / "progress.js").exists():
         (OUT / "progress.js").write_text("window.LAB_PROGRESS={};\n", encoding="utf-8")
     # 只有构建全书时才清理旧页面；几个作者同时工作，别人的书稿可能是在这次构建开始之后才出现的，所以这里重新看一遍
@@ -403,6 +404,38 @@ def finish(book: Book, whole: bool) -> int:
             tot[k] = tot.get(k, 0) + v
     print("合计：" + " · ".join(f"{k} {v}" for k, v in tot.items() if v) + f" · 页面 {len(pages)} · 术语 {len(book.terms)} · 卡片 {len(book.cards)} · 常见错误 {len(book.pits)} · 可自动检查的练习 {len(book.exercises)}")
     return bad
+
+
+def moved(files: dict[str, str]) -> str:
+    """插进新的一章，后面每一章的编号都变，旧网址就打不开了。GitHub Pages 找不到网页时送出这一页：编号不管，按章名找到现在的地址。"""
+    return """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>这一页搬走了</title>
+<style>body{font:17px/1.8 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;max-width:36em;margin:18vh auto 0;padding:0 1.5em;color:#1f2933;background:#fff}a{color:#1d5fa8}@media (prefers-color-scheme:dark){body{color:#dde3ea;background:#14181d}a{color:#7db4ee}}</style>
+</head>
+<body>
+<h1>这一页搬走了</h1>
+<p id="say">书里加了新的章节，后面的编号跟着变了。从<a id="home" href="/gates-to-rv32/">目录</a>找它吧。</p>
+<script>
+(function () {
+  'use strict';
+  var FILES = """ + json.dumps(files, ensure_ascii=False, separators=(",", ":")) + """;
+  function where(path) {                                       /* 旧网址 → 新网址；认不出来就是 null */
+    var m = /^(.*\\/)book\\/(?:[0-9a-z]+-)?([a-z0-9_]+)(?:\\.html)?$/.exec(path);
+    return m && Object.prototype.hasOwnProperty.call(FILES, m[2]) ? m[1] + 'book/' + FILES[m[2]] : null;
+  }
+  var path = location.pathname, to = where(path), home = /^(.*\\/)book\\//.exec(path);
+  if (home) document.getElementById('home').href = home[1];
+  if (to && to !== path) location.replace(to + location.search + location.hash);
+})();
+</script>
+</body>
+</html>
+"""
 
 
 def report(c: dict, pg: markup.Page, secs: float) -> str:

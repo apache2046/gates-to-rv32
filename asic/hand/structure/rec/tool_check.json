@@ -1,0 +1,22 @@
+{
+ "note": "CRC 检查器：换基以前和以后，十一种写法各综合几百次",
+ "date": "2026-12-29",
+ "seconds": 555.7,
+ "inputs": {
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/structure/toolside.py": "b344e3a2aa9731b7",
+  "asic/hand/structure/crc.py": "2eab6947f21bb4ea",
+  "asic/hand/structure/rtl/crc_check_new_p0.sv": "0aad9909726f3c52",
+  "asic/hand/structure/rtl/crc_check_new_p1.sv": "0bd60f2d4e141b9b",
+  "asic/hand/structure/rtl/crc_check_new_p2_1.sv": "63000a8e1abf6ee1",
+  "asic/hand/structure/rtl/crc_check_new_p2_2.sv": "82b1b88c7a0342be",
+  "asic/hand/structure/rtl/crc_check_new_p2_3.sv": "aaae851a36307c81",
+  "asic/hand/structure/rtl/crc_check_old_one.sv": "f029cdc354241400",
+  "asic/hand/structure/rtl/crc_check_old_one_c0.sv": "325f71d0ad9b5bc4",
+  "asic/hand/structure/rtl/crc_check_old_one_c5.sv": "e1b7c895653ff7c4",
+  "asic/hand/structure/rtl/crc_check_old_one_c6.sv": "b571908f15694741",
+  "asic/hand/structure/rtl/crc_check_old_two.sv": "093dee876045d6f2",
+  "asic/hand/structure/rtl/crc_check_old_two_c5.sv": "6419e9fb12e45cea"
+ }
+}

@@ -1,0 +1,12 @@
+这个目录里的数据，除了单元的宽和引脚的位置，都是本章的程序在这台机器或另一台 x86 服务器上跑出来的。
+
+add32.json、pair.json、array.json
+    网表由 circuits.py、rf.py 生成；单元的宽、引脚的位置取自 sky130_fd_sc_hd 的 LEF
+    （SkyWater PDK，https://github.com/google/skywater-pdk ，Apache-2.0）。重做：python3 export.py
+study.json      study.py 的每一次布局、布线，一次一行，失败的也留着。合并：python3 store.py study
+rf_tool.json    rf_tool.py：寄存器堆，工具做的每一次。合并：python3 store.py rf_tool
+rf_best.json    寄存器堆，每一种做法里最好的一份：三个工艺角的时序，跑两个程序的功耗。收集：python3 collect.py layout …
+rounds.json     布线器每一轮以后的冲突数，从 OpenROAD 的运行记录里抄。收集：python3 collect.py rounds …
+sizes.json      几份网表的单元数、面积、每格几只脚。收集：python3 collect.py sizes
+
+综合的结果在不同的机器上会差一点，所以每份网表只综合一次，存在 build/nets/ 里，两边的布局都用它；布局布线的结果两台机器上一模一样。

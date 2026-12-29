@@ -1,0 +1,6 @@
+u1 = nand3
+u2 = a21oi
+u3 = a22oi
+u4 = nor2b
+u5 = xor2
+u6 = dlxtn

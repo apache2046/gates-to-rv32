@@ -1,0 +1,8 @@
+{
+ "note": "一位存储，晶体管级，五个工艺角",
+ "date": "2026-12-28",
+ "seconds": 69.5,
+ "inputs": {
+  "asic/hand/place/bitcell.py": "3e50611bb7958187"
+ }
+}

@@ -1,0 +1,71 @@
+// CRC-32，一次 8 位：异或共享到只剩 31 个，最多 4 级（另加 8 个把数据并进来）。由 crc.py 生成
+module crc32 (
+    input  logic [31:0] crc,
+    input  logic [7:0] data,
+    output logic [31:0] next
+);
+    wire [7:0] x = crc[7:0] ^ data;
+    wire s0 = x[1] ^ x[7];
+    wire s1 = x[0] ^ x[4];
+    wire s2 = x[0] ^ x[5];
+    wire s3 = x[6] ^ s2;
+    wire s4 = x[1] ^ s2;
+    wire s5 = x[4] ^ x[5];
+    wire s6 = x[3] ^ x[4];
+    wire s7 = s0 ^ s6;
+    wire s8 = x[6] ^ s0;
+    wire s9 = x[4] ^ s3;
+    wire s10 = x[0] ^ x[3];
+    wire s11 = s6 ^ s4;
+    wire s12 = s10 ^ x[2];
+    wire s13 = s12 ^ x[4];
+    wire s14 = s13 ^ s11;
+    wire s15 = x[2] ^ x[7];
+    wire s16 = s8 ^ s15;
+    wire s17 = x[3] ^ s15;
+    wire s18 = s15 ^ s5;
+    wire s19 = s0 ^ s3;
+    wire s20 = s17 ^ s19;
+    wire s21 = x[1] ^ s1;
+    wire s22 = x[0] ^ s8;
+    wire s23 = s11 ^ s19;
+    wire s24 = s18 ^ x[0];
+    wire s25 = s9 ^ s13;
+    wire s26 = s12 ^ x[6];
+    wire s27 = x[5] ^ s7;
+    wire s28 = s8 ^ s13;
+    wire s29 = s12 ^ s19;
+    wire s30 = s18 ^ s22;
+    assign next[0] = x[2] ^ crc[8];
+    assign next[1] = s10 ^ crc[9];
+    assign next[2] = s21 ^ crc[10];
+    assign next[3] = s14 ^ crc[11];
+    assign next[4] = s26 ^ crc[12];
+    assign next[5] = s7 ^ crc[13];
+    assign next[6] = s5 ^ crc[14];
+    assign next[7] = s3 ^ crc[15];
+    assign next[8] = s8 ^ crc[16];
+    assign next[9] = x[7] ^ crc[17];
+    assign next[10] = x[2] ^ crc[18];
+    assign next[11] = x[3] ^ crc[19];
+    assign next[12] = s1 ^ crc[20];
+    assign next[13] = s4 ^ crc[21];
+    assign next[14] = s16 ^ crc[22];
+    assign next[15] = s17 ^ crc[23];
+    assign next[16] = s13 ^ crc[24];
+    assign next[17] = s11 ^ crc[25];
+    assign next[18] = s30 ^ crc[26];
+    assign next[19] = s29 ^ crc[27];
+    assign next[20] = s23 ^ crc[28];
+    assign next[21] = s18 ^ crc[29];
+    assign next[22] = s25 ^ crc[30];
+    assign next[23] = s23 ^ crc[31];
+    assign next[24] = s24;
+    assign next[25] = s20;
+    assign next[26] = s28;
+    assign next[27] = s27;
+    assign next[28] = s9;
+    assign next[29] = s19;
+    assign next[30] = s22;
+    assign next[31] = s0;
+endmodule

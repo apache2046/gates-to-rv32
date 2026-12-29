@@ -1,0 +1,10 @@
+{
+ "note": "六种读口，没有算连线",
+ "date": "2026-12-29",
+ "seconds": 9.6,
+ "inputs": {
+  "asic/hand/place/rf.py": "af683f1c6e16151e",
+  "asic/hand/place/rf_time.py": "c2753859333b7024",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd"
+ }
+}

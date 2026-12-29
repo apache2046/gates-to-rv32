@@ -1,0 +1,10 @@
+{
+ "note": "最小面积证明过的 839 族小函数，交给 ABC",
+ "date": "2026-12-29",
+ "seconds": 192.7,
+ "inputs": {
+  "asic/hand/structure/exact.cpp": "fb466808492739a3",
+  "asic/hand/structure/exact.py": "dbf2750aa9795328",
+  "asic/hand/structure/toolside.py": "b344e3a2aa9731b7"
+ }
+}

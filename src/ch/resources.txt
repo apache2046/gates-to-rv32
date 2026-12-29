@@ -18,7 +18,7 @@
 | 第九篇 | [Modern Semiconductor Devices](https://www.chu.berkeley.edu/modern-semiconductor-devices-for-integrated-circuits-chenming-calvin-hu-2010/)（英） | 胡正明的教科书，八章都免费。一章对一章地读：[[silicon]]配它的第 4 到第 6 章，[[node]]配第 7 章 |
 | 第十篇 | [Tiny Tapeout 的动手教程](https://tinytapeout.com/digital_design/)（英） | 在浏览器里画晶体管、搭门电路，直到生成一份版图，先看到全程再学细节 |
 | 第十一篇 | [KiCad 的入门教程](https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html)（英） | 从空白的工程画到一块小板，两三个小时。先做完它，再打开书里那台小电脑的工程。[中文版](https://docs.kicad.org/10.0/zh/getting_started_in_kicad/getting_started_in_kicad.html)只翻译了一部分 |
-| 第十二篇 | [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5)（英） | 第 7 版，2025 年出版。这时候再读，书里的每个公式都有你自己量过的数字可以对照 |
+| 第十三篇 | [Computer Architecture: A Quantitative Approach](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-443-15406-5)（英） | 第 7 版，2025 年出版。这时候再读，书里的每个公式都有你自己量过的数字可以对照 |
 
 # 教程和课程 {#courses}
 
@@ -136,7 +136,7 @@ IEEE 1800 很厚，从目录找很慢。让工具替你找：把同一个变量�
 | [Croc](https://github.com/pulp-platform/croc)（SystemVerilog） | 教学用的整颗 SoC，连同开源的版图流程一起给出来，可以拿它当自己流片的起点 | 读完[[gds]] |
 | [RSD](https://github.com/rsd-devel/rsd)（SystemVerilog） | 能读得下来的乱序处理器，重命名、ROB、调度队列都在 | 读完[[ooo]] |
 | [NEORV32](https://github.com/stnolting/neorv32)（VHDL） | 怎样写文档：每个寄存器、每个参数、每种配置的资源用量都有表 | 写自己的说明书之前 |
-| [香山](https://docs.xiangshan.cc/zh-cn/latest/)（Chisel） | 真实规模的高性能处理器，有成套的中文设计文档 | 读完第十二篇 |
+| [香山](https://docs.xiangshan.cc/zh-cn/latest/)（Chisel） | 真实规模的高性能处理器，有成套的中文设计文档 | 读完第十三篇 |
 | [tinyriscv](https://github.com/liangkangnan/tinyriscv)、[蜂鸟 E203](https://github.com/riscv-mcu/e203_hbirdv2)、[果壳](https://github.com/OSCPU/NutShell) | 三颗都有中文资料，从三级流水的小核到能启动 Linux 的大核 | 想看中文说明的时候 |
 
 看别人的流水线怎样流动，可以用 [Konata](https://github.com/shioyadan/Konata)：打开[网页版](https://shioyadan.github.io/Konata/)，把它认得的执行记录拖进去，就是一张能放大的时空图。

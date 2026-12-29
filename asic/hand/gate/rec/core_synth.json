@@ -1,0 +1,30 @@
+{
+ "note": "整颗处理器综合一遍：课程的 ALU、手工的结构写成式子、alu_lean.sv、手工的网表",
+ "date": "2026-12-29",
+ "seconds": 2534.2,
+ "inputs": {
+  "asic/hand/gate/incore.py": "c7cc25584b5a88eb",
+  "asic/hand/gate/rival.py": "73ad564f2da56518",
+  "asic/hand/gate/torl.py": "151d77ab38ab4cde",
+  "asic/hand/gate/nets/alu_core_hand_1400.v": "9527e8c8e60cfed3",
+  "asic/hand/gate/nets/alu_core_hand_1500.v": "9c510890b45162d0",
+  "asic/hand/gate/nets/alu_core_hand_1600.v": "6c36e144054ee308",
+  "asic/hand/gate/nets/alu_core_hand_1800.v": "38f9a83df2a61fd3",
+  "asic/hand/gate/nets/alu_core_hand_2000.v": "ef121b1ae821bf3a",
+  "asic/hand/gate/nets/alu_core_hand_2500.v": "ce73704ddbb430cb",
+  "asic/hand/gate/nets/alu_core_hand_3000.v": "4773b527b76078a6",
+  "asic/hand/gate/nets/alu_core_hand_4000.v": "4672d5700912c3aa",
+  "asic/hand/gate/rtl/alu_ctl.sv": "99816375fee403d1",
+  "asic/hand/gate/rtl/alu_lean.sv": "b4588755eccee2d9",
+  "cpu/trap/core_trap.sv": "99442386f0816391",
+  "cpu/trap/csr.sv": "855fef6d70855b61",
+  "cpu/trap/fv_trap.sv": "7beec72266cf74dc",
+  "cpu/trap/trapview.sv": "86949b8f51e2bb12",
+  "cpu/common/alu.sv": "8b5d125cfbc79d76",
+  "cpu/common/alu_pkg.sv": "4682633f66bba093",
+  "cpu/common/decoder.sv": "1ada17e02b4076f0",
+  "cpu/common/lsu.sv": "fb86f46fde70ec80",
+  "cpu/common/regfile.sv": "a01d928709d36d8d",
+  "cpu/common/rv_pkg.sv": "b46e49b952c1f927"
+ }
+}

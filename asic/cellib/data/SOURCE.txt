@@ -1,0 +1,26 @@
+data/ 里的文件从哪里来。都是 Apache-2.0 许可证，原文见 https://www.apache.org/licenses/LICENSE-2.0
+
+从装在本机的 sky130A 工艺库抄来，由 extract.py 生成（open_pdks 18519922fbe66f4bb44388c662ab9bb1daa19f53，单元库 sky130_fd_sc_hd）
+    cells.txt             437 个单元的晶体管：N / P、宽、漏极、栅极、源极，沟道不是 0.15 µm 的另外注明。别的元件（二极管、电阻）写成 * 开头的一行
+    shapes.json           41 个单元的版图：扩散、多晶硅、局部互连、第一层金属、接触孔，每个图形属于哪根线。单位 5 nm
+    这两份可以随时重新生成、逐字比较：python3 extract.py --check
+
+代工厂的提取网表，一个字没改，https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd ，提交 8e9775df6efc143d223a4048b44705bf5029d5e5（2020-09-03），2026 年 12 月 28 日下载
+    pex/a21oi/            cells/a21oi/ 里 a21oi_1 的 .spice、.pex.spice、.pxi.spice
+    pex/fa/               cells/fa/ 里 fa_1 的同样三个文件
+
+另外六套标准单元库的 .lib.json，2026 年 12 月 28 日下载，由 sisters.py --fetch 摘成 sisters.json：六个单元（hvl 两个），每张表只留几行几列，数字照抄
+    只有 hdll 的边沿时间按库文件开头的 slew_derate_from_library 乘了 0.75，和别的库统一成“20% 到 80%”
+    https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hs      1d051f49bfe4e2fe9108d702a8bc2e9c081005a4
+    https://github.com/google/skywater-pdk-libs-sky130_fd_sc_ms      ae1b7f68821505cf2d93d9d44cce5ece22710fad
+    https://github.com/google/skywater-pdk-libs-sky130_fd_sc_ls      4f549e30dd91a1c264f8895e07b2872fe410a8c2
+    https://github.com/google/skywater-pdk-libs-sky130_fd_sc_lp      e2c1e0646999163d35ea7b2521c3ec5c28633e63
+    https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hdll    0694bd23893de20f5233ef024acf6cca1e750ac6
+    https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hvl     4fd4f858d16c558a6a488b200649e909bb4dd800
+
+在本机量出来的
+    setup.json            ffsetup.py --measure 的结果：ngspice，25 °C，1.80 V，典型角
+    leak.json             sisters.py --leak-measure 的结果：五套库的 inv_1，用完整工艺包里的同一套模型；25 °C，1.80 V，典型角
+
+这本教程自己做的
+    unknown.txt           练习 who 的六个单元：从 cells.txt 里挑出来，抹掉名字，打乱次序

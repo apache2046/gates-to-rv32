@@ -12,8 +12,10 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -173,11 +175,17 @@ def run(cmd: str, cwd: str = ".", deps: list[str] | None = None, timeout: int = 
         t0 = time.time()
         env = tool_env()
         env["COURSE_BOOK"] = "1"
+        p = subprocess.Popen(cmd, shell=True, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
         try:
-            p = subprocess.run(cmd, shell=True, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               timeout=timeout, stdin=subprocess.DEVNULL)
-            out, rc = p.stdout.decode("utf-8", "replace"), p.returncode
-        except subprocess.TimeoutExpired:
+            out, rc = p.communicate(timeout=timeout)[0].decode("utf-8", "replace"), p.returncode
+        except BaseException as e:                                 # 超时或者 Ctrl-C：连它启动的那些程序一起结束，不然它们会在后台一直跑下去
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait()
+            if not isinstance(e, subprocess.TimeoutExpired):
+                raise
             out, rc = f"（超时：{timeout} s）", 124
         secs = round(time.time() - t0, 2)
         res = Result(clean(out), rc, secs, False, slot=slot)

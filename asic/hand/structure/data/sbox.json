@@ -1,0 +1,1674 @@
+{
+"runs": 6040,
+"sides": {
+"old": [
+{
+"rtl": "256 行的表",
+"how": "asis_five 2500",
+"area": 2108.27,
+"delay": 1960.4,
+"cells": 416,
+"xor": 0,
+"nand": 29
+},
+{
+"rtl": "256 行的表",
+"how": "resyn_rs_amap 2500",
+"area": 2117.03,
+"delay": 1864.2,
+"cells": 398,
+"xor": 0,
+"nand": 29
+},
+{
+"rtl": "256 行的表",
+"how": "resyn_rs_amap noabc 2500",
+"area": 2137.05,
+"delay": 1857.4,
+"cells": 422,
+"xor": 0,
+"nand": 68
+},
+{
+"rtl": "256 行的表",
+"how": "resyn_rs noabc 2500",
+"area": 2140.8,
+"delay": 1545.9,
+"cells": 465,
+"xor": 0,
+"nand": 195
+},
+{
+"rtl": "256 行的表",
+"how": "map_a 2500",
+"area": 2164.58,
+"delay": 1533.5,
+"cells": 449,
+"xor": 0,
+"nand": 82
+},
+{
+"rtl": "256 行的表",
+"how": "map_a 1500",
+"area": 2175.84,
+"delay": 1400.7,
+"cells": 449,
+"xor": 0,
+"nand": 82
+},
+{
+"rtl": "256 行的表",
+"how": "map_a 300",
+"area": 2258.42,
+"delay": 1239.7,
+"cells": 449,
+"xor": 0,
+"nand": 82
+},
+{
+"rtl": "256 行的表",
+"how": "keep 1000",
+"area": 2338.49,
+"delay": 1180.2,
+"cells": 460,
+"xor": 0,
+"nand": 149
+},
+{
+"rtl": "256 行的表",
+"how": "resyn_rs 300",
+"area": 2447.35,
+"delay": 1063.8,
+"cells": 550,
+"xor": 0,
+"nand": 324
+},
+{
+"rtl": "256 行的表",
+"how": "AREA3 300",
+"area": 2569.96,
+"delay": 1057.9,
+"cells": 589,
+"xor": 0,
+"nand": 410
+},
+{
+"rtl": "256 行的表",
+"how": "resyn_rs noabc 300",
+"area": 2612.51,
+"delay": 1025.6,
+"cells": 594,
+"xor": 0,
+"nand": 371
+},
+{
+"rtl": "256 行的表",
+"how": "AREA3 noabc 300",
+"area": 2642.53,
+"delay": 986.0,
+"cells": 593,
+"xor": 0,
+"nand": 427
+},
+{
+"rtl": "256 行的表",
+"how": "speed noabc 300",
+"area": 2865.25,
+"delay": 970.3,
+"cells": 682,
+"xor": 0,
+"nand": 446
+}
+],
+"new": [
+{
+"rtl": "103 个门的公式",
+"how": "asis_emap_mfs noabc 100000",
+"area": 733.2,
+"delay": 7770.3,
+"cells": 141,
+"xor": 24,
+"nand": 36
+},
+{
+"rtl": "103 个门的公式",
+"how": "asis_emap noabc 100000",
+"area": 750.72,
+"delay": 7466.4,
+"cells": 144,
+"xor": 24,
+"nand": 35
+},
+{
+"rtl": "103 个门的公式",
+"how": "map_a_mfs noabc 100000",
+"area": 753.22,
+"delay": 6470.3,
+"cells": 112,
+"xor": 59,
+"nand": 32
+},
+{
+"rtl": "103 个门的公式",
+"how": "asis_dch_nf noabc 100000",
+"area": 755.72,
+"delay": 6332.0,
+"cells": 104,
+"xor": 65,
+"nand": 11
+},
+{
+"rtl": "103 个门的公式",
+"how": "area 100000",
+"area": 766.99,
+"delay": 6275.1,
+"cells": 109,
+"xor": 64,
+"nand": 22
+},
+{
+"rtl": "103 个门的公式",
+"how": "syn3 noabc 100000",
+"area": 783.25,
+"delay": 5429.3,
+"cells": 111,
+"xor": 63,
+"nand": 24
+},
+{
+"rtl": "103 个门的公式",
+"how": "syn3 100000",
+"area": 792.01,
+"delay": 5072.6,
+"cells": 112,
+"xor": 62,
+"nand": 19
+},
+{
+"rtl": "103 个门的公式",
+"how": "syn3 300",
+"area": 945.91,
+"delay": 4503.9,
+"cells": 112,
+"xor": 62,
+"nand": 18
+},
+{
+"rtl": "103 个门的公式",
+"how": "asis_map noabc 5000",
+"area": 1104.81,
+"delay": 4414.0,
+"cells": 244,
+"xor": 23,
+"nand": 161
+},
+{
+"rtl": "103 个门的公式",
+"how": "asis_map 5000",
+"area": 1112.32,
+"delay": 4257.6,
+"cells": 242,
+"xor": 24,
+"nand": 151
+},
+{
+"rtl": "103 个门的公式",
+"how": "asis_map noabc 300",
+"area": 1242.44,
+"delay": 3922.0,
+"cells": 244,
+"xor": 23,
+"nand": 161
+},
+{
+"rtl": "103 个门的公式",
+"how": "asis_map 300",
+"area": 1312.51,
+"delay": 3677.1,
+"cells": 242,
+"xor": 24,
+"nand": 151
+},
+{
+"rtl": "103 个门的公式",
+"how": "resyn_rs noabc 300",
+"area": 1450.14,
+"delay": 3381.5,
+"cells": 275,
+"xor": 21,
+"nand": 194
+},
+{
+"rtl": "103 个门的公式",
+"how": "speed noabc 5000",
+"area": 1501.44,
+"delay": 3310.0,
+"cells": 330,
+"xor": 27,
+"nand": 210
+},
+{
+"rtl": "103 个门的公式",
+"how": "AREA3 300",
+"area": 1562.75,
+"delay": 3272.4,
+"cells": 292,
+"xor": 21,
+"nand": 221
+},
+{
+"rtl": "103 个门的公式",
+"how": "lut_speed noabc 5000",
+"area": 1621.56,
+"delay": 3141.4,
+"cells": 352,
+"xor": 38,
+"nand": 215
+},
+{
+"rtl": "103 个门的公式",
+"how": "speed noabc 2500",
+"area": 2056.97,
+"delay": 2450.9,
+"cells": 416,
+"xor": 17,
+"nand": 287
+},
+{
+"rtl": "103 个门的公式",
+"how": "speed noabc 300",
+"area": 2120.78,
+"delay": 2422.1,
+"cells": 416,
+"xor": 17,
+"nand": 287
+},
+{
+"rtl": "105 个门的公式",
+"how": "map_a_mfs noabc 100000",
+"area": 725.7,
+"delay": 5839.8,
+"cells": 109,
+"xor": 59,
+"nand": 30
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_dch_nf 100000",
+"area": 730.7,
+"delay": 5281.8,
+"cells": 104,
+"xor": 61,
+"nand": 29
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_nf 100000",
+"area": 738.21,
+"delay": 5059.3,
+"cells": 101,
+"xor": 63,
+"nand": 19
+},
+{
+"rtl": "105 个门的公式",
+"how": "area 100000",
+"area": 741.96,
+"delay": 5059.1,
+"cells": 105,
+"xor": 61,
+"nand": 12
+},
+{
+"rtl": "105 个门的公式",
+"how": "resyn_rs 100000",
+"area": 795.76,
+"delay": 4920.9,
+"cells": 135,
+"xor": 54,
+"nand": 48
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_twice 5000",
+"area": 809.53,
+"delay": 4866.0,
+"cells": 162,
+"xor": 1,
+"nand": 27
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_emap 5000",
+"area": 829.55,
+"delay": 4831.2,
+"cells": 139,
+"xor": 27,
+"nand": 36
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_nf 300",
+"area": 898.36,
+"delay": 4727.5,
+"cells": 101,
+"xor": 63,
+"nand": 19
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_emap 300",
+"area": 914.63,
+"delay": 4609.0,
+"cells": 139,
+"xor": 27,
+"nand": 36
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_twice 300",
+"area": 922.13,
+"delay": 4536.8,
+"cells": 162,
+"xor": 1,
+"nand": 27
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_dch200 noabc 300",
+"area": 958.42,
+"delay": 4533.3,
+"cells": 167,
+"xor": 0,
+"nand": 30
+},
+{
+"rtl": "105 个门的公式",
+"how": "speed noabc 100000",
+"area": 987.2,
+"delay": 4329.3,
+"cells": 164,
+"xor": 62,
+"nand": 37
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_map 5000",
+"area": 1058.52,
+"delay": 3616.6,
+"cells": 227,
+"xor": 25,
+"nand": 150
+},
+{
+"rtl": "105 个门的公式",
+"how": "asis_map 300",
+"area": 1261.21,
+"delay": 3120.9,
+"cells": 227,
+"xor": 25,
+"nand": 150
+},
+{
+"rtl": "105 个门的公式",
+"how": "speed 5000",
+"area": 1420.11,
+"delay": 3104.2,
+"cells": 300,
+"xor": 39,
+"nand": 196
+},
+{
+"rtl": "105 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1511.45,
+"delay": 2874.7,
+"cells": 275,
+"xor": 22,
+"nand": 201
+},
+{
+"rtl": "105 个门的公式",
+"how": "speed noabc 2500",
+"area": 1804.23,
+"delay": 2439.5,
+"cells": 418,
+"xor": 8,
+"nand": 316
+},
+{
+"rtl": "105 个门的公式",
+"how": "speed 300",
+"area": 1968.14,
+"delay": 2400.5,
+"cells": 398,
+"xor": 21,
+"nand": 295
+},
+{
+"rtl": "105 个门的公式",
+"how": "speed noabc 300",
+"area": 2068.23,
+"delay": 2260.9,
+"cells": 418,
+"xor": 8,
+"nand": 316
+},
+{
+"rtl": "110 个门的公式",
+"how": "map_a_mfs 100000",
+"area": 736.96,
+"delay": 4579.2,
+"cells": 109,
+"xor": 60,
+"nand": 36
+},
+{
+"rtl": "110 个门的公式",
+"how": "map_a_mfs 5000",
+"area": 751.97,
+"delay": 4476.4,
+"cells": 109,
+"xor": 60,
+"nand": 36
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_emap_mfs noabc 5000",
+"area": 761.98,
+"delay": 4456.8,
+"cells": 142,
+"xor": 26,
+"nand": 30
+},
+{
+"rtl": "110 个门的公式",
+"how": "area noabc 5000",
+"area": 764.48,
+"delay": 4294.7,
+"cells": 106,
+"xor": 67,
+"nand": 13
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_dch_nf noabc 5000",
+"area": 766.99,
+"delay": 4270.3,
+"cells": 104,
+"xor": 67,
+"nand": 19
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_dch_nf 5000",
+"area": 777.0,
+"delay": 4177.7,
+"cells": 105,
+"xor": 68,
+"nand": 20
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_nf 5000",
+"area": 788.26,
+"delay": 4148.1,
+"cells": 107,
+"xor": 71,
+"nand": 13
+},
+{
+"rtl": "110 个门的公式",
+"how": "syn3 noabc 5000",
+"area": 823.29,
+"delay": 4107.5,
+"cells": 116,
+"xor": 67,
+"nand": 8
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_map 100000",
+"area": 828.29,
+"delay": 4096.8,
+"cells": 124,
+"xor": 67,
+"nand": 35
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_dch200 300",
+"area": 867.08,
+"delay": 4048.4,
+"cells": 167,
+"xor": 5,
+"nand": 27
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_dc2_emap 300",
+"area": 883.35,
+"delay": 3851.6,
+"cells": 140,
+"xor": 27,
+"nand": 25
+},
+{
+"rtl": "110 个门的公式",
+"how": "area 300",
+"area": 889.6,
+"delay": 3814.2,
+"cells": 106,
+"xor": 69,
+"nand": 13
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_five 300",
+"area": 933.4,
+"delay": 3674.5,
+"cells": 166,
+"xor": 3,
+"nand": 28
+},
+{
+"rtl": "110 个门的公式",
+"how": "lut_speed 100000",
+"area": 964.68,
+"delay": 3174.2,
+"cells": 163,
+"xor": 60,
+"nand": 51
+},
+{
+"rtl": "110 个门的公式",
+"how": "speed 100000",
+"area": 970.93,
+"delay": 3113.0,
+"cells": 167,
+"xor": 60,
+"nand": 51
+},
+{
+"rtl": "110 个门的公式",
+"how": "lut_speed 5000",
+"area": 1142.35,
+"delay": 3075.0,
+"cells": 206,
+"xor": 67,
+"nand": 83
+},
+{
+"rtl": "110 个门的公式",
+"how": "speed 5000",
+"area": 1192.39,
+"delay": 2956.2,
+"cells": 252,
+"xor": 37,
+"nand": 146
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_map 5000",
+"area": 1206.16,
+"delay": 2870.5,
+"cells": 271,
+"xor": 19,
+"nand": 198
+},
+{
+"rtl": "110 个门的公式",
+"how": "resyn_rs 5000",
+"area": 1315.01,
+"delay": 2822.5,
+"cells": 283,
+"xor": 22,
+"nand": 209
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_map noabc 300",
+"area": 1385.08,
+"delay": 2630.9,
+"cells": 284,
+"xor": 17,
+"nand": 210
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_map 300",
+"area": 1441.38,
+"delay": 2549.4,
+"cells": 275,
+"xor": 20,
+"nand": 198
+},
+{
+"rtl": "110 个门的公式",
+"how": "resyn_rs 2500",
+"area": 1485.17,
+"delay": 2459.8,
+"cells": 319,
+"xor": 14,
+"nand": 253
+},
+{
+"rtl": "110 个门的公式",
+"how": "asis_dch_map noabc 2500",
+"area": 1535.22,
+"delay": 2434.4,
+"cells": 329,
+"xor": 12,
+"nand": 262
+},
+{
+"rtl": "110 个门的公式",
+"how": "resyn_rs 300",
+"area": 1579.01,
+"delay": 2406.7,
+"cells": 319,
+"xor": 14,
+"nand": 253
+},
+{
+"rtl": "110 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1612.8,
+"delay": 2388.1,
+"cells": 329,
+"xor": 12,
+"nand": 262
+},
+{
+"rtl": "110 个门的公式",
+"how": "resyn_rs noabc 300",
+"area": 1727.91,
+"delay": 2345.9,
+"cells": 340,
+"xor": 13,
+"nand": 277
+},
+{
+"rtl": "110 个门的公式",
+"how": "lut_speed 300",
+"area": 1960.63,
+"delay": 2069.4,
+"cells": 406,
+"xor": 13,
+"nand": 330
+},
+{
+"rtl": "119 个门的公式",
+"how": "map_a_mfs 5000",
+"area": 833.3,
+"delay": 3617.4,
+"cells": 117,
+"xor": 72,
+"nand": 24
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_emap_mfs 5000",
+"area": 835.8,
+"delay": 3491.8,
+"cells": 154,
+"xor": 33,
+"nand": 50
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_dch_nf 5000",
+"area": 842.06,
+"delay": 2998.4,
+"cells": 115,
+"xor": 79,
+"nand": 13
+},
+{
+"rtl": "119 个门的公式",
+"how": "area noabc 5000",
+"area": 854.57,
+"delay": 2989.0,
+"cells": 118,
+"xor": 80,
+"nand": 16
+},
+{
+"rtl": "119 个门的公式",
+"how": "area 5000",
+"area": 855.82,
+"delay": 2922.0,
+"cells": 118,
+"xor": 77,
+"nand": 18
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_nf 5000",
+"area": 859.57,
+"delay": 2861.4,
+"cells": 116,
+"xor": 79,
+"nand": 17
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_emap_mfs noabc 300",
+"area": 937.15,
+"delay": 2811.9,
+"cells": 167,
+"xor": 25,
+"nand": 51
+},
+{
+"rtl": "119 个门的公式",
+"how": "lut_speed 5000",
+"area": 993.45,
+"delay": 2797.6,
+"cells": 162,
+"xor": 66,
+"nand": 49
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_dch_nf 300",
+"area": 1003.46,
+"delay": 2785.6,
+"cells": 115,
+"xor": 79,
+"nand": 13
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_map_a 300",
+"area": 1046.0,
+"delay": 2704.3,
+"cells": 134,
+"xor": 74,
+"nand": 24
+},
+{
+"rtl": "119 个门的公式",
+"how": "map_a 300",
+"area": 1096.05,
+"delay": 2699.5,
+"cells": 147,
+"xor": 68,
+"nand": 38
+},
+{
+"rtl": "119 个门的公式",
+"how": "dch_map_a 300",
+"area": 1143.6,
+"delay": 2546.6,
+"cells": 162,
+"xor": 63,
+"nand": 55
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_map 2500",
+"area": 1301.25,
+"delay": 2271.3,
+"cells": 294,
+"xor": 25,
+"nand": 198
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_map 300",
+"area": 1448.89,
+"delay": 2032.7,
+"cells": 294,
+"xor": 25,
+"nand": 198
+},
+{
+"rtl": "119 个门的公式",
+"how": "asis_map noabc 300",
+"area": 1541.48,
+"delay": 2029.9,
+"cells": 311,
+"xor": 24,
+"nand": 215
+},
+{
+"rtl": "119 个门的公式",
+"how": "AREA3 300",
+"area": 1786.71,
+"delay": 1894.6,
+"cells": 379,
+"xor": 14,
+"nand": 315
+},
+{
+"rtl": "119 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1835.51,
+"delay": 1824.5,
+"cells": 403,
+"xor": 9,
+"nand": 342
+},
+{
+"rtl": "119 个门的公式",
+"how": "speed noabc 300",
+"area": 2014.43,
+"delay": 1761.6,
+"cells": 438,
+"xor": 16,
+"nand": 358
+},
+{
+"rtl": "119 个门的公式",
+"how": "lut_speed 300",
+"area": 2046.96,
+"delay": 1751.1,
+"cells": 425,
+"xor": 15,
+"nand": 339
+},
+{
+"rtl": "119 个门的公式",
+"how": "lut_speed noabc 300",
+"area": 2064.48,
+"delay": 1734.1,
+"cells": 432,
+"xor": 15,
+"nand": 360
+},
+{
+"rtl": "119 个门的公式",
+"how": "speed 300",
+"area": 2179.59,
+"delay": 1727.6,
+"cells": 461,
+"xor": 9,
+"nand": 387
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_five 5000",
+"area": 893.36,
+"delay": 3018.6,
+"cells": 183,
+"xor": 4,
+"nand": 31
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_emap_mfs noabc 5000",
+"area": 899.61,
+"delay": 2802.3,
+"cells": 173,
+"xor": 27,
+"nand": 41
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_dch_nf 5000",
+"area": 925.89,
+"delay": 2752.5,
+"cells": 129,
+"xor": 80,
+"nand": 23
+},
+{
+"rtl": "127 个门的公式",
+"how": "area noabc 5000",
+"area": 933.4,
+"delay": 2686.9,
+"cells": 129,
+"xor": 82,
+"nand": 16
+},
+{
+"rtl": "127 个门的公式",
+"how": "AREA2 5000",
+"area": 948.41,
+"delay": 2686.6,
+"cells": 128,
+"xor": 79,
+"nand": 14
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_emap_mfs noabc 2500",
+"area": 950.91,
+"delay": 2447.3,
+"cells": 173,
+"xor": 27,
+"nand": 41
+},
+{
+"rtl": "127 个门的公式",
+"how": "area noabc 300",
+"area": 1023.48,
+"delay": 2403.8,
+"cells": 129,
+"xor": 82,
+"nand": 16
+},
+{
+"rtl": "127 个门的公式",
+"how": "map_a 2500",
+"area": 1081.04,
+"delay": 2374.3,
+"cells": 181,
+"xor": 61,
+"nand": 63
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_dch_nf 300",
+"area": 1086.04,
+"delay": 2357.5,
+"cells": 129,
+"xor": 80,
+"nand": 23
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_emap_mfs noabc 300",
+"area": 1114.82,
+"delay": 2345.0,
+"cells": 173,
+"xor": 27,
+"nand": 41
+},
+{
+"rtl": "127 个门的公式",
+"how": "AREA4 300",
+"area": 1143.6,
+"delay": 2329.0,
+"cells": 132,
+"xor": 78,
+"nand": 24
+},
+{
+"rtl": "127 个门的公式",
+"how": "dch_map_a 300",
+"area": 1222.42,
+"delay": 2285.2,
+"cells": 183,
+"xor": 63,
+"nand": 63
+},
+{
+"rtl": "127 个门的公式",
+"how": "map_a 300",
+"area": 1278.73,
+"delay": 2250.7,
+"cells": 181,
+"xor": 61,
+"nand": 63
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_map 2500",
+"area": 1497.69,
+"delay": 2126.8,
+"cells": 348,
+"xor": 19,
+"nand": 242
+},
+{
+"rtl": "127 个门的公式",
+"how": "asis_map 300",
+"area": 1616.55,
+"delay": 1818.8,
+"cells": 348,
+"xor": 19,
+"nand": 242
+},
+{
+"rtl": "127 个门的公式",
+"how": "resyn_rs noabc 300",
+"area": 1820.5,
+"delay": 1748.5,
+"cells": 384,
+"xor": 20,
+"nand": 300
+},
+{
+"rtl": "127 个门的公式",
+"how": "resyn_rs 300",
+"area": 1858.03,
+"delay": 1746.5,
+"cells": 407,
+"xor": 17,
+"nand": 314
+},
+{
+"rtl": "127 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1895.57,
+"delay": 1727.5,
+"cells": 396,
+"xor": 18,
+"nand": 316
+},
+{
+"rtl": "127 个门的公式",
+"how": "speed 300",
+"area": 1996.92,
+"delay": 1682.5,
+"cells": 415,
+"xor": 18,
+"nand": 330
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_emap_mfs 100000",
+"area": 834.55,
+"delay": 4633.3,
+"cells": 125,
+"xor": 66,
+"nand": 20
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_emap_mfs 5000",
+"area": 850.82,
+"delay": 4513.5,
+"cells": 125,
+"xor": 66,
+"nand": 20
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_dch_nf 5000",
+"area": 859.57,
+"delay": 3838.4,
+"cells": 122,
+"xor": 73,
+"nand": 21
+},
+{
+"rtl": "128 个门的公式",
+"how": "map_a_mfs noabc 5000",
+"area": 865.83,
+"delay": 3613.5,
+"cells": 129,
+"xor": 65,
+"nand": 38
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_dch_nf noabc 5000",
+"area": 872.09,
+"delay": 3373.4,
+"cells": 120,
+"xor": 78,
+"nand": 13
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_dc2_emap noabc 5000",
+"area": 873.34,
+"delay": 3296.6,
+"cells": 168,
+"xor": 22,
+"nand": 41
+},
+{
+"rtl": "128 个门的公式",
+"how": "area noabc 5000",
+"area": 878.34,
+"delay": 3073.6,
+"cells": 126,
+"xor": 73,
+"nand": 25
+},
+{
+"rtl": "128 个门的公式",
+"how": "speed 5000",
+"area": 1013.47,
+"delay": 2909.0,
+"cells": 176,
+"xor": 62,
+"nand": 53
+},
+{
+"rtl": "128 个门的公式",
+"how": "area noabc 300",
+"area": 1067.27,
+"delay": 2630.7,
+"cells": 126,
+"xor": 73,
+"nand": 25
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_map 2500",
+"area": 1288.74,
+"delay": 2478.0,
+"cells": 283,
+"xor": 30,
+"nand": 191
+},
+{
+"rtl": "128 个门的公式",
+"how": "asis_map 300",
+"area": 1425.12,
+"delay": 2194.0,
+"cells": 283,
+"xor": 30,
+"nand": 191
+},
+{
+"rtl": "128 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1744.17,
+"delay": 1954.0,
+"cells": 386,
+"xor": 16,
+"nand": 316
+},
+{
+"rtl": "128 个门的公式",
+"how": "lut_speed 300",
+"area": 1924.35,
+"delay": 1893.9,
+"cells": 423,
+"xor": 6,
+"nand": 340
+},
+{
+"rtl": "149 个门的公式",
+"how": "amap_dch noabc 5000",
+"area": 967.18,
+"delay": 2852.3,
+"cells": 161,
+"xor": 14,
+"nand": 9
+},
+{
+"rtl": "149 个门的公式",
+"how": "amap noabc 5000",
+"area": 970.93,
+"delay": 2828.1,
+"cells": 162,
+"xor": 8,
+"nand": 9
+},
+{
+"rtl": "149 个门的公式",
+"how": "amap_dch 5000",
+"area": 978.44,
+"delay": 2797.5,
+"cells": 166,
+"xor": 11,
+"nand": 10
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_twice 5000",
+"area": 988.45,
+"delay": 2755.2,
+"cells": 199,
+"xor": 1,
+"nand": 20
+},
+{
+"rtl": "149 个门的公式",
+"how": "map_a_mfs noabc 5000",
+"area": 1007.22,
+"delay": 2568.9,
+"cells": 149,
+"xor": 84,
+"nand": 43
+},
+{
+"rtl": "149 个门的公式",
+"how": "map_a_mfs 5000",
+"area": 1019.73,
+"delay": 2567.0,
+"cells": 154,
+"xor": 84,
+"nand": 47
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_nf 5000",
+"area": 1022.23,
+"delay": 2484.0,
+"cells": 144,
+"xor": 88,
+"nand": 18
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_dch_nf 5000",
+"area": 1029.74,
+"delay": 2483.1,
+"cells": 143,
+"xor": 86,
+"nand": 36
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_dch200_x noabc 2500",
+"area": 1041.0,
+"delay": 2373.8,
+"cells": 191,
+"xor": 0,
+"nand": 10
+},
+{
+"rtl": "149 个门的公式",
+"how": "area 2500",
+"area": 1044.75,
+"delay": 2350.2,
+"cells": 146,
+"xor": 88,
+"nand": 23
+},
+{
+"rtl": "149 个门的公式",
+"how": "map_a_mfs noabc 2500",
+"area": 1062.27,
+"delay": 2252.0,
+"cells": 149,
+"xor": 84,
+"nand": 43
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_emap_mfs 300",
+"area": 1156.11,
+"delay": 2251.4,
+"cells": 198,
+"xor": 34,
+"nand": 48
+},
+{
+"rtl": "149 个门的公式",
+"how": "map_a_mfs noabc 300",
+"area": 1174.88,
+"delay": 2183.9,
+"cells": 149,
+"xor": 84,
+"nand": 43
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_nf 300",
+"area": 1184.89,
+"delay": 2108.4,
+"cells": 144,
+"xor": 88,
+"nand": 18
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_map_a 300",
+"area": 1188.64,
+"delay": 2085.7,
+"cells": 186,
+"xor": 76,
+"nand": 37
+},
+{
+"rtl": "149 个门的公式",
+"how": "map_a 300",
+"area": 1249.95,
+"delay": 2001.1,
+"cells": 190,
+"xor": 70,
+"nand": 76
+},
+{
+"rtl": "149 个门的公式",
+"how": "keep 1500",
+"area": 1682.86,
+"delay": 1865.5,
+"cells": 286,
+"xor": 46,
+"nand": 141
+},
+{
+"rtl": "149 个门的公式",
+"how": "asis_map 300",
+"area": 1697.88,
+"delay": 1626.0,
+"cells": 370,
+"xor": 27,
+"nand": 237
+},
+{
+"rtl": "149 个门的公式",
+"how": "resyn_rs noabc 300",
+"area": 1846.77,
+"delay": 1561.6,
+"cells": 396,
+"xor": 34,
+"nand": 284
+},
+{
+"rtl": "149 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1874.3,
+"delay": 1560.7,
+"cells": 400,
+"xor": 30,
+"nand": 309
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_dch200_x noabc 5000",
+"area": 952.16,
+"delay": 2534.2,
+"cells": 195,
+"xor": 0,
+"nand": 20
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_dch200_x noabc 2500",
+"area": 959.67,
+"delay": 2477.3,
+"cells": 195,
+"xor": 0,
+"nand": 20
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_five 2500",
+"area": 975.94,
+"delay": 2380.2,
+"cells": 198,
+"xor": 2,
+"nand": 36
+},
+{
+"rtl": "159 个门的公式",
+"how": "amap 2500",
+"area": 983.44,
+"delay": 2309.6,
+"cells": 173,
+"xor": 13,
+"nand": 15
+},
+{
+"rtl": "159 个门的公式",
+"how": "resyn_rs_amap 2500",
+"area": 984.69,
+"delay": 2209.5,
+"cells": 173,
+"xor": 16,
+"nand": 18
+},
+{
+"rtl": "159 个门的公式",
+"how": "map_a_mfs noabc 2500",
+"area": 988.45,
+"delay": 2146.9,
+"cells": 161,
+"xor": 67,
+"nand": 44
+},
+{
+"rtl": "159 个门的公式",
+"how": "map_a_mfs 2500",
+"area": 989.7,
+"delay": 2062.5,
+"cells": 165,
+"xor": 66,
+"nand": 55
+},
+{
+"rtl": "159 个门的公式",
+"how": "map_a noabc 2500",
+"area": 1022.23,
+"delay": 2056.9,
+"cells": 177,
+"xor": 64,
+"nand": 51
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_map 5000",
+"area": 1030.99,
+"delay": 1895.2,
+"cells": 168,
+"xor": 77,
+"nand": 52
+},
+{
+"rtl": "159 个门的公式",
+"how": "map_a_mfs 300",
+"area": 1058.52,
+"delay": 1802.3,
+"cells": 165,
+"xor": 66,
+"nand": 55
+},
+{
+"rtl": "159 个门的公式",
+"how": "dch_map_a noabc 300",
+"area": 1162.36,
+"delay": 1783.8,
+"cells": 192,
+"xor": 62,
+"nand": 77
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_map_a 300",
+"area": 1182.38,
+"delay": 1754.9,
+"cells": 185,
+"xor": 67,
+"nand": 49
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_map 1500",
+"area": 1671.6,
+"delay": 1506.6,
+"cells": 356,
+"xor": 29,
+"nand": 226
+},
+{
+"rtl": "159 个门的公式",
+"how": "asis_map 300",
+"area": 1679.11,
+"delay": 1501.7,
+"cells": 356,
+"xor": 29,
+"nand": 226
+},
+{
+"rtl": "159 个门的公式",
+"how": "speed 300",
+"area": 1795.47,
+"delay": 1491.1,
+"cells": 402,
+"xor": 23,
+"nand": 268
+},
+{
+"rtl": "159 个门的公式",
+"how": "resyn_rs 300",
+"area": 1821.75,
+"delay": 1451.3,
+"cells": 420,
+"xor": 19,
+"nand": 292
+},
+{
+"rtl": "159 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 1994.41,
+"delay": 1396.2,
+"cells": 430,
+"xor": 23,
+"nand": 326
+},
+{
+"rtl": "163 个门的公式",
+"how": "asis_dch200_x 5000",
+"area": 980.94,
+"delay": 2554.2,
+"cells": 197,
+"xor": 0,
+"nand": 22
+},
+{
+"rtl": "163 个门的公式",
+"how": "asis_twice 5000",
+"area": 983.44,
+"delay": 2395.0,
+"cells": 198,
+"xor": 0,
+"nand": 21
+},
+{
+"rtl": "163 个门的公式",
+"how": "asis_twice 2500",
+"area": 984.69,
+"delay": 2384.9,
+"cells": 198,
+"xor": 0,
+"nand": 21
+},
+{
+"rtl": "163 个门的公式",
+"how": "resyn_rs_amap 2500",
+"area": 999.71,
+"delay": 2248.9,
+"cells": 178,
+"xor": 12,
+"nand": 13
+},
+{
+"rtl": "163 个门的公式",
+"how": "map_a_mfs noabc 2500",
+"area": 1005.96,
+"delay": 2122.4,
+"cells": 155,
+"xor": 77,
+"nand": 48
+},
+{
+"rtl": "163 个门的公式",
+"how": "map_a noabc 2500",
+"area": 1053.51,
+"delay": 2113.0,
+"cells": 179,
+"xor": 71,
+"nand": 46
+},
+{
+"rtl": "163 个门的公式",
+"how": "asis_dch200 300",
+"area": 1062.27,
+"delay": 2071.4,
+"cells": 206,
+"xor": 0,
+"nand": 24
+},
+{
+"rtl": "163 个门的公式",
+"how": "resyn_rs_amap 300",
+"area": 1068.52,
+"delay": 2052.2,
+"cells": 178,
+"xor": 12,
+"nand": 13
+},
+{
+"rtl": "163 个门的公式",
+"how": "map_a_mfs noabc 300",
+"area": 1111.07,
+"delay": 1910.3,
+"cells": 155,
+"xor": 77,
+"nand": 48
+},
+{
+"rtl": "163 个门的公式",
+"how": "asis_dch_nf 300",
+"area": 1159.86,
+"delay": 1907.7,
+"cells": 151,
+"xor": 82,
+"nand": 20
+},
+{
+"rtl": "163 个门的公式",
+"how": "AREA2 300",
+"area": 1199.9,
+"delay": 1839.6,
+"cells": 150,
+"xor": 81,
+"nand": 9
+},
+{
+"rtl": "163 个门的公式",
+"how": "keep 1500",
+"area": 1564.0,
+"delay": 1815.4,
+"cells": 239,
+"xor": 55,
+"nand": 104
+},
+{
+"rtl": "163 个门的公式",
+"how": "asis_map 300",
+"area": 1714.14,
+"delay": 1531.5,
+"cells": 369,
+"xor": 27,
+"nand": 239
+},
+{
+"rtl": "163 个门的公式",
+"how": "resyn_rs 1500",
+"area": 1734.16,
+"delay": 1521.2,
+"cells": 384,
+"xor": 24,
+"nand": 282
+},
+{
+"rtl": "163 个门的公式",
+"how": "resyn_rs 300",
+"area": 1791.72,
+"delay": 1482.1,
+"cells": 384,
+"xor": 24,
+"nand": 282
+},
+{
+"rtl": "163 个门的公式",
+"how": "resyn_rs noabc 300",
+"area": 1974.39,
+"delay": 1480.7,
+"cells": 434,
+"xor": 23,
+"nand": 319
+},
+{
+"rtl": "163 个门的公式",
+"how": "AREA3 noabc 300",
+"area": 2059.48,
+"delay": 1446.6,
+"cells": 447,
+"xor": 21,
+"nand": 344
+},
+{
+"rtl": "163 个门的公式",
+"how": "AREA3 300",
+"area": 2184.6,
+"delay": 1386.5,
+"cells": 453,
+"xor": 23,
+"nand": 350
+}
+]
+}
+}

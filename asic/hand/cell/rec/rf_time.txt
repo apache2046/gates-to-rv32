@@ -1,0 +1,5 @@
+单位 ns              角    读一次  clk 落下→读口  最短周期   保持余量：新数据  新地址  最险的在
+handcell_rf_h3       tt    2.51          2.30        4.82             0.652   0.388  grp_h1
+handcell_rf_h3       ss    4.82          4.52        9.59             1.292   0.758  grp_h1
+handcell_rf_h3       ff    1.58          1.42        3.00             0.437   0.252  grp_h1
+    tt，最慢的路上最久的一级：m_b2_h3_c1/ZB（hand__rf4r2_1）推 17 fF，0.57 ns

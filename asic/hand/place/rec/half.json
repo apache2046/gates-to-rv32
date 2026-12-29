@@ -1,0 +1,14 @@
+{
+ "note": "改过的一版，周期 4.0 ns 和 8.0 ns 各仿真一遍：前一次应当通不过",
+ "date": "2026-12-29",
+ "seconds": 10.1,
+ "inputs": {
+  "asic/hand/place/rf.py": "af683f1c6e16151e",
+  "asic/hand/place/rf_place.py": "8dd15b6cc65fb91a",
+  "asic/hand/place/floor.py": "54a9a1d611357a55",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/place/rf_check.py": "a3ddcc47d0f80e53",
+  "asic/hand/place/tb/tb_rf.sv": "4678d586d02af81f"
+ }
+}

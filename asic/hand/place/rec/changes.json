@@ -1,0 +1,11 @@
+{
+ "note": "看着时序摆，网表变了没有",
+ "date": "2026-12-29",
+ "seconds": 6.3,
+ "inputs": {
+  "asic/hand/place/study.py": "499f97ec8a6b2013",
+  "asic/hand/place/circuits.py": "5c882644290c0114",
+  "asic/hand/place/floor.py": "54a9a1d611357a55",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae"
+ }
+}

@@ -1,0 +1,4 @@
+ns                  单元  占地 µm²  填充  读一次：tt    ss    ff  最短周期：tt    ss    ff  余量 ff 线 mm
+handcell_rf_lib     4554     29428   93%       2.53  4.73  1.63         5.84 11.20  3.76   +0.252     89.1
+handcell_rf_h3       842     16422   96%       2.51  4.82  1.58         4.82  9.59  3.00   +0.252     44.3
+PASS  handcell_rf_lib：设计规则 Magic 0 处、KLayout 0 条，版图和网表一致（4559 个器件）；和 KLayout 另拼的一份比，每层都一样

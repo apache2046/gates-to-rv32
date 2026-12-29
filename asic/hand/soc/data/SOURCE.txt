@@ -1,0 +1,21 @@
+这个目录里的数都是自己量出来的，没有抄来的。在课程根目录装好版图工具（python3 tools/setup.py --gds）以后可以重做：
+    layouts.json      做完的版图，一份一段：python3 score.py collect 名字 build里的名字。功耗量两遍，mw 带延迟、毛刺也算，mw_quiet 没有延迟
+    passes.json       细布线每一遍以后还剩几处冲突，从 OpenROAD 的布线记录里抄出来；停下来的也在里面
+    nets/hand.*       手工的核：hand.from.v.gz 是综合完的网表，hand.v.gz 是布完线以后的，hand.at.json.gz 是每个单元的位置（make shuffle 用）
+    nets/tool_rf.*    寄存器堆单独交给工具做成的那一块，29,729 µm²：邻章 ../place 的 rf_ord_u68_t4500_real_buf_ant，布完线的网表和位置，存储门改成和阵列一样的名字；
+                      它的一个天线二极管没有带过来，核里面重新布线、重新修天线（make sweep P=hier 用）
+    steps.json        每一刀综合出来多大（同一台机器，AREA 1）
+    sweep.json.gz     扫过的每一次，去掉了坐标：python3 sweep.py table 正则 列出来
+    front.json        工具这一边扫过的设置：sweep.py run …，布完线的几份 sweep.py route …
+    ladder.json       工具这一边一步一步变强，每一步收得住的最小的一颗，从同一批运行里挑出来
+    skew.json         每两组触发器之间的路有多长：python3 skew.py export 名字
+    ffs.json          587 个触发器在哪里、用哪个使能（练习 tree）
+    holds.json        hold 不够的终点，每个 corner 差多少；几种延迟单元各拖多久（练习 hold）
+    lost.json         没有做成、没有省到的，手写的一张表，每一条都做完、量过
+布局的结果和机器有关。recipe 那一颗（96 行）是在一台 x86 的 Linux 上摆的，布线在 Mac 上做。同一条命令 make recipe 在 Mac 上从头跑，88 分钟：
+                      核心      单元      线 mm    setup    hold     mW     >1.5 ns   负载超限   细布线到 0
+    表里的一颗        59,577    55,392    202.8    +2.39    +0.097   2.025  303       63         第 32 遍
+    Mac 上从头做      59,577    55,352    205.4    +0.985   +0.073   2.005  467       96         第 38 遍
+两颗的天线、DRC、LVS 都过，都证明过等价，101 个程序都对。全局布线有一次报 GRT-0229（usage=65534）退出，从头做的时候没有再出现；
+万一碰上，sweep.py 会把密度动 0.01 再来。
+上一层的 options.txt 是流程全部开关的单子：默认、这里用多少、单独改它差多少、哪些没有试。

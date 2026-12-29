@@ -1,0 +1,18 @@
+{
+ "note": "乘法器：喂随机数，有多耗电",
+ "date": "2026-12-29",
+ "seconds": 12.4,
+ "inputs": {
+  "asic/hand/cell/power.py": "d982dd24dcfe17aa",
+  "asic/hand/cell/mul.py": "36a185c8cd042d70",
+  "asic/hand/cell/data/hand__fan_1_tt.json": "40f3c3fcd501732a",
+  "asic/hand/cell/data/fa_1_tt.json": "37474ac1d9e9da30",
+  "asic/hand/cell/tb/tb_power_mul.sv": "e1435207ff645283",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789",
+  "asic/hand/cell/rf_array.py": "8ecb63c008deba24",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/cell/rf_check.py": "25583f45c4c9028a"
+ }
+}

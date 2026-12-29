@@ -1,0 +1,383 @@
+{
+"block": "eq",
+"runs": {
+"工具，一个运算符": 88,
+"工具，同样的结构": 88,
+"手工": 1
+},
+"different": {
+"工具，一个运算符": 39,
+"工具，同样的结构": 44,
+"手工": 1
+},
+"structures": [
+"参考答案"
+],
+"rows": [
+{
+"side": "工具，一个运算符",
+"target": 500.0,
+"delay": 481.06,
+"area": 616.84,
+"cells": 147,
+"how": "keep 300",
+"power": 23.4,
+"kinds": {
+"nand2": 56,
+"inv": 56,
+"nand4": 18,
+"nor2": 9,
+"nand2b": 8
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 600.0,
+"delay": 527.6,
+"area": 356.59,
+"cells": 47,
+"how": "K8 1500",
+"power": 18.0,
+"kinds": {
+"xnor2": 32,
+"nand4": 8,
+"nor2": 5,
+"nand2": 2
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 700.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 800.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 1000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 1200.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 1500.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 2000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，一个运算符",
+"target": 3000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 600.0,
+"delay": 588.64,
+"area": 374.11,
+"cells": 54,
+"how": "K8 1500 参考答案",
+"power": 18.3,
+"kinds": {
+"xnor2": 26,
+"nor2": 8,
+"nand3": 7,
+"xor2": 5,
+"nand2": 3,
+"nand4": 3,
+"inv": 2
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 700.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 800.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1200.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 1500.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 2000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "工具，同样的结构",
+"target": 3000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "A0 300 参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 700.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 800.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 1000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 1200.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 1500.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 2000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+},
+{
+"side": "手工",
+"target": 3000.0,
+"delay": 672.34,
+"area": 346.58,
+"cells": 43,
+"how": "参考答案",
+"power": 13.3,
+"kinds": {
+"xor2": 32,
+"nor4": 8,
+"nand4": 2,
+"nor2": 1
+}
+}
+],
+"machines": 2
+}

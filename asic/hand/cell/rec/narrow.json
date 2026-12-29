@@ -1,0 +1,15 @@
+{
+ "note": "窄一格的四种门交给综合工具",
+ "date": "2026-12-29",
+ "seconds": 5.1,
+ "inputs": {
+  "asic/hand/cell/narrow.py": "3f8c6696f241cc2d",
+  "asic/hand/cell/data/hand__a211oi_1_tt.json": "23edb852a2cd6868",
+  "asic/hand/cell/data/hand__a22oi_1_tt.json": "ffbf019a32d8327a",
+  "asic/hand/cell/data/hand__o211ai_1_tt.json": "0e64fd9b1ad02733",
+  "asic/hand/cell/data/hand__o31ai_1_tt.json": "3b25832f0e27fc7c",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789"
+ }
+}

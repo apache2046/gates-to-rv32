@@ -1,0 +1,4 @@
+ok    fv              PASS  形式验证 rtl2_fv：从复位开始的 10 个周期之内，没有任何输入能违反这些断言（7 s）
+ok    fv_alive        PASS  形式验证 rtl2_fv_alive：从复位开始的 10 个周期之内，没有任何输入能违反这些断言（5 s）
+ok    fv_irq          PASS  形式验证 rtl2_fv_irq：从复位开始的 14 个周期之内，没有任何输入能违反这些断言（75 s）
+PASS  全部通过

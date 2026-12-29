@@ -1,0 +1,9 @@
+{
+ "note": "四个输入的小函数，穷举到 16 格",
+ "date": "2026-12-29",
+ "seconds": 24.9,
+ "inputs": {
+  "asic/hand/structure/exact.cpp": "fb466808492739a3",
+  "asic/hand/structure/exact.py": "dbf2750aa9795328"
+ }
+}

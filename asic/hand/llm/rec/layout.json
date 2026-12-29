@@ -1,0 +1,13 @@
+{
+ "note": "四道题布线以后的成绩",
+ "date": "2026-12-29",
+ "seconds": 0.2,
+ "inputs": {
+  "asic/hand/llm/layout.py": "87835233938970cc",
+  "asic/hand/llm/data/layout.json": "e5eff867988c6c6f",
+  "asic/hand/llm/nets/bcd8_0.v": "7d07ecb556246cb2",
+  "asic/hand/llm/nets/clz32_0.v": "da6a2bb4428b1cc9",
+  "asic/hand/llm/nets/med3_0.v": "c238d99d3abbf196",
+  "asic/hand/llm/nets/rr8_0.v": "0c5ac9e394365e8a"
+ }
+}

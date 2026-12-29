@@ -1,0 +1,20 @@
+{
+ "note": "ALU 的功耗，毛刺也算：各方在 1.6、2.5、4.0 ns 的赢家",
+ "date": "2026-12-29",
+ "seconds": 30.2,
+ "inputs": {
+  "asic/hand/gate/power.py": "0c4525a9bf1c4a17",
+  "asic/hand/gate/glitch.cpp": "ad32488e19117692",
+  "asic/hand/gate/core.hpp": "0086ddddb3d981c6",
+  "asic/hand/gate/nets/alu_core_hand_1400.v": "9527e8c8e60cfed3",
+  "asic/hand/gate/nets/alu_core_hand_1500.v": "9c510890b45162d0",
+  "asic/hand/gate/nets/alu_core_hand_1600.v": "6c36e144054ee308",
+  "asic/hand/gate/nets/alu_core_hand_1800.v": "38f9a83df2a61fd3",
+  "asic/hand/gate/nets/alu_core_hand_2000.v": "ef121b1ae821bf3a",
+  "asic/hand/gate/nets/alu_core_hand_2500.v": "ce73704ddbb430cb",
+  "asic/hand/gate/nets/alu_core_hand_3000.v": "4773b527b76078a6",
+  "asic/hand/gate/nets/alu_core_hand_4000.v": "4672d5700912c3aa",
+  "asic/hand/gate/data/alu_core.json": "de69d2fa5c09ac29",
+  "asic/hand/gate/data/alu_trace.txt": "231f74709e1c27ef"
+ }
+}

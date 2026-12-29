@@ -1,0 +1,17 @@
+{
+ "note": "第二轮 RTL 的三份形式验证，从复位开始 10、10、14 个周期",
+ "date": "2026-12-29",
+ "seconds": 87.5,
+ "inputs": {
+  "asic/hand/soc/rtl/alu.sv": "d151a1a4df40d512",
+  "asic/hand/soc/rtl/core_trap.sv": "d28cfa9d8af26fac",
+  "asic/hand/soc/rtl/csr.sv": "77b89dd3728b51ee",
+  "asic/hand/soc/rtl/gated_reg.sv": "65af1145ba238ae5",
+  "asic/hand/soc/rtl/regfile.sv": "41c88f864c84790c",
+  "asic/hand/soc/rtl2/core_trap.sv": "fae615a5c3471f6d",
+  "asic/hand/soc/rtl2/count_seg.sv": "ba3f920a631d986f",
+  "asic/hand/soc/rtl2/csr.sv": "349be71fc11fbb1b",
+  "asic/hand/soc/rtl2/soc_top.sv": "c19ac93a1fb8ddb1",
+  "asic/hand/soc/cpu.py": "57ade5f166483ab2"
+ }
+}

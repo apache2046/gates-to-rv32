@@ -1,0 +1,30 @@
+{
+"工具，课程的 RTL": {
+"name": "handgate_alu_core_0_1600_u84_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 1252
+},
+"工具，同样的结构": {
+"name": "hg_alu_core_2_1600_u92_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 628
+},
+"工具，分三块": {
+"name": "hg_alu_core_3_1600_u90_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 605
+},
+"手工": {
+"name": "hg_alu_core_hand_1600_u95_asis_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 551
+}
+}

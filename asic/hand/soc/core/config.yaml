@@ -1,0 +1,24 @@
+# 处理器核 core_trap，和 asic/gds/designs/rv32 是同一份 RTL、同一套设置。只有约束换了写法：时间按周期的几成来分，换频率时不用重写。
+# 工具这一边的几十种设置都从这里出发，每次只改几项（tool.py 里那张表）。
+meta:
+  version: 3
+  flow: Classic
+
+DESIGN_NAME: rv32_top
+VERILOG_FILES:
+  - dir::../../../../cpu/common/alu_pkg.sv
+  - dir::../../../../cpu/common/rv_pkg.sv
+  - dir::../../../../cpu/common/alu.sv
+  - dir::../../../../cpu/common/regfile.sv
+  - dir::../../../../cpu/common/decoder.sv
+  - dir::../../../../cpu/common/lsu.sv
+  - dir::../../../../cpu/trap/csr.sv
+  - dir::../../../../cpu/trap/core_trap.sv
+  - dir::../../../gds/designs/rv32/rv32_top.sv
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20
+EXTRA_EXCLUDED_CELLS: ["sky130_fd_sc_hd__clkdlybuf4s*"]
+DESIGN_REPAIR_MAX_SLEW_PCT: 50
+DESIGN_REPAIR_MAX_CAP_PCT: 50
+PNR_SDC_FILE: dir::core.sdc
+SIGNOFF_SDC_FILE: dir::core.sdc

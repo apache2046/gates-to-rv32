@@ -1,5 +1,5 @@
 """芯片左下角 0.56 mm 见方的一块，一层一层搭起来，也可以拆开。单位 µm，竖着放大了六倍。图形取自第二颗芯片的 GDS（填充以前），由 asic/chip/survey.py 量出来；
-各层的高度取自 dev/notes/stack_sg13g2.csv。挨得不到 1.8 µm 的图形并成了一片，细过 1.2 µm 的线没有画；过孔只画了封口环里连成线的那些。"""
+各层的高度取自 src/scenes/data/stack_sg13g2.csv。挨得不到 1.8 µm 的图形并成了一片，细过 1.2 µm 的线没有画；过孔只画了封口环里连成线的那些。"""
 # data: asic/chip/rec/shapes_scene_sram.json
 # data: src/scenes/_sky130.py
 import json

@@ -1,0 +1,75 @@
+{
+ "strategy": "AREA 1",
+ "steps": [
+  {
+   "net": ":ll_a1",
+   "what": "原来的 RTL",
+   "short": "原来的|RTL",
+   "who": "tool",
+   "area": 86626,
+   "proof": "—",
+   "kind": "起点",
+   "given": "—"
+  },
+  {
+   "net": ":ll_a1_icg",
+   "what": "工具自己加时钟门控",
+   "short": "自动|门控",
+   "who": "tool",
+   "area": 73467,
+   "proof": "和原来的 RTL 并排跑",
+   "kind": "设置",
+   "given": "本来就是它做的"
+  },
+  {
+   "net": "rtl:ll_a1",
+   "what": "第一轮改 RTL：手工门控，锁存器搭的寄存器堆",
+   "short": "改 RTL|第一轮",
+   "who": "hand",
+   "area": 56296,
+   "proof": "官方测试、随机程序、形式验证",
+   "kind": "写法",
+   "given": "拿得到，这个数就是它综合出来的"
+  },
+  {
+   "net": "rtl2:ll_a1",
+   "what": "第二轮改 RTL：能算出来的就不存",
+   "short": "改 RTL|第二轮",
+   "who": "hand",
+   "area": 54326,
+   "proof": "官方测试、随机程序、形式验证",
+   "kind": "写法",
+   "given": "拿得到，这个数就是它综合出来的"
+  },
+  {
+   "net": "rtl2+rf:ll_a1",
+   "what": "寄存器堆换成两个咬住的门",
+   "short": "咬住|的门",
+   "who": "hand",
+   "area": 49063,
+   "proof": "归纳法",
+   "kind": "点名单元",
+   "given": "拿不到：照 RTL 它用库里的锁存器，一位 15.0 µm²，这里 10.0"
+  },
+  {
+   "net": "rtl2+rf+alu:ll_a1",
+   "what": "ALU 换成手工的网表",
+   "short": "手工|ALU",
+   "who": "hand",
+   "area": 48364,
+   "proof": "SAT 等价",
+   "kind": "结构",
+   "given": "拿得到：同样的结构写成 RTL，它省 743"
+  },
+  {
+   "net": "rtl2+rf+alu+cnt:ll_a1",
+   "what": "计数器一位正一位反",
+   "short": "计数器|一正一反",
+   "who": "hand",
+   "area": 47607,
+   "proof": "并排跑",
+   "kind": "点名单元",
+   "given": "拿到三成：写成 RTL 省 326，点名再省 757"
+  }
+ ]
+}

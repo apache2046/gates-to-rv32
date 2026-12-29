@@ -1,0 +1,16 @@
+{
+ "note": "布完线的手工核：等价、并排跑 101 个程序、写脉冲在九个 corner 下的余量",
+ "date": "2026-12-29",
+ "seconds": 55.3,
+ "inputs": {
+  "asic/hand/soc/flow.py": "0801b28df2a09f8f",
+  "asic/hand/soc/hand.py": "459d2b174993943e",
+  "asic/hand/soc/refine.cpp": "5836329c52e82913",
+  "asic/hand/soc/verify.py": "87fd58620b586b74",
+  "asic/hand/soc/data/nets/hand.at.json.gz": "3f2ac38688ef2fcb",
+  "asic/hand/soc/data/nets/hand.from.v.gz": "7cca17459d7b5e82",
+  "asic/hand/soc/data/nets/hand.v.gz": "5c50cee35e848975",
+  "asic/hand/soc/data/nets/tool_rf.at.json.gz": "1981972e9840e714",
+  "asic/hand/soc/data/nets/tool_rf.v.gz": "9f26e744f61cfdef"
+ }
+}

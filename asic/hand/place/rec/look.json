@@ -1,0 +1,8 @@
+{
+ "note": "同一份加法器网表，左边工具摆的，右边局部搜索摆的",
+ "date": "2026-12-29",
+ "seconds": 0.3,
+ "inputs": {
+  "asic/hand/place/look.py": "509610acc7cb68f9"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "note": "一对互相咬住的门，时序工具漏掉的路",
+ "date": "2026-12-29",
+ "seconds": 0.8,
+ "inputs": {
+  "asic/hand/place/loop.py": "10c224e9157d809e",
+  "asic/hand/place/twin.py": "20e6e0d59b23c4eb"
+ }
+}

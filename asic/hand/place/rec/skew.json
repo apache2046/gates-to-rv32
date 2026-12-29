@@ -1,0 +1,16 @@
+{
+ "note": "时钟晚到寄存器堆多少还守得住",
+ "date": "2026-12-29",
+ "seconds": 171.3,
+ "inputs": {
+  "asic/hand/place/rf.py": "af683f1c6e16151e",
+  "asic/hand/place/rf_place.py": "8dd15b6cc65fb91a",
+  "asic/hand/place/floor.py": "54a9a1d611357a55",
+  "asic/hand/lib/pnr.py": "a437679fa85029ae",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/place/rf_check.py": "a3ddcc47d0f80e53",
+  "asic/hand/place/rf_time.py": "c2753859333b7024",
+  "asic/hand/place/twin.py": "20e6e0d59b23c4eb",
+  "asic/hand/place/tb/tb_rf.sv": "4678d586d02af81f"
+ }
+}

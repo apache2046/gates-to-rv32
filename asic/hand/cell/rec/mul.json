@@ -1,0 +1,12 @@
+{
+ "note": "两种乘法器：面积乘延迟最小的；调过极性以后，不比 fa_1 慢的里面最小的",
+ "date": "2026-12-29",
+ "seconds": 236.5,
+ "inputs": {
+  "asic/hand/cell/mul.py": "36a185c8cd042d70",
+  "asic/hand/cell/data/hand__fan_1_tt.json": "40f3c3fcd501732a",
+  "asic/hand/cell/own.py": "3533025461911450",
+  "asic/hand/lib/cellnet.py": "5cbc75a3cb52bfdd",
+  "asic/hand/lib/judge.py": "b106292c65aea789"
+ }
+}

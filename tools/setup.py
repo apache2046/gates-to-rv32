@@ -58,8 +58,12 @@ def platform_tag() -> str:
 
 
 def asset(tag: str, latest: bool) -> tuple[str, str, int]:
-    url = API + ("latest" if latest else f"tags/{PINNED}")
-    req = urllib.request.Request(url, headers={"User-Agent": "svlab-setup", "Accept": "application/vnd.github+json"})
+    if not latest:                                   # 版本钉死了，文件名就是定的：直接问那个文件多大。GitHub 的接口按 IP 限次数，几个人共用一个出口时常常已经用完
+        name = f"oss-cad-suite-{tag}-{PINNED.replace('-', '')}.tgz"
+        url = f"https://github.com/YosysHQ/oss-cad-suite-build/releases/download/{PINNED}/{name}"
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": "svlab-setup"}), timeout=60) as resp:
+            return name, url, int(resp.headers["Content-Length"])
+    req = urllib.request.Request(API + "latest", headers={"User-Agent": "svlab-setup", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         release = json.load(resp)
     for a in release["assets"]:

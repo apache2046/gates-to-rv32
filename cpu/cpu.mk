@@ -100,9 +100,9 @@ $(B):
 $(B)/%.hex: FORCE | $(B)
 	@$(PY) $(T)/rvasm.py $(or $(SRC),$(wildcard prog/$*.s),$(PROGDIR)/$*.s) $(if $(filter platform,$(MAP)),--base 0x80000000) -o $@
 
-# ── Icarus ──  编译信息里滤掉一句无害的提示 "sorry: constant selects in always_* …"（见附录），退出码保持原样
+# ── Icarus ──  编译信息里滤掉一句无害的提示 "sorry: constant selects in always_* …"（见附录）；退出码只留 8 位，正好 256 个错误时是 0，所以另外看有没有“N error(s)”
 define iv
-	@$(IVERILOG) $(1) 2> $@.log; rc=$$?; grep -v "sorry: constant selects in always_" $@.log >&2; exit $$rc
+	@$(IVERILOG) $(1) 2> $@.log; rc=$$?; grep -v "sorry: constant selects in always_" $@.log >&2; if grep -q "^[0-9]* error(s) during" $@.log; then rc=1; fi; exit $$rc
 endef
 
 $(VVP_TB): FORCE | $(B)

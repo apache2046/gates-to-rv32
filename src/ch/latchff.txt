@@ -111,6 +111,8 @@ SR 锁存器用起来有两处别扭：存一位要管两根线，还有一种�
 
 @code file=labs/latchff/dff_ms.sv from="wire clkn" to="slave  " noln
 
+工厂做的真触发器也是这样一对门，只用 24 只管子，等学到芯片时可以[[cells#ffs|打开来看]]。
+
 两处写法没见过：`#(.D(D))` 把“每个门几纳秒”这个数传进去，后面的实验要改它；`.qn()` 的括号空着，意思是这根输出没有用到，不接。
 
 @widget latchlab circuit=dff :: 两个锁存器，使能相反

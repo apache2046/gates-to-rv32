@@ -12,6 +12,7 @@ import ldo
 import osc
 import pll
 import por
+import restemp
 import shift
 import wake
 from anlib import HERE, at, parallel
@@ -51,6 +52,11 @@ def main() -> int:
         for what, name in (("ramp", "五种上电速度"), ("dip", "电源掉下去")):
             code, last = program("por.py", what, DUT=dut)
             expect((code == 0) == (dut == "por.spice"), f"{dut}，{name}：{last}")
+    part = restemp.PARTS[1]
+    (got, want) = restemp.ohms((*part, False)), restemp.formula(*part)
+    expect(abs(got[4] / got[2] - want[4] / want[2]) < 1e-3, f"2000 Ω 那种电阻，125 °C 时比 25 °C 时{100 * (got[4] / got[2] - 1):+.1f}%，模型文件的公式也是 {100 * (want[4] / want[2] - 1):+.1f}%")
+    cold, hot = parallel(lambda t: 1e6 * por.wait(t, por.release(*por.ramp_run(10e-3, temp=t))[1]), (-40, 125))
+    expect(cold > 1.2 * hot, f"所以复位的等待越热越短：-40 °C 时 {cold:.1f} µs，125 °C 时 {hot:.1f} µs")
     a, b = parallel(wake.wake, (1, 2))
     expect(16 < sum(x != y for x, y in zip(a, b)) < 48, f"64 个环通电以后：两颗芯片有 {sum(x != y for x, y in zip(a, b))} 位不同")
 

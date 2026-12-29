@@ -1,0 +1,20 @@
+{
+ "date": "2026-12-28",
+ "inputs": {
+  "rules.py": "6e031837ee451b09",
+  "deck.py": "f66816a4f505c042",
+  "mini.py": "317629074677f4cf",
+  "contact.txt": "807227701fa598f0",
+  "endcap.txt": "6025245de49fb237",
+  "good.txt": "13fac24fe57a6ff8",
+  "narrow.txt": "e9850a24c0c3c562",
+  "npc.txt": "0b1ee5c788f8a18a",
+  "nwell.txt": "8ff643efbd7b83b6",
+  "short_gate.txt": "367d21bbf64bc4b0",
+  "two_sides.txt": "1d8c362b10c06b7b",
+  "wide.txt": "23d1ab5e2829e2a5",
+  "kit.py": "a827cedca471daf3",
+  "draw.py": "33ef3b5df03cdf77",
+  "readtech.py": "75735ae5a2fc1a0e"
+ }
+}

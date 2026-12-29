@@ -1,0 +1,306 @@
+{
+"runs": 1812,
+"sides": {
+"old": [
+{
+"rtl": "往上数",
+"how": "nf_big 1500",
+"area": 366.6,
+"delay": 1518.6,
+"cells": 40,
+"xor": 5,
+"nand": 4
+},
+{
+"rtl": "往上数",
+"how": "syn3 1500",
+"area": 369.1,
+"delay": 1468.2,
+"cells": 43,
+"xor": 3,
+"nand": 4
+},
+{
+"rtl": "往上数",
+"how": "nf_big 1000",
+"area": 376.61,
+"delay": 1355.2,
+"cells": 40,
+"xor": 5,
+"nand": 4
+},
+{
+"rtl": "往上数",
+"how": "AREA0 1000",
+"area": 382.87,
+"delay": 1299.9,
+"cells": 40,
+"xor": 2,
+"nand": 0
+},
+{
+"rtl": "往上数",
+"how": "resyn_rs 1500",
+"area": 392.88,
+"delay": 1198.7,
+"cells": 53,
+"xor": 0,
+"nand": 12
+},
+{
+"rtl": "往上数",
+"how": "resyn_rs 1000",
+"area": 399.13,
+"delay": 1195.4,
+"cells": 56,
+"xor": 0,
+"nand": 13
+},
+{
+"rtl": "往上数",
+"how": "DELAY1 noabc 1000",
+"area": 411.64,
+"delay": 1113.2,
+"cells": 52,
+"xor": 0,
+"nand": 8
+},
+{
+"rtl": "往上数",
+"how": "resyn_rs 700",
+"area": 414.15,
+"delay": 1109.7,
+"cells": 56,
+"xor": 0,
+"nand": 13
+},
+{
+"rtl": "往上数",
+"how": "DELAY1 noabc 700",
+"area": 417.9,
+"delay": 1067.0,
+"cells": 52,
+"xor": 0,
+"nand": 8
+},
+{
+"rtl": "往上数",
+"how": "resyn_rs noabc 700",
+"area": 435.42,
+"delay": 1010.7,
+"cells": 64,
+"xor": 2,
+"nand": 23
+},
+{
+"rtl": "往上数",
+"how": "AREA3 noabc 300",
+"area": 462.94,
+"delay": 996.0,
+"cells": 67,
+"xor": 2,
+"nand": 27
+},
+{
+"rtl": "往上数",
+"how": "resyn_rs noabc 300",
+"area": 492.97,
+"delay": 974.8,
+"cells": 64,
+"xor": 2,
+"nand": 23
+},
+{
+"rtl": "往上数",
+"how": "speed noabc 300",
+"area": 536.76,
+"delay": 970.1,
+"cells": 82,
+"xor": 1,
+"nand": 39
+},
+{
+"rtl": "往下数",
+"how": "emap 2500",
+"area": 337.82,
+"delay": 2132.2,
+"cells": 40,
+"xor": 0,
+"nand": 7
+},
+{
+"rtl": "往下数",
+"how": "asis_amap_mfs noabc 1500",
+"area": 347.83,
+"delay": 1823.3,
+"cells": 39,
+"xor": 3,
+"nand": 8
+},
+{
+"rtl": "往下数",
+"how": "dch_map_a 1500",
+"area": 351.59,
+"delay": 1787.3,
+"cells": 45,
+"xor": 1,
+"nand": 12
+},
+{
+"rtl": "往下数",
+"how": "asis_dch_map noabc 2500",
+"area": 356.59,
+"delay": 1723.3,
+"cells": 47,
+"xor": 0,
+"nand": 14
+},
+{
+"rtl": "往下数",
+"how": "resyn_rs noabc 2500",
+"area": 360.35,
+"delay": 1561.2,
+"cells": 49,
+"xor": 0,
+"nand": 16
+},
+{
+"rtl": "往下数",
+"how": "speed noabc 2500",
+"area": 361.6,
+"delay": 1560.2,
+"cells": 48,
+"xor": 0,
+"nand": 13
+},
+{
+"rtl": "往下数",
+"how": "asis_dch_map noabc 1500",
+"area": 371.61,
+"delay": 1304.5,
+"cells": 52,
+"xor": 0,
+"nand": 22
+},
+{
+"rtl": "往下数",
+"how": "resyn_rs noabc 1500",
+"area": 376.61,
+"delay": 1294.9,
+"cells": 51,
+"xor": 0,
+"nand": 20
+},
+{
+"rtl": "往下数",
+"how": "asis_dch_map noabc 1000",
+"area": 377.86,
+"delay": 1192.2,
+"cells": 51,
+"xor": 0,
+"nand": 23
+},
+{
+"rtl": "往下数",
+"how": "DELAY1 noabc 1000",
+"area": 386.62,
+"delay": 1190.9,
+"cells": 46,
+"xor": 0,
+"nand": 15
+},
+{
+"rtl": "往下数",
+"how": "DELAY1 noabc 700",
+"area": 391.63,
+"delay": 1107.5,
+"cells": 46,
+"xor": 0,
+"nand": 15
+},
+{
+"rtl": "往下数",
+"how": "asis_dch_map noabc 700",
+"area": 397.88,
+"delay": 1033.9,
+"cells": 51,
+"xor": 0,
+"nand": 23
+},
+{
+"rtl": "往下数",
+"how": "speed 300",
+"area": 427.91,
+"delay": 986.3,
+"cells": 56,
+"xor": 2,
+"nand": 16
+}
+],
+"new": [
+{
+"rtl": "移位寄存器，跳一步",
+"how": "map_a_mfs noabc 700",
+"area": 289.03,
+"delay": 1044.6,
+"cells": 26,
+"xor": 0,
+"nand": 1
+},
+{
+"rtl": "移位寄存器，跳一步",
+"how": "asis_twice 700",
+"area": 290.28,
+"delay": 939.4,
+"cells": 27,
+"xor": 0,
+"nand": 2
+},
+{
+"rtl": "移位寄存器，跳一步",
+"how": "lut_area 700",
+"area": 292.78,
+"delay": 894.7,
+"cells": 26,
+"xor": 0,
+"nand": 0
+},
+{
+"rtl": "移位寄存器，跳一步",
+"how": "dch_map_a noabc 700",
+"area": 294.03,
+"delay": 737.4,
+"cells": 31,
+"xor": 0,
+"nand": 4
+},
+{
+"rtl": "移位寄存器，跳一步",
+"how": "dch_map_a noabc 300",
+"area": 309.05,
+"delay": 723.2,
+"cells": 31,
+"xor": 0,
+"nand": 4
+},
+{
+"rtl": "移位寄存器，跳一步",
+"how": "resyn_rs 700",
+"area": 310.3,
+"delay": 692.3,
+"cells": 35,
+"xor": 0,
+"nand": 5
+},
+{
+"rtl": "移位寄存器，跳一步",
+"how": "resyn_rs 300",
+"area": 320.31,
+"delay": 675.3,
+"cells": 35,
+"xor": 0,
+"nand": 5
+}
+]
+}
+}

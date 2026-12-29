@@ -2496,9 +2496,97 @@
   "dir": "asic/node"
  },
  {
+  "ch": "pdk",
+  "name": "where",
+  "no": "57.1",
+  "title": "六个数，各在哪里",
+  "stars": 1,
+  "dir": "asic/pdk"
+ },
+ {
+  "ch": "pdk",
+  "name": "pick",
+  "no": "57.2",
+  "title": "五个用途，各选一种管子",
+  "stars": 1,
+  "dir": "asic/pdk"
+ },
+ {
+  "ch": "pdk",
+  "name": "ohm",
+  "no": "57.3",
+  "title": "换了几层的线，延迟是多少",
+  "stars": 2,
+  "dir": "asic/pdk"
+ },
+ {
+  "ch": "pdk",
+  "name": "fet",
+  "no": "57.4",
+  "title": "画一个 P 管",
+  "stars": 2,
+  "dir": "asic/pdk"
+ },
+ {
+  "ch": "pdk",
+  "name": "rule",
+  "no": "57.5",
+  "title": "补上两条规则",
+  "stars": 3,
+  "dir": "asic/pdk"
+ },
+ {
+  "ch": "cells",
+  "name": "who",
+  "no": "58.1",
+  "title": "认出六个没有名字的单元",
+  "stars": 1,
+  "dir": "asic/cellib"
+ },
+ {
+  "ch": "cells",
+  "name": "pins",
+  "no": "58.2",
+  "title": "晚到的信号接哪里",
+  "stars": 1,
+  "dir": "asic/cellib"
+ },
+ {
+  "ch": "cells",
+  "name": "row",
+  "no": "58.3",
+  "title": "排出不断开的两行",
+  "stars": 2,
+  "dir": "asic/cellib"
+ },
+ {
+  "ch": "cells",
+  "name": "size",
+  "no": "58.4",
+  "title": "给五级路径定大小",
+  "stars": 2,
+  "dir": "asic/cellib"
+ },
+ {
+  "ch": "cells",
+  "name": "sleep",
+  "no": "58.5",
+  "title": "睡觉时停在哪",
+  "stars": 2,
+  "dir": "asic/cellib"
+ },
+ {
+  "ch": "cells",
+  "name": "trap",
+  "no": "58.6",
+  "title": "拼得比库里的还小",
+  "stars": 3,
+  "dir": "asic/cellib"
+ },
+ {
   "ch": "stdcell",
   "name": "leanpipe",
-  "no": "57.3",
+  "no": "59.3",
   "title": "给三级寄存器瘦身",
   "stars": 2,
   "dir": "asic"
@@ -2506,7 +2594,7 @@
  {
   "ch": "stdcell",
   "name": "absdiff",
-  "no": "57.4",
+  "no": "59.4",
   "title": "差的绝对值，只用一个减法器",
   "stars": 2,
   "dir": "asic"
@@ -2514,7 +2602,7 @@
  {
   "ch": "stdcell",
   "name": "slimalu",
-  "no": "57.6",
+  "no": "59.6",
   "title": "给 ALU 瘦身",
   "stars": 3,
   "dir": "asic"
@@ -2522,7 +2610,7 @@
  {
   "ch": "sta",
   "name": "slack",
-  "no": "58.1",
+  "no": "60.1",
   "title": "自己写一遍这笔账",
   "stars": 1,
   "dir": "asic/sta"
@@ -2530,7 +2618,7 @@
  {
   "ch": "sta",
   "name": "constrain",
-  "no": "58.3",
+  "no": "60.3",
   "title": "给乘法器写约束",
   "stars": 2,
   "dir": "asic/sta"
@@ -2538,7 +2626,7 @@
  {
   "ch": "sta",
   "name": "holdfix",
-  "no": "58.4",
+  "no": "60.4",
   "title": "垫多少才合适",
   "stars": 2,
   "dir": "asic/sta"
@@ -2546,7 +2634,7 @@
  {
   "ch": "sta",
   "name": "max8",
-  "no": "58.5",
+  "no": "60.5",
   "title": "把活分匀",
   "stars": 2,
   "dir": "asic/sta"
@@ -2554,7 +2642,7 @@
  {
   "ch": "sta",
   "name": "cnt64",
-  "no": "58.7",
+  "no": "60.7",
   "title": "64 位计数器再快一点",
   "stars": 3,
   "dir": "asic/sta"
@@ -2562,7 +2650,7 @@
  {
   "ch": "cdc",
   "name": "syncn",
-  "no": "59.1",
+  "no": "61.1",
   "title": "级数可以选的同步器",
   "stars": 1,
   "dir": "labs/cdc"
@@ -2570,7 +2658,7 @@
  {
   "ch": "cdc",
   "name": "pick",
-  "no": "59.2",
+  "no": "61.2",
   "title": "八种情形，各选一种",
   "stars": 1,
   "dir": "labs/cdc"
@@ -2578,7 +2666,7 @@
  {
   "ch": "cdc",
   "name": "cdcbad",
-  "no": "59.3",
+  "no": "61.3",
   "title": "四处都写错了",
   "stars": 2,
   "dir": "labs/cdc"
@@ -2586,7 +2674,7 @@
  {
   "ch": "cdc",
   "name": "stages",
-  "no": "59.4",
+  "no": "61.4",
   "title": "几级才够",
   "stars": 2,
   "dir": "labs/cdc"
@@ -2594,7 +2682,7 @@
  {
   "ch": "cdc",
   "name": "space",
-  "no": "59.5",
+  "no": "61.5",
   "title": "还能连着写几个",
   "stars": 2,
   "dir": "labs/cdc"
@@ -2602,7 +2690,7 @@
  {
   "ch": "cdc",
   "name": "clkmux3",
-  "no": "59.6",
+  "no": "61.6",
   "title": "三个时钟之间切换",
   "stars": 3,
   "dir": "labs/cdc"
@@ -2610,7 +2698,7 @@
  {
   "ch": "power",
   "name": "ledger",
-  "no": "60.1",
+  "no": "62.1",
   "title": "四道算术题",
   "stars": 1,
   "dir": "asic/power"
@@ -2618,7 +2706,7 @@
  {
   "ch": "power",
   "name": "gate",
-  "no": "60.3",
+  "no": "62.3",
   "title": "亲手放一个门控单元",
   "stars": 2,
   "dir": "asic/power"
@@ -2626,7 +2714,7 @@
  {
   "ch": "power",
   "name": "graybus",
-  "no": "60.4",
+  "no": "62.4",
   "title": "让长总线少翻几根",
   "stars": 2,
   "dir": "asic/power"
@@ -2634,7 +2722,7 @@
  {
   "ch": "power",
   "name": "slowcnt",
-  "no": "60.6",
+  "no": "62.6",
   "title": "一直在走的计数器",
   "stars": 3,
   "dir": "asic/power"
@@ -2642,7 +2730,7 @@
  {
   "ch": "dft",
   "name": "pick",
-  "no": "61.1",
+  "no": "63.1",
   "title": "三人表决，挑六组输入",
   "stars": 1,
   "dir": "asic/dft"
@@ -2650,7 +2738,7 @@
  {
   "ch": "dft",
   "name": "scanreg",
-  "no": "61.2",
+  "no": "63.2",
   "title": "能上链的寄存器",
   "stars": 1,
   "dir": "asic/dft"
@@ -2658,7 +2746,7 @@
  {
   "ch": "dft",
   "name": "slowwdt",
-  "no": "61.3",
+  "no": "63.3",
   "title": "时钟只能有一个",
   "stars": 2,
   "dir": "asic/dft"
@@ -2666,7 +2754,7 @@
  {
   "ch": "dft",
   "name": "myfsim",
-  "no": "61.4",
+  "no": "63.4",
   "title": "自己写一个最朴素的故障仿真",
   "stars": 2,
   "dir": "asic/dft"
@@ -2674,7 +2762,7 @@
  {
   "ch": "dft",
   "name": "marchx",
-  "no": "61.5",
+  "no": "63.5",
   "title": "每个格子只许读写六次",
   "stars": 2,
   "dir": "asic/dft"
@@ -2682,7 +2770,7 @@
  {
   "ch": "dft",
   "name": "regs31",
-  "no": "61.6",
+  "no": "63.6",
   "title": "去掉白做的 32 个触发器",
   "stars": 2,
   "dir": "asic/dft"
@@ -2690,7 +2778,7 @@
  {
   "ch": "dft",
   "name": "testpoint",
-  "no": "61.7",
+  "no": "63.7",
   "title": "给比较器装上观测点",
   "stars": 3,
   "dir": "asic/dft"
@@ -2698,7 +2786,7 @@
  {
   "ch": "gds",
   "name": "floorplan",
-  "no": "62.1",
+  "no": "64.1",
   "title": "给一个设计划地",
   "stars": 1,
   "dir": "asic/gds"
@@ -2706,7 +2794,7 @@
  {
   "ch": "gds",
   "name": "wirelen",
-  "no": "62.2",
+  "no": "64.2",
   "title": "半周长差多少",
   "stars": 2,
   "dir": "asic/gds"
@@ -2714,7 +2802,7 @@
  {
   "ch": "gds",
   "name": "placer",
-  "no": "62.3",
+  "no": "64.3",
   "title": "自己写一个 placement",
   "stars": 3,
   "dir": "asic/gds"
@@ -2722,7 +2810,7 @@
  {
   "ch": "pdn",
   "name": "pads",
-  "no": "63.1",
+  "no": "65.1",
   "title": "四个入口放在哪里",
   "stars": 1,
   "dir": "asic/pdn"
@@ -2730,7 +2818,7 @@
  {
   "ch": "pdn",
   "name": "width",
-  "no": "63.2",
+  "no": "65.2",
   "title": "线宽和通孔个数",
   "stars": 1,
   "dir": "asic/pdn"
@@ -2738,7 +2826,7 @@
  {
   "ch": "pdn",
   "name": "decap",
-  "no": "63.3",
+  "no": "65.3",
   "title": "去耦电容要多大",
   "stars": 2,
   "dir": "asic/pdn"
@@ -2746,7 +2834,7 @@
  {
   "ch": "pdn",
   "name": "pair",
-  "no": "63.4",
+  "no": "65.4",
   "title": "哪几根线会变红",
   "stars": 2,
   "dir": "asic/pdn"
@@ -2754,7 +2842,7 @@
  {
   "ch": "pdn",
   "name": "star",
-  "no": "63.5",
+  "no": "65.5",
   "title": "写出“拿掉一个节点”",
   "stars": 3,
   "dir": "asic/pdn"
@@ -2762,7 +2850,7 @@
  {
   "ch": "signoff",
   "name": "drcfix",
-  "no": "64.1",
+  "no": "66.1",
   "title": "四条规则都犯了",
   "stars": 1,
   "dir": "asic/gds"
@@ -2770,7 +2858,7 @@
  {
   "ch": "signoff",
   "name": "lvs",
-  "no": "64.2",
+  "no": "66.2",
   "title": "读一份真的 LVS 报告",
   "stars": 1,
   "dir": "asic/gds"
@@ -2778,7 +2866,7 @@
  {
   "ch": "signoff",
   "name": "por",
-  "no": "64.3",
+  "no": "66.3",
   "title": "给芯片写复位",
   "stars": 2,
   "dir": "asic/gds"
@@ -2786,7 +2874,7 @@
  {
   "ch": "signoff",
   "name": "initials",
-  "no": "64.4",
+  "no": "66.4",
   "title": "在硅片上签名",
   "stars": 2,
   "dir": "asic/gds"
@@ -2794,7 +2882,7 @@
  {
   "ch": "padring",
   "name": "diesize",
-  "no": "65.1",
+  "no": "67.1",
   "title": "一颗单片机要多大",
   "stars": 1,
   "dir": "asic/chip"
@@ -2802,7 +2890,7 @@
  {
   "ch": "padring",
   "name": "taps",
-  "no": "65.2",
+  "no": "67.2",
   "title": "抽头放在哪里",
   "stars": 2,
   "dir": "asic/chip"
@@ -2810,7 +2898,7 @@
  {
   "ch": "padring",
   "name": "bank",
-  "no": "65.3",
+  "no": "67.3",
   "title": "四块宏拼成一块",
   "stars": 2,
   "dir": "asic/chip"
@@ -2818,7 +2906,7 @@
  {
   "ch": "padring",
   "name": "dummy",
-  "no": "65.4",
+  "no": "67.4",
   "title": "塞得进去吗",
   "stars": 2,
   "dir": "asic/chip"
@@ -2826,7 +2914,7 @@
  {
   "ch": "padring",
   "name": "probe",
-  "no": "65.5",
+  "no": "67.5",
   "title": "版图上的万用表",
   "stars": 3,
   "dir": "asic/chip"
@@ -2842,7 +2930,7 @@
  {
   "ch": "package",
   "name": "diagram",
-  "no": "66.2",
+  "no": "68.2",
   "title": "修好一张打线图",
   "stars": 1,
   "dir": "asic/package"
@@ -2850,7 +2938,7 @@
  {
   "ch": "package",
   "name": "ground",
-  "no": "66.3",
+  "no": "68.3",
   "title": "四只脚接地",
   "stars": 2,
   "dir": "asic/package"
@@ -2858,7 +2946,7 @@
  {
   "ch": "package",
   "name": "vias",
-  "no": "66.4",
+  "no": "68.4",
   "title": "至少几个过孔",
   "stars": 2,
   "dir": "asic/package"
@@ -2866,7 +2954,7 @@
  {
   "ch": "package",
   "name": "floor",
-  "no": "66.5",
+  "no": "68.5",
   "title": "什么时候必须烘",
   "stars": 2,
   "dir": "asic/package"
@@ -2874,7 +2962,7 @@
  {
   "ch": "package",
   "name": "life",
-  "no": "66.6",
+  "no": "68.6",
   "title": "坏了一颗，还能下结论吗",
   "stars": 3,
   "dir": "asic/package"
@@ -2882,7 +2970,7 @@
  {
   "ch": "advpkg",
   "name": "bumps",
-  "no": "67.1",
+  "no": "69.1",
   "title": "照规则摆焊点",
   "stars": 1,
   "dir": "asic/advpkg"
@@ -2890,7 +2978,7 @@
  {
   "ch": "advpkg",
   "name": "memory",
-  "no": "67.2",
+  "no": "69.2",
   "title": "边上排得下几摞",
   "stars": 1,
   "dir": "asic/advpkg"
@@ -2898,7 +2986,7 @@
  {
   "ch": "advpkg",
   "name": "split",
-  "no": "67.3",
+  "no": "69.3",
   "title": "三件产品各拆几颗",
   "stars": 2,
   "dir": "asic/advpkg"
@@ -2906,7 +2994,7 @@
  {
   "ch": "advpkg",
   "name": "kgd",
-  "no": "67.4",
+  "no": "69.4",
   "title": "用骰子检查公式",
   "stars": 2,
   "dir": "asic/advpkg"
@@ -2914,7 +3002,7 @@
  {
   "ch": "advpkg",
   "name": "wire",
-  "no": "67.5",
+  "no": "69.5",
   "title": "三毫米远，线画多粗",
   "stars": 3,
   "dir": "asic/advpkg"
@@ -2922,7 +3010,7 @@
  {
   "ch": "advpkg",
   "name": "amd",
-  "no": "67.6",
+  "no": "69.6",
   "title": "59% 是怎么来的",
   "stars": 3,
   "dir": "asic/advpkg"
@@ -2930,7 +3018,7 @@
  {
   "ch": "pcb",
   "name": "hand",
-  "no": "68.1",
+  "no": "70.1",
   "title": "手写一份 Gerber",
   "stars": 1,
   "dir": "pcb/basics"
@@ -2938,7 +3026,7 @@
  {
   "ch": "pcb",
   "name": "order",
-  "no": "68.2",
+  "no": "70.2",
   "title": "把工序排回去",
   "stars": 1,
   "dir": "pcb/basics"
@@ -2946,7 +3034,7 @@
  {
   "ch": "pcb",
   "name": "clinic",
-  "no": "68.3",
+  "no": "70.3",
   "title": "六块病板",
   "stars": 2,
   "dir": "pcb/basics"
@@ -2954,7 +3042,7 @@
  {
   "ch": "pcb",
   "name": "ledger",
-  "no": "68.4",
+  "no": "70.4",
   "title": "八笔账",
   "stars": 2,
   "dir": "pcb/basics"
@@ -2962,7 +3050,7 @@
  {
   "ch": "pcb",
   "name": "old",
-  "no": "68.5",
+  "no": "70.5",
   "title": "没有小数点的钻孔文件",
   "stars": 2,
   "dir": "pcb/basics"
@@ -2970,7 +3058,7 @@
  {
   "ch": "pcb",
   "name": "comp",
-  "no": "68.6",
+  "no": "70.6",
   "title": "先画胖一点",
   "stars": 3,
   "dir": "pcb/basics"
@@ -2978,7 +3066,7 @@
  {
   "ch": "schematic",
   "name": "repair",
-  "no": "69.1",
+  "no": "71.1",
   "title": "三处错误的网表",
   "stars": 3,
   "dir": "pcb/sch"
@@ -2986,7 +3074,7 @@
  {
   "ch": "schematic",
   "name": "choose",
-  "no": "69.2",
+  "no": "71.2",
   "title": "选稳压器",
   "stars": 2,
   "dir": "pcb/sch"
@@ -2994,7 +3082,7 @@
  {
   "ch": "schematic",
   "name": "dac3",
-  "no": "69.3",
+  "no": "71.3",
   "title": "每种颜色三位",
   "stars": 2,
   "dir": "pcb/sch"
@@ -3002,7 +3090,7 @@
  {
   "ch": "schematic",
   "name": "missing",
-  "no": "69.4",
+  "no": "71.4",
   "title": "漏焊了哪一个电阻",
   "stars": 2,
   "dir": "pcb/sch"
@@ -3010,7 +3098,7 @@
  {
   "ch": "schematic",
   "name": "rule",
-  "no": "69.5",
+  "no": "71.5",
   "title": "再添一条规矩",
   "stars": 3,
   "dir": "pcb/sch"
@@ -3018,7 +3106,7 @@
  {
   "ch": "pcblayout",
   "name": "route",
-  "no": "70.1",
+  "no": "72.1",
   "title": "手工布四根线",
   "stars": 1,
   "dir": "pcb/layout"
@@ -3026,7 +3114,7 @@
  {
   "ch": "pcblayout",
   "name": "place",
-  "no": "70.2",
+  "no": "72.2",
   "title": "把飞线压到 215 mm 以下",
   "stars": 2,
   "dir": "pcb/layout"
@@ -3034,7 +3122,7 @@
  {
   "ch": "pcblayout",
   "name": "repair",
-  "no": "70.3",
+  "no": "72.3",
   "title": "修一块改坏的板",
   "stars": 2,
   "dir": "pcb/layout"
@@ -3042,7 +3130,7 @@
  {
   "ch": "pcblayout",
   "name": "island",
-  "no": "70.4",
+  "no": "72.4",
   "title": "别让快线跨过缝",
   "stars": 2,
   "dir": "pcb/layout"
@@ -3050,7 +3138,7 @@
  {
   "ch": "pcblayout",
   "name": "both",
-  "no": "70.5",
+  "no": "72.5",
   "title": "从两头一起走",
   "stars": 2,
   "dir": "pcb/layout"
@@ -3058,7 +3146,7 @@
  {
   "ch": "pcblayout",
   "name": "band",
-  "no": "70.6",
+  "no": "72.6",
   "title": "只扫有水的那几行",
   "stars": 3,
   "dir": "pcb/layout"
@@ -3066,7 +3154,7 @@
  {
   "ch": "si",
   "name": "term",
-  "no": "71.1",
+  "no": "73.1",
   "title": "换一块板，重配电阻",
   "stars": 1,
   "dir": "pcb/si"
@@ -3074,7 +3162,7 @@
  {
   "ch": "si",
   "name": "fifty",
-  "no": "71.2",
+  "no": "73.2",
   "title": "要 50 欧，画多宽",
   "stars": 2,
   "dir": "pcb/si"
@@ -3082,7 +3170,7 @@
  {
   "ch": "si",
   "name": "caps",
-  "no": "71.3",
+  "no": "73.3",
   "title": "八只电容，压到 0.2 欧",
   "stars": 2,
   "dir": "pcb/si"
@@ -3090,7 +3178,7 @@
  {
   "ch": "si",
   "name": "slots",
-  "no": "71.4",
+  "no": "73.4",
   "title": "哪一道缝会惹事",
   "stars": 2,
   "dir": "pcb/si"
@@ -3098,7 +3186,7 @@
  {
   "ch": "si",
   "name": "acterm",
-  "no": "71.6",
+  "no": "73.6",
   "title": "不费电的并联端接",
   "stars": 3,
   "dir": "pcb/si"
@@ -3106,7 +3194,7 @@
  {
   "ch": "bringup",
   "name": "cart",
-  "no": "72.1",
+  "no": "74.1",
   "title": "五处不对的购物车",
   "stars": 1,
   "dir": "pcb/bringup"
@@ -3114,7 +3202,7 @@
  {
   "ch": "bringup",
   "name": "runs",
-  "no": "72.2",
+  "no": "74.2",
   "title": "修好了没有",
   "stars": 1,
   "dir": "pcb/bringup"
@@ -3122,7 +3210,7 @@
  {
   "ch": "bringup",
   "name": "found",
-  "no": "72.3",
+  "no": "74.3",
   "title": "三块板",
   "stars": 2,
   "dir": "pcb/bringup"
@@ -3130,7 +3218,7 @@
  {
   "ch": "bringup",
   "name": "recipe",
-  "no": "72.4",
+  "no": "74.4",
   "title": "小烤箱的曲线",
   "stars": 2,
   "dir": "pcb/bringup"
@@ -3138,7 +3226,7 @@
  {
   "ch": "bringup",
   "name": "limits",
-  "no": "72.5",
+  "no": "74.5",
   "title": "把范围收紧",
   "stars": 2,
   "dir": "pcb/bringup"
@@ -3146,7 +3234,7 @@
  {
   "ch": "bringup",
   "name": "choose",
-  "no": "72.6",
+  "no": "74.6",
   "title": "自己写一个会挑的程序",
   "stars": 3,
   "dir": "pcb/bringup"
@@ -3200,9 +3288,225 @@
   "dir": "computer"
  },
  {
+  "ch": "handgate",
+  "name": "eq32",
+  "no": "75.1",
+  "title": "相等比较器",
+  "stars": 1,
+  "dir": "asic/hand/gate"
+ },
+ {
+  "ch": "handgate",
+  "name": "mul8",
+  "no": "75.2",
+  "title": "先加谁",
+  "stars": 2,
+  "dir": "asic/hand/gate"
+ },
+ {
+  "ch": "handgate",
+  "name": "lt32",
+  "no": "75.3",
+  "title": "比一行 RTL 更小的小于",
+  "stars": 2,
+  "dir": "asic/hand/gate"
+ },
+ {
+  "ch": "handgate",
+  "name": "zbbctl",
+  "no": "75.4",
+  "title": "加三条指令，一个门也不动",
+  "stars": 2,
+  "dir": "asic/hand/gate"
+ },
+ {
+  "ch": "handgate",
+  "name": "myadd",
+  "no": "75.5",
+  "title": "上擂台",
+  "stars": 3,
+  "dir": "asic/hand/gate"
+ },
+ {
+  "ch": "structure",
+  "name": "fn4",
+  "no": "76.1",
+  "title": "12 格",
+  "stars": 1,
+  "dir": "asic/hand/structure"
+ },
+ {
+  "ch": "structure",
+  "name": "tick1000",
+  "no": "76.2",
+  "title": "数到一千",
+  "stars": 1,
+  "dir": "asic/hand/structure"
+ },
+ {
+  "ch": "structure",
+  "name": "crc24",
+  "no": "76.3",
+  "title": "另一种校验码",
+  "stars": 2,
+  "dir": "asic/hand/structure"
+ },
+ {
+  "ch": "structure",
+  "name": "rem5",
+  "no": "76.4",
+  "title": "除以 5",
+  "stars": 2,
+  "dir": "asic/hand/structure"
+ },
+ {
+  "ch": "structure",
+  "name": "bench",
+  "no": "76.5",
+  "title": "骗不过去的裁判",
+  "stars": 2,
+  "dir": "asic/hand/structure"
+ },
+ {
+  "ch": "structure",
+  "name": "rem7",
+  "no": "76.6",
+  "title": "交给大语言模型",
+  "stars": 3,
+  "dir": "asic/hand/structure"
+ },
+ {
+  "ch": "handcell",
+  "name": "mend",
+  "no": "77.1",
+  "title": "修好四处",
+  "stars": 1,
+  "dir": "asic/hand/cell"
+ },
+ {
+  "ch": "handcell",
+  "name": "stick",
+  "no": "77.3",
+  "title": "反相的二选一",
+  "stars": 2,
+  "dir": "asic/hand/cell"
+ },
+ {
+  "ch": "handcell",
+  "name": "edge",
+  "no": "77.4",
+  "title": "从波形里量延迟",
+  "stars": 2,
+  "dir": "asic/hand/cell"
+ },
+ {
+  "ch": "handcell",
+  "name": "ripple",
+  "no": "77.5",
+  "title": "进位路上不放反相器",
+  "stars": 2,
+  "dir": "asic/hand/cell"
+ },
+ {
+  "ch": "handplace",
+  "name": "legal",
+  "no": "78.1",
+  "title": "给摆放写一个裁判",
+  "stars": 1,
+  "dir": "asic/hand/place"
+ },
+ {
+  "ch": "handplace",
+  "name": "order",
+  "no": "78.2",
+  "title": "一位里谁挨着谁",
+  "stars": 1,
+  "dir": "asic/hand/place"
+ },
+ {
+  "ch": "handplace",
+  "name": "array",
+  "no": "78.3",
+  "title": "用公式摆 208 个单元",
+  "stars": 2,
+  "dir": "asic/hand/place"
+ },
+ {
+  "ch": "handplace",
+  "name": "port",
+  "no": "78.4",
+  "title": "一根读出线，31 选 1",
+  "stars": 2,
+  "dir": "asic/hand/place"
+ },
+ {
+  "ch": "handplace",
+  "name": "faster",
+  "no": "78.6",
+  "title": "更会找的搜索",
+  "stars": 3,
+  "dir": "asic/hand/place"
+ },
+ {
+  "ch": "handsoc",
+  "name": "report",
+  "no": "79.1",
+  "title": "读一份报告",
+  "stars": 1,
+  "dir": "asic/hand/soc"
+ },
+ {
+  "ch": "handsoc",
+  "name": "hold",
+  "no": "79.2",
+  "title": "差多少补多少",
+  "stars": 2,
+  "dir": "asic/hand/soc"
+ },
+ {
+  "ch": "handsoc",
+  "name": "tree",
+  "no": "79.3",
+  "title": "种一棵省的时钟树",
+  "stars": 3,
+  "dir": "asic/hand/soc"
+ },
+ {
+  "ch": "handsoc",
+  "name": "floor",
+  "no": "79.4",
+  "title": "给宏找个位置",
+  "stars": 2,
+  "dir": "asic/hand/soc"
+ },
+ {
+  "ch": "llmcraft",
+  "name": "cheat",
+  "no": "80.1",
+  "title": "当一回骗子",
+  "stars": 2,
+  "dir": "asic/hand/llm"
+ },
+ {
+  "ch": "llmcraft",
+  "name": "judge",
+  "no": "80.2",
+  "title": "当一回裁判",
+  "stars": 2,
+  "dir": "asic/hand/llm"
+ },
+ {
+  "ch": "llmcraft",
+  "name": "pick2",
+  "no": "80.3",
+  "title": "一次挑两个",
+  "stars": 2,
+  "dir": "asic/hand/llm"
+ },
+ {
   "ch": "readcores",
   "name": "find",
-  "no": "73.1",
+  "no": "81.1",
   "title": "在生成的代码里找三个信号",
   "stars": 1,
   "dir": "cpu/others"
@@ -3210,7 +3514,7 @@
  {
   "ch": "readcores",
   "name": "cycles",
-  "no": "73.2",
+  "no": "81.2",
   "title": "先算，再跑",
   "stars": 1,
   "dir": "cpu/others"
@@ -3218,7 +3522,7 @@
  {
   "ch": "readcores",
   "name": "adapter",
-  "no": "73.3",
+  "no": "81.3",
   "title": "给 FemtoRV32 写转接头",
   "stars": 2,
   "dir": "cpu/others"
@@ -3226,7 +3530,7 @@
  {
   "ch": "readcores",
   "name": "tune",
-  "no": "73.4",
+  "no": "81.4",
   "title": "只动参数",
   "stars": 2,
   "dir": "cpu/others"
@@ -3234,7 +3538,7 @@
  {
   "ch": "readcores",
   "name": "hunt",
-  "no": "73.5",
+  "no": "81.5",
   "title": "改坏了一行的 Hazard3",
   "stars": 3,
   "dir": "cpu/others"
@@ -3242,7 +3546,7 @@
  {
   "ch": "capstone",
   "name": "spec",
-  "no": "74.1",
+  "no": "82.1",
   "title": "写你自己的那一页",
   "stars": 1,
   "dir": "labs/capstone"

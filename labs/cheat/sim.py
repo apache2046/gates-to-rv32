@@ -2,6 +2,7 @@
 
 Verilator 编译一次要几秒到几十秒，所以做两件事省时间，仿真本身每次都真的跑：
   · 它自己的运行库和你的代码无关。准备几个固定的 build 目录轮流用，同一个 -Mdir、同一组开关，第二次起运行库不用重编。
+    别的文件每次先删掉：macOS 自带的 make 3.81 比较新旧只看到秒，上一个程序刚编译完，这一个在同一秒开始，它就以为没有变，把上一个的程序交出来。
   · 编译好的程序按“源文件的内容 + 开关 + 工具版本”记账，放在 build/vbin/；都没有变就直接拿来运行。
 """
 from __future__ import annotations
@@ -71,6 +72,9 @@ def build(top: str, files: list[str], defs: list[str] = ()) -> tuple[Path | None
     slot = SLOTS.get()
     try:
         mdir = B / f"vl{slot}{'c' if any('coverage' in d for d in defs) else ''}"               # 带不带覆盖率，运行库是两样的
+        for old in mdir.glob("*") if mdir.is_dir() else ():
+            if not old.name.startswith("verilated"):
+                old.unlink()
         rc, out = sh(["verilator", *VFLAGS, *defs, "-Mdir", mdir, "--top-module", top, *files])
         if rc:
             return None, out

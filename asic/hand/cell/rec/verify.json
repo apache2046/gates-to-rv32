@@ -1,0 +1,22 @@
+{
+ "note": "全部单元：功能、设计规则、版图对网表、和库里的单元挨着摆",
+ "date": "2026-12-29",
+ "seconds": 24.1,
+ "inputs": {
+  "asic/hand/cell/layouts/hand__a211oi_1.txt": "7f753c45175ca4db",
+  "asic/hand/cell/layouts/hand__a22oi_1.txt": "ddf35ab4889c6b73",
+  "asic/hand/cell/layouts/hand__fan_1.txt": "cf83dfb2dc254c1a",
+  "asic/hand/cell/layouts/hand__nand2_1.txt": "75265326033a5b8a",
+  "asic/hand/cell/layouts/hand__o211ai_1.txt": "25e9d6b0221dc3cb",
+  "asic/hand/cell/layouts/hand__o31ai_1.txt": "0675b411bcdccad6",
+  "asic/hand/cell/layouts/hand__rf4r2_1.txt": "9ed4f29c14ed3717",
+  "asic/hand/cell/verify.py": "253e369201dbf6eb",
+  "asic/hand/cell/stick.py": "446e814b728ceb6e",
+  "asic/hand/cell/views.py": "a0850faf6a75ed00",
+  "asic/hand/cell/switch.py": "5e856b75a416368b",
+  "asic/hand/cell/cells.py": "d8b6c8215b8682df",
+  "asic/hand/cell/rules.py": "2052c60b9d43e16e",
+  "asic/hand/cell/klay.py": "35e1bcdaa6d109cc",
+  "asic/hand/lib/decks.py": "777857b37e358302"
+ }
+}

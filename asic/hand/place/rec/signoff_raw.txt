@@ -1,0 +1,3 @@
+FAIL  handplace_rf_raw                        设计规则 1642 处，版图和网表一致（3628 个器件）
+      823 P-diff distance to N-tap must be < 15.0um (LU.3)
+      819 N-diff distance to P-tap must be < 15.0um (LU.2)

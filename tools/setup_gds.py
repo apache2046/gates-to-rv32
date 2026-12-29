@@ -38,6 +38,10 @@ HOME = LOCAL / "librelane"                           # 这条流程的东西都�
 VENV = HOME / "venv"
 REQ = ROOT / "asic" / "gds" / "requirements.txt"
 DL = HOME / "dl"
+# Ubuntu 22.04 的 Python 是 3.10，太旧；更新的 Ubuntu 和 Debian 默认又不带建虚拟环境要的 ensurepip。都不必请管理员装包：
+# 下载一份独立编译好的 Python（python-build-standalone，官网公布的 sha256），放在 .tools/ 里，只给版图工具用
+OWN = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-{}-unknown-linux-gnu-install_only_stripped.tar.gz"
+OWN_SHA = {"x86_64": "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad", "aarch64": "377068f63325422b75679c9c1b3f9a73d5630ea545b289cfe4bc6b969dfd1c20"}
 
 # ── 工艺库：open_pdks 的一个固定版本，由 FOSSi 基金会的 ciel 项目编好发布。LibreLane 3.1.0 自己钉的也是这一版 ──
 PDK = "sky130A"
@@ -103,19 +107,39 @@ def run(cmd: list, quiet: bool = False) -> int:
 
 # ───────────────────────────────── 工具 ─────────────────────────────────
 def pick_python() -> str:
-    """找一个 3.10 – 3.14 的 Python 来建虚拟环境（pyosys 只有这几版的轮子）。"""
+    """找一个能建虚拟环境的 Python 3.11 – 3.14：依赖里最挑的那个包从 3.11 起，pyosys 的轮子到 3.14 为止。"""
     cands = []
     if platform.system() == "Darwin":                # Linux 上那一份要靠一个加载器启动，不能用来建虚拟环境
         cands.append(LOCAL / "oss-cad-suite" / "py3bin" / "python3")
-    cands += [sys.executable] + [shutil.which(f"python3.{k}") for k in (13, 12, 14, 11, 10)]
+    cands += [sys.executable] + [shutil.which(f"python3.{k}") for k in (13, 12, 14, 11)]
     for c in cands:
         if not c or not Path(c).exists():
             continue
         r = subprocess.run([str(c), "-c", "import sys, ensurepip, venv; print(sys.version_info[1] if sys.version_info[0] == 3 else 0)"], capture_output=True, text=True)
-        if r.returncode == 0 and r.stdout.strip().isdigit() and 10 <= int(r.stdout) <= 14:
+        if r.returncode == 0 and r.stdout.strip().isdigit() and 11 <= int(r.stdout) <= 14:
             return str(c)
-    sys.exit("没有找到 Python 3.10 – 3.14。先运行 python3 tools/setup.py 装好 OSS CAD Suite（自带 Python 3.11），\n"
-             "Linux 上也可以用系统的包：Ubuntu 是 sudo apt install python3-venv。")
+    if platform.system() == "Linux":
+        return own_python()
+    sys.exit("没有找到 Python 3.11 – 3.14。先运行 python3 tools/setup.py 装好 OSS CAD Suite（自带 Python 3.11）。")
+
+
+def own_python() -> str:
+    exe, m = HOME / "python" / "bin" / "python3", platform.machine()
+    if exe.exists():
+        return str(exe)
+    print("系统里没有合用的 Python（要 3.11 – 3.14，并且带 ensurepip），另外下载一份，只放在 .tools/ 里")
+    arc = DL / f"python-{m}.tar.gz"
+    DL.mkdir(parents=True, exist_ok=True)
+    fetch_file(OWN.format(m).replace("+", "%2B"), arc, OWN_SHA[m])
+    tmp = HOME / "python.tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    if run(["tar", "-xzf", arc, "-C", tmp]):          # 压缩包里只有一个目录 python/
+        sys.exit("解不开下载来的 Python")
+    (tmp / "python").rename(HOME / "python")
+    shutil.rmtree(tmp)
+    arc.unlink()
+    return str(exe)
 
 
 def platform_ok() -> str:

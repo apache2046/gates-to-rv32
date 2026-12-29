@@ -1,0 +1,37 @@
+PASS  对照：库里的 6 个单元，6 个一处也没有报
+PASS  hand__nand2_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 8 个接触孔，被 npc 盖住 0 个
+PASS  hand__rf4r2_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 50 个接触孔，被 npc 盖住 0 个
+PASS  hand__fan_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 20 个接触孔，被 npc 盖住 0 个
+PASS  hand__a22oi_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 13 个接触孔，被 npc 盖住 0 个
+PASS  hand__a211oi_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 12 个接触孔，被 npc 盖住 0 个
+PASS  hand__o211ai_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 12 个接触孔，被 npc 盖住 0 个
+PASS  hand__o31ai_1：sky130A_mr.drc 0 条有错，sky130A.lydrc 0 条有错；有源区上 11 个接触孔，被 npc 盖住 0 个
+FAIL  hand__nand2_1：sky130A_mr.drc 1 条有错，sky130A.lydrc 1 条有错；有源区上 8 个接触孔，被 npc 盖住 2 个
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (0.605, 1.875)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (0.505, 1.775)
+FAIL  hand__rf4r2_1：sky130A_mr.drc 3 条有错，sky130A.lydrc 2 条有错；有源区上 50 个接触孔，被 npc 盖住 30 个
+      KLayout sky130A_mr.drc  npc.1 : min. npc width : 0.27um，第一处 (13.855, 0.915)
+      KLayout sky130A_mr.drc  npc.2 : min. npc spacing, should be manually merged if less than : 0.27um，第一处 (2.105, 1.995)
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (0.965, 0.335)
+      KLayout sky130A.lydrc  npc.1 : min. npc width : 0.27um，第一处 (13.855, 0.915)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (15.305, 2.115)
+FAIL  hand__fan_1：sky130A_mr.drc 3 条有错，sky130A.lydrc 2 条有错；有源区上 20 个接触孔，被 npc 盖住 16 个
+      KLayout sky130A_mr.drc  npc.1 : min. npc width : 0.27um，第一处 (0.735, 0.895)
+      KLayout sky130A_mr.drc  npc.2 : min. npc spacing, should be manually merged if less than : 0.27um，第一处 (1.615, 1.165)
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (0.635, 0.335)
+      KLayout sky130A.lydrc  npc.1 : min. npc width : 0.27um，第一处 (0.735, 0.895)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (2.295, 2.115)
+FAIL  hand__a22oi_1：sky130A_mr.drc 1 条有错，sky130A.lydrc 1 条有错；有源区上 13 个接触孔，被 npc 盖住 7 个
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (1.085, 0.335)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (0.525, 1.775)
+FAIL  hand__a211oi_1：sky130A_mr.drc 1 条有错，sky130A.lydrc 1 条有错；有源区上 12 个接触孔，被 npc 盖住 6 个
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (1.085, 0.335)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (0.525, 1.775)
+FAIL  hand__o211ai_1：sky130A_mr.drc 1 条有错，sky130A.lydrc 1 条有错；有源区上 12 个接触孔，被 npc 盖住 6 个
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (0.625, 0.335)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (0.985, 1.775)
+FAIL  hand__o31ai_1：sky130A_mr.drc 1 条有错，sky130A.lydrc 1 条有错；有源区上 11 个接触孔，被 npc 盖住 5 个
+      KLayout sky130A_mr.drc  licon.13_a:  licon on diff in periphery can't overlap npc，第一处 (0.625, 0.335)
+      KLayout sky130A.lydrc  licon.18 : npc mut enclosed one poly-licon，第一处 (1.425, 1.775)
+PASS  故意照第一版画错的 7 个单元，查出来 7 个
+PASS  库里有 npc 的单元 427 个，425 个要么画到边，要么离边至少 0.27；例外：and2_0、conb_1

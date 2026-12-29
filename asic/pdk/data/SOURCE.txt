@@ -1,0 +1,31 @@
+data/ 里的文件从哪里来。除了注明的，都是 Apache-2.0 许可证，原文见 https://www.apache.org/licenses/LICENSE-2.0
+
+从装在本机的 sky130A 工艺库抄来，由 sample.py 生成（open_pdks 18519922fbe66f4bb44388c662ab9bb1daa19f53）
+    sky130_fd_sc_hd__nom.tlef、tracks.info、sky130A-extract.tech、sky130A-drc.tech      整份，一个字没改
+    cells.lef、cells.gds、cells.spice                                                    只留六个单元
+    rules.openrcx.sky130A.nom.calibre                                                    只留几张表
+    census.csv                                                                           每个文件夹有几个文件、多大
+
+SkyWater 手册，https://skywater-pdk.readthedocs.io/en/main/ ，2026 年 12 月 28 日打开
+    layers.csv            层号来自 rules/layers.html；中文名字是这本教程写的；236/0 手册里没有，是单元库的 GDS 里用的
+    manual_rules.csv      rules/periphery.html 里全部的规则表：编号、数、单位、记号、原文
+    etest.csv             rules/device-details.html 的测试表，EDR 那几列；最后一列是关着的电流（安培的常用对数），取表里的典型值
+
+硅片上量到的数，https://github.com/google/skywater-pdk-sky130-raw-data （目录树 1f7214f2f81a），2026 年 12 月 28 日下载
+    metal_lines.csv       sky130_fd_pr/cells/unsorted/res/IV/ 里的四个 .mdm 文件，每个电压、每个电流都在，没有加工
+        m1_sheet_0p18_by_443p965(1375_1_2_4_5_D3).mdm      sha256 开头 56bed0e47a7bf242
+        m1_sheet_2p595_by_435p255(1375_1_2_3_6_D3).mdm     bfc7e28c7005eb7f
+        m2_sheet_0p24_by_417p46(1375_7_8_10_12_D3).mdm     a9c0d467a00f9020
+        m2_sheet_2p6_by_457p2(1375_7_8_9_11_D3).mdm        ae6749e1dce237c3
+    宽和长来自同一个仓库的 docs/sky130-testtile-proprietary/sky130-testtile-pad-documentation.csv，第 1375 组。版图没有公开
+    matched_pairs.csv     sky130_fd_pr/cells/ 里第 2602、2605、2607、2608、2611、2618、2622 组的 IDVG 文件，56 个管子，只留漏极 0.1 V、衬底 0 V 的那条曲线。
+                          mark 是文件名末尾的记号（D2、D3，多数没有），仓库里没有写是什么意思
+    fets_5v.csv           sky130_fd_pr/cells/ 里 [np]fet_g5v0d10v5 的 IDVD 文件，L = 0.5 µm、m = 1 的 22 个管子，只留栅极 5 V 的那条曲线，漏极每 0.25 V 一个点
+    well_resistors.csv    sky130_fd_pr/cells/unsorted/res/IV/xpwres_w2p65_l*.mdm，第 3350 组，五种长度，每个电压都在
+
+OpenROAD 流程在布线之前估算用的数，2026 年 12 月 28 日打开。流程的脚本是 BSD-3-Clause；它的 README 说每个平台另有自己的许可证，
+sky130hd 这一个的许可证没有去查。这里只抄了十二个数，没有抄文件
+    flow_rc.csv           https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts 的 flow/platforms/sky130hd/setRC.tcl，每一层的两个数
+
+在本机量出来的
+    fets.csv              zoo.py csv 的结果：ngspice，25 °C，典型的角

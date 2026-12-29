@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>这一页搬走了</title>
+<style>body{font:17px/1.8 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;max-width:36em;margin:18vh auto 0;padding:0 1.5em;color:#1f2933;background:#fff}a{color:#1d5fa8}@media (prefers-color-scheme:dark){body{color:#dde3ea;background:#14181d}a{color:#7db4ee}}</style>
+</head>
+<body>
+<h1>这一页搬走了</h1>
+<p id="say">书里加了新的章节，后面的编号跟着变了。从<a id="home" href="/gates-to-rv32/">目录</a>找它吧。</p>
+<script>
+(function () {
+  'use strict';
+  var FILES = {"toolbox":"01-toolbox.html","gates":"02-gates.html","latchff":"03-latchff.html","bits":"04-bits.html","comb":"05-comb.html","adders":"06-adders.html","alu":"07-alu.html","muldiv":"08-muldiv.html","calc":"p1-calc.html","clocked":"09-clocked.html","timing":"10-timing.html","fsm":"11-fsm.html","fsmd":"12-fsmd.html","debug":"13-debug.html","mem":"14-mem.html","tinycpu":"15-tinycpu.html","stream":"16-stream.html","compose":"17-compose.html","uartcalc":"p2-uartcalc.html","simulator":"18-simulator.html","testbench":"19-testbench.html","sva":"20-sva.html","formal":"21-formal.html","oop":"22-oop.html","uvm":"23-uvm.html","cocotb":"24-cocotb.html","bughunt":"p3-bughunt.html","isa":"25-isa.html","iss":"26-iss.html","single":"27-single.html","multi":"28-multi.html","cpuverif":"29-cpuverif.html","pipe1":"30-pipe1.html","pipe2":"31-pipe2.html","trap":"32-trap.html","newinsn":"p4-newinsn.html","mext":"33-mext.html","cext":"34-cext.html","bpred":"35-bpred.html","cache1":"36-cache1.html","cache2":"37-cache2.html","dual":"38-dual.html","ooo":"39-ooo.html","perf":"40-perf.html","bus":"41-bus.html","soc":"42-soc.html","periph":"43-periph.html","kernel":"44-kernel.html","gdb":"45-gdb.html","accel":"46-accel.html","linux":"47-linux.html","game":"p5-game.html","fpga":"48-fpga.html","closure":"49-closure.html","board":"50-board.html","tapeout":"51-tapeout.html","silicon":"52-silicon.html","fab":"53-fab.html","spice":"54-spice.html","analog":"55-analog.html","node":"56-node.html","pdk":"57-pdk.html","cells":"58-cells.html","stdcell":"59-stdcell.html","sta":"60-sta.html","cdc":"61-cdc.html","power":"62-power.html","dft":"63-dft.html","gds":"64-gds.html","pdn":"65-pdn.html","signoff":"66-signoff.html","padring":"67-padring.html","tinychip":"p6-tinychip.html","package":"68-package.html","advpkg":"69-advpkg.html","pcb":"70-pcb.html","schematic":"71-schematic.html","pcblayout":"72-pcblayout.html","si":"73-si.html","bringup":"74-bringup.html","computer":"p7-computer.html","handgate":"75-handgate.html","structure":"76-structure.html","handcell":"77-handcell.html","handplace":"78-handplace.html","handsoc":"79-handsoc.html","llmcraft":"80-llmcraft.html","readcores":"81-readcores.html","capstone":"82-capstone.html","cheat_rtl":"a1-cheat_rtl.html","cheat_verif":"a2-cheat_verif.html","toolref":"a3-toolref.html","rv32ref":"a4-rv32ref.html","trouble":"a5-trouble.html","glossary":"a6-glossary.html","formulas":"a7-formulas.html","interview":"a8-interview.html","resources":"a9-resources.html","guide":"guide.html","cards":"cards.html","playground":"playground.html"};
+  function where(path) {                                       /* 旧网址 → 新网址；认不出来就是 null */
+    var m = /^(.*\/)book\/(?:[0-9a-z]+-)?([a-z0-9_]+)(?:\.html)?$/.exec(path);
+    return m && Object.prototype.hasOwnProperty.call(FILES, m[2]) ? m[1] + 'book/' + FILES[m[2]] : null;
+  }
+  var path = location.pathname, to = where(path), home = /^(.*\/)book\//.exec(path);
+  if (home) document.getElementById('home').href = home[1];
+  if (to && to !== path) location.replace(to + location.search + location.hash);
+})();
+</script>
+</body>
+</html>

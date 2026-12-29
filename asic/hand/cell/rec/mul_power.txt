@@ -1,0 +1,8 @@
+µW，每 10 ns 一对随机数          .lib 里的数    自己量的    其中单元里   连线、负载   每根线平均翻几次
+handcell_mul_fa_1_mine_90        1020        1070          442         627            0.51
+handcell_mul_fa_1_tool_90         974        1030          444         585            0.52
+handcell_mul_own_mine_90         1130        1130          337         789            0.57
+handcell_mul_own_tool_90         1110        1110          334         777            0.56
+handcell_mul_fast_mine_90         979         979          314         664            0.51
+handcell_mul_fast_tool_90         932         932          302         629            0.49
+PASS  乘积全部正确

@@ -1,0 +1,123 @@
+{
+"runs": 1208,
+"sides": {
+"old": [
+{
+"how": "emap 1500",
+"area": 566.79,
+"delay": 1246.6,
+"cells": 120
+},
+{
+"how": "map_a_mfs noabc 1500",
+"area": 584.31,
+"delay": 1054.0,
+"cells": 126
+},
+{
+"how": "map_a noabc 1000",
+"area": 610.59,
+"delay": 974.1,
+"cells": 132
+},
+{
+"how": "dch_map_a noabc 1000",
+"area": 653.13,
+"delay": 962.6,
+"cells": 135
+},
+{
+"how": "map_a_mfs noabc 300",
+"area": 673.15,
+"delay": 945.6,
+"cells": 126
+},
+{
+"how": "dch_map_a noabc 300",
+"area": 694.42,
+"delay": 884.1,
+"cells": 135
+},
+{
+"how": "map_a noabc 300",
+"area": 698.17,
+"delay": 873.6,
+"cells": 132
+},
+{
+"how": "AREA3 300",
+"area": 746.97,
+"delay": 802.5,
+"cells": 166
+},
+{
+"how": "AREA3 noabc 300",
+"area": 797.01,
+"delay": 755.0,
+"cells": 174
+},
+{
+"how": "lut_speed 300",
+"area": 837.05,
+"delay": 701.9,
+"cells": 165
+}
+],
+"new": [
+{
+"how": "map_a_mfs 1500",
+"area": 584.31,
+"delay": 1025.2,
+"cells": 129
+},
+{
+"how": "map_a 1500",
+"area": 585.56,
+"delay": 930.9,
+"cells": 129
+},
+{
+"how": "map_a 1000",
+"area": 588.06,
+"delay": 922.2,
+"cells": 129
+},
+{
+"how": "map_a_mfs 300",
+"area": 599.32,
+"delay": 891.3,
+"cells": 129
+},
+{
+"how": "dch_map_a noabc 1000",
+"area": 604.33,
+"delay": 861.8,
+"cells": 131
+},
+{
+"how": "asis_dch_map 2500",
+"area": 619.34,
+"delay": 765.9,
+"cells": 137
+},
+{
+"how": "keep 700",
+"area": 663.14,
+"delay": 676.3,
+"cells": 134
+},
+{
+"how": "speed 700",
+"area": 675.65,
+"delay": 607.9,
+"cells": 159
+},
+{
+"how": "lut_speed 300",
+"area": 691.91,
+"delay": 591.7,
+"cells": 159
+}
+]
+}
+}

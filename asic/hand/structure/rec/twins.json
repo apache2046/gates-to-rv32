@@ -1,0 +1,8 @@
+{
+ "note": "处理器里多余的触发器",
+ "date": "2026-12-28",
+ "seconds": 9.7,
+ "inputs": {
+  "asic/hand/structure/twins.py": "bb1827daac955525"
+ }
+}

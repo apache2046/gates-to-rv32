@@ -1,0 +1,8 @@
+# 五个单元：p = nand2_1(a, b)　q = nor3_1(p, c, d)　r = a21oi_1(q, e, a)　s = xor2_1(b, e)　y = nand3_1(r, s, c)
+# 电路休息时，五个输入可以停在任何值上。停在哪里，漏电最小？
+# 每个单元在每种输入状态下漏多少，写在 .lib 的 leakage_power 组里：make leak C=nand2_1
+a = 0
+b = 0
+c = 0
+d = 0
+e = 0

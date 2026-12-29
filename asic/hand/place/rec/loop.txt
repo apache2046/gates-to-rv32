@@ -1,0 +1,5 @@
+124 ps，SDF 里 q → n   0 ps   什么都不设（u_n 落 51 ps，u_y 落 73 ps）
+124 ps，SDF 里 q → n   0 ps   关掉 n → q 那一段（u_n 落 51 ps，u_y 落 73 ps）
+124 ps，SDF 里 q → n   0 ps   不许预先剪环，再关掉 n → q（u_n 落 51 ps，u_y 落 73 ps）
+254 ps，SDF 里 q → n 134 ps   q 换成没有反馈延迟的替身（u_q 落 40 ps，u_n 升 134 ps，u_y 升 80 ps）
+PASS  前三种都比真的快，SDF 里那一段是 0；换成替身才算全

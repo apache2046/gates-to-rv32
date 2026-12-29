@@ -1,0 +1,16 @@
+{
+"工具，同样的结构": {
+"name": "hg_lt_1_1000_u95_lef_open",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 83
+},
+"手工": {
+"name": "handgate_lt_2_1000_u95_real",
+"drc": 0,
+"lvs": true,
+"same": true,
+"devices": 94
+}
+}

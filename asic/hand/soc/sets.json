@@ -1,0 +1,20 @@
+{
+ "full_d1_58": {
+  "from": "icg_d1",
+  "set": [
+   "cfg=real.yaml",
+   "FP_CORE_UTIL=58",
+   "PNR_SDC_FILE=dir::push20.sdc",
+   "MAX_FANOUT_CONSTRAINT=24"
+  ]
+ },
+ "full_a1_58": {
+  "from": "icg_a1",
+  "set": [
+   "cfg=real.yaml",
+   "FP_CORE_UTIL=58",
+   "PNR_SDC_FILE=dir::push20.sdc",
+   "MAX_FANOUT_CONSTRAINT=24"
+  ]
+ }
+}

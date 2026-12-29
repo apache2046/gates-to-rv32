@@ -1,0 +1,67 @@
+# 读报告：工具做的一颗核，加了自动的时钟门控。布完线以后，在最慢的 corner
+# （max_ss_100C_1v60）下有一条路没有通过。单元名前面的 sky130_fd_sc_hd__ 省去了。
+# 看完下面的报告，把五个问号换掉。# 后面的是说明。
+#
+kind = ?          # 没有通过的是哪一种检查：setup 还是 hold
+skew = ?          # 时钟从芯片的引脚走到收数据的触发器 _11487_，花了几 ns
+data = ?          # 数据几 ns 到了这个触发器
+need = ?          # 数据至少还要再晚几 ns，这条路才能通过
+# 先去做哪一件：
+#   a  把周期放长，从 20 ns 改成 21 ns
+#   b  去看时钟树：为什么走到这里要这么久，能不能让每个门控单元直接带触发器
+#   c  把 _10508_ 换成大一号的，让数据走得更快
+fix  = ?
+
+Startpoint: imem_rdata[6] (input port clocked by clk)
+Endpoint: _11487_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+Fanout       Cap      Slew     Delay      Time   Description
+------------------------------------------------------------------------------
+                              0.0000    0.0000   clock clk (rise edge)
+                              0.0000    0.0000   clock network delay (propagated)
+                              2.0000    2.0000 ^ input external delay
+     1    0.0031    0.0345    0.0168    2.0168 ^ imem_rdata[6] (in)
+                                                 imem_rdata[6] (net)
+                    0.0345    0.0000    2.0168 ^ input61/A (buf_2)
+     1    0.0020    0.0410    0.1385    2.1552 ^ input61/X (buf_2)
+                                                 net61 (net)
+                    0.0410    0.0001    2.1553 ^ _10508_/A (and2_0)
+     1    0.0019    0.0819    0.1850    2.3404 ^ _10508_/X (and2_0)
+                                                 _00069_ (net)
+                    0.0819    0.0001    2.3405 ^ _11487_/D (dfxtp_1)
+                                        2.3405   data arrival time
+
+                              0.0000    0.0000   clock clk (rise edge)
+                              0.0000    0.0000   clock source latency
+     3    0.0659    0.3582    0.2674    0.2674 ^ clk (in)
+                                                 clk (net)
+                    0.3585    0.0000    0.2674 ^ clkbuf_0_clk/A (clkbuf_16)
+     2    0.0346    0.0894    0.3851    0.6526 ^ clkbuf_0_clk/X (clkbuf_16)
+                                                 clknet_0_clk (net)
+                    0.0895    0.0030    0.6555 ^ clkbuf_1_1__f_clk/A (clkbuf_16)
+     6    0.1344    0.2261    0.3740    1.0295 ^ clkbuf_1_1__f_clk/X (clkbuf_16)
+                                                 clknet_1_1__leaf_clk (net)
+                    0.2269    0.0115    1.0410 ^ clkbuf_leaf_7_clk/A (clkbuf_16)
+     4    0.0887    0.1608    0.3914    1.4324 ^ clkbuf_leaf_7_clk/X (clkbuf_16)
+                                                 clknet_leaf_7_clk (net)
+                    0.1610    0.0054    1.4377 ^ _11217_/CLK (dlclkp_1)
+     1    0.0083    0.1520    0.3515    1.7893 ^ _11217_/GCLK (dlclkp_1)
+                                                 _05591_ (net)
+                    0.1520    0.0007    1.7899 ^ clkbuf_0__05591_/A (clkbuf_16)
+     8    0.1321    0.2227    0.4010    2.1909 ^ clkbuf_0__05591_/X (clkbuf_16)
+                                                 clknet_0__05591_ (net)
+                    0.2238    0.0126    2.2035 ^ clkbuf_3_7__f__05591_/A (clkbuf_16)
+     9    0.0252    0.0740    0.3140    2.5175 ^ clkbuf_3_7__f__05591_/X (clkbuf_16)
+                                                 clknet_3_7__leaf__05591_ (net)
+                    0.0741    0.0015    2.5190 ^ _11487_/CLK (dfxtp_1)
+                              0.2500    2.7690   clock uncertainty
+                              0.0000    2.7690   clock reconvergence pessimism
+                             -0.0741    2.6948   library hold time
+                                        2.6948   data required time
+------------------------------------------------------------------------------
+                                        2.6948   data required time
+                                       -2.3405   data arrival time
+------------------------------------------------------------------------------
+                                       -0.3543   slack (VIOLATED)
